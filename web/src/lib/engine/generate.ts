@@ -11,14 +11,15 @@ import { expandAbsHiit } from "./abs-hiit"
 import { type ResolvedMaxes, resolveMaxes, type TestInput } from "./bases"
 import { expandBlock, expandBlocks } from "./blocks"
 import { addDays, toDayNumber, weekdayOf } from "./calendar"
+import { defaultElbowPolicyFactory } from "./elbow/policy"
 import {
+  type DayExpander,
   type ElbowDayContext,
   type ElbowPhases,
   type ElbowPolicy,
   type ElbowPolicyFactory,
   type ElbowWeekContext,
   DEFAULT_START_PHASES,
-  defaultElbowPolicyFactory,
   type PhaseHistoryEntry,
   type ToleratedVolume,
 } from "./elbow-policy"
@@ -291,28 +292,36 @@ function trainingWeekDays(core: CoreContext, cw: CalendarWeek): { days: Generate
       ? { ...wctx, date, weekday, role: md.role, slot: md.slot, templateDay: tday.day, phases }
       : null
     if (dctx) tday = core.policy.transformDay(tday, dctx)
-    const modifiers = composeModifiers(slotModifiers(md.caps), dctx ? core.policy.modifiers(dctx) : {})
+    const slotMods = slotModifiers(md.caps)
     const minEmom = Math.max(
       md.minEmomIntervalSec ?? 0,
       (dctx ? core.policy.minEmomIntervalSec(dctx) : null) ?? 0
     )
     const specs = [...tday.blocks, ...fixedItems(md, core.settings)]
-    const blocks: GeneratedBlock[] = specs.map((spec, position) => {
-      const ectx = { template: core.template, position, modifiers }
-      const block = isPlaceholder(spec)
-        ? expandAbsHiit(
-            spec,
-            core.maxes,
-            {
-              weekOrdinal: cw.trainingOrdinal ?? 0,
-              cycleOrdinal: core.cycleOrdinal,
-              elbowPhase: phases?.elbow ?? null,
-            },
-            ectx
-          )
-        : expandBlock(spec, core.maxes, ectx)
-      return minEmom > 0 ? enforceMinEmom(block, minEmom) : block
-    })
+    // Koraci 5–12 sa modifikatorima po bloku (plafon slota + lakat politika).
+    const expand: DayExpander = (modsFor) =>
+      specs.map((spec, position) => {
+        const ectx = { template: core.template, position, modifiers: composeModifiers(slotMods, modsFor(position, spec)) }
+        const block = isPlaceholder(spec)
+          ? expandAbsHiit(
+              spec,
+              core.maxes,
+              {
+                weekOrdinal: cw.trainingOrdinal ?? 0,
+                cycleOrdinal: core.cycleOrdinal,
+                elbowPhase: phases?.elbow ?? null,
+              },
+              ectx
+            )
+          : expandBlock(spec, core.maxes, ectx)
+        return minEmom > 0 ? enforceMinEmom(block, minEmom) : block
+      })
+    let blocks: GeneratedBlock[]
+    if (dctx && core.policy.expandDay) blocks = core.policy.expandDay(dctx, specs, expand)
+    else {
+      const dayMods = dctx ? core.policy.modifiers(dctx) : {}
+      blocks = expand(() => dayMods)
+    }
     days.push({
       ...base,
       templateDay: tday.day,
@@ -404,15 +413,6 @@ function generateCore(
   const template = resolveTemplate(input)
   validateSchedule(input.schedule, { elbowMode: input.elbowMode }) // korak 8 (F)
   const resolved = cycleMaxes(input, template)
-  const factory = options.elbowPolicyFactory ?? defaultElbowPolicyFactory
-  const policy = factory(
-    {
-      elbowMode: input.elbowMode,
-      ...(input.startPhases ? { startPhases: input.startPhases } : {}),
-      ...(input.tolerated ? { tolerated: input.tolerated } : {}),
-    },
-    history
-  )
   const trainingTemplate = getTemplate(template)
   const weeks = resolved.bezAZ ? withoutAZ(trainingTemplate) : trainingTemplate
   const deloadWeeks = getDeload(template)
@@ -423,6 +423,19 @@ function generateCore(
     deload,
     elbowMode: input.elbowMode,
   })
+  // Politika ima stanje (rast ≤ 15%): nova za svako generisanje, dani se računaju hronološki.
+  const factory = options.elbowPolicyFactory ?? defaultElbowPolicyFactory
+  const policy = factory(
+    {
+      elbowMode: input.elbowMode,
+      ...(input.startPhases ? { startPhases: input.startPhases } : {}),
+      ...(input.tolerated ? { tolerated: input.tolerated } : {}),
+      maxes: resolved.values,
+      trainingStart: addDays(input.startDate, 7),
+      calendar: calendar.map((w) => ({ weekStart: w.startDate, weekKind: w.weekKind })),
+    },
+    history
+  )
   const core: CoreContext = {
     template,
     maxes: resolved.values,

@@ -364,8 +364,10 @@ describe("plan: raspored, rehab/prehab i ABS/HIIT", () => {
 describe("lakat režim: kalendar, faze i ElbowPolicy", () => {
   const elbowInput = (over: Partial<CycleInput> = {}) => cycleInput({ goal: "izgled", elbowMode: true, ...over })
 
-  it("dani nose faze; lakat deload nedelja je označena i nosi nedelju šablona", () => {
-    const plan = generateCycle(elbowInput({ startPhases: { elbow: "L2", dips: "P1" } }))
+  const basic = { elbowPolicyFactory: basicElbowPolicy }
+
+  it("dani nose faze; lakat deload nedelja je označena i nosi nedelju šablona (basicElbowPolicy)", () => {
+    const plan = generateCycle(elbowInput({ startPhases: { elbow: "L2", dips: "P1" } }), basic)
     expect(plan.days.every((d) => d.elbowPhase !== null && d.dipsPhase === "P1")).toBe(true)
     const ld = plan.days.filter((d) => d.weekKind === "lakat_deload")
     expect(ld).toHaveLength(7)
@@ -379,8 +381,8 @@ describe("lakat režim: kalendar, faze i ElbowPolicy", () => {
     expect(plan.days).toHaveLength(7 * 10)
   })
 
-  it("podrazumevana lakat politika: L0/P0, lakat deload nikad teži od trenutne faze", () => {
-    const plan = generateCycle(elbowInput())
+  it("basicElbowPolicy: L0/P0 bez projekcije, lakat deload nikad teži od trenutne faze", () => {
+    const plan = generateCycle(elbowInput(), basic)
     expect(new Set(plan.days.map((d) => `${d.elbowPhase}/${d.dipsPhase}`))).toEqual(new Set(["L0/P0"]))
   })
 
@@ -504,11 +506,12 @@ describe("recomputeFrom (TECH §4.5)", () => {
     }
   })
 
-  it("lakat: potvrđena faza važi od datuma, nedelja šablona se nastavlja", () => {
+  it("lakat (basicElbowPolicy): potvrđena faza važi od datuma, nedelja šablona se nastavlja", () => {
     const input = cycleInput({ goal: "izgled", elbowMode: true })
-    const full = generateCycle(input)
+    const opts = { elbowPolicyFactory: basicElbowPolicy }
+    const full = generateCycle(input, opts)
     const from = full.days[24].date
-    const r = recomputeFrom(input, from, [{ kind: "L", phase: "L1", effectiveFrom: addDays(from, 3) }])
+    const r = recomputeFrom(input, from, [{ kind: "L", phase: "L1", effectiveFrom: addDays(from, 3) }], opts)
     expect(r.days[0].date).toBe(from)
     r.days.forEach((d, i) => {
       const orig = full.days[24 + i]

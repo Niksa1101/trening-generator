@@ -244,6 +244,10 @@ export interface ItemSpec {
   /** Samo za šeme (piramide/lestvice): množi svaki stepenik, ceil (npr. Šir. N = pola skleka). */
   schemeFactor?: number
   note?: string
+  /** Lakat zamena (Sistem 13.5, 13.6): originalna vežba (→ `GeneratedItem.substitutedFrom`). */
+  substitutedFrom?: ExerciseCode
+  /** Lakat zamena: množi procenat stavke, i iz šablona i iz grupe talasa (P0: % × 0.8 od S). */
+  pctFactor?: number
 }
 
 /**

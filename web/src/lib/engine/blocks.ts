@@ -22,6 +22,7 @@ import {
   type PyramidKind,
   reps,
   restPerRep,
+  roundPct,
   scaleScheme,
 } from "./formula"
 import { applyRestFactor, resolveRest, type RestValue, scaleSec } from "./rest"
@@ -190,10 +191,15 @@ function draft(env: Env, item: ItemSpec, allowNoDose = false): DraftItem {
   }
   const def = getExercise(item.exercise)
   const base = baseOf(item)
-  const plannedPct = item.pct ?? (item.max ? 1 : null)
+  let plannedPct = item.pct ?? (item.max ? 1 : null)
+  let max = item.max === true
+  // Lakat zamena (pctFactor): "× MAX" postaje procenat faktora.
+  if (item.pctFactor !== undefined && plannedPct !== null) {
+    plannedPct = roundPct(plannedPct * item.pctFactor)
+    max = false
+  }
   let pct =
     plannedPct === null ? null : capPct(env, item.exercise, base, plannedPct)
-  let max = item.max === true
   if (max && pct !== null && pct < 1) max = false // plafon pretvara MAX u ⌈plafon × MAX⌉
   if (max) pct = 1
   return {
@@ -209,7 +215,7 @@ function draft(env: Env, item: ItemSpec, allowNoDose = false): DraftItem {
     durationSec: item.durationSec ?? null,
     perLeg: item.perLeg ?? def.perLeg,
     schemeFactor: item.schemeFactor ?? 1,
-    substitutedFrom: null,
+    substitutedFrom: item.substitutedFrom ?? null,
     note: item.note ?? null,
   }
 }
@@ -533,6 +539,9 @@ export function expandBlock(
           base: backBase,
           pct: p,
           perLeg: spec.top.perLeg,
+          ...(spec.top.pctFactor !== undefined
+            ? { pctFactor: spec.top.pctFactor }
+            : {}),
         })
       )
       const nBack = env.mods.sets(
@@ -567,7 +576,11 @@ export function expandBlock(
       assertPositiveInt("sets", count)
       const exercises = [spec.item.exercise]
       const d0 = draft(env, { ...spec.item, pct: spec.to, max: undefined }) // dno
-      const capTop = capPct(env, spec.item.exercise, d0.base, spec.from)
+      const fromPct =
+        spec.item.pctFactor !== undefined
+          ? roundPct(spec.from * spec.item.pctFactor)
+          : spec.from
+      const capTop = capPct(env, spec.item.exercise, d0.base, fromPct)
       const sets = env.mods.sets(count, volumeQuery(spec.kind, exercises))
       const r = rest(env, spec.rest, exercises, { pct: spec.from, sets: count })
       const d = substitute(env, d0)

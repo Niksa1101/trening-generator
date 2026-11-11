@@ -10,6 +10,11 @@ export function normalize(x: number): number {
   return Math.round(x * FLOAT_PRECISION) / FLOAT_PRECISION
 }
 
+/** Procenat na 2 decimale (DB `numeric(4,2)`), npr. lakat zamena 16% × 0.8 = 12.8% → 13%. */
+export function roundPct(x: number): number {
+  return Math.round(normalize(x * 100)) / 100
+}
+
 /** ⌈x⌉ posle uklanjanja float šuma. */
 export function ceilSafe(x: number): number {
   return Math.ceil(normalize(x))

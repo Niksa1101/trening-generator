@@ -2,15 +2,19 @@
 // Generator ne zna pravila L/P faza: za svaki dan pita politiku za faze, modifikatore bloka
 // (I plafon, V, pauze, zamene), transformaciju šablonskog dana (zabrane) i opcije rasporeda.
 // Podrazumevana politika van lakat režima je identitet. Lakat modul (`elbow/`) daje pravu
-// politiku kroz `ElbowPolicyFactory` (projekcija faza 2 ned./fazi, tabele 13.2, zamene 13.5–13.6).
+// politiku kroz `ElbowPolicyFactory` (projekcija faza 2 ned./fazi, tabele 13.2, zamene 13.5–13.6);
+// `basicElbowPolicy` ostaje kao jednostavna politika bez pravila (testovi, poređenje).
 
 import type { BlockModifiers } from "./blocks"
 import {
+  type BlockSpec,
   type DayRole,
   type DipsPhase,
   ELBOW_PHASES,
   type ElbowPhase,
   type ExerciseCode,
+  type GeneratedBlock,
+  type MaxTable,
   type ScheduleDay,
   type TemplateDay,
   type TemplateId,
@@ -57,6 +61,14 @@ export interface ElbowScheduleOptions {
   elbowSlot3EmomOnly?: boolean
 }
 
+/**
+ * Proširenje dana (koraci 5–12) sa modifikatorima po bloku; `generate.ts` ga daje politici.
+ * `modsFor(position, spec)` se spaja sa plafonom slota (`composeModifiers`).
+ */
+export type DayExpander = (
+  modsFor: (position: number, spec: BlockSpec) => Partial<BlockModifiers>
+) => GeneratedBlock[]
+
 export interface ElbowPolicy {
   readonly enabled: boolean
   /**
@@ -72,6 +84,11 @@ export interface ElbowPolicy {
   modifiers(ctx: ElbowDayContext): Partial<BlockModifiers>
   /** Najmanji EMOM interval (s) posle faktora pauze; null = bez ograničenja (L0–L1: 60). */
   minEmomIntervalSec(ctx: ElbowDayContext): number | null
+  /**
+   * Opciono: proširenje dana pod kontrolom politike (tolerisano ukupno, rast ≤ 15%/ned.).
+   * Bez njega `generate.ts` radi `expand(() => modifiers(ctx))`. Poziva se hronološki.
+   */
+  expandDay?(ctx: ElbowDayContext, specs: readonly BlockSpec[], expand: DayExpander): GeneratedBlock[]
 }
 
 /** Ulaz koji fabrika dobija (podskup `CycleInput`, bez zavisnosti od `generate.ts`). */
@@ -79,6 +96,12 @@ export interface ElbowPolicyInput {
   elbowMode: boolean
   startPhases?: ElbowPhases
   tolerated?: readonly ToleratedVolume[]
+  /** Efektivni maxevi ciklusa (zamene od S kad nema P, tolerisano po seriji, zgib < 8). */
+  maxes?: MaxTable
+  /** Prvi dan prve trening nedelje (sidro početnih faza za projekciju). */
+  trainingStart?: string
+  /** Nedelje kalendara (projekcija broji samo `trening` nedelje). */
+  calendar?: readonly { weekStart: string; weekKind: WeekKind }[]
 }
 
 /** PRD F7.4: tolerisani (bezbolni) volumen po vežbi. */
@@ -157,5 +180,4 @@ export function basicElbowPolicy(
   }
 }
 
-/** Fabrika koju `generate.ts` koristi kad pozivalac ne prosledi svoju. Lakat modul je menja. */
-export const defaultElbowPolicyFactory: ElbowPolicyFactory = basicElbowPolicy
+// Podrazumevana fabrika (`defaultElbowPolicyFactory`) je prava lakat politika u `elbow/policy.ts`.
