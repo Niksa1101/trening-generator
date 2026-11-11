@@ -1,0 +1,24 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`determinizam (F3.8, TECH §9.1) > snapshot 1`] = `
+{
+  "izdrzljivost": {
+    "days": 70,
+    "endDate": "2027-01-31",
+    "inputsHash": "23cde78191d3c823048e49aca73700448e029171996de846b226c60b32870ec3",
+    "output": "07a90d925dc23da42392baffc886bbb6025fdb49aa90f37d70da4454b0760cd1",
+  },
+  "izgled": {
+    "days": 63,
+    "endDate": "2027-01-24",
+    "inputsHash": "44657c5612778d1b9462208d66cddb3ae2483ef3be94dac7802e63e4ef2b1a86",
+    "output": "b7dd4878cf082a6422c2f2552fcb4a9e6ad00caec637d510fe42ccaf38cb0295",
+  },
+  "max": {
+    "days": 63,
+    "endDate": "2027-01-24",
+    "inputsHash": "a32f5d7f8b18fd3965701af9987fb62f7f48b5adbcd93d3feb68f3f520a1c899",
+    "output": "404211696db1be5e654937036fcf9e2d97bbf11bb3af47cb6af5ed3f01f62ee2",
+  },
+}
+`;

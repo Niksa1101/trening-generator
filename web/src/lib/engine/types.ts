@@ -578,8 +578,34 @@ export interface GeneratedDay {
   blocks: GeneratedBlock[]
 }
 
+/** Šablonski dan koji raspored te nedelje nije dobio (PRD F3.4: "izostavljeno zbog rasporeda"). */
+export interface OmittedDay {
+  templateDay: number
+  title: string
+  role: DayRole
+  /** Slot koji je te nedelje dobio drugi dan. */
+  slot: number
+  weekday: ScheduleDay
+  reason: string
+}
+
+/** Pregled kalendarske nedelje ciklusa (nije tabela; za prikaz F4.3 i servis). */
+export interface GeneratedWeek {
+  weekIndex: number
+  weekKind: WeekKind
+  templateWeek: number | null
+  startDate: string
+  endDate: string
+  omitted: OmittedDay[]
+}
+
 export interface GeneratedPlan {
   engineVersion: string
   inputsHash: string
   days: GeneratedDay[]
+  /** Poslednji dan retesta (`cycle.end_date`). */
+  endDate: string
+  /** Broj trening nedelja šablona (`cycle.training_weeks`, bez lakat deload nedelja). */
+  trainingWeeks: number
+  weeks: GeneratedWeek[]
 }

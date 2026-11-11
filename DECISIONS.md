@@ -267,3 +267,52 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - `pnpm auth:verify-flow` (`scripts/verify-auth-flow.ts`) prolazi ceo M1 tok i brute-force i na kraju vraća čisto seed stanje (2FA isključen, bez sesija, lockout redova i `ba:*`/`rl:*` ključeva; audit redovi ostaju). Između prijava čeka 4 s zbog ugrađenog Better Auth limita (3 zahteva / 10 s na `/sign-in/*` i `/two-factor/*`), a pre brute-force dela briše `rl:*`, jer bi `login_user` (5 / 15 min) inače presekao pre lockout-a.
   - shadcn komponente dodate CLI-jem (`npx shadcn@latest add`, D01): input, label, card, field, input-otp, alert, separator, badge, sonner (zavisnosti `input-otp`, `sonner`).
 - **Fajlovi:** `web/vitest.config.ts`, `web/tests/helpers/*`, `web/tests/integration/{lockout,audit,ratelimit}.test.ts`, `web/tests/security/*`, `web/scripts/verify-auth-flow.ts`, `web/package.json`, `web/src/components/ui/*`.
+
+## D30-engine: mapiranje rasporeda i rešeni konflikti najtežeg hvata
+
+- **Kontekst:** PRD F3.4 / Sistem 13.7 ne definišu tačno koji je dan "slot 1", šta je "dan pre slota 1" kad je slot 1 uvek posle odmora, šta kad je više od 2 dana za poslednji slot, ni šta sa najtežim hvatom na ne-pred-teškim slotovima. Šabloni (D23, D24) prijavljuju konflikte: Beast ned. 2–3 D12 (AZ ×MAX) i Dan 6 (AZ 40% kompleks) na slotu 3, Zimski Dan 4 (myo) na slotu 2.
+- **Odluka:**
+  - `slotOrder`: slot 1 = prvi upper dan (skeniranje od prvog dana kalendarske nedelje ciklusa) kome je prethodni dan `odmor`; rezervno prvi upper kome prethodni nije upper, pa prvi upper. Ostali upper slotovi i slotovi nogu idu ciklično od slota 1. Podrazumevani raspored: pon = slot 1, čet = 2, sub = 3; noge uto, pet.
+  - **Pred-teški slot** = poslednji upper slot pre slota 1 ako je najviše 2 dana pre njega (`PRE_HEAVY_MAX_GAP`): doslovno "dan pre" je nemoguć kad je slot 1 posle odmora, a Sistem 13.7 subotu (uz nedelju odmora) naziva "samo 1 dan pre ponedeljka". Tamo važi plafon vuče 75% (korak 6, `capPct`; `plannedPct` ostaje iz šablona).
+  - Prioritet: slotovi 1…k−1 fiksno, poslednji slot deli preostale dane **round robin** po `weekIndex` (2 dana = neparna/parna nedelja; 3 dana kod 2 upper slota = svaki treći put, nijedan dan ne nestaje trajno). Isto pravilo važi i za noge kad je slotova manje od dana (Letnji D2/D5 na 1 slot). Višak slotova (upper ili noge) = odmor (`restReason: "visak_slotova"`). `weekIndex` je kalendarski indeks (`plan_day.week_index`), pa lakat deload i ista nedelja šablona posle njega dobijaju različit naizmenični dan.
+  - Izostavljeni dan: u `GeneratedWeek.omitted` (`{ templateDay, title, role, slot, weekday, reason: "izostavljeno zbog rasporeda" }`) i u `plan_day.notes` dana koji je dobio slot. Ne prebacuje se.
+  - **Najteži hvat samo na slotu 1** (svi upper slotovi ≠ 1, ne samo pred-teški): AZ ×MAX (i svaki "× MAX") → 2 × 70%, lestvica do otkaza → 2 × 70% (superset ako ima više vežbi), myo → `top_backoff` 70/60/50% iste baze (natpis "Ravne serije 70/60/50% (umesto myo)", pauza myo bloka); top ≥ 80% Zs/Ps i AZ > 75% → 75% kroz `capPct`. Submaksimalni AZ (talas AZ 1, Beast Dan 6 AZ 40%) ostaje: F3.4 i sam ostavlja 2 × 70% AZ na pred-teškom slotu, pa "najteži hvat" za ovo pravilo znači blizu otkaza ili ≥ 80% (`isNearFailureBlock`), a ne svaki AZ (D23 `heavyGrip` ostaje oznaka šablona). Rezultat: Beast D12 na suboti = AZ 2 × 70% + plafon vuče 75%; Beast Dan 6 nepromenjen (AZ 40%); Zimski Dan 4 na četvrtku = Zs 70/60/50% bez plafona vuče (četvrtak nije pred-teški).
+  - Lakat `elbowSlot3EmomOnly` (mehanizam, uključuje politika): ako je slot 3 naizmenični, bira se kandidat sa EMOM blokom (Letnji D6, Beast Dan 4, Zimski Dan 6); dan zadržava EMOM, ABS/HIIT i tekst, a ravne/superset/kompleks postaju EMOM 60s (runde = serije); bez ijednog EMOM-a slot je odmor (`restReason: "lakat_slot3"`, dan izostavljen). Interval ≥ 60s se proverava **posle** faktora pauze (`enforceMinEmom`).
+  - Deload nedelje (3 upper + 1 noge) se mapiraju istim pravilima; "2 dana odmora pre testa" (Sistem 9.1) se ne nameće, odlučuje raspored.
+  - `validateSchedule`: 2–4 upper, 1–2 noge; lakat: bez dva upper dana zaredom (korak 8, F).
+- **Fajlovi:** `web/src/lib/engine/schedule.ts`, `web/tests/engine/schedule.test.ts`.
+
+## D31-engine: ABS/HIIT biblioteka
+
+- **Kontekst:** PRD F8 je dizajniran; podaci imaju samo "Video ABS n".
+- **Odluka:**
+  - ABS 1–6 (`ABS_LEVELS`): 4/5/5/5/6/6 vežbi, 2/2/2/3/3/3 kruga, 60s između krugova, fiksni brojevi; vežbe u visu (podizanje nogu u visu od nivoa 4, toes-to-bar u 6) uvek imaju zamenu bez visa. HIIT 1–3 (`HIIT_LEVELS`): 30/30 × 6, 40/20 × 8, 45/15 × 10 rundi; runda = jedan interval, vežbe se smenjuju (`meta.rotate`); burpi od nivoa 2.
+  - Nivo (F8.3): `start + ⌊redni broj nedelje šablona / 2⌋`, start 1 u prvom ciklusu (`cycleOrdinal = 1`), 2 u svakom sledećem; ABS ≤ 6, HIIT ≤ 3. Nivo iz podataka (`meta.sourceLevel`) se ne koristi (PRD ima prednost nad Letnjim "nedeljno"). Lakat deload nedelja ima nivo iste nedelje šablona.
+  - Deload: "lagano" = ABS 1, "pola" = HIIT 1 sa pola rundi (⌈6/2⌉ = 3).
+  - Zimski ABS-HIIT (`combo`): HIIT nivo, posle svake HIIT vežbe jedna ABS vežba bez visa na isti interval; `circuits` i pauza ostaju u `meta`, opis u `text`.
+  - Beast: ABS se vezuje za **slot** 1 i 2 (F8.2), ne za šablonski dan: kad slot 2 rotira, ABS ide i na Dan 4/6; na slotu 3+ se uklanja.
+  - Lakat (F8.4) preko `elbowPhase`: L0–L2 bez visa (zamena iz biblioteke, `substitutedFrom` + napomena), L0–L1 burpi / burpi sa sklekom / polu-burpi → polu-burpi bez skleka. Važi samo za ABS/HIIT; burpi u šablonima (Beast EMOM) menja lakat politika kroz `substitute`.
+  - Izlaz: `kind` abs/hiit, `sets` = krugovi/runde, stavke `reps` ili `durationSec` (baza null), `text` = opis nivoa, `meta.filled`, `meta.level`.
+- **Fajlovi:** `web/src/lib/engine/abs-hiit.ts`, `web/tests/engine/abs-hiit.test.ts`.
+
+## D32-engine: `generateCycle`, kalendar, `recomputeFrom` i lakat ulazna tačka
+
+- **Kontekst:** TECH §4.4–4.5, DB §5.2–5.3, PRD F3, F7.10.
+- **Odluka:**
+  - Ulaz `CycleInput` (čist podatak): `goal`, `template?`, `elbowMode`, `startDate` (prvi dan test nedelje), `schedule`, `tests` (+ `previousMaxes?`; korak 1 `resolveMaxes` je u engine-u), `settings?` (rehab/prehab, podrazumevano DB default), `tolerated?`, `startPhases?`, `nextGoal?`, `cycleOrdinal`. Nedostajuće obavezne baze → `EngineError("missing_max")`.
+  - Kalendar (`buildCalendar`, `cycleCalendar`): `weekIndex` 0 = test, pa uzastopne nedelje od `startDate` (početak ne mora biti ponedeljak; dani se mapiraju po danu u nedelji). Lakat deload ide pre nedelje šablona i kad je i > 0 i i % 3 = 0 (posle svake 3 trening nedelje, nikad posle poslednje): Letnji/Zimski +1, Beast +2 nedelje. Datumi: `calendar.ts` (čista aritmetika nad brojem dana, bez `Date` i vremenske zone).
+  - `templateWeek`: nedelja šablona za trening i lakat deload, **1 / 2 za deload** (indeks deload šablona), null za test/retest; `templateDay` za test/retest = dan testa (1–7).
+  - Bez AZ (`resolved.bezAZ`): `withoutAZ` i na trening i na deload nedelje; retest uvek testira AZ.
+  - Retest: `nextGoal ?? goal` (PRD F3.3: "podrazumevano isti cilj"), burpi samo za izdržljivost; blokovi nose `meta.previous` (maxevi ciklusa).
+  - Fiksne stavke (F3.5): `tekst` blok na kraju dana; rehab (`meta.fixed: "rehab"`, `when: "uvece"`, natpis "Uveče") na upper slotu 1 i 2, prehab (`meta.fixed: "prehab"`) na danima nogu sa treningom; samo trening, lakat deload i deload nedelje (ne test/retest).
+  - `generateTestWeek(TestWeekInput)` vraća 7 dana test nedelje (normalna: dan i = i-ti dan od `startDate`; lakat: po danu u nedelji, faze `startPhases` ili L0/P0). `generateCycle` vraća dane od prvog dana posle test nedelje do kraja retesta.
+  - `GeneratedPlan` je proširen: `endDate`, `trainingWeeks` (šablon, bez lakat deloada), `weeks: GeneratedWeek[]` (vrsta, datumi, izostavljeni dani).
+  - `inputsHash` = SHA-256 kanonskog `{ kind: "cycle", engineVersion, input: { ...input, template } }`; preračun hešira i `fromDate` i `history` (nova `plan_version`); test nedelja `{ kind: "test_week", … }`.
+  - `recomputeFrom(input, fromDate, history)` računa ceo ciklus sa istorijom faza i vraća dane `>= fromDate` (i nedelje koje se završavaju `>= fromDate`). Kalendar ne zavisi od faza, pa se indeks nedelje šablona nastavlja; bez istorije dani su identični `generateCycle`.
+  - **Lakat ulazna tačka** (`elbow-policy.ts`): `ElbowPolicy { enabled, phasesFor(week, date), scheduleOptions(week, phases), transformDay(day, ctx), modifiers(ctx), minEmomIntervalSec(ctx) }`; fabrika `ElbowPolicyFactory(input, history)` kroz `GenerateOptions.elbowPolicyFactory` (nije deo heša), podrazumevano `defaultElbowPolicyFactory = basicElbowPolicy`: van lakta `NO_ELBOW_POLICY` (identitet); u laktu faze = početne + potvrđena istorija (`phasesAt`, **bez projekcije**), lakat deload = `min(faza, L1)` (F7.10, nikad teže od trenutne), ostalo identitet. Modifikatori politike se spajaju sa plafonom slota (`composeModifiers`: manji plafon, ulančani hook-ovi). U lakat režimu svi dani (i odmor, test, retest) nose `elbowPhase`/`dipsPhase`.
+- **Fajlovi:** `web/src/lib/engine/generate.ts`, `web/src/lib/engine/elbow-policy.ts`, `web/src/lib/engine/calendar.ts`, `web/src/lib/engine/types.ts`, `web/src/lib/engine/index.ts`, `web/tests/engine/generate.test.ts`, `web/tests/engine/calendar.test.ts`, `web/tests/engine/fixtures/cycle.ts`.
+
+## D33-infra: ESLint ignoriše `coverage/`
+
+- **Odluka:** `coverage/**` je u `globalIgnores` (generisan HTML izveštaj Vitest-a davao je upozorenja).
+- **Fajlovi:** `web/eslint.config.mjs`.
