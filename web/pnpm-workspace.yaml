@@ -1,0 +1,10 @@
+packages: []
+
+# Lokalni store van web/ (globalni pnpm store na ovoj mašini je bio oštećen, vidi DECISIONS D01).
+storeDir: ../.pnpm-store
+
+allowBuilds:
+  sharp: true
+  unrs-resolver: true
+  msw: false
+  esbuild: true

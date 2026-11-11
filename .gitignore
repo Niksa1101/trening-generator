@@ -21,3 +21,6 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .vercel/
+
+# pnpm store (lokalni, vidi DECISIONS)
+.pnpm-store/
