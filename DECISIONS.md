@@ -82,3 +82,72 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Kontekst:** TECH §6.1, DB §6.
 - **Odluka:** skripte učitavaju `.env.local` i rade nad `DATABASE_URL_UNPOOLED` (postavlja se kao `DATABASE_URL` pre importa `db`). Username se normalizuje (trim + lowercase, kao username plugin), `name`/`displayUsername` su originalni oblik, email `<username>@local.invalid`. Seed je idempotentan: postojeći nalog se ne dira, a `user_settings` se dopunjava sa `ON CONFLICT DO NOTHING` (ako je falio). `reset-2fa` bez `--yes` samo opisuje šta bi uradio (exit 2); sa `--yes` u transakciji briše `two_factor` redove i postavlja `two_factor_enabled = false`. Sesije se ne opozivaju i ne piše se audit (nema odgovarajućeg `audit_event`).
 - **Fajlovi:** `web/scripts/seed.ts`, `web/scripts/reset-2fa.ts`, `web/scripts/_env.ts`.
+
+## D10-engine: izlaz stavki sa šemom i formule po seriji
+
+- **Kontekst:** `plan_item` ima jednu bazu i jedan procenat (DB §3.5), a top + back-off, myo i talas imaju različit % (i bazu) po seriji. `plan_item` nema `meta`.
+- **Odluka:**
+  - `top_backoff` je **jedna stavka** sa `repsScheme` (npr. `46/36/32/30`); `baseCode`/`pct` su od top serije, a formula svake serije je u `plan_block.meta.setFormulas["<position stavke>"]` (`{ base, baseValue, pct, plannedPct }[]`). Isto za `myo` i stavke talasa.
+  - `myo`: `repsScheme` = glavni delovi (`17/15/13/11`), rep `+3+2` je u `meta.myoTail` i u `note`.
+  - `talas`: šema je raširena po seriji (5-4-3-2-1 → 15 serija), fiksna stavka (AZ 1) ima `reps`; `meta.groups`, `meta.groupRestSec` (= 5s × ponavljanja prve procentne stavke + dodatak), `restKind = po_ponavljanju`.
+  - Piramide/lestvice/JR: sve stavke bloka dele šemu i nose bazu/procenat vrha; fiksni vrh → baza i % su `null`. `meta.peak` opisuje kako je vrh dobijen.
+  - Silazne: `pct` = donji procenat (od njega se gradi, Sistem 1.3), `meta.descending`.
+  - Opseg pauze ("120–150s"): `restSec` = donja granica, `meta.restMaxSec` = gornja.
+  - "× MAX": `reps` = trenutni max baze, `pct` = 1, `note = "MAX"`. Lestvica do otkaza: šema `1…MAX`, `note = "do otkaza"`.
+  - `tekst` blok nema stavki (DB check traži broj ili vreme); kod vežbe je u `meta.exerciseCode`.
+- **Razlog:** 1:1 mapiranje na postojeće kolone, a formula (F4.4) ostaje proverljiva za svaku seriju.
+- **Fajlovi:** `web/src/lib/engine/types.ts`, `web/src/lib/engine/blocks.ts`.
+
+## D11-engine: proširenja šablonskih tipova (TECH §4.3)
+
+- **Kontekst:** skica iz TECH §4.3 ne pokriva sve slučajeve iz Sistema 7.
+- **Odluka:** imena tipova su zadržana, dodato je:
+  - `ItemSpec`: `max` (× MAX), `schemeFactor` (Beast D43: šir. N = pola skleka), `note`. Doziranje je tačno jedno od `pct`/`max`/`fixedReps`/`durationSec` (osim u šemama, gde dolazi iz vrha).
+  - `PeakSpec`: `{ pct }` (vrh = ⌈p × MAX⌉), `{ volumeX }` (zbir ≈ x × MAX), `{ sumPct }` (JR/ladder: zbir ≤ ⌈p × MAX⌉, PRD 3.2), `{ fixed }`; uz `base`, `plus` (+1 na vrhu, u stepenicima) i `repeatPeak` (vrh 2×). Lestvica prima `PeakSpec | { toFailure: true }`.
+  - `silazne`: `stepPct` (podrazumevano 0.05) i `sets`. Broj serija je podrazumevano `(from − to)/step + 1`; Zimski D13 "Z 50→25% (8…4)" je u podacima 5 serija, pa šablon tu zadaje `sets: 5`.
+  - `talas.rest.extraSec` može biti niz po grupi (Beast D43: +30/30/60/60/60s); `myo.rest`, `kruzni.rest` opcioni; `active_rest.exercise`; blokovi `abs`/`hiit` (fiksne stavke, `level`, `workSec`, `restSec`) i `tekst`; `RestSpec` ima `maxSec` i `{ kind: "auto" }` (Sistem 5); `BlockSpec.label` i `meta`.
+  - `TemplateDay` ima `day` i `title` (za `plan_day.template_day` i `title`).
+- **Razlog:** šabloni ostaju čisti podaci, a sva računica je u `blocks.ts`.
+- **Fajlovi:** `web/src/lib/engine/types.ts`, `web/src/lib/engine/blocks.ts`.
+
+## D12-engine: zaokruživanja i modifikatori u `expandBlock`
+
+- **Kontekst:** Sistem i PRD ne preciziraju nekoliko graničnih slučajeva.
+- **Odluka:**
+  - Svaki ceil ide posle zaokruživanja na 1e-9 (`0.55 × 100 = 55.00000000000001 → 55`, `⌈1.1 × 50⌉ = 55`).
+  - Vrh po volumenu: najbliži zbir; kod jednake udaljenosti manji vrh (opreznije).
+  - JR/ladder: cilj je `⌈p × MAX⌉` ("zaokruživanje je i ovde ceil", PRD 3.2).
+  - Lestvica sa korakom 2 i vrhom po procentu: vrh se poravnava nagore na paran broj.
+  - Faktor pauze: sekunde × faktor, nagore na 5s (30 → 45, 45 × 1.25 → 60); "s po ponavljanju" nagore na 1s; EMOM interval istim pravilom.
+  - Hook-ovi (`BlockModifiers`: `capPct` korak 6, `sets`/`peak` korak 7, `restFactor` korak 9, `substitute` korak 10) su sada identitet. Plafon se primenjuje na `pct` (a `plannedPct` ostaje iz šablona); MAX ispod plafona postaje `⌈plafon × MAX⌉`. Zamena dobija stavku pre ceil-a i sme da promeni vežbu, bazu, % i `schemeFactor` (npr. P0: uski incline od S × 0.8).
+- **Razlog:** determinizam i redosled TECH §4.4.
+- **Fajlovi:** `web/src/lib/engine/formula.ts`, `web/src/lib/engine/rest.ts`, `web/src/lib/engine/blocks.ts`.
+
+## D13-engine: efektivni maxevi (`resolveMaxes`)
+
+- **Kontekst:** PRD F2.4–F2.6 i Sistem 13.3/13.6.
+- **Odluka:**
+  - Lakat režim: AZ, Zs, Ns, Ps, beep Z i beep P se ignorišu ako su uneti (lista `ignored`); Zs i Ps se izvode iz korigovanih Z i P. P se **ne testira** u lakat test nedelji (`testedCodes`), ali ako je unet (P4, Sistem 13.6: "P testiraš sa 2 u rezervi"), dobija +2 kao Z, N, A. Bez P → `noDipsMax` (P0 od S).
+  - Ako vuča (Z, N, A) u lakat režimu nije uneta, a postoje stari maxevi, koristi se `⌈0.8 × stari⌉` (Sistem 13.3), izvor `izvedeno`.
+  - Preneti maxevi (`carried`) se ne koriguju (već su efektivni).
+  - Guma: provera minimuma (Sistem 2.4) se radi na efektivnoj vrednosti (u lakat režimu rezultat + 2) i samo za testirane baze bez upisane gume. Izvedene baze nasleđuju gumu izvora.
+  - Nedostajuće obavezne baze (Z, A, P, S, B; P ne u lakat režimu) se vraćaju u `missing`, ne bacaju grešku. BUR bez testa: blok daje fiksno 5 (`note`), za bilo koji šablon.
+- **Fajlovi:** `web/src/lib/engine/bases.ts`.
+
+## D14-engine: katalog vežbi
+
+- **Kontekst:** Sistem 3, 7, 9, 12.1, 13.5–13.6 i PRD F8 ne daju kodove ni sve atribute.
+- **Odluka:** kodovi su ascii snake_case (`types.ts` `EXERCISE_CODES`). Burpi, ABS i HIIT imaju obrazac `core` (12.1 ih ne svrstava u vuču/potisak/noge); rehab, prehab i mobilnost imaju obrazac `null`. "Široki neutralni zgib" ima hvat `siroki` (jedini široki hvat u podacima, meta zamene 13.5). Jednonožni GB/HL i skok iskorak su podrazumevano "/n" (šablon može da prepiše, npr. Beast "ukupno"). Pred-vežbe P faza su porodica `p_prevezba` (ne zamenjuju se ponovo); `propadanje_guma` ima bazu `P_GUMA`. Dodat je `polu_burpi_bez_skleka` (PRD F8.4) i ABS vežbe bez visa (`podizanje_nogu_lezeci`, `bocni_plank`) za zamenu pre L3.
+- **Fajlovi:** `web/src/lib/engine/exercises.ts`, `web/src/lib/engine/types.ts`.
+
+## D15-engine: SHA-256 u čistom TypeScript-u
+
+- **Kontekst:** `inputsHash` (TECH §4.1) treba i na edge-u; WebCrypto je asinhron.
+- **Odluka:** `hash.ts` ima sopstveni sinhroni SHA-256 (FIPS 180-4, `TextEncoder` za UTF-8), bez `node:crypto`; testovi ga porede sa `node:crypto`. Kanonski JSON: ključevi sortirani, bez razmaka, `undefined` polja izostavljena (u nizu `null`), `-0 → 0`, ne-konačni brojevi i ne-obični objekti (npr. `Date`) bacaju grešku.
+- **Fajlovi:** `web/src/lib/engine/hash.ts`.
+
+## D16-engine: podrazumevane pauze (`defaultRest`, Sistem 5)
+
+- **Kontekst:** tabela iz Sistema 5 ima preklapanja i praznine.
+- **Odluka:** važi samo kad šablon zada `{ kind: "auto" }` (šabloni inače prepisuju pauzu iz Sistema 7). Redosled pravila: tip bloka (EMOM, talas 5s/pon., silazna piramida Do 60s, lestvica Do 90s / AZ do otkaza Do 150s, puna piramida/silazne/kružni/ABS/HIIT min, JR/ladder/active rest, myo 180s, tempo 120–180s) → noge 60s (GB 45s) → superset/kompleks (sa AZ 150–180s; 2 vežbe 180s, ≥ 45% 180–240s; 3+ vežbe 120–180s, ≥ 9 serija 60–120s) → AZ (MAX 150s / Beast 240s; 120–150s; ≥ 90% 150–180s) → Zimski ravne 40–75% 120s (3 serije 180s), Zimski top 180s → Beast ≥ 8 serija ≤ 40% 90s → ≥ 60%: 300s (zgib ≥ 90% 360s) → lake pomoćne: sklek varijante 60s, ostalo 90s (Beast D8).
+- **Fajlovi:** `web/src/lib/engine/rest.ts`.
