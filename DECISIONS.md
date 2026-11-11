@@ -42,3 +42,43 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Playwright: jedan projekat `Pixel 7` (mobile-first), browseri nisu instalirani (`pnpm exec playwright install chromium` kad zatreba).
   - `scripts/seed.ts` i `scripts/reset-2fa.ts` su stubovi (ispisuju TODO, exit 1).
 - **Fajlovi:** `web/docker-compose.yml`, `web/docker/postgres/`, `web/.env.example`, `web/.gitignore`, `web/src/lib/ratelimit/redis.ts`, `web/drizzle.config.ts`, `web/vitest.config.ts`, `web/playwright.config.ts`, `web/scripts/`.
+
+## D06-auth: Better Auth konfiguracija, CLI i sesije u bazi
+
+- **Kontekst:** TECH §6.1, DB §3.1. `@better-auth/cli` je zamrznut na 1.4.x; CLI za 1.7 je paket `auth`. Sa `secondaryStorage` Better Auth podrazumevano ne pravi tabele `session` i `verification`, a DB §3.1 ih navodi. Better Auth 1.7 `SecondaryStorage` traži i `getAndDelete` i `increment`.
+- **Odluka:**
+  - Šema je generisana sa `npx auth@1.7.19 generate --config src/lib/auth/auth.ts` i ručno prilagođena: kolone bez eksplicitnih imena (`casing: "snake_case"`), svi trenuci `timestamptz`, snake_case imena indeksa. Nullability i default-i su ostali kako ih generiše CLI (npr. `two_factor_enabled` default false, nullable).
+  - `session.storeSessionInDatabase: true` i `verification.storeInDatabase: true`: Redis je brzi sloj, a baza ostaje izvor za listu/opoziv sesija (F11) i preživljava pražnjenje Redisa.
+  - `createAuth({ allowSignUp })` fabrika; aplikacija koristi `auth = createAuth()` (signUp isključen), seed pravi zasebnu instancu sa `allowSignUp: true`. `autoSignIn: false` (signUp ne pravi sesiju). `maxPasswordLength: 128`.
+  - `advanced.useSecureCookies` samo kad je `NODE_ENV=production` (lokalno http); `cookiePrefix: "tg"`, `SameSite=Lax`, `HttpOnly`. `trustedOrigins` = origin iz `BETTER_AUTH_URL`. Telemetrija isključena.
+  - `secondaryStorage` adapter (`src/lib/auth/secondary-storage.ts`): ključevi sa prefiksom `ba:` (odvojeno od limitera §6.3), `getdel` za `getAndDelete`, Lua `INCR` + `EXPIRE` samo pri kreiranju za `increment`. Upstash klijent automatski parsira JSON, pa `get` vraća vrednost nazad u string.
+  - Argon2id preko `@node-rs/argon2` (m=19456, t=2, p=1); `verify` vraća false za neispravan hash umesto izuzetka.
+  - Lockout hookovi (`lockoutCheck`, `lockoutRecord`) su uvezani u `hooks.before/after`, ali su prazni (TODO za sledeći zadatak).
+  - Klijent nema `onTwoFactorRedirect` sa `window.location` (ESLint pravilo Next-a); login stranica reaguje na `twoFactorRedirect`.
+- **Fajlovi:** `web/src/lib/auth/*`, `web/src/lib/security/lockout.ts`, `web/src/app/api/auth/[...all]/route.ts`, `web/src/lib/db/schema/auth.ts`.
+
+## D07-db: detalji šeme koje DB.md ne precizira
+
+- **Kontekst:** DB §3 ne navodi sva ON DELETE pravila, tipove u TS-u ni dodatne opsege.
+- **Odluka:**
+  - Sve što DB.md traži (parcijalni unique indeksi, check-ovi) ide kroz Drizzle (`uniqueIndex().where()`, `check()`); **ručna SQL migracija nije bila potrebna**. Jedna migracija: `drizzle/0000_init.sql`.
+  - `date` kolone su `mode: "string"` (`YYYY-MM-DD`, Europe/Belgrade dan), `numeric(4,2)` je `mode: "number"` (JS broj, 1.05 staje).
+  - ON DELETE: `cycle.previous_cycle_id`, `test_result.plan_day_id`, `plan_version.phase_decision_id` → `SET NULL`; `plan_day.plan_version_id`, `pain_log.plan_day_id` → `CASCADE` (brisanje ide samo kaskadno od `user`/`cycle`).
+  - Dodatni check-ovi (nenegativnost/sanity): `cycle.training_weeks > 0`, `end_date >= start_date`, `test_result.effective_value >= 0`, `plan_day.week_index >= 0`, `plan_version.version >= 1`, `plan_block.sets >= 1` i odmori ≥ 0 (EMOM > 0), `plan_item` pct/reps/trajanje ≥ 0, `set_log.set_index >= 0`, `phase_decision` ne može biti i potvrđen i odbačen, `audit_log.user_agent` ≤ 512 (check umesto varchar). Otvoren predlog faze: indeks `phase_decision_one_open`.
+  - `from_phase/to_phase` ostaju `text` (kao u DB.md) sa check-om po `phase_kind`.
+  - Indeksi van DB.md: `cycle(user_id, created_at)` (istorija), `plan_day(plan_version_id)`.
+  - `enums.ts` izvozi za svaki enum niz vrednosti (`GOALS`…), `pgEnum` i TS union (`Goal`…); tu su i `SCHEDULE_DAYS`, `ScheduleSlot`, `Schedule` i `DEFAULT_SCHEDULE` (jsonb raspored, ne Postgres enum). Relacije su u `schema/relations.ts`.
+  - `phase_decision.evidence` je tipizovan kao `{ painLogIds: string[], ... }`.
+- **Fajlovi:** `web/src/lib/db/schema/*`, `web/drizzle/`.
+
+## D08-test: test baza i integracioni testovi
+
+- **Kontekst:** TECH §9.2; integracioni testovi dele jednu bazu `trening_test`.
+- **Odluka:** `tests/helpers/db.ts` (`connectTestDb`, `migrateTestDb`, `truncateAll`, `expectConstraintViolation`) odbija ne-lokalni `DATABASE_URL_TEST` (zaštita od TRUNCATE na pravoj bazi). Integracioni testovi su u `tests/integration/`, preskaču se ako `DATABASE_URL_TEST` nije postavljen, i sami primenjuju migracije u `beforeAll`. Dodat `pnpm db:migrate:test`. Kad bude više integracionih fajlova, treba ih izdvojiti u Vitest projekat bez paralelizma fajlova (`fileParallelism: false`), jer dele bazu.
+- **Fajlovi:** `web/tests/helpers/db.ts`, `web/tests/integration/`, `web/scripts/migrate-test.ts`, `web/package.json`.
+
+## D09-auth: seed i reset-2fa
+
+- **Kontekst:** TECH §6.1, DB §6.
+- **Odluka:** skripte učitavaju `.env.local` i rade nad `DATABASE_URL_UNPOOLED` (postavlja se kao `DATABASE_URL` pre importa `db`). Username se normalizuje (trim + lowercase, kao username plugin), `name`/`displayUsername` su originalni oblik, email `<username>@local.invalid`. Seed je idempotentan: postojeći nalog se ne dira, a `user_settings` se dopunjava sa `ON CONFLICT DO NOTHING` (ako je falio). `reset-2fa` bez `--yes` samo opisuje šta bi uradio (exit 2); sa `--yes` u transakciji briše `two_factor` redove i postavlja `two_factor_enabled = false`. Sesije se ne opozivaju i ne piše se audit (nema odgovarajućeg `audit_event`).
+- **Fajlovi:** `web/scripts/seed.ts`, `web/scripts/reset-2fa.ts`, `web/scripts/_env.ts`.
