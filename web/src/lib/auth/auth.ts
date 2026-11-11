@@ -5,8 +5,8 @@ import { twoFactor, username } from "better-auth/plugins"
 
 import { db } from "@/lib/db"
 import * as schema from "@/lib/db/schema"
-import { lockoutCheck, lockoutRecord } from "@/lib/security/lockout"
 
+import { authAfterHook, authBeforeHook } from "./hooks"
 import { hashPassword, verifyPassword } from "./password"
 import { upstashSecondaryStorage } from "./secondary-storage"
 
@@ -21,6 +21,42 @@ function trustedOrigins(): string[] {
   return url ? [new URL(url).origin] : []
 }
 
+/**
+ * HTTP putanje koje aplikacija ne koristi ili koje zaobilaze pravila (D26-auth). Važi samo za
+ * router; serverski pozivi `auth.api.*` (seed, server akcije) i dalje rade, uz hookove.
+ * - `/sign-in/email`: email je `<username>@local.invalid`, pa bi zaobišao lockout po username-u.
+ * - `/change-password`, `/two-factor/generate-backup-codes`: F1.5 traži i TOTP → server akcije.
+ * - `/two-factor/disable`, `/two-factor/get-totp-uri`: 2FA je obavezan; reset ide skriptom.
+ * - `/list-sessions`: vraća tokene svih sesija; lista se pravi na serveru.
+ */
+export const DISABLED_PATHS = [
+  "/sign-in/email",
+  "/sign-in/social",
+  "/sign-up/email",
+  "/verify-password",
+  "/change-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/request-password-reset",
+  "/reset-password",
+  "/send-verification-email",
+  "/verify-email",
+  "/list-sessions",
+  "/list-accounts",
+  "/account-info",
+  "/link-social",
+  "/unlink-account",
+  "/get-access-token",
+  "/refresh-token",
+  "/update-session",
+  "/two-factor/disable",
+  "/two-factor/get-totp-uri",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/send-otp",
+  "/two-factor/verify-otp",
+]
+
 export interface CreateAuthOptions {
   /** Samo za `scripts/seed.ts`: privremeno dozvoljava `signUpEmail`. */
   allowSignUp?: boolean
@@ -32,6 +68,7 @@ export function createAuth({ allowSignUp = false }: CreateAuthOptions = {}) {
     baseURL: process.env.BETTER_AUTH_URL,
     secret: process.env.BETTER_AUTH_SECRET,
     trustedOrigins: trustedOrigins(),
+    disabledPaths: DISABLED_PATHS,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     secondaryStorage: upstashSecondaryStorage,
     emailAndPassword: {
@@ -58,7 +95,7 @@ export function createAuth({ allowSignUp = false }: CreateAuthOptions = {}) {
       defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
     },
     telemetry: { enabled: false },
-    hooks: { before: lockoutCheck, after: lockoutRecord },
+    hooks: { before: authBeforeHook, after: authAfterHook },
     // nextCookies mora biti poslednji.
     plugins: [
       username(),

@@ -218,3 +218,52 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - ABS-HIIT: 2 kruga od **ned. 4** (PRD F8.2), iako podaci imaju 2 kruga već u ned. 3 (D16, D19), a ne u D23/D26; važi PRD.
   - Izuzeci (16): 15 brojeva ±1 iz Sistema 11 (ENDURANCE klasično zaokruživanje: D22/D29 S i Incline EMOM, A top; D25 A 15; D27 **i D34** S, Incline, A, Bench) + **1 nova anomalija** pauze: D33 jednonožni HL 60–90s (D26 i Sistem 7.3: 60s), šablon ostaje 60s.
 - **Fajlovi:** `web/src/lib/engine/templates/zimski.ts`, `web/tests/engine/fixtures/zimski-golden.ts`, `web/tests/engine/golden-zimski.test.ts`.
+
+## D25-auth: lockout, rate limit i audit u Better Auth hookovima
+
+- **Kontekst:** TECH §6.2, §6.3, §6.8; PRD F1.6. Better Auth 1.7 izvršava korisničke `hooks.before/after` **pre** hookova pluginova (`dispatch.mjs`, `getHooks`), a `before` i `after` istog zahteva dele isti `ctx.context` objekat.
+- **Odluka:**
+  - Logika je u `src/lib/auth/hooks.ts` (`authBeforeHook`, `authAfterHook`); `src/lib/security/lockout.ts` je samo rad sa bazom (atomični upsert sa `CASE`, `now` kao parametar zbog testova). Identitet iz `before` se čuva u `WeakMap` po `ctx.context` za `after`.
+  - Čuvane putanje: `/sign-in/username` (ključ = `body.username`, trim + lowercase, najviše 64 znaka), `/two-factor/verify-totp` i `/two-factor/verify-backup-code` (ključ = username korisnika iz sesije, inače iz privremenog 2FA cookie-ja: `getSignedCookie(createAuthCookie("two_factor").name)` → `internalAdapter.findVerificationValue(id).value` = user id → `findUserById`), i putanje sa sesijom koje proveravaju lozinku (`/two-factor/enable`, `/two-factor/generate-backup-codes`, `/change-password`): tu se broji samo greška `INVALID_PASSWORD`.
+  - Redosled u `before`: lockout (zaključan → `login_zakljucan` + 429 bez provere lozinke), pa limiteri (`login_ip` + `login_user` za lozinku, `twofa` za ostalo, ključ = heš IP-a i 2FA cookie-ja ili sesije). Odgovor je uvek 429 "Previše pokušaja, pokušaj kasnije" sa `Retry-After`, isto za postojeći i nepostojeći nalog.
+  - Pravilo: 5 neuspeha → `locked_until = now + 15 min × 2^lockouts` (najviše 24 h), `lockouts++`, `failed_count = 0`. Neuspesi lozinke i koda dele brojač istog username-a.
+  - **Tačna lozinka uz uključen 2FA ne resetuje brojač**; reset (`failed_count = 0`, `lockouts = 0`, `locked_until = null`) radi tek potpuna prijava (sesija nastala posle koda) ili uspešna provera koda uz sesiju. Inače bi napadač koji zna lozinku naizmenično resetovao brojač i neograničeno pogađao TOTP. Vraćanje `lockouts` na 0 pri uspehu nije opasno (zahteva i lozinku i kod), a korisniku sledeći put vraća 15 min.
+  - `trustDevice` se u `before` prepisuje u `false` (F1.3: kod pri svakoj prijavi).
+  - Audit: `login_uspeh` (sesija bez 2FA ili posle koda), `login_neuspeh` (lozinka; `metadata.reason` = `rate_limit` ili `reauth`), `login_zakljucan` (trenutak zaključavanja i svaki odbijen pokušaj dok traje), `2fa_neuspeh`, `2fa_ukljucen` (prvi ispravan kod posle `enable`), `backup_kodovi_novi`, `lozinka_promenjena`, `sesija_opozvana`, `odjava_sve`. Pokušaji odbijeni limiterom se takođe upisuju (F1 PK: svaki pokušaj). Zahtevi koje odbije ugrađeni Better Auth limit (pre hookova) se ne upisuju. Odjava nema događaj u enum-u, pa se ne upisuje.
+  - `audit()` ne baca (greška se loguje), da prijava ne padne zbog audita; `auditOrThrow()` je za testove. Metadata prolazi kroz `sanitizeMetadata` (ključevi tipa password/token/code/secret se odbacuju). IP je prvi iz `x-forwarded-for` (validan `inet` ili `null`), UA skraćen na 512.
+  - Dummy hash: username plugin za nepostojećeg korisnika sam poziva `ctx.context.password.hash(password)` (Argon2id), pa vreme odgovora ne otkriva nalog; dodatni kod nije potreban.
+- **Fajlovi:** `web/src/lib/auth/hooks.ts`, `web/src/lib/security/lockout.ts`, `web/src/lib/security/audit.ts`, `web/src/lib/security/request-meta.ts`.
+
+## D26-auth: isključene HTTP putanje i server akcije za F1.5
+
+- **Kontekst:** `emailAndPassword` je uključen (username plugin ga koristi), pa Better Auth izlaže i putanje koje aplikacija ne koristi. Email je `<username>@local.invalid` (D09), pa bi `/sign-in/email` zaobišao lockout po username-u. F1.5 traži TOTP za promenu lozinke, a Better Auth `/change-password` traži samo staru lozinku. `/list-sessions` vraća klijentu tokene svih sesija.
+- **Odluka:** `disabledPaths` (važi samo za HTTP router, ne za `auth.api.*`) isključuje: sign-in/email i social, sign-up, verify-password, change-password, change-email, update-user, delete-user, reset lozinke, verifikaciju emaila, list-sessions, naloge/tokene, update-session, `two-factor/disable` (2FA je obavezan, gasi se samo skriptom), `two-factor/get-totp-uri`, `two-factor/generate-backup-codes`, OTP. Promena lozinke i nova grupa backup kodova su server akcije (`src/server/actions/account.ts`) koje traže TOTP (`auth.api.verifyTOTP` uz sesiju) **i** lozinku; promena lozinke opoziva ostale sesije. Lista sesija se pravi na serveru, klijent dobija samo id, opis uređaja (`userAgentFromString`), IP i poslednju aktivnost (`session.updatedAt`, osvežava se najviše jednom dnevno, `updateAge`); opoziv jedne sesije traži token po id-u na serveru. Tekuća sesija se ne opoziva sa liste (za to je Odjava).
+- **Fajlovi:** `web/src/lib/auth/auth.ts`, `web/src/server/actions/account.ts`, `web/src/app/(app)/podesavanja/**`.
+
+## D27-security: proxy, CSP, headeri i provera pristupa
+
+- **Kontekst:** TECH §6.4–6.6; Next 16 koristi `src/proxy.ts` (Node runtime; `middleware.ts` je zastareo).
+- **Odluka:**
+  - `src/proxy.ts`: bez `tg.session_token` (i `__Secure-` varijante, `getSessionCookie`) sve osim `/login` i `/login/2fa` ide na `/login`; pravi nonce (16 B) i CSP (`buildCsp`) u request i response headeru. Matcher preskače `api`, `_next/static|image`, fajlove sa ekstenzijom i prefetch zahteve (Next preporuka). Proxy ne preusmerava prijavljenog sa `/login` (zastareo cookie bi napravio petlju); to radi stranica posle prave provere sesije.
+  - CSP je tačno po TECH §6.5, plus `font-src 'self'`; u `next dev` dodatno `'unsafe-eval'` (script-src) i `ws:` (connect-src, HMR). Root layout čita `x-nonce` i prosleđuje ga `next-themes` (inline skripta), zato su sve stranice dinamičke (ƒ).
+  - Ostali headeri iz §6.5 idu kroz `next.config` `headers()`; HSTS samo u produkciji (lokalno je http). `poweredByHeader: false`.
+  - `requireUser()` (stranice, layout, server akcije): nema sesije → `/login`, 2FA isključen → `/podesavanja/2fa` (`allowPendingTwoFactor` samo za tu stranicu). **Svaka stranica u `(app)` sama zove `requireUser()`**: layout se pri klijentskoj navigaciji ne renderuje ponovo, pa nije dovoljna zaštita. Dok 2FA nije uključen, layout ne prikazuje navigaciju.
+  - Route handleri: `requireApiUser(request)` (401 bez sesije, 403 bez 2FA) i `assertSameOrigin(request)` (Origin obavezan; mora biti origin iz `BETTER_AUTH_URL` ili `x-forwarded-host`/`host` zahteva; `Sec-Fetch-Site` ne sme biti cross-site). Oba bacaju `HttpError`, a `httpErrorResponse(error)` pravi JSON odgovor.
+  - Placeholder stranice `plan`, `lakat`, `istorija` (pored `danas`) postoje da navigacija ne vodi na 404; sadržaj dolazi u M3–M6.
+- **Fajlovi:** `web/src/proxy.ts`, `web/src/lib/security/csp.ts`, `web/src/lib/security/same-origin.ts`, `web/src/lib/security/http-error.ts`, `web/src/lib/auth/require-user.ts`, `web/next.config.ts`, `web/src/app/layout.tsx`, `web/src/app/(app)/**`, `web/src/app/(auth)/**`.
+
+## D28-ratelimit: limiteri, fail-open i lokalni Redis
+
+- **Kontekst:** TECH §6.3. `@upstash/ratelimit` 2.2 piše Lua skripte sa `#!lua flags=allow-key-locking`, što razume samo Upstash; lokalni Redis 7 (i 8) ih odbija ("Unexpected flag in script shebang"), pa je limiter lokalno tiho propuštao sve.
+- **Odluka:** `src/lib/ratelimit/index.ts` ima svih šest limitera (sliding window, prefiks `rl:<ime>`; Better Auth koristi `ba:`), `checkRateLimit`, `enforceRateLimit(name, key)` (baca `RateLimitError` = `HttpError` 429 + `Retry-After`) i `hashKey` (ključ bez sirove vrednosti cookie-ja). Greška ili timeout Redisa (3 s) → zahtev prolazi uz log (fail-open): lockout u bazi ostaje zaštita, a bez Redisa ionako ne rade sesije. Za lokalni Redis (`localhost`) `getRatelimitRedis()` uklanja shebang u `eval` (evalsha sa originalnim hešom vraća NOSCRIPT, limiter tada zove `eval`); Upstash u produkciji dobija neizmenjen klijent. `actions`, `sync`, `export` su spremni za server akcije i route handlere.
+- **Fajlovi:** `web/src/lib/ratelimit/index.ts`, `web/src/lib/ratelimit/redis.ts`.
+
+## D29-test: Vitest projekti, auth helperi i uživo provera
+
+- **Kontekst:** D08 (integracioni fajlovi dele bazu); M1 "gotovo kada" traži živ tok.
+- **Odluka:**
+  - `vitest.config.ts` ima projekte `unit` i `integration` (`tests/integration/**`, `fileParallelism: false`).
+  - `tests/helpers/totp.ts` je sopstvena RFC 6238 implementacija (bez nove zavisnosti, proverena RFC test vektorima). `tests/helpers/auth-flow.ts` (`AuthHttpClient`, `loginWithTwoFactor`) radi programsku prijavu nad pokrenutom aplikacijom (cookie jar, `Origin`, opciono `x-forwarded-for`), uključuje 2FA ako nije uključen i vraća TOTP tajnu.
+  - `pnpm auth:verify-flow` (`scripts/verify-auth-flow.ts`) prolazi ceo M1 tok i brute-force i na kraju vraća čisto seed stanje (2FA isključen, bez sesija, lockout redova i `ba:*`/`rl:*` ključeva; audit redovi ostaju). Između prijava čeka 4 s zbog ugrađenog Better Auth limita (3 zahteva / 10 s na `/sign-in/*` i `/two-factor/*`), a pre brute-force dela briše `rl:*`, jer bi `login_user` (5 / 15 min) inače presekao pre lockout-a.
+  - shadcn komponente dodate CLI-jem (`npx shadcn@latest add`, D01): input, label, card, field, input-otp, alert, separator, badge, sonner (zavisnosti `input-otp`, `sonner`).
+- **Fajlovi:** `web/vitest.config.ts`, `web/tests/helpers/*`, `web/tests/integration/{lockout,audit,ratelimit}.test.ts`, `web/tests/security/*`, `web/scripts/verify-auth-flow.ts`, `web/package.json`, `web/src/components/ui/*`.
