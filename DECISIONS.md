@@ -151,3 +151,45 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Kontekst:** tabela iz Sistema 5 ima preklapanja i praznine.
 - **Odluka:** važi samo kad šablon zada `{ kind: "auto" }` (šabloni inače prepisuju pauzu iz Sistema 7). Redosled pravila: tip bloka (EMOM, talas 5s/pon., silazna piramida Do 60s, lestvica Do 90s / AZ do otkaza Do 150s, puna piramida/silazne/kružni/ABS/HIIT min, JR/ladder/active rest, myo 180s, tempo 120–180s) → noge 60s (GB 45s) → superset/kompleks (sa AZ 150–180s; 2 vežbe 180s, ≥ 45% 180–240s; 3+ vežbe 120–180s, ≥ 9 serija 60–120s) → AZ (MAX 150s / Beast 240s; 120–150s; ≥ 90% 150–180s) → Zimski ravne 40–75% 120s (3 serije 180s), Zimski top 180s → Beast ≥ 8 serija ≤ 40% 90s → ≥ 60%: 300s (zgib ≥ 90% 360s) → lake pomoćne: sklek varijante 60s, ostalo 90s (Beast D8).
 - **Fajlovi:** `web/src/lib/engine/rest.ts`.
+
+## D17-engine: format ABS/HIIT placeholdera u šablonima
+
+- **Kontekst:** PRD F8 (ABS/HIIT) računa `abs-hiit.ts` (korak 12, TECH §4.4), a šabloni moraju da označe gde blok ide (F8.2).
+- **Odluka:** placeholder je `BlockSpec` vrste `abs` ili `hiit` **bez stavki**, `rounds: 0`, `level` = nivo iz podataka ("Video ABS n"), `meta: { placeholder: true, sourceLevel, template, templateWeek, intensity? }`. Pravi ga `absPlaceholder(level, meta)` / `hiitPlaceholder(level, meta)` iz `templates/common.ts`, prepoznaje `isPlaceholder`. `expandBlock` placeholder pretvara u prazan blok (label "ABS n"/"HIIT n", `meta.level`); konačan nivo i stavke bira biblioteka (F8.3). Zimski "ABS-HIIT" je `hiit` placeholder sa `meta.combo: true`, a od ned. 4 i `meta.circuits: 2`, `circuitRestSec: 120`, `circuitRestMaxSec: 180` (2 kruga, pauza 2–3 min). Nivoi: Beast ABS `min(6, nedelja − 1)` (kao Letnji), Zimski `⌈(nedelja − 1)/2⌉` (podaci 1, 1, 2, 2; Intenzitet 3).
+- **Razlog:** šablon ostaje čist podatak; jedan format za sve šablone i deload.
+- **Fajlovi:** `web/src/lib/engine/templates/common.ts`, `web/src/lib/engine/blocks.ts`, `templates/letnji.ts`, `templates/deload.ts`, `templates/beast.ts`, `templates/zimski.ts`.
+
+## D18-engine: test blok (test nedelja i retest)
+
+- **Kontekst:** DB `plan_item` traži tačno jedno od `reps`/`reps_scheme`/`duration_sec`, a test (1 × MAX, MAX za 60s, beep) nema unapred poznat broj; rezultat ide u `test_result` (sa `plan_day_id`), ne u `set_log`.
+- **Odluka:** test je `plan_block` vrste `test` **bez stavki** (isto kao `tekst`, D10), jedan blok po testu. `BlockSpec` `{ kind: "test", test, exercise, protocol: "max" | "max_60s" | "beep", intervalSec?, paused?, perLeg?, rir?, text }`. Izlaz: `label` "Test: <vežba>", `text` = uputstvo (PRD F2.1), `sets` 1 (beep: null), `restKind` "nema" (beep: "emom" + `emomIntervalSec` za tajmer F2.3/F6.3), `meta`: `testCode`, `exerciseCode`, `protocol`, `perLeg`, `paused?`, `rir?`, `beepIntervalSec?`, `previous` (efektivni max iz prosleđenih maxeva, za retest prikaz, inače null), `band`. `reps = 0` i lažno trajanje su odbačeni (krše F3 PK "⌈p × MAX⌉ se poklapa" i mešaju doziranje sa rezultatom). Definicije testova i uputstva su u `templates/test-week.ts` (`TEST_DEFS`, `testInstructions`).
+- **Razlog:** 1:1 sa DB bez izmene šeme; UI i tajmer imaju sve iz `meta`.
+- **Fajlovi:** `web/src/lib/engine/types.ts`, `web/src/lib/engine/blocks.ts`, `web/src/lib/engine/templates/test-week.ts`.
+
+## D19-engine: Letnji šablon i golden anomalije
+
+- **Kontekst:** Sistem 7.1/11; golden test poredi svih 36 trening dana (D8–D48, 1744 broja uključujući stepenike piramida) sa originalnim planom.
+- **Odluka:**
+  - Ručno postavljene vrednosti iz Sistema 11 **nisu** apsolutni `fixed` brojevi (ne bi se skalirale za druge maxeve, npr. A 20 bi dobio vrh 14 = 70%), već pravila koja tačno daju podatke: aus. zgib + incline vrh = 30% A sa `plus: -1` ("aus. chin-up vrh − 1", D11 14, D18 15); propadanje na šipci D36 "~17% P" = **0.16** (⌈9.6⌉ = 10; 0.17 bi dalo 11, a DB `numeric(4,2)` ne čuva 1/6); zgib u kompleksu D36 10% **Z** (5), D43 10% **Zs** (6, Sistem 11). Svi procenti imaju 2 decimale, pa F3 PK važi i iz baze.
+  - AZ serije u procentima (70/60/50/50 …) su `top_backoff` sa natpisom "Apsolutni zgib" (šema 8/7/6/6). EMOM ned. 2–3: svaka vežba je zaseban EMOM blok (svaki red plana ima svojih 12/14 serija); od ned. 4 parovi u jednom bloku. Incline/bench u EMOM-u: 25% u ned. 4, 20% od ned. 5 (podaci 22 → 17).
+  - Vrhovi punih piramida: 40% N / 40% N / 30% A, `plus` 0/1/1/2 (prve dve) i 0/1/1/1 (treća), ned. 6 `repeatPeak` za prve dve (15 2×).
+  - Izuzeci (±1, klasično zaokruživanje, engine uvek ceil): 11 iz Sistema 11 (D24, D27, D31, D34 ×3, D36 ×2, D38 ×2, D43) i **7 novih istog uzroka** koje Sistem 11 ne navodi: D41 sklek/incline/bench 17, D45 sklek 17, D48 sklek/incline/bench 17 (20% × 86 = 17.2). Sve u `tests/engine/fixtures/letnji.ts`; test proverava i da nijedan izuzetak nije zastareo.
+  - Prioritet upper dana: D1 = 1, D3 = 2, D6 = 3, D4 = 4 (PRD F3.4), noge D2 = 1, D5 = 2; `heavyGrip` samo D1. ABS posle D1, D3, D6 (nivo = nedelja − 1), HIIT posle D2 i D5 (1, 1, 2, 2, 3, 3), bez ABS-a posle piramida (Sistem 4I, podaci).
+- **Fajlovi:** `web/src/lib/engine/templates/letnji.ts`, `web/tests/engine/fixtures/letnji.ts`, `web/tests/engine/golden-letnji.test.ts`.
+
+## D20-engine: deload (Sistem 9.2–9.4)
+
+- **Kontekst:** deload je dizajniran (nije iz podataka); 9.4 je mestimično dvosmislen.
+- **Odluka:** `getDeload(templateId)` vraća 2 `TemplateWeek` (index 1 i 2, po 4 dana: `day` 1, 2, 4, 6 i 1, 2, 4, 5 = D8, D9, D11, D12); dani odmora nisu šablonski dani (raspored ih daje). Računa se istim `expandBlocks` sa maxevima ciklusa. EMOM "2 kruga" (D6) je jedan EMOM blok sa 4 stavke, `rounds: 2` i `meta.rotate: true` (svaki interval sledeća vežba, ukupno 8 min). "Proba beep ritma" (D11) i "mobilnost" (D12) su `tekst` blokovi (`meta.beepIntervalSec: 60`, `levels: 5`). ABS lagano (nivo 1) na D2, ½ HIIT na D9 kao placeholderi (D17). Beast: D1 Z i P 2 serije (AZ je već 2), D6 1 krug, a "burpi se vraća u D2" je tumačen kao deload **nedelja** 2 (9.1: "bez burpija u D1" = nedelja 1): EMOM 60s, 1 krug, 20% BUR na danu nogu D9 (bez BUR testa: fiksno 5). Zimski: D8 Z i P 4×60% (umesto 3); guma se prenosi kroz `band` maxeva. "AZ ako AZ ≥ 5" se ne rešava u šablonu: plan bez AZ (PRD F2.5) je zajednički korak pipeline-a (`withoutAZ` iz `helpers.ts`).
+- **Fajlovi:** `web/src/lib/engine/templates/deload.ts`.
+
+## D21-engine: test nedelja, retest i lakat raspodela
+
+- **Kontekst:** Sistem 2.2/9.5 ne kaže gde ide burpi; PRD F2.6 traži testove samo na upper slotovima bez dva dana vuče zaredom, ali ne daje raspodelu.
+- **Odluka:** `getTestWeek({ kind: "test" | "retest", goal?, nextGoal?, elbowMode?, schedule? })` → 7 `TestDaySpec` (dan 7 odmor sa tekstom "zaključaj maxeve"). Burpi (BUR, MAX za 60s) samo ako je cilj (test) odnosno sledeći cilj (retest) izdržljivost, na danu 3 (uz bugarski; dan bez maksimalne vuče/potiska). B se upisuje kao slabija noga. Lakat: testiraju se Z, A, N (sa 2 u rezervi, `rir: 2`, uputstvo kaže da aplikacija dodaje 2, kao `resolveMaxes`), S, B, beep S (+ BUR). Svi idu na upper slotove (doslovno PRD, i B), ostali dani su odmor; vuča redom Z, A, N po slotovima (Z na slot 1, posle odmora), S na slot 1, B i BUR na slot 2, beep S na poslednji slot. Dani su vezani za `weekday` (pon = 1 … ned = 7). Ako bi dva dana sa testom vuče bila zaredom (uključujući ned → pon), baca se `EngineError("invalid_schedule")` (raspored u lakat režimu to već zabranjuje). Raspored je engine tip `Schedule` (`types.ts`, isti oblik kao u `lib/db`).
+- **Fajlovi:** `web/src/lib/engine/templates/test-week.ts`, `web/src/lib/engine/types.ts`.
+
+## D22-engine: registar šablona
+
+- **Odluka:** `templates/index.ts`: `TEMPLATE_BY_GOAL` (max → zimski, izdrzljivost → beast, izgled → letnji), `TRAINING_WEEKS` (zimski 6, beast 7, letnji 6), `getTemplate(id)` vraća kopiju niza nedelja (indeks = nedelja ciklusa po Sistemu, prva je 2), nepoznat id → `EngineError("unknown_template")`. Engine `index.ts` izvozi i šablone (`export * from "./templates"`). Varijante bez AZ (npr. `BEAST_WEEKS_BEZ_AZ`) nisu u registru; bira ih pipeline.
+- **Fajlovi:** `web/src/lib/engine/templates/index.ts`, `web/src/lib/engine/index.ts`.

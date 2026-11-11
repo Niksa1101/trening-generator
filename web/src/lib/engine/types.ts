@@ -99,6 +99,28 @@ export type DayRole = (typeof DAY_ROLES)[number]
 export const PATTERNS = ["vuca", "potisak", "noge", "core"] as const
 export type Pattern = (typeof PATTERNS)[number]
 
+/**
+ * Raspored nedelje (isti oblik kao `Schedule` u `lib/db/schema/enums.ts`, `cycle.schedule_snapshot`).
+ * Engine ga ne uvozi iz `lib/db`, jer je čist TypeScript bez I/O.
+ */
+export const SCHEDULE_DAYS = [
+  "pon",
+  "uto",
+  "sre",
+  "cet",
+  "pet",
+  "sub",
+  "ned",
+] as const
+export type ScheduleDay = (typeof SCHEDULE_DAYS)[number]
+export const SCHEDULE_SLOTS = ["upper", "noge", "odmor"] as const
+export type ScheduleSlot = (typeof SCHEDULE_SLOTS)[number]
+export type Schedule = Record<ScheduleDay, ScheduleSlot>
+
+/** Protokol testa (Sistem 2.1, 2.3): 1 × MAX, MAX za 60s, beep (EMOM +1 po intervalu). */
+export const TEST_PROTOCOLS = ["max", "max_60s", "beep"] as const
+export type TestProtocol = (typeof TEST_PROTOCOLS)[number]
+
 // ---------------------------------------------------------------------------
 // Katalog vežbi (kodovi; definicije su u `exercises.ts`)
 // ---------------------------------------------------------------------------
@@ -370,7 +392,9 @@ export type BlockSpec =
   | (BlockSpecBase & {
       kind: "abs" | "hiit"
       level: number
+      /** Placeholder (`meta.placeholder === true`, `items: []`): 0, broj krugova bira biblioteka. */
       rounds: number
+      /** Prazno samo u placeholderu (D17-engine); popunjava ga `abs-hiit.ts`. */
       items: ItemSpec[]
       /** HIIT: rad/odmor u sekundama (npr. 30/30). */
       workSec?: number
@@ -381,6 +405,22 @@ export type BlockSpec =
       kind: "tekst"
       text: string
       exercise?: ExerciseCode
+    })
+  | (BlockSpecBase & {
+      /** Jedan test test nedelje / retesta (Sistem 2; D18-engine): blok bez stavki. */
+      kind: "test"
+      test: TestCode
+      exercise: ExerciseCode
+      protocol: TestProtocol
+      /** Beep: interval EMOM-a (Z 60s, S 30s, P 45s, Sistem 2.3). */
+      intervalSec?: number
+      /** Sa zastajanjem (Zs, Ns, Ps). */
+      paused?: boolean
+      perLeg?: boolean
+      /** Lakat: do tehničkog otkaza sa `rir` ponavljanja u rezervi (upisuje se rezultat, engine dodaje `rir`). */
+      rir?: number
+      /** Uputstvo (PRD F2.1). */
+      text: string
     })
 
 export interface TemplateDay {
@@ -400,6 +440,19 @@ export interface TemplateWeek {
   phase: string
   rounding: "ceil"
   days: TemplateDay[]
+}
+
+/** Dan test nedelje ili retesta (Sistem 2.2, 9.5; PRD F2.1, F2.6). */
+export interface TestDaySpec {
+  /** 1–7 (normalna varijanta: dan test nedelje; lakat varijanta: pon = 1 … ned = 7). */
+  day: number
+  /** Samo lakat varijanta: dan rasporeda na koji je test vezan. */
+  weekday?: ScheduleDay
+  dayType: "test" | "odmor"
+  title: string
+  tests: TestCode[]
+  /** Jedan `test` blok po testu; dan odmora ima jedan `tekst` blok ili nijedan. */
+  blocks: BlockSpec[]
 }
 
 // ---------------------------------------------------------------------------
@@ -481,6 +534,18 @@ export interface BlockMeta {
   level?: number
   workSec?: number
   exerciseCode?: ExerciseCode
+  /** ABS/HIIT placeholder koji popunjava biblioteka (D17-engine). */
+  placeholder?: boolean
+  /** Test blok (D18-engine). */
+  testCode?: TestCode
+  protocol?: TestProtocol
+  beepIntervalSec?: number
+  paused?: boolean
+  perLeg?: boolean
+  rir?: number
+  /** Prethodni efektivni max (retest), za prikaz. */
+  previous?: number | null
+  band?: string | null
 }
 
 export interface GeneratedBlock {

@@ -815,6 +815,17 @@ export function expandBlock(
     case "kruzni":
     case "abs":
     case "hiit": {
+      // ABS/HIIT placeholder (D17-engine): mesto za blok iz biblioteke, bez stavki.
+      if (
+        spec.kind !== "kruzni" &&
+        spec.items.length === 0 &&
+        meta.placeholder === true
+      ) {
+        meta.level = spec.level
+        return {
+          ...block(`${spec.kind === "abs" ? "ABS" : "HIIT"} ${spec.level}`),
+        }
+      }
       if (spec.items.length === 0)
         throw new EngineError("invalid_spec", `${spec.kind} bez stavki`)
       assertPositiveInt("rounds", spec.rounds)
@@ -865,6 +876,35 @@ export function expandBlock(
     case "tekst": {
       if (spec.exercise) meta.exerciseCode = spec.exercise
       return { ...block(null), text: spec.text }
+    }
+
+    case "test": {
+      // D18-engine: test je blok bez stavki (DB traži broj ili vreme u `plan_item`,
+      // a rezultat ide u `test_result`). Sve o testu je u `meta`.
+      const def = getExercise(spec.exercise)
+      const prev = maxes[spec.test]
+      meta.testCode = spec.test
+      meta.exerciseCode = spec.exercise
+      meta.protocol = spec.protocol
+      meta.perLeg = spec.perLeg ?? def.perLeg
+      if (spec.paused) meta.paused = true
+      if (spec.rir !== undefined) meta.rir = spec.rir
+      meta.previous = prev?.value ?? null
+      meta.band = prev?.band ?? null
+      const beep = spec.protocol === "beep"
+      if (beep) {
+        if (spec.intervalSec === undefined)
+          throw new EngineError("invalid_spec", "Beep test traži intervalSec")
+        assertPositiveInt("intervalSec", spec.intervalSec)
+        meta.beepIntervalSec = spec.intervalSec
+      }
+      return {
+        ...block(`Test: ${def.name}`),
+        sets: beep ? null : 1,
+        restKind: beep ? "emom" : "nema",
+        emomIntervalSec: beep ? (spec.intervalSec ?? null) : null,
+        text: spec.text,
+      }
     }
   }
 }
