@@ -193,3 +193,28 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 
 - **Odluka:** `templates/index.ts`: `TEMPLATE_BY_GOAL` (max → zimski, izdrzljivost → beast, izgled → letnji), `TRAINING_WEEKS` (zimski 6, beast 7, letnji 6), `getTemplate(id)` vraća kopiju niza nedelja (indeks = nedelja ciklusa po Sistemu, prva je 2), nepoznat id → `EngineError("unknown_template")`. Engine `index.ts` izvozi i šablone (`export * from "./templates"`). Varijante bez AZ (npr. `BEAST_WEEKS_BEZ_AZ`) nisu u registru; bira ih pipeline.
 - **Fajlovi:** `web/src/lib/engine/templates/index.ts`, `web/src/lib/engine/index.ts`.
+
+## D23-engine: Beast šablon, varijanta bez AZ i golden anomalije
+
+- **Kontekst:** Sistem 7.2/11, PRD F3.4, F2.5; golden test poredi svih 40 trening dana (D8–D55) sa originalnim planom.
+- **Odluka:**
+  - Baze: neutralni i široki N od **Z** (nema N testa, Sistem 3); izuzeci iz Sistema 11 su rešeni bazom u šablonu, ne tolerancijom: propadanje 70% **Ps** (D24/31/38/45/52 = 53), N 30% **Zs** u kompleksu D27/34/41 (14), D48/55 P 45% Ps, Z 30% Zs, N 35% Zs. Lestvice ned. 2–3 po volumenu (3.5 → 4 × MAX; propadanje korak 2), ned. 7–8 sklek 2, 4… do 40% S sa širokim N = `schemeFactor 0.5`, a "prethodna nedelja +1" (D50, D53) je `plus: 1`. Talas ned. 7–8: `extraSec` 30/30/60/60/60 (Do 90…240s). "180–240+s" je `180–240` + `meta.restNote`.
+  - Dani: `day` = dan u nedelji (D8 → 1, D12 → 5; ned. 2–3 nema dana 4 i 7). Upper prioriteti po F3.4: ned. 2–3 D8 = 1, D10 = 2, D12 = 3; ned. 4+ Dan 1 = 1, Dan 3 = 2, Dan 4 = 3, Dan 6 = 4. Noge po redu 1, 2. ABS placeholder posle upper prioriteta 1 i 2 (F8.2), nivo `min(6, ned. − 1)`.
+  - `heavyGrip` se **izvodi** iz blokova (`templateDay`, `isHeavyGripBlock`: bilo koji AZ, MAX, lestvica do otkaza, ≥ 80% Zs/Ps, myo). Zato je u Beast-u heavyGrip i D12-tip (AZ ×MAX, slot 3) i Dan 6 (AZ 40% kompleks, slot 3 naizmenično), iako ih F3.4 tabela stavlja van slota 1. Šablon samo označava; razrešenje (plafon pred-teškog slota ili premeštanje) je posao `schedule.ts`.
+  - Bez AZ (`BEAST_WEEKS_BEZ_AZ`, `withoutAZ` u `templates/helpers.ts`, generičko za sve šablone): blok samo sa AZ otpada (AZ lestvica do otkaza, AZ ×MAX), superset/kompleks gubi AZ, a sa jednom preostalom vežbom postaje `ravne` (isti broj serija i pauza: AZ + P → P 6×40%), talas/EMOM/piramide gube AZ stavku (pauza talasa ostaje 5s/pon. propadanja). heavyGrip se ponovo izvodi (u Beast-u bez AZ nijedan dan).
+  - Izuzeci: **1 nova anomalija**, D54 zakorak 14/n (D47 i Sistem 7.2: 50% B = 15; 14 = 45%, verovatno greška na sajtu); šablon ostaje 50%. Sistem 11 izuzeci za Beast nisu potrebni (rešeni bazama i `plus`).
+- **Fajlovi:** `web/src/lib/engine/templates/beast.ts`, `web/src/lib/engine/templates/helpers.ts`, `web/tests/engine/fixtures/beast-golden.ts`, `web/tests/engine/golden-beast.test.ts`.
+
+## D24-engine: Zimski šablon, faza Intenzitet i golden izuzeci
+
+- **Kontekst:** Sistem 7.3/11, PRD §3.2 (Intenzitet, dizajnirano), F3.4, F8.2; golden poredi svih 24 trening dana (D8–D34), Intenzitet ima strukturne testove.
+- **Odluka:**
+  - Dani 1–6 po nedelji; upper prioriteti Dan 1 = 1, Dan 4 = 2, Dan 6 = 3, Dan 3 = 4 (F3.4, i u Adaptation fazi gde su to D8, D11, D13, D10). `heavyGrip` (izveden, D23): od ned. 4 Dan 1 (top ≥ 80% Zs) i Dan 4 (myo); Dan 4 je slot 2, pa i ovde razrešenje ostaje `schedule.ts`.
+  - JR/ladder (`sumPct`, vrh = najveći n sa n(n+1)/2 ≤ ⌈p × MAX⌉): JR propadanje **60%** P (PRD "~60%"), ladder propadanje **70%**, JR i ladder sklek **65%** S; to su najmanji koraci od 5% koji daju podatke (P 40: 1–6, 1–7; S 58: 1–8, 1–8) uz JR ≤ ladder. Intenzitet ned. 6: isti procenti, serije 4/3/4/3; ned. 7 `plus: 1`.
+  - (Z + Incline) silazno: vrh **40% Z** sa `plus` 0/1/2/3 (ned. 4–7) umesto fiksnih 7/8/9/10 (Sistem 6: +1 na vrhu nedeljno; za Z 16 daje tačno 7…1, 8…1, 9…1, 10…1).
+  - EMOM kružni je `emom` blok sa svim vežbama, `meta.circuit: true` (svaka vežba na svoj minut, za razliku od Beast parova) i `meta.circuitRestText` ("1–2 min posle kruga po potrebi"), natpis "EMOM kružni ×n". Intenzitet: Z "40–45%" = **40%** (Endurance 35% + 5, kao ostale vežbe), ned. 7 sve +5%.
+  - Intenzitet pauze: tempo 180s, top serije Z i A 240s (≥ 90%), EMOM 60s; dan nogu 60–90 / 60–90 / 30 / 60s (kao Endurance). Tempo 20X0 u ned. 3–7, 30X0 u ned. 2.
+  - Active rest: ravne serije imaju `rest: active_rest`, a vežba i šema su zaseban `active_rest` blok na kraju dana (kao u podacima; `windowSec` 120/180 ili "dovoljno").
+  - ABS-HIIT: 2 kruga od **ned. 4** (PRD F8.2), iako podaci imaju 2 kruga već u ned. 3 (D16, D19), a ne u D23/D26; važi PRD.
+  - Izuzeci (16): 15 brojeva ±1 iz Sistema 11 (ENDURANCE klasično zaokruživanje: D22/D29 S i Incline EMOM, A top; D25 A 15; D27 **i D34** S, Incline, A, Bench) + **1 nova anomalija** pauze: D33 jednonožni HL 60–90s (D26 i Sistem 7.3: 60s), šablon ostaje 60s.
+- **Fajlovi:** `web/src/lib/engine/templates/zimski.ts`, `web/tests/engine/fixtures/zimski-golden.ts`, `web/tests/engine/golden-zimski.test.ts`.
