@@ -316,3 +316,36 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 
 - **Odluka:** `coverage/**` je u `globalIgnores` (generisan HTML izveštaj Vitest-a davao je upozorenja).
 - **Fajlovi:** `web/eslint.config.mjs`.
+
+## D34-server: servisi ciklusa, upis plana i kontekst
+
+- **Kontekst:** TECH §5, DB §5.1–5.4; servisi moraju raditi i nad test bazom, a "Danas" ne sme da računa.
+- **Odluka:**
+  - Servisi (`src/server/services/*`) su funkcije `(userId, …, ctx?: ServiceContext)`; `ctx` daje `db` (podrazumevano aplikaciona baza), `now`, `today` (Europe/Belgrade, `src/lib/format/date.ts` sa `@date-fns/tz`) i `meta` (IP/UA za audit). Greške za korisnika su `ServiceError` (`not_found`, `conflict`, `invalid`, `locked`, `engine`) sa porukom na srpskom; `EngineError` se prevodi (`runEngine`).
+  - Mapiranje (`plan-mapper.ts`): UUID-ovi se prave u aplikaciji, pa se dani, blokovi i stavke upisuju sa po jednim višerednim INSERT-om (komadi od 1000 redova). Čitanje je jedan JOIN upit (DB §5.1) → `PlanDayView` (engine oblik + `id`, `status`, `completedAt`, `logs` po stavci); `toGeneratedDay` vraća čist engine oblik. Izmereno: generisanje + upis Letnjeg ciklusa ≈ 140 ms lokalno.
+  - `cycle.inputs` = `{ cycleOrdinal, settings (rehab/prehab u trenutku kreiranja), startPhases?, tolerated?, previousMaxes?, nextGoal? }`; `buildCycleInput(cycle, test_result)` pravi isti `CycleInput` za zaključavanje, promenu sledećeg cilja i budući preračun. Testovi idu redom `TEST_CODES` (stabilan heš); izvedeni redovi se ne šalju, preneti idu kao `carried`.
+  - `cycleOrdinal` = broj `zavrsen` ciklusa + 1 (prekinut ciklus ne podiže ABS/HIIT nivo). `previous_cycle_id` = poslednji zatvoren ciklus; lakat početne faze su njegove trenutne faze ako je bio lakat ciklus (F7.2), inače L0/P0. U lakat režimu u `inputs.previousMaxes` idu efektivni maxevi prethodnog ciklusa (Sistem 13.3). Tolerisani volumen iz čarobnjaka se upisuje i u `tolerated_volume`.
+  - Datum početka ne sme biti pre danas. Raspored se proverava Zod-om (`scheduleSchemaFor`) i u servisu.
+  - `lockMaxes` radi sve u jednoj transakciji sa `SELECT … FOR UPDATE` na ciklusu (i čitanje testova i generisanje), pa ne može da se preklopi sa izmenom rezultata. Zaključavanje odbija nedostajuće obavezne baze i rezultate ispod minimuma bez gume (F2.4), sa spiskom baza. Izvedeni maxevi (i lakat ⌈0.8 × stari⌉) se upisuju kao `izvedeno`, `raw_value = null`.
+  - Rezultati: `pocetni` dok `maxes_locked_at` nije postavljen (status `testiranje`), `retest` samo dok je ciklus (posle lenjog prelaza) u statusu `retest`. `plan_day_id`/`tested_on` = test dan na kom je taj test u planu. U lakat režimu test koji se ne radi (AZ, Zs, …) se odbija.
+- **Fajlovi:** `web/src/server/services/*`, `web/src/lib/format/date.ts`.
+
+## D35-server: retest, sledeći cilj i lenji statusi
+
+- **Kontekst:** PRD §3.1 ("retest je test nedelja sledećeg"), F3.3, DB §5.4; `plan_version_reason` nema vrednost za promenu cilja.
+- **Odluka:**
+  - `completeRetest`: novi ciklus ima `start_date` = prvi trening dan − 7 (virtuelna test nedelja = retest starog, bez upisanih dana), prvi trening dan je dan posle retesta ili danas ako je kasnije (ili zadat `startDate`). Preneti (`prenet`) su efektivni retest maxevi (ne izvedeni); baze koje retest nema ostaju iz starog ciklusa. Raspored je iz podešavanja (F11: važi za sledeći ciklus). Izvedeni retest maxevi se upisuju u stari ciklus (`retest`, `izvedeno`) radi istorije. Stari `zavrsen` i novi (`trening`, odmah generisan, `maxes_locked_at` postavljen) u jednoj transakciji; audit `maxevi_zakljucani` (stari) i `ciklus_kreiran` (novi). Traži bar jedan uneti retest rezultat.
+  - `setNextGoal`: upisuje `inputs.nextGoal`; ako je plan već upisan, retest dani se računaju kroz `recomputeFrom(ulaz, prvi dan retesta, istorija faza)`, stari retest dani dobijaju `superseded_at`, a novi idu u **poslednju postojeću** `plan_version` (bez nove verzije, jer se menja samo retest, a enum razloga je samo za promenu faze). Posle početka retesta nije dozvoljeno.
+  - Lenji prelazi (`syncCycleStatus`) se izvode pri svakom čitanju (`getToday`, `getWeek`, `getDay`, `getCycleOverview`, test pregled) iz prvog datuma `deload`/`retest` dana važeće verzije, uslovnim UPDATE-om i samo unapred. Lakat deload ne menja status.
+  - `abandonCycle` → `prekinut` + `completed_at` (nema audit događaja u enum-u).
+- **Fajlovi:** `web/src/server/services/cycle.ts`, `web/src/server/services/cycle-status.ts`.
+
+## D36-server: server akcije, `/api/today` i validacija
+
+- **Kontekst:** TECH §5, §6.6–6.7.
+- **Odluka:**
+  - Akcije (`src/server/actions/cycle.ts`, `tests.ts`) vraćaju `ActionResult` (`src/server/action-result.ts`: `{ ok: true, data }` ili `{ ok: false, error, fieldErrors? }`); `ServiceError` i `RateLimitError` postaju poruka, ostalo se baca. Posle izmene `revalidatePath("/", "layout")` (plan se vidi na više stranica), za rezultate testova `/test-nedelja` i `/danas`. `account.ts` je ostao nepromenjen.
+  - Zod (`src/lib/validation/cycle.ts`): maxevi 0–500, oznaka gume ≤ 60 znakova (kratak tekst, ispod opšteg limita 2000), tolerisano 1–200 / 1–2000 i najviše 50 vežbi bez ponavljanja, datum `YYYY-MM-DD` koji postoji, lakat raspored bez upper dana zaredom. Katalog vežbi se uvozi iz `@/lib/engine/types` (bez celog engine-a u klijentskom bundle-u).
+  - `GET /api/today`: `Origin` je obavezan samo za POST (TECH §6.6); GET odbija `Sec-Fetch-Site: cross-site` i strani `Origin` ako postoji. `requireApiUser`, limiter `actions` po korisniku, `Cache-Control: private, no-store`. Odgovor: `{ version: 1, generatedAt, timezone, today, tomorrow, cycle, days: { today, tomorrow }, nextTraining }` (dani su `PlanDayView` sa id-jevima i serijama, svi trenuci ISO stringovi).
+  - Integracioni test obmotava sve funkcije `@/lib/engine` u `vi.fn` (prava implementacija) i proverava da `getToday` ne pozove nijednu; zato "Danas" (`today.ts`, `plan-mapper.ts`, `cycle-status.ts`) ne poziva nijednu engine funkciju.
+- **Fajlovi:** `web/src/server/actions/{cycle,tests}.ts`, `web/src/server/action-result.ts`, `web/src/app/api/today/route.ts`, `web/src/lib/validation/cycle.ts`, `web/tests/integration/plan-services.test.ts`.
