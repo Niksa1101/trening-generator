@@ -32,3 +32,14 @@ export function isSameOrigin(request: Request): boolean {
 export function assertSameOrigin(request: Request): void {
   if (!isSameOrigin(request)) throw new HttpError(403, "Zabranjen zahtev")
 }
+
+/**
+ * GET route handleri: zahtev bez `Origin`-a je normalan za isti origin; zabranjen je samo
+ * cross-site zahtev (`Sec-Fetch-Site`) ili `Origin` drugog sajta.
+ */
+export function assertNotCrossSite(request: Request): void {
+  if (request.headers.get("sec-fetch-site") === "cross-site") {
+    throw new HttpError(403, "Zabranjen zahtev")
+  }
+  if (request.headers.get("origin")) assertSameOrigin(request)
+}
