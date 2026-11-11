@@ -60,3 +60,56 @@ export function isoWeekday(iso: string): number {
 export function nextMondayIso(today: string): string {
   return addDaysIso(today, 8 - isoWeekday(today))
 }
+
+// ---------------------------------------------------------------------------
+// Prikaz (PRD §7: datumi `sr-Latn`). ISO dan je već dan u Europe/Belgrade, pa se formatira
+// u UTC (bez pomeranja zbog zone servera ili pretraživača).
+// ---------------------------------------------------------------------------
+
+const LOCALE = "sr-Latn"
+
+const FORMATS = {
+  long: new Intl.DateTimeFormat(LOCALE, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }),
+  medium: new Intl.DateTimeFormat(LOCALE, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }),
+  short: new Intl.DateTimeFormat(LOCALE, {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }),
+  dayMonth: new Intl.DateTimeFormat(LOCALE, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }),
+  weekday: new Intl.DateTimeFormat(LOCALE, {
+    weekday: "long",
+    timeZone: "UTC",
+  }),
+} as const
+
+export type DateStyle = keyof typeof FORMATS
+
+/** "sreda, 11. novembar 2026." (long), "sreda, 11. novembar" (medium), "sre 11. nov" (short). */
+export function formatIsoDate(
+  iso: string,
+  style: DateStyle = "medium"
+): string {
+  return FORMATS[style].format(new Date(toUtcMs(iso)))
+}
+
+/** "16. nov – 22. nov" */
+export function formatIsoRange(from: string, to: string): string {
+  return `${formatIsoDate(from, "dayMonth")} – ${formatIsoDate(to, "dayMonth")}`
+}

@@ -394,3 +394,46 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Unos sa vežbom iz porodice propadanja ili pred-vežbe važi samo za P, sa drugom vežbom samo za L, bez vežbe za obe.
   - Dokaz: za napred svi unosi u prozoru, za ponovi/nazad unosi treninga sa tom odlukom (sortirani id-jevi). Obrazloženje na srpskom, npr. "L faza, nazad: L2 → L1. Najgori trening 30. 11. 2026.: tokom 7/10, sutradan 7/10 (bol preko 5/10). Prozor od …".
 - **Fajlovi:** `web/src/lib/engine/elbow/pain-rule.ts`, `web/tests/engine/elbow.test.ts`.
+
+## D40-ui: notacija plana i formula (F4.4, F4.5)
+
+- **Kontekst:** PRD F4.5 daje primere, ali ne i pravila za sve oblike šema i pauza; formula (F4.4) mora da se vidi bez ponovnog računanja.
+- **Odluka:**
+  - `src/lib/format/notation.ts` samo formatira sačuvane brojeve (bez generatora): uvozi iz engine-a jedino podatke (`EXERCISES`, `TEST_DEFS`, `DERIVATIONS`). Nazivi za UI (cilj, vrsta nedelje, dani rasporeda…) su u `labels.ts` (samo tipovi engine-a), da klijentske komponente ne vuku engine u bundle.
+  - Šema: do 5 brojeva ili nepravilna → `46 / 36 / 32 / 30`; aritmetička od 6+ → `1…17`, `15…1`, `2…34 (po 2)`; puna piramida → `1…14…1` (`(vrh 2×)` za ponovljen vrh); sve iste → `3 × 31`; talas (ponavljanja grupa) → `5 × 12 · 4 × 18 · …`. JR/ladder (broj serija ≠ dužina šeme) → `4 × (1…6)`; myo dobija rep iz `meta.myoTail` (`+3+2`).
+  - Doziranje: ravne/tempo/top `5 × 27`, po nozi `/n`, vreme `4 × 60s`, MAX `2 × MAX (11)`. Za superset, kompleks, kružni, EMOM, ABS/HIIT i talas broj krugova je u zaglavlju bloka (natpis + bedž "6 krugova"), stavka nosi samo ponavljanja.
+  - Pauza: `300s`, opseg `120–150s` (`meta.restMaxSec`), `meta.restNote` ima prednost, `Do 90s`, `min`, `EMOM 40s × 15` / `EMOM 60s, 2 kruga` (rotacija), `5s po pon.` + "Posle talasa: …" iz `groupRestSec`, HIIT `30s rad / 30s odmor`.
+  - Formula: `⌈60% × Z 45⌉ = 27`; po seriji iz `meta.setFormulas` (uzastopne iste spojene: "Serije 1–5: …"); vrh piramide `⌈40% × N 35⌉ + 1 = 15`; JR `Zbir 1…6 ≤ ⌈60% × P 40⌉ = 24`; po volumenu "ukupno ≈ …"; silazne "Odozdo: … svaka serija +2"; plafon "Plan 80%, plafon 75%"; fiksne stavke "Fiksno (ne računa se iz maxa)". Rezultat je uvek broj iz plana (ništa se ne preračunava).
+  - Zamena: engine piše napomenu `<kod> umesto …`; UI uklanja kod i prikazuje "Umesto propadanja: P1 …". Napomene dana (`plan_day.notes`) se dele po rečenicama ("Izostavljeno zbog rasporeda: …").
+  - Datumi: `formatIsoDate` (`sr-Latn`, ISO dan se formatira u UTC, jer je već dan u Europe/Belgrade).
+- **Fajlovi:** `web/src/lib/format/{notation,labels,date}.ts`, `web/tests/format/notation.test.ts`.
+
+## D41-ui: komponente plana i podaci za prikaz
+
+- **Kontekst:** TECH §3 (`DayView`, `BlockCard`, `ItemRow`, `FormulaPopover`), F4 PK ("bez računanja"), M4 dodaje čekiranje serija.
+- **Odluka:**
+  - `DayView` → `BlockCard` → `ItemRow` su serverske komponente bez I/O (mogu i u klijentskom stablu za offline M6); jedino je `FormulaPopover` klijentska (Base UI popover). Ceo red stavke je dugme (≥ 44px) koje otvara formulu; linije formule se prave na serveru.
+  - Mesto za M4: `renderSetControls(item, block)` (DayView/BlockCard) i `renderSetControls(item)` (ItemRow) se renderuje ispod reda; `showTimer` daje neaktivno dugme "Tajmer (pauza)" po bloku.
+  - Izvedeni maxevi u formuli: `getCycleMaxes` čita `test_result` (posle zaključavanja izvedeni imaju red `izvedeno`), pa popover piše npr. "Zs = 51 · izveden: ⌈110% × Z⌉", a red dobija bedž "Zs izveden". Engine se ne poziva.
+  - `CycleSummary.nextGoal` (iz `cycle.inputs`, direktno, bez `parseCycleInputs`/engine-a) za izbor sledećeg cilja na Danas; dodatno polje u `/api/today` je kompatibilno.
+  - `view.ts`: `getCycleMaxes`, `getWizardDefaults` (raspored iz podešavanja ili default, sačuvani tolerisani volumen, aktivan ciklus, početne faze F7.2 kao u `createCycle`), `getActiveCycleSummary`.
+  - Oznake: status dana (planiran/delimično/završen/preskočen), vrsta nedelje, L/P faza, natpisi iz `meta` (lakat volumen, podignut EMOM interval, bez top serije, najteži hvat spušten). Tekst blokovi (rehab "Uveče", prehab, mobilnost) su posebne kartice; test blok prikazuje uputstvo i prethodni max.
+  - shadcn: dodati `popover`, `alert-dialog`, `progress` (CLI, D01).
+- **Fajlovi:** `web/src/components/plan/*`, `web/src/server/services/{view,today,index}.ts`, `web/src/components/ui/{popover,alert-dialog,progress}.tsx`.
+
+## D42-ui: čarobnjak, test nedelja, Danas i plan
+
+- **Kontekst:** PRD §5, F2, F3.3, F4.1–F4.3, F7.1–F7.4.
+- **Odluka:**
+  - Čarobnjak (`/novi-ciklus`) je jedna klijentska komponenta sa koracima cilj → lakat → (tolerisano) → raspored → datum; izbor je nativnim radio dugmićima (pristupačno, bez dodatne zavisnosti). Raspored se proverava odmah istom Zod šemom (`scheduleSchemaFor`), a server proverava ponovo. Tolerisani volumen: sačuvane vrednosti + predlog zgib, australijski, sklek; prazni redovi se ne šalju; lista vežbi = vuča i sklek varijante u ponavljanjima (bez pred-vežbi). Medicinska napomena (`components/elbow/medical-note.tsx`) se prikazuje pri uključivanju lakta (i u formi za sledeći ciklus). Aktivan ciklus → poruka i link (test nedelja ili Danas).
+  - Test nedelja (`/test-nedelja`) i retest dele `TestWeekPanel` (dani iz sačuvanog plana, unos po testu, guma, pregled efektivnih maxeva iz `getTestOverview` sa oznakom izvedenih). Dugme "Zaključaj maxeve" je neaktivno dok fale obavezne baze ili guma (server i dalje proverava). Posle zaključavanja stranica prikazuje maxeve ciklusa samo za čitanje. Beep: samo ručni unos + napomena (tajmer M4).
+  - Retest: unos i "Zaključaj nove maxeve" (izbor cilja i lakat režima) su i na Danas i na `/test-nedelja`. Izbor sledećeg cilja (`setNextGoalAction`) je kartica na Danas dok je status `deload` ("kraj deloada" = ceo deload, jer se posle početka retesta ne može menjati).
+  - Danas: nema ciklusa → CTA; `testiranje` → CTA na test nedelju (+ današnji test dan); dan odmora → "Odmor" + sledeći trening; pre početka ciklusa → datum početka + sledeći trening; sutrašnji trening kao link.
+  - Plan: URL nedelje je **1-based** (`/plan/1` = test nedelja, kao numeracija Sistema), u bazi `week_index` od 0. Pregled ciklusa prikazuje i nedelje pre generisanja (iz kalendara) bez linka, napredak iz statusa dana i broj izostavljenih dana. Nedelja prikazuje 7 dana sa statusom, L/P fazom, sadržajem (vežbe redom) i napomenama; dan ima navigaciju prethodni/sledeći unutar ciklusa.
+- **Fajlovi:** `web/src/app/(app)/{novi-ciklus,test-nedelja,danas,plan}/**`, `web/src/components/{tests,cycle,elbow}/*`.
+
+## D43-ui: uživo provera M3 preko HTTP-a
+
+- **Kontekst:** provera u ugrađenom pretraživaču traži sesiju u pretraživaču, a prenos sesije (cookie) iz programske prijave je blokiran kao rukovanje kredencijalima; lozinka se ne kuca u UI (CLAUDE.md).
+- **Odluka:** tok je proveren skriptom nad `pnpm dev`: programska prijava (`tests/helpers/auth-flow.ts`), pravi server action pozivi (id iz klijentskih chunk-ova, `Next-Action` header, isti put kao UI: `requireUser` → Zod → limiter → servis) i provera HTML-a svih stranica. Vizuelna provera na 375px i konzola (CSP) u pretraživaču nisu urađene; ostaju za proveru sa korisnikovom sesijom (ili Playwright smoke u M6).
+- **Fajlovi:** nema (privremene skripte su obrisane).

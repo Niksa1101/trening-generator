@@ -23,6 +23,8 @@ export interface CycleSummary {
   maxesLockedAt: string | null
   startElbowPhase: CycleRow["startElbowPhase"]
   startDipsPhase: CycleRow["startDipsPhase"]
+  /** Sledeći cilj (F3.3) ako je izabran; inače isti cilj. */
+  nextGoal: CycleRow["goal"] | null
 }
 
 export function cycleSummary(c: CycleRow): CycleSummary {
@@ -38,6 +40,8 @@ export function cycleSummary(c: CycleRow): CycleSummary {
     maxesLockedAt: c.maxesLockedAt?.toISOString() ?? null,
     startElbowPhase: c.startElbowPhase,
     startDipsPhase: c.startDipsPhase,
+    // Čita se direktno iz `cycle.inputs` (bez engine-a, "Danas" ne računa).
+    nextGoal: (c.inputs as { nextGoal?: CycleRow["goal"] }).nextGoal ?? null,
   }
 }
 
