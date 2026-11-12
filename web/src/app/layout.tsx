@@ -3,7 +3,9 @@ import { headers } from "next/headers"
 import { Geist_Mono, IBM_Plex_Sans, Source_Sans_3 } from "next/font/google"
 
 import "./globals.css"
+import { ServiceWorkerRegistration } from "@/components/offline/sw-register"
 import { ThemeProvider } from "@/components/theme-provider"
+import { THEME_COLOR } from "@/lib/offline/theme"
 import { cn } from "@/lib/utils"
 
 const fontHeading = Source_Sans_3({
@@ -24,10 +26,22 @@ const fontMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Trening generator",
   description: "Generator i praćenje kalistenika treninga",
+  applicationName: "Trening generator",
+  // PWA (PRD F12): manifest je `app/manifest.ts`; iOS koristi apple-touch ikonu i ove oznake.
+  appleWebApp: {
+    capable: true,
+    title: "Trening",
+    statusBarStyle: "black-translucent",
+  },
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  formatDetection: { telephone: false },
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: THEME_COLOR,
   colorScheme: "dark",
 }
 
@@ -52,6 +66,7 @@ export default async function RootLayout({
     >
       <body>
         <ThemeProvider nonce={nonce}>{children}</ThemeProvider>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   )

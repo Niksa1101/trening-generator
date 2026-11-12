@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -18,7 +18,8 @@
     "db:seed": "tsx scripts/seed.ts",
     "auth:reset-2fa": "tsx scripts/reset-2fa.ts",
     "auth:verify-flow": "tsx scripts/verify-auth-flow.ts",
-    "format": "prettier --write \"**/*.{ts,tsx}\""
+    "format": "prettier --write \"**/*.{ts,tsx}\"",
+    "icons": "tsx scripts/generate-icons.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -27,7 +28,7 @@
     "@neondatabase/serverless": "^1.2.0",
     "@node-rs/argon2": "^2.2.2",
     "@phosphor-icons/react": "^2.1.10",
-    "@serwist/next": "^9.5.13",
+    "@serwist/turbopack": "9.5.13",
     "@upstash/ratelimit": "^2.2.0",
     "@upstash/redis": "^1.41.0",
     "better-auth": "^1.7.19",
@@ -60,8 +61,10 @@
     "@vitest/coverage-v8": "^5.1.0",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.4",
+    "fake-indexeddb": "^6.2.8",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "serwist": "^9.5.13",

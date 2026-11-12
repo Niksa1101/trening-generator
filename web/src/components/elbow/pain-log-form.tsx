@@ -161,6 +161,7 @@ function PainEntryFields({
       note,
     })
     let proposals = 0
+    let queued = false
     for (const p of payloads) {
       const out = await recordPain({
         ...p,
@@ -172,8 +173,16 @@ function PainEntryFields({
         return
       }
       if (out.state === "saved") proposals = out.data.proposals.length
+      else queued = true
     }
     setPending(false)
+    if (queued) {
+      // Bez mreže (F12): unosi su u outboxu i šalju se kad se veza vrati.
+      toast.success(
+        "Bol je sačuvan na uređaju i biće poslat kad se veza vrati."
+      )
+      return
+    }
     toast.success(
       proposals > 0
         ? "Bol je sačuvan. Postoji predlog faze na stranici Lakat."

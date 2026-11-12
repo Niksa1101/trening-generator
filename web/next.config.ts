@@ -1,3 +1,4 @@
+import { withSerwist } from "@serwist/turbopack"
 import type { NextConfig } from "next"
 
 import { staticSecurityHeaders } from "./src/lib/security/csp"
@@ -11,8 +12,24 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: staticSecurityHeaders(process.env.NODE_ENV === "production"),
       },
+      {
+        // Service worker (D58): uvek proveri novu verziju; sopstveni CSP (nema HTML-a ni nonce-a).
+        source: "/serwist/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "default-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'",
+          },
+        ],
+      },
     ]
   },
 }
 
-export default nextConfig
+// `withSerwist` samo dodaje esbuild u `serverExternalPackages` (gradi SW u route handleru).
+export default withSerwist(nextConfig)

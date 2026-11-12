@@ -11,6 +11,7 @@ import {
   NextGoalForm,
 } from "@/components/cycle/cycle-actions"
 import { NoCycleCard } from "@/components/cycle/no-cycle-card"
+import { TodayShell } from "@/components/offline/today-shell"
 import { ElbowBanners } from "@/components/elbow/elbow-banners"
 import { TrackedDayView } from "@/components/plan"
 import { loadTestWeek } from "@/components/tests/load-test-week"
@@ -26,7 +27,12 @@ import {
 import { requireUser } from "@/lib/auth/require-user"
 import { formatIsoDate } from "@/lib/format/date"
 import { GOAL_LABEL, maxInfoTable } from "@/lib/format/notation"
-import { getCycleMaxes, getToday, type NextTraining } from "@/server/services"
+import {
+  getCycleMaxes,
+  getToday,
+  type NextTraining,
+  type TodayData,
+} from "@/server/services"
 
 export const metadata: Metadata = { title: "Danas · Trening generator" }
 
@@ -49,9 +55,25 @@ function NextTrainingLink({ next }: { next: NextTraining | null }) {
 }
 
 // "Danas" (PRD F4.1): samo čitanje sačuvanog plana (`getToday`), bez računanja.
+// `TodayShell` (F12) čuva offline kopiju i bez mreže prikazuje poslednji keširani dan.
 export default async function DanasPage() {
   const { user } = await requireUser()
   const data = await getToday(user.id)
+  return (
+    <TodayShell today={data.today} renderedAt={new Date().toISOString()}>
+      <DanasContent userId={user.id} data={data} />
+    </TodayShell>
+  )
+}
+
+async function DanasContent({
+  userId,
+  data,
+}: {
+  userId: string
+  data: TodayData
+}) {
+  const user = { id: userId }
   const { cycle } = data
 
   const heading = (

@@ -7,7 +7,8 @@ import { buildCsp, generateNonce } from "@/lib/security/csp"
 // 1) optimistička provera session cookie-ja → /login (prava provera je requireUser()),
 // 2) CSP nonce po zahtevu; Next ga čita iz request headera i dodaje na svoje skripte.
 
-const PUBLIC_PATHS = new Set(["/login", "/login/2fa"])
+// `/offline`: fallback service worker-a (bez podataka korisnika, plan čita iz IndexedDB-a).
+const PUBLIC_PATHS = new Set(["/login", "/login/2fa", "/offline"])
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl

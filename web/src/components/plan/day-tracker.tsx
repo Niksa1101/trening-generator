@@ -20,8 +20,10 @@ import {
 } from "@/components/timer/rest"
 import { useTimer } from "@/components/timer/timer-context"
 import type { DayStatus } from "@/lib/db/schema/enums"
+import { onOfflineEvent } from "@/lib/offline/events"
+import { listOutbox } from "@/lib/offline/outbox"
 import { recordSet } from "@/lib/offline/record"
-import { setTarget } from "@/lib/plan/set-count"
+import { autoDayStatus, setTarget } from "@/lib/plan/set-count"
 import type { SetLogView } from "@/server/services/plan-mapper"
 import { setDaySkippedAction } from "@/server/actions/sets"
 
@@ -29,7 +31,8 @@ import type { TrackerBlock, TrackerDay, TrackerItem } from "./tracker-data"
 
 // Čekiranje serija za jedan dan (PRD F5.1–F5.3): optimističko stanje serija, status dana iz
 // odgovora servera, automatska pauza posle serije (F6.1). Svaki upis ide kroz `recordSet`
-// (M6: outbox), a RSC osvežavanje se spaja po `clientUpdatedAt` (LWW, kao server).
+// (outbox, M6), a RSC osvežavanje, nesinhronizovane stavke iz outboxa i kasne potvrde sync-a se
+// spajaju po `clientUpdatedAt` (LWW, kao server).
 
 type LogMap = Record<string, SetLogView>
 
@@ -44,7 +47,7 @@ function logsOf(day: TrackerDay): LogMap {
   return out
 }
 
-/** Spaja serije sa servera i lokalne (noviji `clientUpdatedAt` pobeđuje). */
+/** Spaja serije: `incoming` pobeđuje kad nije starija od lokalne (noviji `clientUpdatedAt`). */
 function mergeLogs(local: LogMap, server: LogMap): LogMap {
   const out: LogMap = { ...local }
   for (const [k, s] of Object.entries(server)) {
@@ -52,6 +55,12 @@ function mergeLogs(local: LogMap, server: LogMap): LogMap {
     if (!l || l.clientUpdatedAt <= s.clientUpdatedAt) out[k] = s
   }
   return out
+}
+
+/** Status dana bez servera (D44): preskočen ostaje dok nema čekirane serije. */
+function localStatus(prev: DayStatus, done: number, total: number): DayStatus {
+  if (prev === "preskocen" && done === 0) return prev
+  return autoDayStatus(done, total) ?? prev
 }
 
 export interface SetChange {
@@ -213,6 +222,12 @@ export function DayTracker({
               : l
           })
           if (mine === seq.current) setStatus(out.data.day.status)
+        } else if (out.state === "queued") {
+          // U outboxu (bez mreže): status dana računa se lokalno dok sync ne potvrdi.
+          if (mine === seq.current)
+            setStatus((s) =>
+              localStatus(s, countDone(day, logsRef.current), totalSets)
+            )
         } else if (out.state === "error") {
           toast.error(out.error)
           setLogs((l) => {
@@ -225,8 +240,71 @@ export function DayTracker({
         }
       })
     },
-    [index, day.editable, maybeStartRest]
+    [index, day, totalSets, maybeStartRest]
   )
+
+  // Nesinhronizovane izmene iz outboxa (preživljavaju reload dok čekaju mrežu).
+  useEffect(() => {
+    if (!day.editable) return
+    let cancelled = false
+    void listOutbox()
+      .then((items) => {
+        if (cancelled) return
+        const pendingLogs: LogMap = {}
+        for (const it of items) {
+          if (it.type !== "set_log") continue
+          const found = index.items.get(it.payload.planItemId)
+          if (!found) continue
+          pendingLogs[setKey(it.payload.planItemId, it.payload.setIndex)] = {
+            setIndex: it.payload.setIndex,
+            targetReps: setTarget(found.item, it.payload.setIndex).reps,
+            actualReps: it.payload.actualReps,
+            actualDurationSec: it.payload.actualDurationSec,
+            done: it.payload.done,
+            clientId: it.clientId,
+            clientUpdatedAt: it.clientUpdatedAt,
+          }
+        }
+        if (Object.keys(pendingLogs).length === 0) return
+        const next = mergeLogs(logsRef.current, pendingLogs)
+        logsRef.current = next
+        setLogs(next)
+        setStatus((s) => localStatus(s, countDone(day, next), totalSets))
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [day, index, totalSets])
+
+  // Kasne potvrde (sync ili akcija posle isteka vremena) i odbijene stavke.
+  useEffect(() => {
+    return onOfflineEvent((ev) => {
+      if (ev.kind === "set_log") {
+        if (!index.items.has(ev.log.planItemId)) return
+        const key = setKey(ev.log.planItemId, ev.log.setIndex)
+        setLogs((l) => {
+          const cur = l[key]
+          if (cur && cur.clientUpdatedAt > ev.log.clientUpdatedAt) return l
+          const next = { ...l, [key]: ev.log }
+          logsRef.current = next
+          return next
+        })
+        if (ev.day.id === day.id) setStatus(ev.day.status)
+      } else if (ev.kind === "rejected" && ev.type === "set_log") {
+        setLogs((l) => {
+          const entry = Object.entries(l).find(
+            ([, v]) => v.clientId === ev.clientId
+          )
+          if (!entry) return l
+          const next = { ...l }
+          delete next[entry[0]]
+          logsRef.current = next
+          return next
+        })
+      }
+    })
+  }, [index, day.id])
 
   const setSkipped = useCallback(
     async (skipped: boolean) => {
