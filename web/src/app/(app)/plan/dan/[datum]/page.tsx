@@ -3,13 +3,14 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 
-import { DayView } from "@/components/plan"
+import { TrackedDayView } from "@/components/plan"
 import { buttonVariants } from "@/components/ui/button"
 import { requireUser } from "@/lib/auth/require-user"
 import { addDaysIso, formatIsoDate, isIsoDate } from "@/lib/format/date"
 import { maxInfoTable } from "@/lib/format/notation"
 import {
   getActiveCycleSummary,
+  getCycleDayBounds,
   getCycleMaxes,
   getDay,
   phaseLabel,
@@ -17,7 +18,8 @@ import {
 
 export const metadata: Metadata = { title: "Dan · Trening generator" }
 
-// Bilo koji dan aktivnog ciklusa iz sačuvanog plana (F4.1–F4.4), bez računanja.
+// Bilo koji dan aktivnog ciklusa iz sačuvanog plana (F4.1–F4.4) sa čekiranjem serija (F5) i
+// tajmerima (F6). Dani zatvorenih ciklusa su u /istorija (samo za čitanje).
 export default async function DanPage(props: {
   params: Promise<{ datum: string }>
 }) {
@@ -28,10 +30,11 @@ export default async function DanPage(props: {
   if (!day) notFound()
   const maxes = maxInfoTable(await getCycleMaxes(user.id, day.cycleId))
   const cycle = await getActiveCycleSummary(user.id)
-  // Susedni dani unutar ciklusa (pre zaključavanja postoji samo test nedelja).
-  const first = cycle?.startDate ?? datum
-  const last =
-    cycle?.endDate ?? (cycle ? addDaysIso(cycle.startDate, 6) : datum)
+  // Susedni dani samo unutar upisanog plana: ciklus iz retesta nema dane test nedelje (D35),
+  // pa `start_date` ne sme biti granica (link bi vodio na 404).
+  const bounds = await getCycleDayBounds(user.id, day.cycleId)
+  const first = bounds?.first ?? datum
+  const last = bounds?.last ?? datum
   const prev = addDaysIso(datum, -1)
   const next = addDaysIso(datum, 1)
 
@@ -43,10 +46,11 @@ export default async function DanPage(props: {
       >
         <CaretLeftIcon aria-hidden /> Nedelja {day.weekIndex + 1}
       </Link>
-      <DayView
+      <TrackedDayView
         day={day}
         maxes={maxes}
         headingLevel={1}
+        editable
         phase={
           cycle
             ? phaseLabel(cycle.template, day.weekKind, day.templateWeek)

@@ -1,13 +1,7 @@
-import {
-  ClockIcon,
-  MoonIcon,
-  NoteIcon,
-  TimerIcon,
-} from "@phosphor-icons/react/ssr"
+import { ClockIcon, MoonIcon, NoteIcon } from "@phosphor-icons/react/ssr"
 import type { ReactNode } from "react"
 
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import type { GeneratedBlock } from "@/lib/engine/types"
 import {
   blockHints,
@@ -18,6 +12,7 @@ import {
   restDetails,
 } from "@/lib/format/notation"
 
+import { BlockTimerButton } from "./block-timer-button"
 import { ItemRow, type PlanItemLike } from "./item-row"
 
 export type PlanBlockLike<I extends PlanItemLike = PlanItemLike> = Omit<
@@ -30,7 +25,7 @@ export interface BlockCardProps<I extends PlanItemLike = PlanItemLike> {
   maxes?: MaxInfoTable
   /** Mesto za čekiranje serija (M4). */
   renderSetControls?: (item: I, block: PlanBlockLike<I>) => ReactNode
-  /** Dugme tajmera (za sada neaktivno, M4). */
+  /** Dugme tajmera bloka (radi unutar `DayTracker` + `TimerProvider`). */
   showTimer?: boolean
 }
 
@@ -177,23 +172,8 @@ export function BlockCard<I extends PlanItemLike>({
           ))}
         </ul>
       )}
-      {showTimer && rest && block.restKind !== "nema" && (
-        <div className="px-4">
-          <Button
-            variant="outline"
-            className="h-11 w-full"
-            disabled
-            aria-describedby={block.id ? `timer-note-${block.id}` : undefined}
-          >
-            <TimerIcon aria-hidden />
-            Tajmer ({rest})
-          </Button>
-          {block.id && (
-            <span id={`timer-note-${block.id}`} className="sr-only">
-              Tajmer stiže uskoro
-            </span>
-          )}
-        </div>
+      {showTimer && rest && block.restKind !== "nema" && block.id && (
+        <BlockTimerButton blockId={block.id} />
       )}
     </section>
   )

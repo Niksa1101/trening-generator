@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/auth/require-user"
 import { formatIsoDate, formatIsoRange, todayIso } from "@/lib/format/date"
 import { DAY_TYPE_LABEL, dayNotes, daySummary } from "@/lib/format/notation"
 import { cn } from "@/lib/utils"
-import { getWeek } from "@/server/services"
+import { getCycleDayBounds, getWeek } from "@/server/services"
 
 export const metadata: Metadata = { title: "Nedelja · Trening generator" }
 
@@ -32,6 +32,10 @@ export default async function NedeljaPage(props: {
   const data = await getWeek(user.id, weekIndex)
   if (!data) notFound()
   const next = await getWeek(user.id, weekIndex + 1)
+  // Ciklus iz retesta nema dane test nedelje (D35): bez linka na nepostojeću nedelju.
+  const bounds = await getCycleDayBounds(user.id, data.cycle.id)
+  const hasPrev =
+    weekIndex > 0 && !!bounds && bounds.first < data.week.startDate
   const today = todayIso()
   const { week, days } = data
 
@@ -104,7 +108,7 @@ export default async function NedeljaPage(props: {
       </ol>
 
       <nav aria-label="Nedelje" className="flex gap-3">
-        {weekIndex > 0 && (
+        {hasPrev && (
           <Link
             href={`/plan/${weekIndex}`}
             className={buttonVariants({

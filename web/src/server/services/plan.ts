@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull, max, min } from "drizzle-orm"
 
 import { planDay } from "@/lib/db/schema"
 import type { DayStatus, WeekKind } from "@/lib/db/schema/enums"
@@ -124,6 +124,25 @@ export async function getDay(
     and(eq(planDay.cycleId, c.id), eq(planDay.date, date))
   )
   return day ?? null
+}
+
+/**
+ * Prvi i poslednji upisan (važeći) dan ciklusa, za navigaciju prethodni/sledeći dan. Ciklus nastao
+ * iz retesta nema sopstvenu test nedelju (D35), pa `start_date` nije prvi dan sa planom.
+ */
+export async function getCycleDayBounds(
+  userId: string,
+  cycleId: string,
+  context?: ServiceContext
+): Promise<{ first: string; last: string } | null> {
+  const ctx = resolveContext(context)
+  const c = await getOwnedCycle(ctx.db, userId, cycleId)
+  if (!c) return null
+  const [row] = await ctx.db
+    .select({ first: min(planDay.date), last: max(planDay.date) })
+    .from(planDay)
+    .where(and(eq(planDay.cycleId, c.id), isNull(planDay.supersededAt)))
+  return row?.first && row.last ? { first: row.first, last: row.last } : null
 }
 
 export interface DaySummary {

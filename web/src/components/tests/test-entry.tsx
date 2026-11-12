@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import { useId, useState } from "react"
 import { toast } from "sonner"
 
+import { BeepTest } from "@/components/timer/beep-test"
+import { BEEP_INTERVAL_SEC, isBeepCode } from "@/components/timer/rest"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -42,11 +44,15 @@ export function TestEntry({
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const showBand = bandOpen || !!needsBand
+  const beepInterval =
+    test.beepIntervalSec ??
+    (isBeepCode(test.code) ? BEEP_INTERVAL_SEC[test.code] : null)
 
-  async function save() {
+  async function save(override?: string) {
     setError(null)
-    const n = Number(value)
-    if (value.trim() === "" || !Number.isInteger(n) || n < 0 || n > MAX_VALUE) {
+    const raw = override ?? value
+    const n = Number(raw)
+    if (raw.trim() === "" || !Number.isInteger(n) || n < 0 || n > MAX_VALUE) {
       setError(`Unesi ceo broj 0–${MAX_VALUE}`)
       return
     }
@@ -123,12 +129,17 @@ export function TestEntry({
         )}
       </div>
       <p className="text-sm text-muted-foreground">{test.instructions}</p>
-      {test.protocol === "beep" && (
-        <p className="text-sm text-muted-foreground">
-          Beep tajmer u aplikaciji stiže uskoro. Za sada koristi beep aplikaciju
-          sa intervalom {test.beepIntervalSec ?? "?"}s i upiši poslednji
-          završeni nivo.
-        </p>
+      {test.protocol === "beep" && editable && beepInterval !== null && (
+        <BeepTest
+          storageKey={`${cycleId}.${test.code}`}
+          intervalSec={beepInterval}
+          disabled={pending}
+          onResult={(level) => {
+            // F2.3: poslednji završeni nivo se upisuje sam; ručna korekcija ostaje.
+            setValue(String(level))
+            void save(String(level))
+          }}
+        />
       )}
       {test.previous !== null && (
         <p className="text-sm">
@@ -174,7 +185,11 @@ export function TestEntry({
                 }}
               />
             </div>
-            <Button className="h-11 min-w-24" onClick={save} disabled={pending}>
+            <Button
+              className="h-11 min-w-24"
+              onClick={() => save()}
+              disabled={pending}
+            >
               {pending ? "Čuvam…" : saved ? "Izmeni" : "Sačuvaj"}
             </Button>
           </div>

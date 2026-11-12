@@ -3,13 +3,13 @@ import type { Metadata } from "next"
 import Link from "next/link"
 
 import { NoCycleCard } from "@/components/cycle/no-cycle-card"
-import { WeekKindBadge } from "@/components/plan"
+import { ProgressChart, WeekKindBadge } from "@/components/plan"
 import { Badge } from "@/components/ui/badge"
 import { requireUser } from "@/lib/auth/require-user"
 import { formatIsoDate, formatIsoRange } from "@/lib/format/date"
 import { GOAL_LABEL, plural, TEMPLATE_LABEL } from "@/lib/format/notation"
 import { cn } from "@/lib/utils"
-import { getCycleOverview } from "@/server/services"
+import { getCycleOverview, getProgress } from "@/server/services"
 
 export const metadata: Metadata = { title: "Plan · Trening generator" }
 
@@ -35,6 +35,11 @@ export default async function PlanPage() {
     )
   }
   const { cycle, weeks, currentWeekIndex } = overview
+  const progress = cycle.maxesLockedAt
+    ? await getProgress(user.id, cycle.id)
+    : null
+  // Ciklus nastao iz retesta (D35): njegova test nedelja je retest prethodnog ciklusa.
+  const fromRetest = !!cycle.maxesLockedAt && (weeks[0]?.weekIndex ?? 0) > 0
 
   return (
     <div className="flex flex-col gap-5">
@@ -50,6 +55,20 @@ export default async function PlanPage() {
           {cycle.endDate && ` – ${formatIsoDate(cycle.endDate, "medium")}`}
         </p>
       </div>
+
+      {fromRetest && (
+        <p className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">
+          Nedelja 1 (test) ovog ciklusa je retest prethodnog ciklusa; rezultati
+          su u{" "}
+          <Link
+            href="/istorija"
+            className="text-foreground underline underline-offset-4"
+          >
+            istoriji
+          </Link>
+          .
+        </p>
+      )}
 
       <ol className="flex flex-col gap-2">
         {weeks.map((w) => {
@@ -143,6 +162,18 @@ export default async function PlanPage() {
           )
         })}
       </ol>
+
+      {progress && (
+        <section aria-labelledby="napredak" className="flex flex-col gap-3">
+          <h2 id="napredak" className="font-heading text-xl font-semibold">
+            Napredak
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Volumen po obrascu po nedeljama: plan naspram urađenog.
+          </p>
+          <ProgressChart data={progress} currentWeekIndex={currentWeekIndex} />
+        </section>
+      )}
     </div>
   )
 }

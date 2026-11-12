@@ -10,8 +10,9 @@ import {
   type MaxInfoTable,
 } from "@/lib/format/notation"
 
-import { DayStatusBadge, PhaseBadges, WeekKindBadge } from "./badges"
+import { PhaseBadges, WeekKindBadge } from "./badges"
 import { BlockCard, type PlanBlockLike } from "./block-card"
+import { LiveDayStatus } from "./day-progress"
 import type { PlanItemLike } from "./item-row"
 
 export type PlanDayLike<I extends PlanItemLike = PlanItemLike> = Omit<
@@ -30,7 +31,7 @@ export interface DayViewProps<I extends PlanItemLike = PlanItemLike> {
   maxes?: MaxInfoTable
   /** Naslov kao h1 (stranica dana) ili h2 (deo stranice). */
   headingLevel?: 1 | 2
-  /** Neaktivno dugme tajmera po bloku (M4). */
+  /** Dugme tajmera po bloku (pauza / EMOM, F6). */
   showTimer?: boolean
   renderSetControls?: (item: I, block: PlanBlockLike<I>) => ReactNode
   /** Dodatni sadržaj ispod zaglavlja (npr. link na test nedelju). */
@@ -69,7 +70,7 @@ export function DayView<I extends PlanItemLike>({
             <span className="text-sm text-muted-foreground">{phase}</span>
           )}
           <PhaseBadges elbow={day.elbowPhase} dips={day.dipsPhase} />
-          {day.status && !rest && <DayStatusBadge status={day.status} />}
+          {day.status && !rest && <LiveDayStatus fallback={day.status} />}
         </div>
         {notes.length > 0 && (
           <ul className="flex flex-col gap-1 rounded-lg bg-muted/50 px-3 py-2 text-sm">

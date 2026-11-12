@@ -12,7 +12,7 @@ import {
 } from "@/components/cycle/cycle-actions"
 import { NoCycleCard } from "@/components/cycle/no-cycle-card"
 import { ElbowBanners } from "@/components/elbow/elbow-banners"
-import { DayView } from "@/components/plan"
+import { TrackedDayView } from "@/components/plan"
 import { loadTestWeek } from "@/components/tests/load-test-week"
 import { TestWeekPanel } from "@/components/tests/test-week-panel"
 import { buttonVariants } from "@/components/ui/button"
@@ -164,7 +164,7 @@ export default async function DanasPage() {
       )}
 
       {today && today.dayType !== "odmor" ? (
-        <DayView day={today} maxes={maxes} showTimer={!testing} />
+        <TrackedDayView day={today} maxes={maxes} editable />
       ) : today ? (
         <section className="flex flex-col gap-3" aria-labelledby="odmor">
           <div className="flex items-center gap-3 rounded-xl bg-card px-4 py-5 ring-1 ring-foreground/10">
