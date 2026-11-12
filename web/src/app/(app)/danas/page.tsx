@@ -11,6 +11,7 @@ import {
   NextGoalForm,
 } from "@/components/cycle/cycle-actions"
 import { NoCycleCard } from "@/components/cycle/no-cycle-card"
+import { ElbowBanners } from "@/components/elbow/elbow-banners"
 import { DayView } from "@/components/plan"
 import { loadTestWeek } from "@/components/tests/load-test-week"
 import { TestWeekPanel } from "@/components/tests/test-week-panel"
@@ -54,12 +55,16 @@ export default async function DanasPage() {
   const { cycle } = data
 
   const heading = (
-    <div className="flex flex-col gap-0.5">
-      <h1 className="font-heading text-2xl font-semibold">Danas</h1>
-      <p className="text-sm text-muted-foreground">
-        {formatIsoDate(data.today, "long")}
-      </p>
-    </div>
+    <>
+      <div className="flex flex-col gap-0.5">
+        <h1 className="font-heading text-2xl font-semibold">Danas</h1>
+        <p className="text-sm text-muted-foreground">
+          {formatIsoDate(data.today, "long")}
+        </p>
+      </div>
+      {/* Lakat režim (F7.7–F7.8): podsetnik za bol i otvoren predlog faze. */}
+      {cycle?.elbowMode && <ElbowBanners userId={user.id} today={data.today} />}
+    </>
   )
 
   if (!cycle) {

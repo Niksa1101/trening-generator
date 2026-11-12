@@ -494,3 +494,44 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Retencija (`runRetention`): `audit_log.created_at < now − 12 meseci`; `login_lockout` gde je `coalesce(last_failed_at, updated_at) < now − 30 dana` i nema aktivnog zaključavanja. `GET /api/cron/retention` traži `Authorization: Bearer <CRON_SECRET>` (poređenje SHA-256 heševa u konstantnom vremenu, `src/lib/security/cron.ts`); bez tajne ili sa kraćom od 16 znakova ruta vraća 503. `web/vercel.json` zakazuje rutu mesečno (1. u mesecu u 03:00 UTC). `CRON_SECRET` je u `.env.example` (ime) i `.env.local` (lokalna nasumična vrednost).
   - Akcije (`src/server/actions/{sets,pain,elbow,settings,history}.ts`): `requireUser` → Zod → `enforceRateLimit("actions")` → servis → `revalidatePath` (izmena plana/statusa i preračun: ceo layout; bol i predlozi: `/danas`, `/lakat`; podešavanja: `/podesavanja`, `/novi-ciklus`, `/lakat`). `upsertPainLogAction` vraća i otvorene predloge. Čitanja za klijentske komponente: `getProgressAction`, `getHistoryCycleAction`, `getPlanVersionDaysAction` (bez revalidacije). Rute su uživo proverene bez sesije (403 bez `Origin`, 401 bez sesije, cron 401/200); autentifikovan sync/izvoz je pokriven integracionim testovima servisa.
 - **Fajlovi:** `web/src/app/api/{sync,export,cron/retention}/route.ts`, `web/src/server/services/{sync,export,retention}.ts`, `web/src/server/actions/*`, `web/src/lib/security/{body,cron,same-origin}.ts`, `web/src/lib/validation/sync.ts`, `web/vercel.json`, `web/.env.example`, `web/tests/integration/execution-services.test.ts`.
+
+## D53-ui: `/lakat` i forma bola (F7, §1.4)
+
+- **Kontekst:** PRD F7.7–F7.9 i TECH §4.6 traže faze, predlog sa obrazloženjem, potvrdu i bol log, ali ne kažu koju fazu prikazati kao "trenutnu", odakle forma bira trening ni kako se 4 skora upisuju.
+- **Odluka:**
+  - Stranica redom: medicinska napomena → trenutne faze → otvoreni predlozi → bol log → projekcija po nedeljama → istorija odluka (+ link na verzije plana u istoriji). Van lakat ciklusa (ili bez ciklusa) objašnjenje da se režim bira u čarobnjaku (F7.1) i link na novi ciklus.
+  - "Trenutna faza" je **projektovana faza na danas** (ona po kojoj plan ide, `ElbowState.projected`) sa nedeljom u fazi; poslednja potvrđena (DB §3.7) se ispisuje uz nju kad se razlikuje. Opis faze (V, plafon za tu nedelju u fazi, F, pauze, zabrane, zamene; P: pred-vežba, zamena u šemama, plafon) se čita iz izvezenih tabela engine-a (`ELBOW_PHASE_TABLE`, `DIPS_PHASE_TABLE`) u `lib/format/elbow-phases.ts` (samo serverske komponente).
+  - Predlog: odluka, `from → to` ("P0 (ponovo)" za istu fazu), `reason`, prozor i broj treninga, i rasklopiv spisak unosa iz `evidence.painLogIds` (po treningu i momentu, najgori trening označen). Potvrda ide kroz AlertDialog sa datumom preračuna; datum se računa na stranici postojećom `recomputeFromDate(ctx.db, …)` (isto pravilo kao `confirmPhase`, bez nove serverske funkcije), a bez budućih nezapočetih dana dugme je neaktivno.
+  - Forma bola (`components/elbow/pain-log-form.tsx`): izbor treninga (dani aktivnog lakat ciklusa od danas do `PAIN_REMINDER_DAYS` unazad koji nisu odmor, isti prozor kao podsetnik; `missing` iz `getPainReminders` se prikazuje uz trening), moment segmentom (sutradan tek od dana posle treninga), **4 klizača** (nativni `range`, visina 44px, plus dugmad −/+ 44×44 i `aria-valuetext`), uživo "odluka se donosi po gorem laktu", opciona vežba (vežbe tog dana bez ABS/HIIT/teksta/testa) i beleška. Početno stanje = postojeći unosi tog treninga i momenta (nedostajuće ćelije 0), pa ponovno čuvanje menja unos (LWW).
+  - Čuvanje šalje **4 unosa** (`painFormToPayloads`) redom kroz `recordPain` (D49-ui), svaki sa svojim `clientId`; vežba i beleška idu uz svaki od 4 reda (DB nema zaseban red za trening). Prva greška prekida i prikazuje se.
+  - Baner na Danas vodi na `/lakat?dan=<planDayId>&moment=<…>#bol-log`; stranica iz toga bira trening i moment.
+- **Fajlovi:** `web/src/app/(app)/lakat/page.tsx`, `web/src/components/elbow/{pain-log-form,elbow-state,phase-proposal-actions,load-pain-options}.tsx|ts`, `web/src/lib/format/{elbow,elbow-phases}.ts`.
+
+## D54-ui: baneri na "Danas" (F7.7–F7.8)
+
+- **Odluka:** `ElbowBanners` (serverska komponenta) se dodaje ispod naslova "Danas" (u svim granama, i retest) samo kad je aktivan ciklus u lakat režimu. Čita `getPainReminders` i `getElbowState` (koji osvežava predloge, D46); predlog faze → link na `/lakat#predlozi`, podsetnik po treningu → `/lakat?dan=…&moment=…` (sutradan ima prednost kad nedostaje). Bez predloga i podsetnika ne renderuje ništa. Izmena `danas/page.tsx` je samo import i blok u `heading`.
+- **Razlog:** forma ostaje na jednom mestu (`/lakat`), a "Danas" se minimalno menja (drugi agent je vlasnik stranice).
+- **Fajlovi:** `web/src/components/elbow/elbow-banners.tsx`, `web/src/app/(app)/danas/page.tsx`.
+
+## D55-ui: podešavanja (F9, F11, F10 izvoz)
+
+- **Odluka:** `/podesavanja` ima sekcije Raspored → Rehab i prehab → Zvuk i vibracija → Tolerisani volumen → Izvoz podataka → (postojeće) Nalog i bezbednost.
+  - Raspored: segmentni izbor po danu, provera **osnovnom** `scheduleSchema` (kao server, D47); ako raspored ima dva upper dana zaredom, prikazuje se upozorenje da ga lakat čarobnjak neće prihvatiti (ne blokira čuvanje). Napomena: važi za sledeći ciklus, aktivni ima svoj.
+  - Rehab/prehab: prekidač + tekst (1–200 znakova), jedno dugme za čuvanje; zvuk i vibracija se čuvaju odmah pri promeni (optimistički, vraćaju se na grešku). Prekidač je nativni checkbox sa `role="switch"`, ceo red ≥ 44px.
+  - Tolerisani volumen: lista sa izmenom (vežba zaključana) i brisanjem (AlertDialog), dodavanje vežbe iz istog skupa kao čarobnjak (vuča i potisak u ponavljanjima, bez pred-vežbi; `toleratedExerciseOptions` se računa na serveru). Napomena da se u lakat ciklusu primenjuje na sledeće preračunavanje.
+  - Izvoz: običan `<a href="/api/export" download>` (GET, isti origin, cookie sesije).
+- **Fajlovi:** `web/src/app/(app)/podesavanja/page.tsx`, `web/src/components/settings/*`, `web/src/lib/format/settings.ts`.
+
+## D56-ui: istorija i ciklus samo za čitanje (F10)
+
+- **Odluka:**
+  - `/istorija`: kartica po zatvorenom ciklusu (cilj, šablon, status završen/prekinut, lakat, datumi; za prekinut ciklus kraj = dan prekida), tabela maxeva pre → posle sa razlikom i % (strelica + tekst, decimalni zarez, pravi minus) i traka odrađenih serija.
+  - Detalj je **zaseban skup ruta** `/istorija/[cycleId]`, `/[nedelja]` (1-based kao `/plan`), `/dan/[datum]` i `/verzija/[versionId]`, preko postojećih `getHistoryCycle`, `getCycleOverview`/`getWeek`/`getDay` sa `cycleId` i `getPlanVersionDays`. `components/plan` se koristi bez izmena: `DayView` bez `renderSetControls` i `showTimer` je već samo za čitanje, pa prop `readOnly` nije potreban. Verzija plana prikazuje sve dane sa treningom (rasklopivo, oznaka "Zamenjen <datum>" / "Važeći").
+  - Neispravan UUID ili tuđ/nepostojeći ciklus → 404 (`parseCycleId`, `orNotFound`), bez otkrivanja postojanja. Detalj radi i za aktivan ciklus (link iz `/lakat` na verzije plana), uz napomenu da se plan menja na `/plan`.
+- **Fajlovi:** `web/src/app/(app)/istorija/**`, `web/src/components/history/*`, `web/src/lib/format/history.ts`.
+
+## D57-ui: uživo provera M5 UI-ja
+
+- **Kontekst:** isto ograničenje kao D43 (bez sesije u ugrađenom pretraživaču). U Next 16 dev-u id-jevi server akcija nisu u klijentskim chunk-ovima u obliku koji je D43 koristio.
+- **Odluka:** privremena skripta (obrisana) nad `pnpm dev`: programska prijava, id-jevi akcija iz `.next/dev/server/app/(app)/<ruta>/page/server-reference-manifest.json` (`exportedName`), POST sa `Next-Action` na stranicu, rezultat iz RSC reda `1:{…}`. Tok: lakat ciklus (Izgled, pon/uto/čet/pet/sub) → testovi → `lockMaxesAction` → ciklus pomeren SQL-om 28 dana unazad (lokalna baza) → bol za 3 treninga → predlozi L0→L1 i P0→P1 (napred) → baneri na Danas → bol za današnji trening → potvrda L (preračun od sutra, v2, prošli dani netaknuti, budući dani L1) i odbacivanje P → `/lakat` istorija → podešavanja (raspored, neispravan raspored odbijen, zvuk, rehab tekst, tolerisano dodaj/izmeni/obriši) → izvoz (200, prilog, bez ključeva lozinke/tajni/tokena) → `abandonCycle` (servis, jer akcija nema UI) → istorija, verzije, nedelja, dan, 404. Sve provere su prošle; dev log bez grešaka. Napomena: posle 429 od `login_user` limitera brisanje `rl:*` nije dovoljno dok dev server radi (Upstash `ephemeralCache` u procesu), pa je server restartovan. Vizuelna provera na 375px nije urađena.
+- **Fajlovi:** nema (privremene skripte obrisane).
