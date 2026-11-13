@@ -1,0 +1,81 @@
+# Noćni backup baze (TECH §6.9, README "Backup i vraćanje"): pg_dump (custom format) prema
+# Neon-u, šifrovan `age` javnim ključem, kao artifact 90 dana. Nešifrovan dump nikad ne ide na disk.
+# Potrebno: secret DATABASE_URL_UNPOOLED i BACKUP_AGE_PUBLIC_KEY (secret ili repo variable,
+# jedan ili više `age1...` ključeva, jedan po redu). Bez njih posao uredno preskače (zeleno).
+name: Backup baze
+
+on:
+  schedule:
+    - cron: "17 2 * * *" # svake noći 02:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY || vars.BACKUP_AGE_PUBLIC_KEY }}
+    steps:
+      - name: Provera podešavanja
+        id: cfg
+        run: |
+          if [ -z "$DATABASE_URL_UNPOOLED" ] || [ -z "$BACKUP_AGE_PUBLIC_KEY" ]; then
+            echo "::notice title=Backup preskočen::Nisu podešeni DATABASE_URL_UNPOOLED i/ili BACKUP_AGE_PUBLIC_KEY (README: Backup)."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Postgres 17 klijent i age
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          # PGDG repozitorijum: pg_dump mora biti >= verzije servera (Neon Postgres 17).
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+            https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" \
+            | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17 age
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          age --version
+
+      - name: pg_dump | age
+        if: steps.cfg.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p backup
+          printf '%s\n' "$BACKUP_AGE_PUBLIC_KEY" > "$RUNNER_TEMP/recipients.txt"
+          stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+          out="backup/trening-${stamp}.dump.age"
+          /usr/lib/postgresql/17/bin/pg_dump \
+            --dbname="$DATABASE_URL_UNPOOLED" \
+            --format=custom --compress=9 --no-owner --no-privileges \
+            | age --encrypt --recipients-file "$RUNNER_TEMP/recipients.txt" > "$out"
+          size="$(stat -c %s "$out")"
+          if [ "$size" -lt 1024 ]; then
+            echo "::error::Šifrovan dump je premali (${size} B)"
+            exit 1
+          fi
+          sha256sum "$out" > "$out.sha256"
+          echo "Backup: $out (${size} B)"
+          echo "BACKUP_NAME=trening-${stamp}" >> "$GITHUB_ENV"
+
+      - name: Artifact (90 dana)
+        if: steps.cfg.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: backup/
+          retention-days: 90
+          if-no-files-found: error

@@ -1,0 +1,73 @@
+# CI (README "Testovi"): typecheck, lint i Vitest (unit + integracioni nad Postgres 17 servisom).
+# E2E (Playwright) ostaje lokalan: traži build, Redis i seed nalog (`pnpm test:e2e`).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: trening
+          POSTGRES_PASSWORD: trening
+          POSTGRES_DB: trening_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trening -d trening_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # Samo CI vrednosti (lokalni kontejner bez podataka), nisu tajne produkcije.
+      DATABASE_URL: postgres://trening:trening@localhost:5432/trening_test
+      DATABASE_URL_TEST: postgres://trening:trening@localhost:5432/trening_test
+      BETTER_AUTH_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-secret-not-used-in-production-0000
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.20.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # pnpm store je u korenu repoa (`storeDir: ../.pnpm-store`, DECISIONS D01).
+      - uses: actions/cache@v4
+        with:
+          path: .pnpm-store
+          key: pnpm-store-${{ runner.os }}-${{ hashFiles('web/pnpm-lock.yaml') }}
+          restore-keys: pnpm-store-${{ runner.os }}-
+
+      - name: Instalacija
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Testovi (unit + integracioni)
+        run: pnpm test
