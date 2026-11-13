@@ -2,6 +2,7 @@ import { db as defaultDb, type Db } from "@/lib/db"
 import { auditLog } from "@/lib/db/schema"
 import type { AuditEvent } from "@/lib/db/schema/enums"
 
+import { errorSummary } from "./log"
 import { USER_AGENT_MAX_LENGTH } from "./request-meta"
 
 // Audit log (TECH.md §6.8). Bez tajni u metadata: ključevi koji liče na tajnu se odbacuju.
@@ -52,7 +53,7 @@ export async function audit(
   } catch (error) {
     console.error(
       `audit(${event}) nije upisan:`,
-      error instanceof Error ? error.message : String(error)
+      errorSummary(error)
     )
   }
 }

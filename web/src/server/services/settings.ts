@@ -58,13 +58,24 @@ export async function getSettings(
   context?: ServiceContext
 ): Promise<SettingsView> {
   const { db } = resolveContext(context)
-  await db.insert(userSettings).values({ userId }).onConflictDoNothing()
-  const [row] = await db
-    .select()
-    .from(userSettings)
-    .where(eq(userSettings.userId, userId))
-    .limit(1)
-  return settingsView(row)
+  const read = async () =>
+    (
+      await db
+        .select()
+        .from(userSettings)
+        .where(eq(userSettings.userId, userId))
+        .limit(1)
+    )[0]
+  // Čitanje bez upisa (layout ga zove pri svakom renderu); red se pravi lenjo samo ako fali.
+  const existing = await read()
+  if (existing) return settingsView(existing)
+  const [created] = await db
+    .insert(userSettings)
+    .values({ userId })
+    .onConflictDoNothing()
+    .returning()
+  // Trka sa paralelnim zahtevom: red je upravo napravio drugi zahtev.
+  return settingsView(created ?? (await read())!)
 }
 
 export async function updateSettings(

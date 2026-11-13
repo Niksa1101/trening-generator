@@ -627,3 +627,52 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Ugrađeni pregledač Claude aplikacije (Electron) ne registruje SW ("unknown error when fetching the script"), iako se skripta učitava; provera ide kroz Playwright Chromium.
   - Testovi: `tests/offline/outbox-core.test.ts` (ključ, kompaktiranje, redosled, serije, rezultati, backoff), `outbox-db.test.ts` (`fake-indexeddb`, dev zavisnost: upis/kompaktiranje, uklanjanje, tuđe stavke, odjava, snimak i LWW patch), `sync-client.test.ts` (mock `fetch`: brisanje po statusu, serije, idempotentno ponovno slanje istog `clientId`, backoff, 500, 401 i ručni sync, offline/online, lock).
 - **Fajlovi:** `web/tests/offline/*`, `web/package.json`.
+
+## D63-test-m6: Playwright e2e smoke protiv `next start` nad posebnom bazom
+
+- **Kontekst:** TECH §9.3; SW radi samo u produkciji (D62); e2e ne sme da dira razvojnu bazu `trening` ni `trening_test` (integracioni testovi je prazne TRUNCATE-om), a testovi dele jedini seed nalog.
+- **Odluka:**
+  - `pnpm test:e2e` = `tsx scripts/e2e.ts`: pravi bazu `trening_e2e` (ako ne postoji; i u `docker/postgres/01-create-test-db.sql` za nove volumene), migracije, seed (izlaz skripte se ne prikazuje), čisto stanje, `pnpm build` (`--skip-build` preskače), pa `playwright test` (ostali argumenti se prosleđuju). URL e2e baze: `DATABASE_URL_E2E` ili `DATABASE_URL_TEST` sa imenom `trening_e2e`; samo lokalni host.
+  - Playwright `webServer` pokreće `next start -p 3100` sa env-om `DATABASE_URL`/`DATABASE_URL_UNPOOLED` → `trening_e2e` i `BETTER_AUTH_URL=http://localhost:3100` (env procesa ima prednost nad `.env.local`; Next ga ne prepisuje). Dev server na :3000 i baza `trening` ostaju netaknuti. Redis je zajednički: pre i posle testova se brišu `rl:*` i `ba:*` (i dev sesije, prihvatljivo lokalno).
+  - Testovi idu redom (1 worker, `mode: serial`). Glavni tok kreće od seed stanja (2FA isključen) i prolazi ceo F1 kroz UI; lakat test sam vraća auth stanje i zatvara prethodni ciklus (`prekinut`, kao `abandonCycle`, jer nema UI akciju), pa se on vidi u Istoriji. `globalTeardown` vraća `trening_e2e` u čisto seed stanje.
+  - Svaki test ima svoj `x-forwarded-for` (Next ga prosleđuje kad ga nema), pa ugrađeni Better Auth limit (3 / 10 s po IP-u) i `login_ip` ne mešaju testove; brute-force menja IP po pokušaju (lockout je po username-u, ne po IP-u) i koristi nepostojeći, ali ispravan username (`e2e_nepostojeci_nalog`; crtica daje 422 iz username plugina), da se seed nalog ne zaključa.
+  - Danas: početak ciklusa ne sme biti u prošlosti, pa se posle zaključavanja SQL-om (samo u e2e bazi) svi datumi ciklusa pomeraju unazad tako da je danas prvi upper trening dan sa serijama (datum se računa pri pokretanju; prednost ima pomak za umnožak 7, koji čuva dan u nedelji, inače najbliži upper dan) (`plan_day.date`, `cycle.start/end_date`, `plan_version.from_date`, `test_result.tested_on`; `plan_day` u dva koraka zbog parcijalnog unique indeksa).
+  - Kredencijali: iz `.env.local` (`SEED_*`), upis kroz `fillSecret` (nativni setter + `input` događaj u `evaluate`), pa se vrednost ne pojavljuje u nazivima koraka; trace, video i automatski screenshotovi su isključeni. TOTP tajna se čita iz ručnog ključa na stranici, kod iz `tests/helpers/totp.ts`; za prijavu posle podešavanja čeka se kod različit od upotrebljenog.
+  - Pregledač: Playwright 1.65 traži `chromium-headless-shell-1254`, instaliran zvaničnim `pnpm exec playwright install chromium`. Projekat `mobile-chrome` = Pixel 7 sa viewport-om 375 × 812.
+  - Provere u toku: 2FA kapija (stranice 307 → `/podesavanja/2fa`, API 403), `set_log` u bazi posle čekiranja, tajmer ne preklapa donju navigaciju, SW kontroliše stranicu i keševi `trening-pages`/`trening-today-api` su puni pre `setOffline(true)`, indikator "(1)", reload offline prikazuje snimak sa čekiranom serijom, posle povratka mreže indikator nestaje i red je u bazi; greške iz konzole (CSP i ostale) obaraju test. Poseban test proverava headere §6.5 nad `next start`.
+- **Fajlovi:** `web/playwright.config.ts`, `web/scripts/e2e.ts`, `web/tests/e2e/**`, `web/docker/postgres/01-create-test-db.sql`, `web/package.json`.
+
+## D64-test-m6: vizuelna provera iz e2e toka
+
+- **Kontekst:** D43/D57 nisu uradili proveru na 375px; Playwright `fullPage` crta fiksnu donju navigaciju usred slike.
+- **Odluka:** `shot()` pravi screenshot cele strane kroz privremeno visok viewport (fiksni elementi ostaju na dnu), a za strane duže od 2 ekrana i delove po visini ekrana u `screenshots/parts/` (čitljivo pri pregledu). Pre svakog snimka beleže se horizontalni scroll i dodirne mete < 44px (bez inline linkova u rečenici i sr-only elemenata) u `test-results/screenshots/layout-report.json`. QR, ručni ključ, backup kodovi i "Prijavljen kao …" su maskirani. Snimci (23 + delovi): prijava, 2FA podešavanje i backup kodovi, 2FA prijava, svi koraci čarobnjaka (normalan i lakat sa tolerisanim volumenom), test nedelja, Danas sa tajmerom, Danas cela strana, offline Danas, Plan, nedelja, dan sa formulom, Podešavanja, Istorija, test nedelja u lakat režimu, Lakat, zaključan login.
+- **Fajlovi:** `web/tests/e2e/support/ui.ts`.
+
+## D65-ui-m6: popravke posle vizuelnog pregleda
+
+- **Odluka:**
+  - "Nazad na prijavu" na `/login/2fa` je bio 20px visok → `min-h-11` (44px).
+  - Indikator "(N)" bez mreže je neaktivno dugme sa 50% prozirnosti (amber na tamnom, slabo čitljivo) → `disabled:opacity-100`.
+  - Plutajući tajmer (pauza i EMOM) je imao `bg-card/95` + blur, pa se sadržaj ispod nazirao kroz karticu → neproziran `bg-card`.
+  - Nedeljni pregled: "· ABS 1" se lomio tako da "1" ostane sam u redu → nivo ABS/HIIT natpisa se vezuje NBSP-om (`daySummary`).
+  - Istorija: opseg je mešao oblike ("5. nov – četvrtak, 12. novembar 2026.") → "5. nov – 12. nov 2026." (`formatIsoRange` + godina).
+  - Bez nalaza: horizontalni scroll, preklapanje tajmera i navigacije, tekst van kartica, greške u konzoli (CSP). Nativni `date` input prikazuje datum po jeziku pregledača (headless: `11/12/2026`), nije menjano.
+- **Fajlovi:** `web/src/app/(auth)/login/2fa/two-factor-form.tsx`, `web/src/components/offline/sync-status.tsx`, `web/src/components/timer/{rest-timer,emom-timer}.tsx`, `web/src/lib/format/notation.ts`, `web/src/components/history/history-parts.tsx`, `web/tests/format/notation.test.ts`.
+
+## D66-ci-m6: CI i noćni backup (GitHub Actions)
+
+- **Kontekst:** TECH §6.9; repo je privatan GitHub repo; secret možda još ne postoji.
+- **Odluka:**
+  - `.github/workflows/ci.yml` (push na `main`, PR): pnpm 11.20.0, Node 24, keš `.pnpm-store` (D01), `pnpm install --frozen-lockfile`, `typecheck`, `lint`, `test` sa Postgres 17 service kontejnerom (`DATABASE_URL_TEST`, integracioni testovi rade; ratelimit test se preskače bez lokalnog Redisa). CI env su samo CI vrednosti (nisu tajne). Provereno lokalno simulacijom bez `.env.local`: 38 fajlova prolazi, 1 preskočen. E2E nije u CI-ju (build + Redis + seed; lokalno `pnpm test:e2e`).
+  - `.github/workflows/backup.yml`: cron `17 2 * * *` + `workflow_dispatch`. Bez `DATABASE_URL_UNPOOLED` ili `BACKUP_AGE_PUBLIC_KEY` (secret ili repo variable) posao ispisuje `::notice` i završava zeleno. `postgresql-client-17` iz PGDG repozitorijuma (pg_dump ≥ verzije Neon servera), `age` iz Ubuntu-a; `pg_dump --format=custom --no-owner --no-privileges | age --recipients-file` (nešifrovan dump ne ide na disk, `set -o pipefail`), provera veličine, `.sha256`, artifact `trening-<UTC vreme>` sa `retention-days: 90`. `permissions: contents: read`, bez paralelnih pokretanja.
+- **Fajlovi:** `.github/workflows/ci.yml`, `.github/workflows/backup.yml`.
+
+## D67-security-m6: nalazi pregleda i popravke
+
+- **Odluka:** `getSettings` čita bez upisa (red lenjo samo kad fali); `zod` override 4.6.7 (Serwist pinuje ranjivu 4.6.5); `shadcn` u `devDependencies`; `errorSummary()` za logove (bez Drizzle `params`); `/api/today` koristi zajednički `assertNotCrossSite`; novi integracioni IDOR test po grupi akcija. Preostali `pnpm audit` nalazi (esbuild kroz drizzle-kit, glob/minimatch kroz `@serwist/build`) su samo build/dev alati; override bi bio skok glavne verzije, pa su prihvaćeni i zapisani u `SECURITY_REVIEW.md`.
+- **Fajlovi:** `web/src/server/services/settings.ts`, `web/pnpm-workspace.yaml`, `web/package.json`, `web/pnpm-lock.yaml`, `web/src/lib/security/log.ts`, `web/src/lib/security/audit.ts`, `web/src/server/services/sync.ts`, `web/src/app/api/today/route.ts`, `web/tests/integration/idor.test.ts`, `SECURITY_REVIEW.md`.
+
+## D68-docs-m6: README u korenu
+
+- **Odluka:** `README.md` (srpski) pokriva projekat, strukturu, lokalno pokretanje, testove (i kako e2e bira bazu i port), deploy na Vercel (TECH §10: Root Directory `web`, Neon/Upstash integracije, ručni env, migracije pre deploya, seed jednom, `CRON_SECRET` i `vercel.json`), backup (generisanje `age` ključa, secrets) i postupak vraćanja (Neon PITR; `age --decrypt` + `pg_restore` ili `psql`), hitni reset 2FA i poznata ograničenja. `web/README.md` upućuje na njega.
+- **Fajlovi:** `README.md`, `web/README.md`.

@@ -1,3 +1,4 @@
+import { errorSummary } from "@/lib/security/log"
 import { syncItemSchema, type SyncItemType } from "@/lib/validation/sync"
 
 import { resolveContext, type ServiceContext } from "./context"
@@ -121,7 +122,7 @@ export async function processSync(
       // Predlog se računa i pri sledećem otvaranju /lakat; sync ne pada zbog njega.
       console.error(
         "osvežavanje predloga faze nije uspelo:",
-        error instanceof Error ? error.message : String(error)
+        errorSummary(error)
       )
     }
   }

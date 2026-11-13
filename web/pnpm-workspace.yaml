@@ -9,3 +9,8 @@ allowBuilds:
   msw: false
   esbuild: true
   '@swc/core': false
+
+# Bezbednost (SECURITY_REVIEW.md): @serwist/turbopack pinuje zod 4.6.5 (GHSA, < 4.6.6);
+# patch verzija istog minora je kompatibilna.
+overrides:
+  zod: 4.6.7
