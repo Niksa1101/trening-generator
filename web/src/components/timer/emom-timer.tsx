@@ -67,7 +67,7 @@ export function EmomTimer({ timer }: { timer: EmomTimerState }) {
     return (
       <section
         aria-label={`EMOM: ${timer.title}`}
-        className="flex items-center gap-3 rounded-2xl border border-primary/70 bg-card/95 px-4 py-3 shadow-lg backdrop-blur"
+        className="flex items-center gap-3 rounded-2xl border border-primary/70 bg-card px-4 py-3 shadow-lg"
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-xs text-muted-foreground">
@@ -87,7 +87,7 @@ export function EmomTimer({ timer }: { timer: EmomTimerState }) {
   return (
     <section
       aria-label={`EMOM: ${timer.title}`}
-      className="flex flex-col gap-2 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur"
+      className="flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 shadow-lg"
     >
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 flex-col">

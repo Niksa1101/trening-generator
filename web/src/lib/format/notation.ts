@@ -512,13 +512,16 @@ export function maxInfoTable(
   return out
 }
 
+const NBSP = String.fromCharCode(0xa0)
+
 /** Kratak sadržaj dana za nedeljni pregled: vežbe redom (bez ponavljanja) + ABS/HIIT natpisi. */
 export function daySummary(blocks: readonly BlockLike[]): string {
   const parts: string[] = []
   for (const b of blocks) {
     if (b.kind === "tekst" || b.kind === "test") continue
     if (b.kind === "abs" || b.kind === "hiit") {
-      parts.push(blockTitle(b))
+      // "ABS 1" ne sme da se prelomi (nivo sam u novom redu).
+      parts.push(blockTitle(b).replace(/ ([0-9]+)$/, `${NBSP}$1`))
       continue
     }
     for (const i of b.items) {

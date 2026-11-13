@@ -6,7 +6,7 @@ import {
 
 import { Badge } from "@/components/ui/badge"
 import type { CycleStatus } from "@/lib/db/schema/enums"
-import { formatIsoDate, todayIso } from "@/lib/format/date"
+import { formatIsoDate, formatIsoRange, todayIso } from "@/lib/format/date"
 import {
   formatMaxChange,
   formatPctChange,
@@ -48,7 +48,7 @@ export function CycleStatusBadge({ status }: { status: CycleStatus }) {
   )
 }
 
-/** "pon 2. nov – ned 13. dec 2026." */
+/** "2. nov – 13. dec 2026." (isti oblik za početak i kraj). */
 export function cycleDates(
   cycle: CycleSummary,
   completedAt: string | null
@@ -60,7 +60,7 @@ export function cycleDates(
       ? (closedOn ?? cycle.endDate)
       : (cycle.endDate ?? closedOn)
   return end
-    ? `${formatIsoDate(cycle.startDate, "dayMonth")} – ${formatIsoDate(end, "long")}`
+    ? `${formatIsoRange(cycle.startDate, end)} ${end.slice(0, 4)}.`
     : formatIsoDate(cycle.startDate, "long")
 }
 

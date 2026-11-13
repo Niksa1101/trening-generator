@@ -444,6 +444,6 @@ describe("daySummary", async () => {
         block({ kind: "abs", label: "ABS 1" }, []),
         block({ kind: "tekst", text: "Rehab" }, []),
       ])
-    ).toBe("Apsolutni zgib · Zgib · Propadanje · ABS 1")
+    ).toBe(`Apsolutni zgib · Zgib · Propadanje · ABS${String.fromCharCode(0xa0)}1`)
   })
 })

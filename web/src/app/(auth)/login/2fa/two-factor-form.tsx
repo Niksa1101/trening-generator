@@ -63,7 +63,7 @@ export function TwoFactorForm() {
         </Button>
         <Link
           href="/login"
-          className="text-center text-sm text-muted-foreground underline underline-offset-4"
+          className="flex min-h-11 items-center justify-center text-sm text-muted-foreground underline underline-offset-4"
         >
           Nazad na prijavu
         </Link>

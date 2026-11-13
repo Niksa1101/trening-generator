@@ -81,13 +81,17 @@ export function SyncStatus({ className }: { className?: string }) {
   }
 
   const syncing = state.phase === "syncing"
+  // Bez mreže dugme je neaktivno, ali broj mora ostati čitljiv (disabled:opacity-100).
   return (
     <Button
       type="button"
       variant="ghost"
       title={`${last}. Dodirni za slanje.`}
       aria-label={`Nije sinhronizovano: ${state.pending}. Sinhronizuj`}
-      className={cn("h-11 gap-1.5 px-2 text-amber-500", className)}
+      className={cn(
+        "h-11 gap-1.5 px-2 text-amber-500 disabled:opacity-100",
+        className
+      )}
       disabled={syncing || !online}
       onClick={() => void getSyncClient().sync({ manual: true })}
     >
