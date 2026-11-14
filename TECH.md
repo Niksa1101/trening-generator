@@ -395,7 +395,7 @@ Login → 2FA → novi ciklus → unos testova → zaključavanje → "Danas" �
 | Milestone | Sadržaj | Gotovo kada |
 |---|---|---|
 | **M1** Init + auth | shadcn init, Better Auth (username, Argon2, 2FA obavezan), seed, login/2FA stranice, lockout, rate limit, headeri, audit log | Login sa TOTP-om radi na Vercelu, brute-force test zaključava nalog |
-| **M2** DB + engine | Drizzle šema i migracije (DB.md), engine moduli, šabloni Letnji/Beast/Zimski (+Intenzitet), deload, test nedelja, Vitest golden testovi | `pnpm test` zelen, golden dani se poklapaju |
+| **M2** DB + engine | Drizzle šema i migracije (DB.md), engine moduli, šabloni Letnji/Beast/Zimski (+MAXXING), deload, test nedelja, Vitest golden testovi | `pnpm test` zelen, golden dani se poklapaju |
 | **M3** Ciklus i prikaz | Čarobnjak, vođena test nedelja, zaključavanje, upis plana, Danas / Nedelja / Ciklus, formula popover | Pun ciklus se generiše i prikazuje bez ponovnog računanja |
 | **M4** Praćenje + tajmeri | Čekiranje serija, stvarni broj, statusi dana, napredak, tajmeri pauza/EMOM/beep | Ceo trening može da se odradi kroz aplikaciju |
 | **M5** Lakat režim | L/P faze, zamene, tolerisano, bol log, predlog i potvrda, preračun, lakat deload, ABS/HIIT ograničenja | Testovi iz §9.1 Lakat prolaze, preračun ne dira prošlost |

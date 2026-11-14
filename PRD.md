@@ -221,7 +221,7 @@ Format: zahtev → **PK** (prihvatni kriterijumi).
 - F8.2 **Raspored** (Sistem 4I):
   - Letnji: ABS posle svakog upper dana osim piramida, HIIT posle dana nogu.
   - Beast: ABS posle upper slota 1 i 2.
-  - Zimski: ABS-HIIT posle dana nogu. Od nedelje 4 su 2 kruga sa pauzom 2–3 min.
+  - Zimski: ABS-HIIT posle dana nogu. Ned. 4–5 i ned. 7 su 2 kruga sa pauzom 2–3 min, ned. 6 jedan krug (po podacima, MAXXING D37/D40).
   - Deload: ABS lagano (nivo 1) na D2, HIIT pola na D9.
 - F8.3 Nivo raste na svake 2 nedelje (ABS 1→…, HIIT 1→3) i resetuje se na nivo 1–2 u novom ciklusu.
 - F8.4 **Lakat režim:** bez visa (podizanje nogu u visu, toes-to-bar) pre L3. U L0–L1 burpi postaje polu-burpi bez skleka.

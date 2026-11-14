@@ -38,7 +38,7 @@
 | `day_status` | `planiran`, `delimicno`, `zavrsen`, `preskocen` |
 | `elbow_phase` | `L0`, `L1`, `L2`, `L3`, `L4` |
 | `dips_phase` | `P0`, `P1`, `P2`, `P3`, `P4` |
-| `block_kind` | `ravne`, `top_backoff`, `superset`, `kompleks`, `silazne`, `piramida_silazna`, `piramida_puna`, `lestvica`, `emom`, `talas`, `tempo`, `myo`, `jr`, `ladder`, `kruzni`, `active_rest`, `abs`, `hiit`, `tekst`, `test` |
+| `block_kind` | `ravne`, `top_backoff`, `superset`, `kompleks`, `silazne`, `piramida_silazna`, `piramida_puna`, `lestvica`, `emom`, `talas`, `tempo`, `myo`, `jr`, `ladder`, `kruzni`, `active_rest`, `abs`, `hiit`, `tekst`, `test`, `th_bh` (serija u delovima sa izdržajem TH/BH, Zimski MAXXING), `penalty` (silazne serije + opciona kaznena serija posle sečenja) |
 | `rest_kind` | `fiksna`, `do`, `minimalna`, `emom`, `po_ponavljanju`, `active_rest`, `nema` |
 | `plan_version_reason` | `inicijalno`, `promena_faze` |
 | `pain_moment` | `tokom`, `sutradan` |

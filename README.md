@@ -174,8 +174,8 @@ sesije se ne opozivaju (po potrebi: Podešavanja → Sesije → odjava svih). Za
 - Offline: radi samo današnji i sutrašnji dan sa čekiranjem serija i bol logom; generisanje,
   preračun i podešavanja traže mrežu. Service worker radi samo u produkcionom build-u.
 - Plan je snimak u bazi: izmena engine-a ne menja postojeće planove (`engine_version`).
-- Faze "Intenzitet" (Zimski ned. 6–7), deload, ABS/HIIT biblioteka i lakat režim su dizajnirani
-  (nisu iz originalnih podataka), vidi PRD §3–§4 i DECISIONS.
+- Deload, ABS/HIIT biblioteka i lakat režim su dizajnirani (nisu iz originalnih podataka), vidi
+  PRD §3–§4 i DECISIONS. Zimski ned. 6–7 (MAXXING) su iz podataka.
 - Rate limit je fail-open kad Redis nije dostupan (lockout u bazi ostaje zaštita).
 - `pnpm audit --prod`: preostali nalazi su u alatima za build (vidi `SECURITY_REVIEW.md`).
 - E2E se ne pokreće u CI-ju (traži Redis, build i seed nalog); pokreće se lokalno.
