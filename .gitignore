@@ -24,3 +24,6 @@ test-results/
 
 # pnpm store (lokalni, vidi DECISIONS)
 .pnpm-store/
+
+# Lokalna preview konfiguracija
+.claude/launch.json
