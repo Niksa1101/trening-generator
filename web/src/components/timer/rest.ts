@@ -100,9 +100,11 @@ export function restPlan(
         : null
     }
     case "active_rest":
-      return opts.manual && block.restSec !== null && block.restSec > 0
+      // Ručno (dugme bloka): odbrojavanje ako plan ima trajanje, inače štoperica (JR, piramide).
+      if (!opts.manual) return null
+      return block.restSec !== null && block.restSec > 0
         ? { mode: "countdown", sec: block.restSec, maxSec: null, upTo: false }
-        : null
+        : { mode: "stopwatch" }
     case "emom":
     case "nema":
       return null
@@ -127,6 +129,83 @@ export function perRepReferenceIndex(
 }
 
 // ---------------------------------------------------------------------------
+// Zimski MAXXING: izdržaji TH/BH, penalty, napomena izdržaja (D70-ui)
+// ---------------------------------------------------------------------------
+
+export interface HoldSpec {
+  code: string
+  sec: number
+  /** "gore" | "dole" */
+  position: string
+}
+
+/** `meta.holds` bloka `th_bh` (izdržaj između delova serije). */
+export function holdsOf(meta: Record<string, unknown>): HoldSpec | null {
+  const h = meta.holds as Record<string, unknown> | undefined
+  if (!h || typeof h.code !== "string") return null
+  const sec = num(h.sec)
+  if (sec === null || sec <= 0) return null
+  return {
+    code: h.code,
+    sec,
+    position: typeof h.position === "string" ? h.position : "",
+  }
+}
+
+/** Šta tajmer radi posle čekirane serije (F6.1 + MAXXING). */
+export type AfterSet =
+  | { type: "none" }
+  | { type: "rest" }
+  | {
+      type: "hold"
+      sec: number
+      /** "Izdržaj TH 5s (gore)" */
+      title: string
+      /** Sledeći deo serije ("Sledeći deo: 3"). */
+      next: string | null
+    }
+
+/**
+ * Tajmer posle čekirane serije `setIndex`:
+ *  - penalty serija (opciona stavka) → ništa (radi se odmah posle sečenja, bez tajmera);
+ *  - `th_bh`: posle dela koji nije poslednji → odbrojavanje izdržaja (`meta.holds.sec`), posle
+ *    poslednjeg dela → pauza bloka;
+ *  - ostalo → pauza bloka (ako je vrsta pauze automatska).
+ */
+export function afterSet(
+  block: Pick<RestBlock, "kind" | "restKind" | "meta">,
+  item: { optional?: boolean; repsScheme: number[] | null },
+  setIndex: number
+): AfterSet {
+  if (item.optional) return { type: "none" }
+  if (block.kind === "th_bh" && item.repsScheme && item.repsScheme.length > 1) {
+    const parts = item.repsScheme.length
+    const part = setIndex % parts
+    const hold = holdsOf(block.meta)
+    if (hold && part < parts - 1) {
+      const where = hold.position ? ` (${hold.position})` : ""
+      const nextReps = item.repsScheme[part + 1]
+      return {
+        type: "hold",
+        sec: hold.sec,
+        title: `Izdržaj ${hold.code} ${hold.sec}s${where}`,
+        next: nextReps !== undefined ? `Sledeći deo: ${nextReps}` : null,
+      }
+    }
+  }
+  return AUTO_REST_KINDS.has(block.restKind)
+    ? { type: "rest" }
+    : { type: "none" }
+}
+
+/** Napomena u tajmeru bloka: izdržaj ponavljanja (piramida "4s gore") ili delova (TH/BH). */
+export function restNote(meta: Record<string, unknown>): string | null {
+  if (typeof meta.hold === "string" && meta.hold) return `Zadržaj: ${meta.hold}`
+  const h = holdsOf(meta)
+  return h ? `${h.code} ${h.sec}s između delova` : null
+}
+
+// ---------------------------------------------------------------------------
 // EMOM (F6.2)
 // ---------------------------------------------------------------------------
 
@@ -137,10 +216,18 @@ export interface EmomInterval {
   setIndex: number
 }
 
+/** Svaki interval je jedna vežba: rotacija (deload) i kružni EMOM ("svaka vežba na svoj minut"). */
+export function emomOneExercisePerInterval(
+  meta: Record<string, unknown>
+): boolean {
+  return meta.rotate === true || meta.circuit === true
+}
+
 /**
  * Intervali EMOM bloka: bez rotacije svaki interval je ceo par/kompleks (serija = interval,
- * `sets` intervala); sa rotacijom (`meta.rotate`, deload) svaki interval je sledeća vežba,
- * `sets` krugova × broj vežbi (D44).
+ * `sets` intervala); sa rotacijom (`meta.rotate`, deload) i u kružnom EMOM-u (`meta.circuit`)
+ * svaki interval je sledeća vežba, `sets` krugova × broj vežbi (D44, D70-ui). `setIndex` = krug,
+ * pa krug r uzima `repsScheme[r]` (EMOM po krugovima).
  */
 export function emomIntervals(
   block: Pick<RestBlock, "sets" | "meta">,
@@ -149,7 +236,7 @@ export function emomIntervals(
   const rounds = block.sets ?? 0
   if (itemCount <= 0 || rounds <= 0) return []
   const out: EmomInterval[] = []
-  if (block.meta.rotate === true) {
+  if (emomOneExercisePerInterval(block.meta)) {
     for (let k = 0; k < rounds * itemCount; k++)
       out.push({ items: [k % itemCount], setIndex: Math.floor(k / itemCount) })
   } else {
@@ -157,6 +244,22 @@ export function emomIntervals(
     for (let k = 0; k < rounds; k++) out.push({ items: all, setIndex: k })
   }
   return out
+}
+
+/**
+ * Natpis napretka EMOM-a: "Krug 4 / 15" kad je interval = krug, a kad se vežbe smenjuju
+ * "Krug 2 / 5 · vežba 3 / 8" (`perRound` = broj vežbi u krugu).
+ */
+export function emomProgressLabel(
+  intervalIndex: number,
+  total: number,
+  perRound: number
+): string {
+  if (perRound <= 1) return `Krug ${intervalIndex + 1} / ${total}`
+  const rounds = Math.ceil(total / perRound)
+  const round = Math.floor(intervalIndex / perRound) + 1
+  const ex = (intervalIndex % perRound) + 1
+  return `Krug ${round} / ${rounds} · vežba ${ex} / ${perRound}`
 }
 
 // ---------------------------------------------------------------------------

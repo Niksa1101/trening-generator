@@ -13,8 +13,9 @@ import {
 import { toast } from "sonner"
 
 import {
-  AUTO_REST_KINDS,
+  afterSet,
   perRepReferenceIndex,
+  restNote,
   restPlan,
   ROUND_BLOCK_KINDS,
 } from "@/components/timer/rest"
@@ -89,11 +90,14 @@ export function useDayTracker(): TrackerContextValue | null {
   return useContext(TrackerContext)
 }
 
+/** Čekirane serije za status dana (penalty serije se ne broje, D70-ui). */
 function countDone(day: TrackerDay, logs: LogMap): number {
   let n = 0
   for (const b of day.blocks)
-    for (const it of b.items)
+    for (const it of b.items) {
+      if (it.optional) continue
       for (let i = 0; i < it.count; i++) if (logs[setKey(it.id, i)]?.done) n++
+    }
   return n
 }
 
@@ -147,7 +151,8 @@ export function DayTracker({
   const totalSets = useMemo(
     () =>
       day.blocks.reduce(
-        (s, b) => s + b.items.reduce((t, i) => t + i.count, 0),
+        (s, b) =>
+          s + b.items.reduce((t, i) => t + (i.optional ? 0 : i.count), 0),
         0
       ),
     [day]
@@ -161,11 +166,29 @@ export function DayTracker({
       setIndex: number,
       next: LogMap
     ) => {
-      if (!timer || timer.emomActive() || !AUTO_REST_KINDS.has(block.restKind))
-        return
+      if (!timer || timer.emomActive()) return
+      // Kaznena serija bez tajmera; TH/BH: izdržaj između delova, pauza posle serije (D70-ui).
+      const after = afterSet(block, item, setIndex)
+      if (after.type === "none") return
       if (countDone(day, next) >= totalSets) return // dan je gotov
-      if (ROUND_BLOCK_KINDS.has(block.kind) && block.items.length > 1) {
-        const roundDone = block.items.every(
+      if (after.type === "hold") {
+        timer.startRest({
+          dayId: day.id,
+          title: block.title,
+          plan: {
+            mode: "countdown",
+            sec: after.sec,
+            maxSec: null,
+            upTo: false,
+          },
+          variant: "hold",
+          note: [after.title, after.next].filter(Boolean).join(" · "),
+        })
+        return
+      }
+      const required = block.items.filter((it) => !it.optional)
+      if (ROUND_BLOCK_KINDS.has(block.kind) && required.length > 1) {
+        const roundDone = required.every(
           (it) => setIndex >= it.count || next[setKey(it.id, setIndex)]?.done
         )
         if (!roundDone) return
@@ -176,7 +199,13 @@ export function DayTracker({
           : item
       const reps = setIndex < ref.count ? repsOf(ref, setIndex, next) : null
       const plan = restPlan(block, { setIndex, reps })
-      if (plan) timer.startRest({ dayId: day.id, title: block.title, plan })
+      if (plan)
+        timer.startRest({
+          dayId: day.id,
+          title: block.title,
+          plan,
+          note: restNote(block.meta),
+        })
     },
     [timer, day, totalSets]
   )

@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest"
 
 import {
+  afterSet,
   AUTO_REST_KINDS,
   beepLevel,
   beepResult,
   BEEP_INTERVAL_SEC,
   emomIntervals,
+  emomOneExercisePerInterval,
+  emomProgressLabel,
   groupOf,
+  holdsOf,
   perRepReferenceIndex,
   type RestBlock,
+  restNote,
   restPlan,
 } from "@/components/timer/rest"
 
@@ -163,5 +168,90 @@ describe("beep test (F6.3)", () => {
     // Prekid na prvom nivou → 0.
     expect(beepResult(0)).toBe(0)
     expect(beepResult(-1)).toBe(0)
+  })
+})
+
+describe("MAXXING tajmeri (D70-ui)", () => {
+  const thBh = block({
+    kind: "th_bh",
+    restSec: 180,
+    sets: 3,
+    meta: { holds: { code: "TH", sec: 5, position: "gore" } },
+  })
+  const parts = { repsScheme: [4, 3, 2] }
+
+  it("TH/BH: izdržaj između delova, pauza bloka posle poslednjeg dela", () => {
+    expect(holdsOf(thBh.meta)).toEqual({ code: "TH", sec: 5, position: "gore" })
+    expect(afterSet(thBh, parts, 0)).toEqual({
+      type: "hold",
+      sec: 5,
+      title: "Izdržaj TH 5s (gore)",
+      next: "Sledeći deo: 3",
+    })
+    expect(afterSet(thBh, parts, 1)).toMatchObject({
+      type: "hold",
+      next: "Sledeći deo: 2",
+    })
+    expect(afterSet(thBh, parts, 2)).toEqual({ type: "rest" })
+    // Druga serija: delovi 3, 4, 5.
+    expect(afterSet(thBh, parts, 3)).toMatchObject({ type: "hold" })
+    expect(afterSet(thBh, parts, 5)).toEqual({ type: "rest" })
+    expect(restPlan(thBh, { setIndex: 2, reps: 2 })).toMatchObject({ sec: 180 })
+    expect(restNote(thBh.meta)).toBe("TH 5s između delova")
+  })
+
+  it("penalty: pauza posle serije glavne vežbe, kaznena serija bez tajmera", () => {
+    const pen = block({
+      kind: "penalty",
+      restSec: 120,
+      meta: { penalty: { position: 1, trigger: "secenje" } },
+    })
+    expect(afterSet(pen, { repsScheme: [27, 23, 19, 15] }, 0)).toEqual({
+      type: "rest",
+    })
+    expect(restPlan(pen, { setIndex: 0, reps: 27 })).toMatchObject({ sec: 120 })
+    expect(afterSet(pen, { optional: true, repsScheme: null }, 0)).toEqual({
+      type: "none",
+    })
+  })
+
+  it("EMOM i active rest nemaju automatsku pauzu", () => {
+    expect(
+      afterSet(
+        block({ kind: "emom", restKind: "emom" }),
+        { repsScheme: null },
+        0
+      )
+    ).toEqual({ type: "none" })
+    expect(
+      afterSet(block({ kind: "ladder", restKind: "active_rest" }), parts, 0)
+    ).toEqual({ type: "none" })
+  })
+
+  it("piramida: ručna štoperica active rest-a i napomena izdržaja", () => {
+    const pyr = block({
+      kind: "ladder",
+      restKind: "active_rest",
+      meta: { hold: "4s gore" },
+    })
+    expect(restPlan(pyr, { setIndex: 0, reps: 1 })).toBeNull()
+    expect(restPlan(pyr, { setIndex: 0, reps: 1, manual: true })).toEqual({
+      mode: "stopwatch",
+    })
+    expect(restNote(pyr.meta)).toBe("Zadržaj: 4s gore")
+    expect(restNote({})).toBeNull()
+  })
+
+  it("kružni EMOM: svaka vežba na svoj minut, krug r = set_index r", () => {
+    const meta = { circuit: true }
+    expect(emomOneExercisePerInterval(meta)).toBe(true)
+    expect(emomOneExercisePerInterval({})).toBe(false)
+    const iv = emomIntervals({ sets: 5, meta }, 8)
+    expect(iv).toHaveLength(40)
+    expect(iv[0]).toEqual({ items: [0], setIndex: 0 })
+    expect(iv[9]).toEqual({ items: [1], setIndex: 1 })
+    expect(iv[39]).toEqual({ items: [7], setIndex: 4 })
+    expect(emomProgressLabel(9, 40, 8)).toBe("Krug 2 / 5 · vežba 2 / 8")
+    expect(emomProgressLabel(3, 15, 1)).toBe("Krug 4 / 15")
   })
 })

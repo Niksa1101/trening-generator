@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 import { formatClock, pauseClock, resumeClock } from "./clock"
+import { emomProgressLabel } from "./rest"
 import { useTimer } from "./timer-context"
 import { type EmomTimerState, setActiveTimer } from "./timer-store"
 import { useIntervalClock } from "./use-interval-clock"
@@ -46,7 +47,12 @@ export function EmomTimer({ timer }: { timer: EmomTimerState }) {
   const current = timer.intervals[Math.min(state.round, total - 1)]
   const next = timer.intervals[state.round + 1]
   const leadIn = state.startsInMs > 0
-  const roundNo = timer.offset + Math.min(state.round, total - 1) + 1
+  const intervalIndex = timer.offset + Math.min(state.round, total - 1)
+  const progress = emomProgressLabel(
+    intervalIndex,
+    timer.total,
+    timer.perRound ?? 1
+  )
   const paused = state.paused
 
   const togglePause = () =>
@@ -74,7 +80,8 @@ export function EmomTimer({ timer }: { timer: EmomTimerState }) {
             EMOM · {timer.title}
           </span>
           <span className="font-medium" aria-live="polite">
-            Završeno: {timer.checked} od {total} krugova čekirano
+            Završeno: {timer.checked} od {total}{" "}
+            {(timer.perRound ?? 1) > 1 ? "intervala" : "krugova"} čekirano
           </span>
         </div>
         <Button className="h-11 min-w-24" onClick={close}>
@@ -95,7 +102,7 @@ export function EmomTimer({ timer }: { timer: EmomTimerState }) {
             EMOM {Math.round(timer.clock.intervalMs / 1000)}s · {timer.title}
           </span>
           <span className="text-sm font-medium tabular-nums">
-            {leadIn ? "Pripremi se" : `Krug ${roundNo} / ${timer.total}`}
+            {leadIn ? "Pripremi se" : progress}
             {paused && " · pauza"}
           </span>
         </div>

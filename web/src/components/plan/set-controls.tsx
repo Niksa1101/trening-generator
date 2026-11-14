@@ -9,7 +9,7 @@ import {
 import { useId, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
-import { setTarget } from "@/lib/plan/set-count"
+import { setGroups, setSquareLabel, setTarget } from "@/lib/plan/set-count"
 import { cn } from "@/lib/utils"
 import { ACTUAL_DURATION_MAX, ACTUAL_REPS_MAX } from "@/lib/validation/sets"
 
@@ -36,7 +36,10 @@ export function SetControls({ itemId }: { itemId: string }) {
 
   const found = tracker?.item(itemId)
   if (!tracker || !found || found.item.count === 0) return null
-  const { item } = found
+  if (found.item.optional) return <PenaltyControls itemId={itemId} />
+  const { item, block } = found
+  const groups = setGroups(block.kind, item.count, item.repsScheme)
+  const groupSize = groups.length > 1 ? (item.repsScheme?.length ?? null) : null
   const { logs, editable } = tracker
   const timed = item.durationSec !== null && !item.repsScheme
   const unit = timed ? "s" : ""
@@ -91,86 +94,93 @@ export function SetControls({ itemId }: { itemId: string }) {
   return (
     <div className="flex flex-col gap-2 px-2 pb-2">
       <div
-        className="flex flex-wrap items-center gap-1.5"
+        className={cn(
+          "flex gap-1.5",
+          groupSize === null ? "flex-wrap items-center" : "flex-col"
+        )}
         role="group"
         aria-label={`Serije: ${item.name}, urađeno ${doneCount} od ${item.count}`}
       >
-        {Array.from({ length: item.count }, (_, i) => {
-          const log = logs[setKey(item.id, i)]
-          const done = !!log?.done
-          const target = targetOf(i)
-          const actual = actualOf(i)
-          const changed = done && actual !== null && actual !== target
-          const shown = changed ? actual : target
-          const selected = editing?.setIndex === i
-          return (
-            <button
-              key={i}
-              type="button"
-              disabled={!editable}
-              aria-pressed={done}
-              aria-label={`Serija ${i + 1}: cilj ${target}${unit}${
-                done ? `, urađeno ${actual ?? target}${unit}` : ""
-              }`}
-              title={changed ? `Cilj ${target}${unit}` : undefined}
-              className={cn(
-                "relative flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg border font-mono text-sm font-semibold tabular-nums transition-colors select-none [-webkit-touch-callout:none]",
-                done
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border bg-background text-foreground hover:bg-muted",
-                changed &&
-                  "ring-2 ring-amber-300/80 ring-offset-1 ring-offset-card",
-                selected && "outline-2 outline-offset-2 outline-ring",
-                !editable && "cursor-default opacity-80 disabled:opacity-80"
-              )}
-              onPointerDown={(e) => {
-                if (!editable || e.button !== 0) return
-                longPressed.current = false
-                cancelPress()
-                pressTimer.current = window.setTimeout(() => {
-                  longPressed.current = true
-                  openEditor(i)
-                }, LONG_PRESS_MS)
-              }}
-              onPointerUp={cancelPress}
-              onPointerLeave={cancelPress}
-              onPointerCancel={cancelPress}
-              onContextMenu={(e) => {
-                if (!editable) return
-                e.preventDefault()
-                cancelPress()
-                longPressed.current = true
-                openEditor(i)
-              }}
-              onClick={() => {
-                if (longPressed.current) {
-                  longPressed.current = false
-                  return
-                }
-                if (editMode) openEditor(i)
-                else toggle(i)
-              }}
-            >
-              {shown}
-              {timed && <span className="text-[10px] font-normal">s</span>}
-            </button>
-          )
-        })}
-        {editable && (
-          <Button
-            variant={editMode ? "secondary" : "ghost"}
-            size="icon"
-            className="size-11"
-            aria-pressed={editMode}
-            aria-label={editMode ? "Završi izmenu" : "Izmeni stvarni broj"}
-            onClick={() => {
-              setEditMode((m) => !m)
-              setEditing(null)
-            }}
-          >
-            <PencilSimpleIcon aria-hidden className="size-5" />
-          </Button>
-        )}
+        {groups.map((group, g) => (
+          <div key={g} className="flex flex-wrap items-center gap-1.5">
+            {group.map((i) => {
+              const log = logs[setKey(item.id, i)]
+              const done = !!log?.done
+              const target = targetOf(i)
+              const actual = actualOf(i)
+              const changed = done && actual !== null && actual !== target
+              const shown = changed ? actual : target
+              const selected = editing?.setIndex === i
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  disabled={!editable}
+                  aria-pressed={done}
+                  aria-label={`${setSquareLabel(block.kind, i, groupSize)}: cilj ${target}${unit}${
+                    done ? `, urađeno ${actual ?? target}${unit}` : ""
+                  }`}
+                  title={changed ? `Cilj ${target}${unit}` : undefined}
+                  className={cn(
+                    "relative flex size-11 shrink-0 touch-manipulation items-center justify-center rounded-lg border font-mono text-sm font-semibold tabular-nums transition-colors select-none [-webkit-touch-callout:none]",
+                    done
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-foreground hover:bg-muted",
+                    changed &&
+                      "ring-2 ring-amber-300/80 ring-offset-1 ring-offset-card",
+                    selected && "outline-2 outline-offset-2 outline-ring",
+                    !editable && "cursor-default opacity-80 disabled:opacity-80"
+                  )}
+                  onPointerDown={(e) => {
+                    if (!editable || e.button !== 0) return
+                    longPressed.current = false
+                    cancelPress()
+                    pressTimer.current = window.setTimeout(() => {
+                      longPressed.current = true
+                      openEditor(i)
+                    }, LONG_PRESS_MS)
+                  }}
+                  onPointerUp={cancelPress}
+                  onPointerLeave={cancelPress}
+                  onPointerCancel={cancelPress}
+                  onContextMenu={(e) => {
+                    if (!editable) return
+                    e.preventDefault()
+                    cancelPress()
+                    longPressed.current = true
+                    openEditor(i)
+                  }}
+                  onClick={() => {
+                    if (longPressed.current) {
+                      longPressed.current = false
+                      return
+                    }
+                    if (editMode) openEditor(i)
+                    else toggle(i)
+                  }}
+                >
+                  {shown}
+                  {timed && <span className="text-[10px] font-normal">s</span>}
+                </button>
+              )
+            })}
+            {editable && g === groups.length - 1 && (
+              <Button
+                variant={editMode ? "secondary" : "ghost"}
+                size="icon"
+                className="size-11"
+                aria-pressed={editMode}
+                aria-label={editMode ? "Završi izmenu" : "Izmeni stvarni broj"}
+                onClick={() => {
+                  setEditMode((m) => !m)
+                  setEditing(null)
+                }}
+              >
+                <PencilSimpleIcon aria-hidden className="size-5" />
+              </Button>
+            )}
+          </div>
+        ))}
       </div>
       {editMode && !editing && (
         <p className="text-xs text-muted-foreground">
@@ -185,7 +195,7 @@ export function SetControls({ itemId }: { itemId: string }) {
           aria-labelledby={`${id}-izmena`}
         >
           <p id={`${id}-izmena`} className="text-sm">
-            Serija {editing.setIndex + 1} · cilj{" "}
+            {setSquareLabel(block.kind, editing.setIndex, groupSize)} · cilj{" "}
             <span className="font-mono font-semibold">
               {targetOf(editing.setIndex)}
               {unit}
@@ -263,6 +273,87 @@ export function SetControls({ itemId }: { itemId: string }) {
           </div>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * Penalty serija (D70-ui, PRD F5 duh): brojač kaznenih serija posle svake serije glavne vežbe.
+ * `set_log` (stavka kaznene serije, `set_index` = serija glavne vežbe): `actual_reps` = broj
+ * kaznenih serija, `done` = bar jedna. Ne ulazi u status dana; cilj je što manje.
+ */
+export function PenaltyControls({ itemId }: { itemId: string }) {
+  const tracker = useDayTracker()
+  const found = tracker?.item(itemId)
+  if (!tracker || !found) return null
+  const { item } = found
+  const { logs, editable } = tracker
+  const countOf = (i: number): number => {
+    const l = logs[setKey(item.id, i)]
+    return l?.done ? (l.actualReps ?? 0) : 0
+  }
+  const set = (i: number, n: number) => {
+    const v = Math.max(0, Math.min(ACTUAL_REPS_MAX, n))
+    tracker.record(
+      item.id,
+      i,
+      v > 0 ? { done: true, actualReps: v } : { done: false, actualReps: null }
+    )
+  }
+  const counts = Array.from({ length: item.count }, (_, i) => countOf(i))
+  const total = counts.reduce((a, b) => a + b, 0)
+
+  return (
+    <div
+      className="flex flex-col gap-1.5 px-2 pb-2"
+      role="group"
+      aria-label={`Kaznene serije: ${item.name}, ukupno ${total}`}
+    >
+      <p className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs text-muted-foreground">
+        <span>Kaznene serije posle serije · cilj: što manje</span>
+        <span className="font-mono tabular-nums" data-testid="penalty-total">
+          Ukupno {total}
+        </span>
+      </p>
+      <ul className="grid grid-cols-2 gap-1.5">
+        {counts.map((n, i) => (
+          <li
+            key={i}
+            className={cn(
+              "flex items-center justify-between gap-1 rounded-lg border px-1.5 py-0.5",
+              n > 0 ? "border-amber-300/60 bg-amber-300/10" : "border-border"
+            )}
+          >
+            <span className="pl-1 text-xs text-muted-foreground">{i + 1}.</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              disabled={!editable || n === 0}
+              aria-label={`Kaznene serije posle ${i + 1}. serije: manje`}
+              onClick={() => set(i, n - 1)}
+            >
+              <MinusIcon aria-hidden className="size-5" />
+            </Button>
+            <span
+              className="min-w-6 text-center font-mono text-base font-semibold tabular-nums"
+              aria-label={`Posle ${i + 1}. serije: ${n} kaznenih serija`}
+            >
+              {n}
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              disabled={!editable}
+              aria-label={`Kaznene serije posle ${i + 1}. serije: više`}
+              onClick={() => set(i, n + 1)}
+            >
+              <PlusIcon aria-hidden className="size-5" />
+            </Button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

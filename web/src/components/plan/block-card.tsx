@@ -114,7 +114,9 @@ export function BlockCard<I extends PlanItemLike>({
   const description =
     block.kind === "abs" ||
     block.kind === "hiit" ||
-    block.kind === "active_rest"
+    block.kind === "active_rest" ||
+    block.kind === "th_bh" ||
+    block.kind === "penalty"
       ? block.text
       : null
 
@@ -144,7 +146,11 @@ export function BlockCard<I extends PlanItemLike>({
             {hints.map((h) => (
               <li
                 key={h}
-                className={h.startsWith("Lakat") ? "text-amber-200" : undefined}
+                className={
+                  h.startsWith("Lakat") || h.endsWith("lakat")
+                    ? "text-amber-200"
+                    : undefined
+                }
               >
                 {h}
               </li>

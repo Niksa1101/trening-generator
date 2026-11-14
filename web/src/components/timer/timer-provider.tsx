@@ -47,7 +47,7 @@ export function TimerProvider({
     () => ({
       sound,
       vibration,
-      startRest({ dayId, title, plan }) {
+      startRest({ dayId, title, plan, variant, note }) {
         unlockAudio()
         const now = Date.now()
         const base = { startedAt: now, pausedAt: null, pausedMs: 0 }
@@ -62,6 +62,8 @@ export function TimerProvider({
               : { ...base, mode: "countdown", durationMs: plan.sec * 1000 },
           upTo: plan.mode === "countdown" && plan.upTo,
           maxSec: plan.mode === "countdown" ? plan.maxSec : null,
+          variant: variant ?? "rest",
+          note: note ?? null,
         })
       },
       startEmom(input) {
@@ -83,6 +85,7 @@ export function TimerProvider({
           intervals: input.intervals,
           offset: input.offset,
           total: input.total,
+          perRound: input.perRound ?? 1,
           checked: 0,
         })
       },

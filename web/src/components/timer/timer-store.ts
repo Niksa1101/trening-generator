@@ -18,6 +18,10 @@ export interface RestTimerState {
   upTo: boolean
   /** Gornja granica opsega ("120–150s"). */
   maxSec: number | null
+  /** "hold" = izdržaj između delova serije (TH/BH), ne pauza. */
+  variant?: "rest" | "hold"
+  /** Napomena ispod tajmera ("Zadržaj: 4s gore", "Sledeći deo: 3"). */
+  note?: string | null
 }
 
 export interface EmomSet {
@@ -44,6 +48,8 @@ export interface EmomTimerState {
   offset: number
   /** Ukupno intervala u bloku. */
   total: number
+  /** Broj vežbi u krugu kad se vežbe smenjuju (kružni EMOM, rotacija); inače 1. */
+  perRound?: number
   /** Koliko intervala je već čekirano kroz `recordSet`. */
   checked: number
 }

@@ -5,13 +5,15 @@
 // `set_log` je po (plan_item, set_index), pa se serije broje po stavci:
 //  - stavka sa šemom (`reps_scheme`: piramide, lestvice, silazne, top + back-off, myo, talas,
 //    active rest) → jedan stepenik = jedna serija, `set_index` = indeks u šemi;
-//  - JR / ladder: blok ima `sets` lestvica, svaka sa šemom 1…vrh → `sets × dužina šeme`
-//    (`set_index` = lestvica × dužina + stepenik);
+//  - JR / ladder (i piramida 1-N-N-1) i TH/BH (`th_bh`, šema = delovi jedne serije): blok ima
+//    `sets` serija, svaka sa šemom → `sets × dužina šeme` (`set_index` = serija × dužina + deo);
 //  - HIIT (`meta.rotate`): `sets` su intervali (runde) koje se smenjuju po vežbama, × `meta.circuits`;
 //    stavka i dobija intervale i, i + n, i + 2n…;
 //  - sve ostalo (ravne, tempo, superset, kompleks, kružni, EMOM, ABS, fiksna stavka talasa) →
 //    `plan_block.sets` po stavci (EMOM: runde × stavke ukupno u bloku, F5.3);
-//  - `tekst` i `test` blokovi nemaju stavki i ne ulaze u status dana (rezultat testa je u `test_result`).
+//  - `tekst` i `test` blokovi nemaju stavki i ne ulaze u status dana (rezultat testa je u `test_result`);
+//  - penalty serija (`meta.penalty.position`) je opciona: ima `sets` mesta (`set_index` = serija glavne
+//    vežbe, `actual_reps` = broj kaznenih serija posle nje), ali se ne broji u status dana (D70-ui).
 
 export interface SetCountBlock {
   kind: string
@@ -26,7 +28,7 @@ export interface SetCountItem {
   durationSec: number | null
 }
 
-const LADDER_KINDS = new Set(["jr", "ladder"])
+const LADDER_KINDS = new Set(["jr", "ladder", "th_bh"])
 
 function circuits(block: SetCountBlock): number {
   const c = block.meta.circuits
@@ -60,6 +62,24 @@ export interface SetTarget {
   durationSec: number | null
 }
 
+/** Penalty serija (Zimski MAXXING): opciona stavka bloka, broj zavisi od sečenja glavne serije. */
+export function isOptionalItem(
+  block: Pick<SetCountBlock, "meta">,
+  item: Pick<SetCountItem, "position">
+): boolean {
+  const p = block.meta.penalty as { position?: unknown } | undefined
+  return typeof p?.position === "number" && p.position === item.position
+}
+
+/** Broj serija stavke koje ulaze u status dana i napredak (opciona penalty stavka = 0). */
+export function statusSetCount(
+  block: SetCountBlock,
+  item: SetCountItem,
+  itemCount: number
+): number {
+  return isOptionalItem(block, item) ? 0 : itemSetCount(block, item, itemCount)
+}
+
 /** Cilj za seriju `setIndex` (iz plana; server ne prima izračunate brojeve, TECH §6.7). */
 export function setTarget(item: SetCountItem, setIndex: number): SetTarget {
   if (item.repsScheme && item.repsScheme.length > 0) {
@@ -72,12 +92,12 @@ export function setTarget(item: SetCountItem, setIndex: number): SetTarget {
   return { reps: item.reps, durationSec: null }
 }
 
-/** Ukupan broj serija bloka (zbir po stavkama). */
+/** Ukupan broj serija bloka za status (zbir po stavkama, bez opcione penalty stavke). */
 export function blockSetCount(
   block: SetCountBlock & { items: readonly SetCountItem[] }
 ): number {
   return block.items.reduce(
-    (sum, it) => sum + itemSetCount(block, it, block.items.length),
+    (sum, it) => sum + statusSetCount(block, it, block.items.length),
     0
   )
 }
@@ -99,4 +119,33 @@ export function autoDayStatus(
   if (total <= 0) return null
   if (done <= 0) return "planiran"
   return done >= total ? "zavrsen" : "delimicno"
+}
+
+// ---------------------------------------------------------------------------
+// Prikaz kvadratića (JR/ladder, piramida 1-N-N-1, TH/BH): grupe po seriji
+// ---------------------------------------------------------------------------
+
+/** Kvadratići po seriji: [[indeksi prve serije], [druge]…] (bez grupa: jedna grupa). */
+export function setGroups(
+  kind: string,
+  count: number,
+  repsScheme: readonly number[] | null
+): number[][] {
+  const all = Array.from({ length: count }, (_, i) => i)
+  const len = repsScheme?.length ?? 0
+  if (!LADDER_KINDS.has(kind) || len < 2 || count <= len) return [all]
+  const out: number[][] = []
+  for (let i = 0; i < count; i += len) out.push(all.slice(i, i + len))
+  return out
+}
+
+/** Natpis kvadratića: "Serija 3" ili u grupi "Serija 2, deo 1" (TH/BH) / "Serija 2, stepenik 4". */
+export function setSquareLabel(
+  kind: string,
+  setIndex: number,
+  groupSize: number | null
+): string {
+  if (groupSize === null) return `Serija ${setIndex + 1}`
+  const part = kind === "th_bh" ? "deo" : "stepenik"
+  return `Serija ${Math.floor(setIndex / groupSize) + 1}, ${part} ${(setIndex % groupSize) + 1}`
 }

@@ -78,6 +78,8 @@ const BLOCK_KIND_LABEL: Partial<Record<BlockKind, string>> = {
   hiit: "HIIT",
   tekst: "Napomena",
   test: "Test",
+  th_bh: "Serije sa izdržajem",
+  penalty: "Penalty serije",
 }
 
 /** Naslov bloka: natpis iz plana ili naziv vrste (ravne serije nemaju natpis). */
@@ -186,6 +188,52 @@ const ROUNDS_IN_HEADER: ReadonlySet<BlockKind> = new Set([
   "talas",
 ])
 
+/** Vrste gde se šema ponavlja `sets` puta (JR/ladder, piramida 1-N-N-1, TH/BH delovi). */
+const REPEATED_SCHEME: ReadonlySet<BlockKind> = new Set([
+  "jr",
+  "ladder",
+  "th_bh",
+])
+
+interface Holds {
+  code: string
+  sec: number
+  position?: string
+}
+
+function holdsOf(meta: BlockMeta): Holds | null {
+  const h = meta.holds
+  return h && typeof h.code === "string" && typeof h.sec === "number" ? h : null
+}
+
+/** Penalty serija (Zimski MAXXING): opciona stavka bloka (`meta.penalty.position`). */
+export function isPenaltyItem(
+  block: Pick<BlockLike, "meta">,
+  item: Pick<GeneratedItem, "position">
+): boolean {
+  return block.meta.penalty?.position === item.position
+}
+
+/** Delovi jedne TH/BH serije: "4 + 5s TH + 3 + 5s TH + 2". */
+export function holdSeries(scheme: readonly number[], holds: Holds): string {
+  return scheme.join(` + ${secLabel(holds.sec)} ${holds.code} + `)
+}
+
+/** "Penalty set: Sklek 23 (posle svakog sečenja)" */
+export function penaltyLine(block: BlockLike, item: GeneratedItem): string {
+  return `Penalty set: ${exerciseName(item.exerciseCode)} ${formatItemDose(block, item)} (posle svakog sečenja)`
+}
+
+/** EMOM po krugovima: šema je broj ponavljanja po krugu (dužina = broj krugova). */
+function isRoundScheme(block: BlockLike, item: GeneratedItem): boolean {
+  return (
+    block.kind === "emom" &&
+    !!item.repsScheme &&
+    item.repsScheme.length > 1 &&
+    block.sets === item.repsScheme.length
+  )
+}
+
 /**
  * Doziranje stavke (F4.5): `5 × 27`, `8/n`, `4 × 60s`, `1…14…1`, `4 × (1…6)`, `17 / 15 / 13 +3+2`.
  * Za superset, kompleks, EMOM, ABS/HIIT i talas broj krugova je u zaglavlju bloka.
@@ -197,20 +245,34 @@ export function formatItemDose(block: BlockLike, item: GeneratedItem): string {
     sets > 1 && !ROUNDS_IN_HEADER.has(block.kind) ? `${sets} × ` : ""
 
   if (item.repsScheme) {
+    const holds = block.kind === "th_bh" ? holdsOf(block.meta) : null
+    if (holds) {
+      const series = `${holdSeries(item.repsScheme, holds)}${perLeg}`
+      return sets > 1 ? `${sets} × (${series})` : series
+    }
+    if (isRoundScheme(block, item)) {
+      return `Krug 1–${item.repsScheme.length}: ${item.repsScheme.join(" / ")}${perLeg}`
+    }
     const s = formatScheme(item.repsScheme)
     const tail = Array.isArray(block.meta.myoTail)
       ? ` ${(block.meta.myoTail as number[]).map((t) => `+${t}`).join("")}`
       : ""
-    // JR/ladder i active rest: šema se ponavlja `sets` puta.
+    // JR/ladder (i piramida 1-N-N-1) uvek, active rest kad broj serija ≠ dužina šeme:
+    // šema se ponavlja `sets` puta.
     const repeated =
       block.sets !== null &&
       block.sets > 1 &&
-      block.sets !== item.repsScheme.length &&
+      (REPEATED_SCHEME.has(block.kind) ||
+        block.sets !== item.repsScheme.length) &&
       !ROUNDS_IN_HEADER.has(block.kind)
-    const body = repeated ? `${block.sets} × (${s}${perLeg})` : `${s}${perLeg}`
+    const body = repeated
+      ? `${block.sets} × (${s.replace(" (vrh 2×)", ", vrh 2×")}${perLeg})`
+      : `${s}${perLeg}`
     return `${body}${tail}`
   }
   if (item.reps !== null) {
+    // Kaznena serija: broj ponavljanja jedne serije (broj serija zavisi od sečenja).
+    if (isPenaltyItem(block, item)) return `${item.reps}${perLeg}`
     if (item.note === "MAX") return `${prefix}MAX (${item.reps}${perLeg})`
     return `${prefix}${item.reps}${perLeg}`
   }
@@ -246,7 +308,8 @@ export function formatRest(block: BlockLike): string | null {
       const interval = block.emomIntervalSec
       if (interval === null) return "EMOM"
       if (block.sets === null) return `EMOM ${interval}s`
-      if (meta.rotate === true) {
+      // Vežbe se smenjuju po intervalu (rotacija, kružni EMOM): broj krugova, ne intervala.
+      if (meta.rotate === true || meta.circuit === true) {
         return `EMOM ${interval}s, ${block.sets} ${plural(block.sets, "krug", "kruga", "krugova")}`
       }
       return `EMOM ${interval}s × ${block.sets}`
@@ -306,14 +369,16 @@ function sameFormula(a: SetFormula, b: SetFormula): boolean {
   )
 }
 
-function seriesLabel(from: number, to: number): string {
+function seriesLabel(from: number, to: number, rounds = false): string {
+  if (rounds) return from === to ? `Krug ${from}` : `Krugovi ${from}–${to}`
   return from === to ? `${from}. serija` : `Serije ${from}–${to}`
 }
 
-/** Formule po seriji (top + back-off, myo, talas), uzastopne iste spojene. */
+/** Formule po seriji (top + back-off, myo, talas) ili po krugu (EMOM), uzastopne iste spojene. */
 function setFormulaLines(
   formulas: readonly SetFormula[],
-  scheme: readonly number[]
+  scheme: readonly number[],
+  rounds = false
 ): string[] {
   const out: string[] = []
   let i = 0
@@ -328,7 +393,7 @@ function setFormulaLines(
     }
     const f = formulas[i]
     out.push(
-      `${seriesLabel(i + 1, j + 1)}: ${formulaText(f.pct, f.base, f.baseValue, scheme[i] ?? "?")}`
+      `${seriesLabel(i + 1, j + 1, rounds)}: ${formulaText(f.pct, f.base, f.baseValue, scheme[i] ?? "?")}`
     )
     if (f.plannedPct !== f.pct) {
       out.push(`  plan ${pctLabel(f.plannedPct)}, plafon ${pctLabel(f.pct)}`)
@@ -358,11 +423,18 @@ function peakLines(peak: Peak, item: GeneratedItem): string[] {
         `Vrh ${peak.value}: ukupno ≈ ${peak.target ?? "?"} ponavljanja${base && v !== null ? ` (od ${baseLabel(base)} ${v})` : ""}`,
       ]
     case "sumPct":
-      return base && v !== null && item.pct !== null
-        ? [
-            `Zbir 1…${peak.value} ≤ ${formulaText(item.pct, base, v, peak.target ?? "?")}`,
-          ]
-        : [`Vrh: ${peak.value}`]
+      if (!(base && v !== null && item.pct !== null))
+        return [`Vrh: ${peak.value}`]
+      // Piramida 1-N-N-1: zbir cele šeme (gore i dole), vrh 2×.
+      if (peak.shape === "puna") {
+        return [
+          `Zbir ≤ ${formulaText(item.pct, base, v, peak.target ?? "?")}`,
+          `Vrh ${peak.value}${peak.repeatPeak ? " (2×)" : ""}`,
+        ]
+      }
+      return [
+        `Zbir 1…${peak.value} ≤ ${formulaText(item.pct, base, v, peak.target ?? "?")}`,
+      ]
     case "fixed":
       return [`Vrh ${peak.value} (fiksno)`]
     case "toFailure":
@@ -382,7 +454,7 @@ export function formulaLines(block: BlockLike, item: GeneratedItem): string[] {
 
   const perSet = meta.setFormulas?.[String(item.position)]
   if (perSet?.length && item.repsScheme) {
-    return setFormulaLines(perSet, item.repsScheme)
+    return setFormulaLines(perSet, item.repsScheme, isRoundScheme(block, item))
   }
 
   if (item.repsScheme) {
@@ -391,10 +463,20 @@ export function formulaLines(block: BlockLike, item: GeneratedItem): string[] {
     } else if (meta.descending && base && v !== null) {
       const d = meta.descending
       const bottom = item.repsScheme[item.repsScheme.length - 1]
+      const step = block.kind === "th_bh" ? "svaki deo" : "svaka serija"
       out.push(
-        `Odozdo: ${formulaText(d.pBottom, base, v, bottom)}, svaka serija +${d.stepReps}`,
+        `Odozdo: ${formulaText(d.pBottom, base, v, bottom)}, ${step} +${d.stepReps}`,
         `Gore do ${pctLabel(d.pTop)} (korak ${pctLabel(d.stepPct)})`
       )
+      if (typeof d.capReps === "number") {
+        out.push(`Plafon: najviše ${d.capReps} po seriji`)
+      }
+      const holds = block.kind === "th_bh" ? holdsOf(meta) : null
+      if (holds) {
+        out.push(
+          `Između delova ${secLabel(holds.sec)} ${holds.code}${holds.position ? ` (${holds.position})` : ""}; svi delovi su jedna serija`
+        )
+      }
     } else if (base && v !== null && item.pct !== null) {
       out.push(formulaText(item.pct, base, v, item.repsScheme[0]))
     }
@@ -413,6 +495,9 @@ export function formulaLines(block: BlockLike, item: GeneratedItem): string[] {
     !perSet
   ) {
     out.push(`Plan ${pctLabel(item.plannedPct)}, plafon ${pctLabel(item.pct)}`)
+  }
+  if (isPenaltyItem(block, item)) {
+    out.push("Jedna kaznena serija posle svakog sečenja; cilj: što manje")
   }
   if (!out.length) {
     out.push(
@@ -450,9 +535,16 @@ export function substitutionText(item: GeneratedItem): string | null {
   return `Umesto: ${exerciseName(item.substitutedFrom)}`
 }
 
-/** Napomena stavke za prikaz (bez "MAX", koji je već u doziranju, i bez teksta zamene). */
-export function itemNote(item: GeneratedItem): string | null {
+/**
+ * Napomena stavke za prikaz (bez "MAX", koji je već u doziranju, bez teksta zamene i bez
+ * delova TH/BH serije, koji su već u doziranju).
+ */
+export function itemNote(
+  item: GeneratedItem,
+  block?: BlockLike
+): string | null {
   if (!item.note || item.note === "MAX" || item.substitutedFrom) return null
+  if (block?.kind === "th_bh" && holdsOf(block.meta)) return null
   return item.note
 }
 
@@ -468,7 +560,14 @@ export function blockHints(block: BlockLike): string[] {
     out.push("Svaki interval sledeća vežba")
   }
   if (m.circuit === true) out.push("Svaka vežba na svoj minut")
-  if (typeof m.deHeavy === "string") out.push("Najteži hvat spušten (raspored)")
+  if (Array.isArray(m.roundOffsets)) out.push("Ponavljanja opadaju po krugu")
+  if (typeof m.descending?.capReps === "number") {
+    out.push(`Plafon: ≤ ${m.descending.capReps} po seriji`)
+  }
+  if (m.deHeavy === "penalty") out.push("Penalty → ravne serije (raspored)")
+  else if (typeof m.deHeavy === "string")
+    out.push("Najteži hvat spušten (raspored)")
+  if (m.elbowHoldFrom === "BH") out.push("BH → TH, lakat")
   if (m.elbowNoTop === true) out.push("Lakat: bez top serije")
   if (typeof m.emomFrom === "string") out.push("Lakat: EMOM umesto serija")
   if (typeof m.emomIntervalRaisedFrom === "number") {

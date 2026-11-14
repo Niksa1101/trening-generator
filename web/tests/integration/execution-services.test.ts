@@ -7,12 +7,20 @@ import {
   account,
   auditLog,
   loginLockout,
+  planBlock,
+  planItem,
   session,
   setLog,
   twoFactor,
 } from "@/lib/db/schema"
+import {
+  type BlockSpec,
+  expandBlock,
+  getTemplate,
+  maxTable,
+} from "@/lib/engine"
 import { EXERCISES } from "@/lib/engine/exercises"
-import { itemSetCount, setTarget } from "@/lib/plan/set-count"
+import { isOptionalItem, itemSetCount, setTarget } from "@/lib/plan/set-count"
 import {
   abandonCycle,
   buildExport,
@@ -248,6 +256,151 @@ describe.skipIf(!testDatabaseUrl)(
       await expect(
         setDaySkipped(OTHER, day.id, true, ctx(FIRST_TRAINING))
       ).rejects.toMatchObject({ code: "not_found" })
+    })
+
+    /** Dodaje penalty blok (engine izlaz Zimski ned. 6, dan 4, slot 1) na kraj dana. */
+    async function addPenaltyBlock(day: PlanDayView): Promise<void> {
+      const spec = getTemplate("zimski")
+        .find((w) => w.index === 6)!
+        .days.find((d) => d.day === 4)!
+        .blocks.find((b): b is BlockSpec => b.kind === "penalty")!
+      const b = expandBlock(
+        spec,
+        maxTable({ Z: 16, Zs: 21, N: 15, A: 38, P: 40, S: 58, B: 30 }),
+        { template: "zimski", position: day.blocks.length }
+      )
+      const [row] = await handle.db
+        .insert(planBlock)
+        .values({
+          planDayId: day.id,
+          position: b.position,
+          kind: b.kind,
+          label: b.label,
+          sets: b.sets,
+          restKind: b.restKind,
+          restSec: b.restSec,
+          restPerRepSec: b.restPerRepSec,
+          emomIntervalSec: b.emomIntervalSec,
+          text: b.text,
+          meta: { ...b.meta },
+        })
+        .returning({ id: planBlock.id })
+      await handle.db.insert(planItem).values(
+        b.items.map((it) => ({
+          planBlockId: row.id,
+          position: it.position,
+          exerciseCode: it.exerciseCode,
+          baseCode: it.baseCode,
+          baseValue: it.baseValue,
+          pct: it.pct,
+          plannedPct: it.plannedPct,
+          reps: it.reps,
+          repsScheme: it.repsScheme,
+          durationSec: it.durationSec,
+          perLeg: it.perLeg,
+          band: it.band,
+          substitutedFrom: it.substitutedFrom,
+          note: it.note,
+        }))
+      )
+    }
+
+    it("penalty serija: opciona (ne ulazi u status dana), brojač po seriji glavne vežbe", async () => {
+      const cycleId = await lockedLetnji(handle.db)
+      await addPenaltyBlock(await firstDay())
+      const day = await firstDay()
+      const pen = day.blocks.find((b) => b.kind === "penalty")!
+      const extra = pen.items.find((it) => isOptionalItem(pen, it))!
+      expect(itemSetCount(pen, extra, pen.items.length)).toBe(4)
+      const required = daySets(day).filter(
+        (s) =>
+          !day.blocks.some(
+            (b) => b.items.includes(s.item) && isOptionalItem(b, s.item)
+          )
+      )
+
+      // Kaznene serije posle 1. i 4. serije glavne vežbe: upis prolazi, status se ne menja.
+      const first = await upsertSetLog(
+        USER,
+        {
+          clientId: clientId(),
+          planItemId: extra.id,
+          setIndex: 0,
+          actualReps: 2,
+          done: true,
+          clientUpdatedAt: at(1),
+        },
+        ctx(FIRST_TRAINING)
+      )
+      expect(first.log).toMatchObject({
+        setIndex: 0,
+        actualReps: 2,
+        targetReps: extra.reps,
+      })
+      expect(first.day).toMatchObject({
+        status: "planiran",
+        doneSets: 0,
+        totalSets: required.length,
+      })
+      await upsertSetLog(
+        USER,
+        {
+          clientId: clientId(),
+          planItemId: extra.id,
+          setIndex: 3,
+          actualReps: 1,
+          done: true,
+          clientUpdatedAt: at(1),
+        },
+        ctx(FIRST_TRAINING)
+      )
+      // Van broja serija glavne vežbe: ne postoji.
+      await expect(
+        upsertSetLog(
+          USER,
+          {
+            clientId: clientId(),
+            planItemId: extra.id,
+            setIndex: 4,
+            actualReps: 1,
+            done: true,
+            clientUpdatedAt: at(1),
+          },
+          ctx(FIRST_TRAINING)
+        )
+      ).rejects.toMatchObject({ code: "not_found" })
+
+      // Sve obavezne serije → završen dan, iako penalty stavka nema sva mesta popunjena.
+      let last = null
+      for (const s of required) {
+        last = await upsertSetLog(
+          USER,
+          {
+            clientId: clientId(),
+            planItemId: s.item.id,
+            setIndex: s.setIndex,
+            actualDurationSec: s.target.durationSec,
+            done: true,
+            clientUpdatedAt: at(2),
+          },
+          ctx(FIRST_TRAINING)
+        )
+      }
+      expect(last!.day).toMatchObject({
+        status: "zavrsen",
+        doneSets: required.length,
+        totalSets: required.length,
+      })
+
+      // Napredak: kaznene serije ulaze u urađen volumen (broj × ponavljanja), ne u broj serija.
+      const progress = (await getProgress(USER, cycleId, ctx(FIRST_TRAINING)))!
+      const week1 = progress.weeks.find((w) => w.weekIndex === 1)!
+      const pushPlanned = required
+        .filter((s) => EXERCISES[s.item.exerciseCode].pattern === "potisak")
+        .reduce((sum, s) => sum + (s.target.reps ?? 0), 0)
+      expect(EXERCISES[extra.exerciseCode].pattern).toBe("potisak")
+      expect(week1.actual.potisak).toBe(pushPlanned + 3 * extra.reps!)
+      expect(week1.sets.done).toBe(required.length)
     })
 
     it("napredak: plan naspram stvarnog po obrascu i nedelji", async () => {

@@ -11,9 +11,11 @@ import { EXERCISES } from "@/lib/engine/exercises"
 import type { ExerciseCode, Pattern } from "@/lib/engine/types"
 import {
   autoDayStatus,
+  isOptionalItem,
   itemSetCount,
   type SetCountBlock,
   setTarget,
+  statusSetCount,
 } from "@/lib/plan/set-count"
 
 import type { CycleRow } from "./cycle-inputs"
@@ -96,7 +98,7 @@ interface DayCount {
   total: number
 }
 
-/** Broj čekiranih i ukupnih serija dana (serije van opsega plana se ne broje). */
+/** Broj čekiranih i ukupnih serija dana (serije van opsega plana i penalty serije se ne broje). */
 export async function countDaySets(
   db: Db,
   planDayId: string
@@ -115,7 +117,7 @@ export async function countDaySets(
   let total = 0
   for (const r of rows) {
     if (!r.item) continue
-    const n = itemSetCount(
+    const n = statusSetCount(
       r.block as SetCountBlock,
       r.item,
       itemsPerBlock.get(r.block.id) ?? 0
@@ -453,6 +455,18 @@ export async function getProgress(
         const n = itemSetCount(b, it, b.items.length)
         if (n === 0) continue
         const pattern = progressPattern(it.exerciseCode)
+        if (isOptionalItem(b, it)) {
+          // Penalty serija (D70-ui): nije planirana i ne ulazi u broj serija; urađeno =
+          // broj kaznenih serija (`actual_reps`) × ponavljanja jedne kaznene serije.
+          if (!pattern) continue
+          for (const l of it.logs) {
+            if (!l.done || l.setIndex >= n) continue
+            const reps = (l.actualReps ?? 0) * (it.reps ?? 0)
+            w.actual[pattern] += reps
+            totals.actual[pattern] += reps
+          }
+          continue
+        }
         w.sets.total += n
         totals.sets.total += n
         for (let i = 0; i < n; i++) {

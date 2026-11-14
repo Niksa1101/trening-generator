@@ -34,7 +34,14 @@ async function cycleFor(
   return c ? syncCycleStatus(ctx.db, c, ctx.today) : null
 }
 
-/** Naziv faze nedelje (npr. "Blok 2: trojke i pune piramide", "Deload 1"). */
+/** Kodovi faza Zimskog (šablon) → naziv za prikaz. */
+const PHASE_NAMES: Record<string, string> = {
+  adaptation: "Adaptation",
+  endurance: "Endurance",
+  maxxing: "MAXXING",
+}
+
+/** Naziv faze nedelje (npr. "Blok 2: trojke i pune piramide", "Deload 1", "MAXXING"). */
 export function phaseLabel(
   template: TemplateId,
   weekKind: WeekKind,
@@ -52,9 +59,10 @@ export function phaseLabel(
       )
     case "lakat_deload":
     case "trening": {
-      const phase = getTemplate(template).find(
+      const code = getTemplate(template).find(
         (w) => w.index === templateWeek
       )?.phase
+      const phase = code ? (PHASE_NAMES[code] ?? code) : undefined
       return weekKind === "lakat_deload"
         ? `Lakat deload${phase ? ` (${phase})` : ""}`
         : (phase ?? null)

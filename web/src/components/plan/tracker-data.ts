@@ -1,7 +1,7 @@
 import type { DayStatus } from "@/lib/db/schema/enums"
 import type { RestKind } from "@/lib/engine/types"
 import { blockTitle, exerciseName, formatRest } from "@/lib/format/notation"
-import { itemSetCount } from "@/lib/plan/set-count"
+import { isOptionalItem, itemSetCount } from "@/lib/plan/set-count"
 import type { PlanDayView, SetLogView } from "@/server/services/plan-mapper"
 
 // Podaci za čekiranje serija (F5) u klijentskom stablu: samo ono što `DayTracker` i tajmeri
@@ -17,6 +17,8 @@ export interface TrackerItem {
   perLeg: boolean
   /** Broj serija za čekiranje (`set-count.ts`, D44). */
   count: number
+  /** Penalty serija (D70-ui): brojač kaznenih serija po seriji glavne vežbe, ne ulazi u status. */
+  optional: boolean
   logs: SetLogView[]
 }
 
@@ -52,6 +54,10 @@ const META_KEYS = [
   "restMaxSec",
   "rotate",
   "circuits",
+  "circuit",
+  "holds",
+  "hold",
+  "penalty",
 ] as const
 
 export function trackerDay(day: PlanDayView, editable: boolean): TrackerDay {
@@ -86,6 +92,7 @@ export function trackerDay(day: PlanDayView, editable: boolean): TrackerDay {
             durationSec: it.durationSec,
             perLeg: it.perLeg,
             count: itemSetCount(b, it, b.items.length),
+            optional: isOptionalItem(b, it),
             logs: it.logs,
           })),
         }

@@ -78,9 +78,7 @@ export async function resetE2eState(): Promise<void> {
       await c.query("DELETE FROM login_lockout")
       await c.query("DELETE FROM audit_log")
       await c.query("DELETE FROM user_settings")
-      await c.query(
-        'INSERT INTO user_settings (user_id) SELECT id FROM "user"'
-      )
+      await c.query('INSERT INTO user_settings (user_id) SELECT id FROM "user"')
       await c.query("COMMIT")
     } catch (error) {
       await c.query("ROLLBACK")
@@ -145,34 +143,7 @@ export async function shiftActiveCycleToToday(): Promise<number> {
     const found = rows[0]
     if (!found) throw new Error("Nema trening dana za pomeranje")
     const n = Number(found.days)
-    if (n === 0) return 0
-    const big = 100000
-    await c.query("BEGIN")
-    try {
-      for (const delta of [-big - n, big]) {
-        await c.query(
-          "UPDATE plan_day SET date = date + $2::int WHERE cycle_id = $1",
-          [found.cycle_id, delta]
-        )
-      }
-      await c.query(
-        `UPDATE cycle SET start_date = start_date - $2::int,
-                end_date = end_date - $2::int WHERE id = $1`,
-        [found.cycle_id, n]
-      )
-      await c.query(
-        "UPDATE plan_version SET from_date = from_date - $2::int WHERE cycle_id = $1",
-        [found.cycle_id, n]
-      )
-      await c.query(
-        "UPDATE test_result SET tested_on = tested_on - $2::int WHERE cycle_id = $1 AND tested_on IS NOT NULL",
-        [found.cycle_id, n]
-      )
-      await c.query("COMMIT")
-    } catch (error) {
-      await c.query("ROLLBACK")
-      throw error
-    }
+    await shiftCycleBack(c, found.cycle_id, n)
     return n
   })
 }
@@ -205,4 +176,180 @@ export async function twoFactorEnabled(username: string): Promise<boolean> {
     [username]
   )
   return rows[0]?.e === true
+}
+
+/** Pomera sve datume aktivnog ciklusa za `n` dana unazad (dva koraka, kao gore). */
+async function shiftCycleBack(
+  c: PoolClient,
+  cycleId: string,
+  n: number
+): Promise<void> {
+  if (n === 0) return
+  const big = 100000
+  await c.query("BEGIN")
+  try {
+    for (const delta of [-big - n, big]) {
+      await c.query(
+        "UPDATE plan_day SET date = date + $2::int WHERE cycle_id = $1",
+        [cycleId, delta]
+      )
+    }
+    await c.query(
+      `UPDATE cycle SET start_date = start_date - $2::int,
+              end_date = end_date - $2::int WHERE id = $1`,
+      [cycleId, n]
+    )
+    await c.query(
+      "UPDATE plan_version SET from_date = from_date - $2::int WHERE cycle_id = $1",
+      [cycleId, n]
+    )
+    await c.query(
+      "UPDATE test_result SET tested_on = tested_on - $2::int WHERE cycle_id = $1 AND tested_on IS NOT NULL",
+      [cycleId, n]
+    )
+    await c.query("COMMIT")
+  } catch (error) {
+    await c.query("ROLLBACK")
+    throw error
+  }
+}
+
+/**
+ * Pomera aktivni ciklus tako da je danas trening dan šablona (`templateWeek`, `templateDay`).
+ * Vraća datume (posle pomeranja) svih trening dana tog ciklusa po ključu "nedelja-dan".
+ */
+export async function shiftActiveCycleToTemplateDay(
+  templateWeek: number,
+  templateDay: number
+): Promise<Record<string, string>> {
+  const today = todayBelgrade()
+  return withClient(async (c) => {
+    const { rows } = await c.query<{ cycle_id: string; days: number }>(
+      `SELECT d.cycle_id, (d.date - $1::date) AS days
+         FROM plan_day d
+         JOIN cycle cy ON cy.id = d.cycle_id
+        WHERE cy.status NOT IN ('zavrsen', 'prekinut')
+          AND d.superseded_at IS NULL
+          AND d.week_kind = 'trening'
+          AND d.template_week = $2 AND d.template_day = $3
+        LIMIT 1`,
+      [today, templateWeek, templateDay]
+    )
+    const found = rows[0]
+    if (!found) throw new Error("Nema traženog dana šablona")
+    await shiftCycleBack(c, found.cycle_id, Number(found.days))
+    const days = await c.query<{ k: string; date: string }>(
+      `SELECT d.template_week || '-' || d.template_day AS k, to_char(d.date, 'YYYY-MM-DD') AS date
+         FROM plan_day d
+        WHERE d.cycle_id = $1 AND d.superseded_at IS NULL
+          AND d.week_kind = 'trening' AND d.template_day IS NOT NULL`,
+      [found.cycle_id]
+    )
+    return Object.fromEntries(days.rows.map((r) => [r.k, r.date]))
+  })
+}
+
+/**
+ * Penalty blok na dan `date` (samo e2e baza): podrazumevani raspored ga uvek spušta na ravne
+ * serije (slot 2, D69-engine), pa se blok sa `meta.deHeavy = "penalty"` menja pravim izlazom
+ * engine-a za slot 1 (isti spec šablona, maxevi ciklusa).
+ */
+export async function injectPenaltyBlock(
+  date: string,
+  block: {
+    kind: string
+    label: string | null
+    sets: number | null
+    restKind: string
+    restSec: number | null
+    text: string | null
+    meta: Record<string, unknown>
+    items: {
+      position: number
+      exerciseCode: string
+      baseCode: string | null
+      baseValue: number | null
+      pct: number | null
+      plannedPct: number | null
+      reps: number | null
+      repsScheme: number[] | null
+      note: string | null
+    }[]
+  }
+): Promise<void> {
+  await withClient(async (c) => {
+    await c.query("BEGIN")
+    try {
+      const { rows } = await c.query<{ id: string; position: number }>(
+        `SELECT b.id, b.position FROM plan_block b
+           JOIN plan_day d ON d.id = b.plan_day_id
+           JOIN cycle cy ON cy.id = d.cycle_id
+          WHERE cy.status NOT IN ('zavrsen', 'prekinut') AND d.superseded_at IS NULL
+            AND d.date = $1 AND b.meta->>'deHeavy' = 'penalty'`,
+        [date]
+      )
+      const old = rows[0]
+      if (!old) throw new Error("Nema spuštenog penalty bloka")
+      await c.query(
+        `UPDATE plan_block SET kind = $2, label = $3, sets = $4, rest_kind = $5,
+                rest_sec = $6, text = $7, meta = $8::jsonb WHERE id = $1`,
+        [
+          old.id,
+          block.kind,
+          block.label,
+          block.sets,
+          block.restKind,
+          block.restSec,
+          block.text,
+          JSON.stringify(block.meta),
+        ]
+      )
+      await c.query("DELETE FROM plan_item WHERE plan_block_id = $1", [old.id])
+      for (const it of block.items) {
+        await c.query(
+          `INSERT INTO plan_item (plan_block_id, position, exercise_code, base_code, base_value,
+                  pct, planned_pct, reps, reps_scheme, note)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            old.id,
+            it.position,
+            it.exerciseCode,
+            it.baseCode,
+            it.baseValue,
+            it.pct,
+            it.plannedPct,
+            it.reps,
+            it.repsScheme,
+            it.note,
+          ]
+        )
+      }
+      await c.query("COMMIT")
+    } catch (error) {
+      await c.query("ROLLBACK")
+      throw error
+    }
+  })
+}
+
+/** Efektivni maxevi aktivnog ciklusa (`test_result`, početni test). */
+export async function activeCycleMaxes(): Promise<Record<string, number>> {
+  const { rows } = await e2ePool().query<{ code: string; value: number }>(
+    `SELECT t.test_code AS code, t.effective_value AS value FROM test_result t
+       JOIN cycle cy ON cy.id = t.cycle_id
+      WHERE cy.status NOT IN ('zavrsen', 'prekinut') AND t.kind = 'pocetni'`
+  )
+  return Object.fromEntries(rows.map((r) => [r.code, r.value]))
+}
+
+/** Penalty serije (`set_log` kaznene stavke): set_index → broj kaznenih serija. */
+export async function penaltyLogs(): Promise<Record<number, number | null>> {
+  const { rows } = await e2ePool().query<{ i: number; n: number | null }>(
+    `SELECT l.set_index AS i, l.actual_reps AS n FROM set_log l
+       JOIN plan_item it ON it.id = l.plan_item_id
+       JOIN plan_block b ON b.id = it.plan_block_id
+      WHERE b.kind = 'penalty' AND l.done
+        AND (b.meta->'penalty'->>'position')::int = it.position`
+  )
+  return Object.fromEntries(rows.map((r) => [r.i, r.n]))
 }

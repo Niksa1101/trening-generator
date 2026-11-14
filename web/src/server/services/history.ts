@@ -16,7 +16,7 @@ import {
   TEST_CODES,
   type TestCode,
 } from "@/lib/db/schema/enums"
-import { itemSetCount, type SetCountBlock } from "@/lib/plan/set-count"
+import { type SetCountBlock, statusSetCount } from "@/lib/plan/set-count"
 
 import type { CycleRow } from "./cycle-inputs"
 import { getOwnedCycle } from "./cycle-status"
@@ -144,7 +144,7 @@ export async function cycleSetTotals(
     perBlock.set(r.block.id, (perBlock.get(r.block.id) ?? 0) + 1)
   const limits = new Map<string, { cycleId: string; n: number }>()
   for (const r of rows) {
-    const n = itemSetCount(
+    const n = statusSetCount(
       r.block as SetCountBlock,
       r.item,
       perBlock.get(r.block.id) ?? 0

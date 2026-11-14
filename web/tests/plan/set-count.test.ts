@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest"
 import {
   autoDayStatus,
   blockSetCount,
+  daySetCount,
+  isOptionalItem,
   itemSetCount,
+  setGroups,
+  setSquareLabel,
   setTarget,
+  statusSetCount,
 } from "@/lib/plan/set-count"
 
 const item = (
@@ -81,5 +86,61 @@ describe("broj serija po tipu bloka (F5.3)", () => {
     expect(autoDayStatus(0, 5)).toBe("planiran")
     expect(autoDayStatus(2, 5)).toBe("delimicno")
     expect(autoDayStatus(5, 5)).toBe("zavrsen")
+  })
+})
+
+describe("MAXXING: TH/BH i penalty (D70-ui)", () => {
+  it("TH/BH: serije × delovi, cilj = deo", () => {
+    const b = { kind: "th_bh", sets: 3, meta: {} }
+    const it0 = item(0, { repsScheme: [4, 3, 2] })
+    expect(itemSetCount(b, it0, 1)).toBe(9)
+    expect(blockSetCount({ ...b, items: [it0] })).toBe(9)
+    expect([0, 1, 2, 3, 8].map((i) => setTarget(it0, i).reps)).toEqual([
+      4, 3, 2, 4, 2,
+    ])
+    expect(setGroups("th_bh", 9, [4, 3, 2])).toEqual([
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+    ])
+    expect(setSquareLabel("th_bh", 4, 3)).toBe("Serija 2, deo 2")
+    expect(setSquareLabel("jr", 7, 6)).toBe("Serija 2, stepenik 2")
+    expect(setSquareLabel("ravne", 2, null)).toBe("Serija 3")
+  })
+
+  it("grupe samo kad se šema ponavlja", () => {
+    expect(setGroups("piramida_silazna", 8, [8, 7, 6, 5, 4, 3, 2, 1])).toEqual([
+      [0, 1, 2, 3, 4, 5, 6, 7],
+    ])
+    expect(setGroups("ladder", 3, [1, 2, 3])).toEqual([[0, 1, 2]])
+    expect(
+      setGroups("ladder", 20, [1, 2, 3, 4, 5, 5, 4, 3, 2, 1])
+    ).toHaveLength(2)
+  })
+
+  it("penalty stavka: `sets` mesta za upis, ali ne ulazi u status dana", () => {
+    const b = {
+      kind: "penalty",
+      sets: 4,
+      meta: { penalty: { position: 1, trigger: "secenje" } },
+    }
+    const main = item(0, { repsScheme: [27, 23, 19, 15] })
+    const extra = item(1, { reps: 24 })
+    expect(isOptionalItem(b, main)).toBe(false)
+    expect(isOptionalItem(b, extra)).toBe(true)
+    expect(itemSetCount(b, extra, 2)).toBe(4)
+    expect(statusSetCount(b, extra, 2)).toBe(0)
+    expect(statusSetCount(b, main, 2)).toBe(4)
+    expect(blockSetCount({ ...b, items: [main, extra] })).toBe(4)
+    expect(daySetCount({ blocks: [{ ...b, items: [main, extra] }] })).toBe(4)
+    // Bez `meta.penalty` nijedna stavka nije opciona.
+    expect(isOptionalItem({ meta: {} }, extra)).toBe(false)
+  })
+
+  it("EMOM po krugovima: dužina šeme = krugovi, cilj kruga r = šema[r]", () => {
+    const b = { kind: "emom", sets: 5, meta: { circuit: true } }
+    const z = item(0, { repsScheme: [9, 8, 8, 7, 6] })
+    expect(itemSetCount(b, z, 8)).toBe(5)
+    expect(setTarget(z, 3)).toEqual({ reps: 7, durationSec: null })
   })
 })

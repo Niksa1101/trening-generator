@@ -12,6 +12,9 @@ export interface StartRestInput {
   dayId: string
   title: string
   plan: RestPlan
+  /** "hold" = izdržaj između delova serije (TH/BH). */
+  variant?: "rest" | "hold"
+  note?: string | null
 }
 
 export interface StartEmomInput {
@@ -22,6 +25,8 @@ export interface StartEmomInput {
   intervals: EmomIntervalView[]
   offset: number
   total: number
+  /** Broj vežbi u krugu kad se vežbe smenjuju (kružni EMOM, rotacija). */
+  perRound?: number
   /** Priprema pre prvog intervala (ms). */
   leadInMs?: number
 }

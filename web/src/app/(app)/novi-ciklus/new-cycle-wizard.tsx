@@ -56,7 +56,7 @@ const GOALS: { goal: Goal; template: string; weeks: number; text: string }[] = [
     goal: "max",
     template: "Zimski",
     weeks: 6,
-    text: "Više ponavljanja u jednoj seriji: tempo serije, top serije od maxa sa zastajanjem, myo setovi i JR/ladder zadržaji. Ned. 6–7 su faza Intenzitet (dizajnirana, nije iz originalnih podataka).",
+    text: "Više ponavljanja u jednoj seriji: tempo serije, top serije od maxa sa zastajanjem, myo setovi i JR/ladder zadržaji. Ned. 6–7 su faza MAXXING iz originalnih podataka: top serije do 105% Zs, penalty serije, izdržaji TH/BH, piramide 1-N-N-1 i kružni EMOM sa opadajućim brojem ponavljanja.",
   },
   {
     goal: "izdrzljivost",

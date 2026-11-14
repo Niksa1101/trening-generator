@@ -31,17 +31,20 @@ export function RestTimer({ timer }: { timer: RestTimerState }) {
           Math.round((100 * (total - (state.remainingMs ?? 0))) / total)
         )
       : 0
-  const hint = !countdown
-    ? "Minimalna pauza: kreni kad si spreman"
-    : timer.upTo
-      ? `Najviše ${Math.round(total / 1000)}s`
-      : timer.maxSec
-        ? `Do ${timer.maxSec}s ako treba`
-        : null
+  const hold = timer.variant === "hold"
+  const hint = timer.note
+    ? timer.note
+    : !countdown
+      ? "Minimalna pauza: kreni kad si spreman"
+      : timer.upTo
+        ? `Najviše ${Math.round(total / 1000)}s`
+        : timer.maxSec
+          ? `Do ${timer.maxSec}s ako treba`
+          : null
 
   return (
     <section
-      aria-label={`Pauza: ${timer.title}`}
+      aria-label={`${hold ? "Izdržaj" : "Pauza"}: ${timer.title}`}
       className={cn(
         "flex flex-col gap-2 rounded-2xl border bg-card px-4 py-3 shadow-lg",
         expired ? "border-primary/70" : "border-border"
@@ -54,7 +57,7 @@ export function RestTimer({ timer }: { timer: RestTimerState }) {
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-xs text-muted-foreground">
-            Pauza · {timer.title}
+            {hold ? "Izdržaj" : "Pauza"} · {timer.title}
           </span>
           <span
             className={cn(
@@ -64,7 +67,9 @@ export function RestTimer({ timer }: { timer: RestTimerState }) {
           >
             {countdown
               ? expired
-                ? "Kreni!"
+                ? hold
+                  ? "Dalje!"
+                  : "Kreni!"
                 : formatClock(state.remainingMs ?? 0, true)
               : formatClock(state.elapsedMs)}
           </span>
@@ -99,7 +104,7 @@ export function RestTimer({ timer }: { timer: RestTimerState }) {
         {hint && (
           <span className="flex-1 text-xs text-muted-foreground">{hint}</span>
         )}
-        {countdown && !expired && (
+        {countdown && !expired && !hold && (
           <Button
             variant="outline"
             className="h-11 min-w-16"
@@ -125,7 +130,7 @@ export function RestTimer({ timer }: { timer: RestTimerState }) {
         </Button>
       </div>
       <p aria-live="polite" className="sr-only">
-        {expired ? "Pauza je gotova." : ""}
+        {expired ? (hold ? "Izdržaj je gotov." : "Pauza je gotova.") : ""}
       </p>
     </section>
   )

@@ -4,7 +4,9 @@ import { PlayIcon, TimerIcon } from "@phosphor-icons/react"
 
 import {
   emomIntervals,
+  emomOneExercisePerInterval,
   perRepReferenceIndex,
+  restNote,
   restPlan,
 } from "@/components/timer/rest"
 import { useTimer } from "@/components/timer/timer-context"
@@ -21,6 +23,16 @@ function dose(item: TrackerItem, setIndex: number): string {
   const t = setTarget(item, setIndex)
   const n = t.durationSec !== null ? `${t.durationSec}s` : `${t.reps ?? ""}`
   return `${item.name} ${n}${item.perLeg ? "/n" : ""}`
+}
+
+/** Gde se nastavlja EMOM: "krug 3" ili, kad se vežbe smenjuju, "krug 2, vežba 4". */
+function emomResumeLabel(
+  offset: number,
+  perRound: number,
+  oneExercise: boolean
+): string {
+  if (!oneExercise || perRound <= 1) return `krug ${offset + 1}`
+  return `krug ${Math.floor(offset / perRound) + 1}, vežba ${(offset % perRound) + 1}`
 }
 
 /**
@@ -51,6 +63,9 @@ export function BlockTimerButton({ blockId }: { blockId: string }) {
         intervalSec: block.emomIntervalSec!,
         offset,
         total: all.length,
+        perRound: emomOneExercisePerInterval(block.meta)
+          ? block.items.length
+          : 1,
         leadInMs: EMOM_LEAD_IN_MS,
         intervals: rest.map((iv) => ({
           label: iv.items
@@ -72,7 +87,7 @@ export function BlockTimerButton({ blockId }: { blockId: string }) {
           {finished
             ? "EMOM odrađen"
             : offset > 0
-              ? `Nastavi EMOM (krug ${offset + 1})`
+              ? `Nastavi EMOM (${emomResumeLabel(offset, block.items.length, emomOneExercisePerInterval(block.meta))})`
               : `Pokreni EMOM (${block.restLabel})`}
         </Button>
       </div>
@@ -89,7 +104,12 @@ export function BlockTimerButton({ blockId }: { blockId: string }) {
         variant="outline"
         className="h-11 w-full"
         onClick={() =>
-          timer.startRest({ dayId: tracker.day.id, title: block.title, plan })
+          timer.startRest({
+            dayId: tracker.day.id,
+            title: block.title,
+            plan,
+            note: restNote(block.meta),
+          })
         }
       >
         <TimerIcon aria-hidden />
