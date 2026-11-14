@@ -21,9 +21,9 @@ import {
   getExercise,
   getTemplate,
   type Goal,
-  ladderPeakByPercent,
   type MaxTable,
   NO_ELBOW_POLICY,
+  peakBySumPct,
   phasesAt,
   recomputeFrom,
   reps,
@@ -220,8 +220,12 @@ function checkItemPK(block: GeneratedBlock, maxes: MaxTable): void {
       })
       continue
     }
-    if (block.kind === "silazne") {
-      expect(scheme[scheme.length - 1], where).toBe(reps(pct, bv))
+    if (block.kind === "silazne" || block.kind === "th_bh" || block.kind === "penalty") {
+      // Silazno odozdo (Sistem 1.3): dno = ⌈p × MAX⌉, korak = ⌈step × MAX⌉ (D69-engine: TH/BH delovi, penalty).
+      const step = block.meta.descending?.stepReps ?? NaN
+      const cap = block.meta.descending?.capReps ?? Infinity
+      expect(scheme[scheme.length - 1], where).toBe(Math.min(cap, reps(pct, bv)))
+      scheme.forEach((v, i) => expect(v, where).toBe(Math.min(cap, reps(pct, bv) + (scheme.length - 1 - i) * step)))
       continue
     }
     const peak = block.meta.peak
@@ -233,7 +237,7 @@ function checkItemPK(block: GeneratedBlock, maxes: MaxTable): void {
       expect(peak.value, where).toBe(Math.ceil(raw / step) * step)
     } else if (peak.source === "sumPct") {
       expect(peak.target, where).toBe(reps(pct, bv))
-      expect(peak.value, where).toBe(ladderPeakByPercent(pct, bv) + (peak.plus ?? 0))
+      expect(peak.value, where).toBe(peakBySumPct(pct, bv, peak.shape ?? "lestvica", peak.repeatPeak ?? false) + (peak.plus ?? 0))
     } else if (peak.source === "toFailure") {
       expect(pct).toBe(1)
       expect(Math.max(...scheme), where).toBe(bv)

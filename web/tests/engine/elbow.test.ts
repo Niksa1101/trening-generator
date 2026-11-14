@@ -54,6 +54,7 @@ import {
   weekdayIndex,
   worstTraining,
 } from "@/lib/engine"
+import { ZIMSKI_WEEKS } from "@/lib/engine/templates/zimski"
 
 import { cycleInput, MAXES_BY_GOAL, testsFrom } from "./fixtures/cycle"
 
@@ -836,5 +837,128 @@ describe("pravilo bola (Sistem 13.4, TECH §4.6)", () => {
     expect(worstTraining([])).toBeNull()
     const sameDate = trainingPains([log("b", TRAINING_START, "tokom", 1), log("a", TRAINING_START, "tokom", 1), log("a", addDays(TRAINING_START, -1), "sutradan", 1)], "L")
     expect(sameDate.map((t) => t.planDayId)).toEqual(["a", "b"])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Zimski MAXXING u lakat režimu (D69-engine)
+// ---------------------------------------------------------------------------
+
+describe("Zimski MAXXING u lakat režimu (D69-engine)", () => {
+  const L = ELBOW_PHASE_TABLE
+  const ZM = maxTable(MAXES_BY_GOAL.max)
+  const tday = (w: number, d: number) => {
+    const t = ZIMSKI_WEEKS.find((x) => x.index === w)?.days.find((x) => x.day === d)
+    if (!t) throw new Error(`nema ned. ${w}, dana ${d}`)
+    return t
+  }
+
+  it("penalty serije: L0–L3 → ravne 70% Zs bez kaznene serije (kao MAX); L4 ostaje, plafon seče serije", () => {
+    const pen = tday(6, 4).blocks[0]
+    for (const p of ["L0", "L1", "L2", "L3"] as const) {
+      const out = prohibitBlock(pen, L[p], 0)
+      expect(out?.kind).toBe("ravne")
+      if (out?.kind !== "ravne") continue
+      expect(out.sets).toBe(4)
+      expect(out.item).toMatchObject({ exercise: "zgib", base: "Zs", pct: 0.7 })
+      expect(out.meta?.deHeavy).toBe("penalty")
+      expect(out.label).toBe("Ravne serije 70% (umesto penalty serija)")
+    }
+    expect(prohibitBlock(pen, L.L4, 0)).toBe(pen)
+    // L4, 1. nedelja: plafon vuče 85% → serije ≤ ⌈0.85 × Zs 21⌉ = 18 (rad iznad maxa ne postoji)
+    const env = { elbow: "L4", elbowWeek: 0, dips: "P4", dipsWeek: 5, maxes: ZM } as const
+    const b = expandBlock(pen, ZM, { template: "zimski", modifiers: elbowBlockModifiers(env, null) })
+    expect(b.items[0].repsScheme).toEqual([18, 18, 18, 15])
+    expect(b.meta.descending?.capReps).toBe(18)
+    expect(b.items[1]).toMatchObject({ exerciseCode: "sklek", reps: 24 })
+  })
+
+  it("TH/BH: BH → TH u L0–L1 (vis sa opruženim laktom pod težinom), od L2 BH ostaje; TH uvek ostaje", () => {
+    const th = tday(6, 1).blocks[2]
+    const bh = tday(6, 1).blocks[4]
+    for (const p of ["L0", "L1"] as const) {
+      const o = prohibitBlock(bh, L[p], 0)
+      expect(o?.kind === "th_bh" && [o.hold, o.meta?.elbowHoldFrom]).toEqual(["TH", "BH"])
+      expect(prohibitBlock(th, L[p], 0)).toBe(th)
+    }
+    for (const p of ["L2", "L3", "L4"] as const) expect(prohibitBlock(bh, L[p], 0)).toBe(bh)
+    expect(ELBOW_PHASES.filter((p) => L[p].forbidden.bottomHold)).toEqual(["L0", "L1"])
+  })
+
+  it("P0: bench dips i propadanje u kružnom EMOM-u → uski incline sklek od S × 0.8 po krugu; piramida propadanja od S × 0.8", () => {
+    const ctx = { elbow: "L0", dips: "P0", dipsWeek: 0, maxes: ZM } as const
+    const b = expandBlock(substituteBlock(tday(7, 6).blocks[0], ctx), ZM, { template: "zimski" })
+    for (const [pos, from, pcts] of [
+      [1, "propadanje", [0.44, 0.4, 0.36, 0.36, 0.32, 0.28]],
+      [7, "bench_dips", [0.36, 0.32, 0.28, 0.28, 0.24, 0.2]],
+    ] as const) {
+      expect(b.items[pos]).toMatchObject({ exerciseCode: "uski_incline_sklek", substitutedFrom: from, baseCode: "S" })
+      const f = b.meta.setFormulas?.[String(pos)] ?? []
+      expect(f.map((x) => x.pct)).toEqual(pcts)
+      expect(b.items[pos].repsScheme).toEqual(pcts.map((p) => Math.ceil(Math.round(p * 58 * 1e9) / 1e9)))
+    }
+    const pyr = expandBlock(substituteBlock(tday(6, 3).blocks[1], ctx), ZM, { template: "zimski" })
+    expect(pyr.items[0]).toMatchObject({ exerciseCode: "uski_incline_sklek", substitutedFrom: "propadanje", baseCode: "S", pct: 0.6 })
+    expect(pyr.meta.peak).toMatchObject({ source: "sumPct", target: 35, value: 5, shape: "puna", repeatPeak: true })
+    expect(pyr.label).toBe("Piramida 3×(1–5–5–1)")
+  })
+
+  it("kružni EMOM u L0: interval 60s × 1.5 = 90s, krugovi × V (vuča 0.5 → 3 od 5, prvi krugovi)", () => {
+    const env = { elbow: "L0", elbowWeek: 0, dips: "P0", dipsWeek: 0, maxes: ZM } as const
+    const spec = substituteBlock(tday(6, 6).blocks[0], { elbow: "L0", dips: "P0", dipsWeek: 0, maxes: ZM })
+    const b = expandBlock(spec, ZM, { template: "zimski", modifiers: elbowBlockModifiers(env, null) })
+    expect(b.emomIntervalSec).toBe(90)
+    expect(b.sets).toBe(3)
+    expect(b.meta.roundOffsets).toEqual([0, -0.05, -0.1])
+    expect(b.items[0].repsScheme).toEqual([9, 8, 8])
+    for (const it of b.items) expect(it.repsScheme).toHaveLength(3)
+  })
+
+  it("ceo ciklus, L0/P0 u MAXXING nedeljama: nema penalty serija, BH ni propadanja; vuča ≤ 60%; EMOM ≥ 60s", () => {
+    const input = elbowInput("max")
+    const w6 = generateCycle(input).weeks.find((w) => w.weekKind === "trening" && w.templateWeek === 6)
+    if (!w6) throw new Error("nema ned. 6")
+    const history: PhaseHistoryEntry[] = [
+      { kind: "L", phase: "L0", effectiveFrom: w6.startDate },
+      { kind: "P", phase: "P0", effectiveFrom: w6.startDate },
+    ]
+    const days = recomputeFrom(input, w6.startDate, history).days.filter((d) => d.weekKind === "trening" && d.dayType !== "odmor")
+    expect(new Set(days.map((d) => d.templateWeek))).toEqual(new Set([6, 7]))
+    let thbh = 0
+    for (const d of days) {
+      expect([d.elbowPhase, d.dipsPhase]).toEqual(["L0", "P0"])
+      for (const b of d.blocks) {
+        expect(b.kind).not.toBe("penalty")
+        expect(b.meta.penalty).toBeUndefined()
+        if (b.kind === "th_bh") {
+          thbh++
+          expect(b.meta.holds?.code).toBe("TH")
+        }
+        if (b.kind === "emom") expect(b.emomIntervalSec).toBeGreaterThanOrEqual(60)
+        for (const f of Object.values(b.meta.setFormulas ?? {}).flat()) {
+          if (f.base === "Z" || f.base === "Zs" || f.base === "N" || f.base === "A") expect(f.pct).toBeLessThanOrEqual(0.6)
+        }
+        for (const i of b.items) {
+          expect(isDipsFamily(i.exerciseCode)).toBe(false)
+          if (isPull(i.exerciseCode) && i.pct !== null) expect(i.pct).toBeLessThanOrEqual(0.6)
+        }
+      }
+    }
+    // Dan 1 (TH + BH→TH) je na slotu 1 obe nedelje
+    expect(thbh).toBe(4)
+  })
+
+  it("ceo ciklus, L4/P4: penalty dan je slot 2 (podrazumevani raspored), pa je penalty spušten na ravne 70% (D30); BH ostaje", () => {
+    const plan = generateCycle(elbowInput("max", { startPhases: { elbow: "L4", dips: "P4" } }))
+    const maxxing = plan.days.filter((d) => d.weekKind === "trening" && (d.templateWeek ?? 0) >= 6)
+    const d4 = maxxing.filter((d) => d.templateDay === 4)
+    expect(d4).toHaveLength(2)
+    for (const d of d4) {
+      expect(d.blocks[0].kind).toBe("ravne")
+      expect(d.blocks[0].meta.deHeavy).toBe("penalty")
+    }
+    // BH ostaje u L4
+    const d1 = maxxing.filter((d) => d.templateDay === 1)
+    expect(d1.flatMap((d) => d.blocks).filter((b) => b.kind === "th_bh").map((b) => b.meta.holds?.code)).toEqual(["TH", "BH", "TH", "BH"])
   })
 })

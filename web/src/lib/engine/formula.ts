@@ -162,6 +162,22 @@ export function ladderPeakByPercent(p: Pct, max: number): number {
   return n
 }
 
+/**
+ * Uopštenje `ladderPeakByPercent` za bilo koji oblik (D69-engine): najveći vrh čiji je zbir šeme
+ * ≤ ⌈p × MAX⌉. Npr. MAXXING piramida 1-N-N-1 (zbir n(n+1)), 75% P 40 → cilj 30 → n = 5.
+ */
+export function peakBySumPct(
+  p: Pct,
+  max: number,
+  kind: PyramidKind = "lestvica",
+  repeatPeak = false
+): number {
+  const target = reps(p, max)
+  let n = 0
+  while (pyramidSum(n + 1, kind, 1, repeatPeak) <= target) n++
+  return n
+}
+
 /** Svaki stepenik × faktor, ceil (npr. Šir. N = pola skleka: 2,4…34 → 1,2…17). */
 export function scaleScheme(
   scheme: readonly number[],

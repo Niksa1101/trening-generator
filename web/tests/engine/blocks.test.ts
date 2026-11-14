@@ -1175,3 +1175,68 @@ describe("expandBlocks", () => {
     ])
   })
 })
+
+describe("MAXXING blokovi (D69-engine)", () => {
+  it("th_bh i penalty: podrazumevane pauze 180s / 120s, broj delova iz procenata", () => {
+    const [th, pen] = expandBlocks(
+      [
+        {
+          kind: "th_bh",
+          sets: 2,
+          hold: "BH",
+          holdSec: 3,
+          from: 0.3,
+          to: 0.1,
+          item: { exercise: "zgib" },
+          rest: { kind: "auto" },
+        },
+        {
+          kind: "penalty",
+          from: 1.1,
+          to: 0.9,
+          stepPct: 0.1,
+          item: { exercise: "zgib", base: "Zs" },
+          penalty: { exercise: "sklek", fixedReps: 10 },
+          rest: { kind: "auto" },
+        },
+      ],
+      ZIMSKI,
+      { template: "zimski" }
+    )
+    expect([th.restSec, th.sets, th.items[0].repsScheme]).toEqual([
+      180,
+      2,
+      [6, 5, 4, 3, 2],
+    ])
+    expect(th.items[0].note).toBe(
+      "6 + 3s BH + 5 + 3s BH + 4 + 3s BH + 3 + 3s BH + 2"
+    )
+    // Zs 21: dno ⌈0.9 × 21⌉ = 19, korak ⌈0.1 × 21⌉ = 3
+    expect([pen.restSec, pen.sets, pen.items[0].repsScheme]).toEqual([
+      120,
+      3,
+      [25, 22, 19],
+    ])
+    expect(pen.items[1]).toMatchObject({
+      reps: 10,
+      note: "kaznena serija, posle svakog sečenja",
+    })
+  })
+
+  it("EMOM roundOffsets: dužina = krugovi, procenat kruga ≥ 0; fiksna stavka ostaje", () => {
+    const emom = (roundOffsets: number[]): BlockSpec => ({
+      kind: "emom",
+      intervalSec: 60,
+      rounds: 2,
+      roundOffsets,
+      items: [
+        { exercise: "zgib", pct: 0.05 },
+        { exercise: "sklek", fixedReps: 5 },
+      ],
+    })
+    expect(() => expandBlock(emom([0]), ZIMSKI)).toThrow(/roundOffsets/)
+    expect(() => expandBlock(emom([0, -0.1]), ZIMSKI)).toThrow(/< 0/)
+    const b = expandBlock(emom([0, -0.05]), ZIMSKI)
+    expect(b.items.map((i) => i.reps ?? i.repsScheme)).toEqual([[1, 0], 5])
+  })
+})

@@ -112,6 +112,9 @@ export const BLOCK_KINDS = [
   "hiit",
   "tekst",
   "test",
+  // Zimski MAXXING (D69-engine): serije sa izdržajem (TH/BH) i penalty serije.
+  "th_bh",
+  "penalty",
 ] as const
 export type BlockKind = (typeof BLOCK_KINDS)[number]
 export const blockKindEnum = pgEnum("block_kind", BLOCK_KINDS)

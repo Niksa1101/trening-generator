@@ -5,11 +5,13 @@
 //    (neparne nedelje prvi, parne drugi…), izostavljeni dan se ne prebacuje,
 //  - višak slotova = odmor,
 //  - najteži hvat samo na slotu 1 (D30-engine): na ostalim slotovima AZ ×MAX i lestvice do otkaza
-//    → 2 × 70%, myo → ravne 70/60/50%, top ≥ 80% Zs/Ps → 75%; pred-teški slot: plafon vuče 75%,
+//    → 2 × 70%, myo → ravne 70/60/50%, penalty → ravne 70%, top ≥ 80% Zs/Ps → 75%;
+//    pred-teški slot: plafon vuče 75%,
 //  - lakat (L0–L2): slot 3 samo EMOM ≥ 60s (`elbowSlot3EmomOnly`, uključuje lakat politika).
 
 import type { BlockModifiers, PctQuery } from "./blocks"
 import { EngineError } from "./errors"
+import { descendingCount } from "./formula"
 import { blockItems } from "./templates/helpers"
 import {
   type BlockSpec,
@@ -33,6 +35,8 @@ export const DE_HEAVY_PCT: Pct = 0.7
 export const DE_HEAVY_SETS = 2
 /** Myo van slota 1 → ravne serije 70/60/50%. */
 export const DE_HEAVY_MYO: readonly Pct[] = [0.7, 0.6, 0.5]
+/** Penalty serije van slota 1 (i dok je MAX zabranjen u laktu) → ravne 70% iste baze, bez kaznenih serija (D69-engine). */
+export const DE_HEAVY_PENALTY_PCT: Pct = 0.7
 /** Pred-teški slot: najviše ovoliko dana pre slota 1 (D30-engine). */
 export const PRE_HEAVY_MAX_GAP = 2
 /** Sistem 13.7 / PRD F3.4: EMOM na slotu 3 u L0–L2. */
@@ -139,9 +143,9 @@ export function slotOrder(
 
 const PAUSED_BASES = ["Zs", "Ps"] as const
 
-/** Da li blok nosi "najteži hvat" koji sme samo na slot 1 (MAX, do otkaza, myo, top ≥ 80% Zs/Ps, AZ > 75%). */
+/** Da li blok nosi "najteži hvat" koji sme samo na slot 1 (MAX, do otkaza, myo, penalty, top ≥ 80% Zs/Ps, AZ > 75%). */
 export function isNearFailureBlock(spec: BlockSpec): boolean {
-  if (spec.kind === "myo") return true
+  if (spec.kind === "myo" || spec.kind === "penalty") return true
   if (spec.kind === "lestvica" && "toFailure" in spec.target) return true
   const items: ItemSpec[] =
     spec.kind === "top_backoff"
@@ -180,6 +184,18 @@ export function deHeavyBlock(spec: BlockSpec): BlockSpec {
       ...(base ? { backoffBase: base } : {}),
       rest: spec.rest ?? { kind: "auto" },
       meta: meta("myo"),
+    }
+  }
+  if (spec.kind === "penalty") {
+    const sets = spec.sets ?? descendingCount(spec.to, spec.from, spec.stepPct ?? 0.05)
+    const item: ItemSpec = { ...deMax(spec.item), pct: DE_HEAVY_PENALTY_PCT }
+    return {
+      kind: "ravne",
+      sets,
+      item,
+      rest: spec.rest,
+      label: "Ravne serije 70% (umesto penalty serija)",
+      meta: meta("penalty"),
     }
   }
   if (spec.kind === "lestvica" && "toFailure" in spec.target) {

@@ -76,6 +76,7 @@ describe("SHA-256 (bez node:crypto)", () => {
     expect(inputsHash(a)).toBe(inputsHash(b))
     expect(inputsHash(a)).toMatch(/^[0-9a-f]{64}$/)
     expect(inputsHash({ ...a, goal: "max" })).not.toBe(inputsHash(a))
-    expect(ENGINE_VERSION).toBe("1.0.0")
+    // 1.1.0: Zimski MAXXING iz podataka umesto dizajnirane faze Intenzitet (D69-engine).
+    expect(ENGINE_VERSION).toBe("1.1.0")
   })
 })

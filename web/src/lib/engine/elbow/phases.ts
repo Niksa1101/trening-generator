@@ -38,6 +38,11 @@ export interface ElbowForbidden {
   emomUnder60: boolean
   /** Minimalne pauze u blokovima sa vučom. */
   minRestOnPull: boolean
+  /**
+   * Bottom hold (BH) u visu između delova serije (Zimski MAXXING, D69-engine): pun opružen
+   * lakat pod težinom tela + stisak; u L0–L1 postaje top hold (TH, izometrija, Sistem 13.5).
+   */
+  bottomHold: boolean
 }
 
 export interface ElbowPhaseParams {
@@ -69,6 +74,7 @@ const L01_FORBIDDEN: ElbowForbidden = {
   skullcrusher: true,
   emomUnder60: true,
   minRestOnPull: true,
+  bottomHold: true,
 }
 
 const NONE: ElbowForbidden = {
@@ -80,6 +86,7 @@ const NONE: ElbowForbidden = {
   skullcrusher: false,
   emomUnder60: false,
   minRestOnPull: false,
+  bottomHold: false,
 }
 
 /** Sistem 13.2 (tabela "Polazne vrednosti i faze"). */

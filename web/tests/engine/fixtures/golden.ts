@@ -17,6 +17,8 @@ export interface GoldenBlock {
   items: GoldenItem[]
   /** Myo rep (+3+2). */
   tail?: number[]
+  /** Izdržaj između delova serije (Zimski MAXXING): "TH 5" / "BH 5". */
+  hold?: string
 }
 
 export interface GoldenDay {
@@ -100,6 +102,7 @@ export function normalizeBlock(
   const out: GoldenBlock = { rest: restOf(b), items }
   if (withSets && b.sets !== null) out.sets = b.sets
   if (b.meta.myoTail) out.tail = b.meta.myoTail
+  if (b.meta.holds) out.hold = `${b.meta.holds.code} ${b.meta.holds.sec}`
   return out
 }
 

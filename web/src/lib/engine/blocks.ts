@@ -15,8 +15,8 @@ import {
   descendingCount,
   descendingFromBottom,
   expandGroups,
-  ladderPeakByPercent,
   normalize,
+  peakBySumPct,
   pyramidPeakByVolume,
   pyramidScheme,
   type PyramidKind,
@@ -410,7 +410,7 @@ function resolvePeak(
       plannedPct = peak.sumPct
       pct = capPct(env, firstItem.exercise, base, peak.sumPct)
       target = reps(pct, bv)
-      value = ladderPeakByPercent(pct, bv)
+      value = peakBySumPct(pct, bv, shape, repeatPeak)
       source = "sumPct"
     } else {
       target = normalize(peak.volumeX * bv)
@@ -477,6 +477,61 @@ const LABELS: Partial<Record<BlockKind, string>> = {
   jr: "JR",
   ladder: "Ladder",
   active_rest: "Active rest",
+  th_bh: "Serije sa izdržajem",
+  penalty: "Penalty serije",
+}
+
+/** Gradi odozdo (Sistem 1.3): dno = ⌈to × MAX⌉, korak = ⌈step × MAX⌉; `count` delova/serija. */
+function descendingItem(
+  env: Env,
+  spec: ItemSpec,
+  from: Pct,
+  to: Pct,
+  stepPct: Pct,
+  count: number
+): {
+  item: GeneratedItem & { repsScheme: number[] }
+  descending: NonNullable<BlockMeta["descending"]>
+} {
+  const d0 = draft(env, { ...spec, pct: to, max: undefined }) // dno
+  const fromPct =
+    spec.pctFactor !== undefined ? roundPct(from * spec.pctFactor) : from
+  const capTop = capPct(env, spec.exercise, d0.base, fromPct)
+  const d = substitute(env, d0)
+  if (d.pct === null || d.base === null) {
+    throw new EngineError(
+      "invalid_item",
+      "Silazne serije traže procenat i bazu"
+    )
+  }
+  const bv = baseValue(d.base, env.maxes)
+  /* v8 ignore next 3 */
+  if (bv === null)
+    throw new EngineError("missing_max", `Nema maxa za bazu ${d.base}`)
+  const pTop = Math.max(capTop, d.pct)
+  // Plafon (korak 6) važi za svaku seriju: kad spusti gornji procenat, gornje serije se
+  // seku na ⌈plafon × MAX⌉ (npr. lakat L4 i penalty serije iznad maxa, D69-engine).
+  const capReps = capTop < fromPct ? reps(pTop, bv) : null
+  const scheme = descendingFromBottom(d.pct, pTop, stepPct, bv, count).map(
+    (v) => (capReps === null ? v : Math.min(v, capReps))
+  )
+  return {
+    item: {
+      ...emptyItem(0, d, env.maxes),
+      baseCode: d.base,
+      baseValue: bv,
+      pct: d.pct,
+      plannedPct: d.plannedPct,
+      repsScheme: scheme,
+    },
+    descending: {
+      pTop,
+      pBottom: d.pct,
+      stepPct,
+      stepReps: reps(stepPct, bv),
+      ...(capReps !== null ? { capReps } : {}),
+    },
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -575,48 +630,95 @@ export function expandBlock(
       const count = spec.sets ?? descendingCount(spec.to, spec.from, stepPct)
       assertPositiveInt("sets", count)
       const exercises = [spec.item.exercise]
-      const d0 = draft(env, { ...spec.item, pct: spec.to, max: undefined }) // dno
-      const fromPct =
-        spec.item.pctFactor !== undefined
-          ? roundPct(spec.from * spec.item.pctFactor)
-          : spec.from
-      const capTop = capPct(env, spec.item.exercise, d0.base, fromPct)
       const sets = env.mods.sets(count, volumeQuery(spec.kind, exercises))
       const r = rest(env, spec.rest, exercises, { pct: spec.from, sets: count })
-      const d = substitute(env, d0)
-      if (d.pct === null || d.base === null) {
-        throw new EngineError(
-          "invalid_item",
-          "Silazne serije traže procenat i bazu"
-        )
-      }
-      const bv = baseValue(d.base, maxes)
-      /* v8 ignore next 3 */
-      if (bv === null)
-        throw new EngineError("missing_max", `Nema maxa za bazu ${d.base}`)
-      const scheme = descendingFromBottom(
-        d.pct,
-        Math.max(capTop, d.pct),
+      const { item, descending } = descendingItem(
+        env,
+        spec.item,
+        spec.from,
+        spec.to,
         stepPct,
-        bv,
         sets
       )
-      meta.descending = {
-        pTop: Math.max(capTop, d.pct),
-        pBottom: d.pct,
-        stepPct,
-        stepReps: reps(stepPct, bv),
-      }
-      const item: GeneratedItem = {
-        ...emptyItem(0, d, maxes),
-        baseCode: d.base,
-        baseValue: bv,
-        pct: d.pct,
-        plannedPct: d.plannedPct,
-        repsScheme: scheme,
-      }
+      meta.descending = descending
       return withRest(
         { ...block(LABELS.silazne ?? null), sets, items: [item] },
+        r
+      )
+    }
+
+    case "th_bh": {
+      // D69-engine: delovi jedne serije (npr. 4 + 5s TH + 3 + 5s TH + 2), silazno odozdo.
+      const stepPct = spec.stepPct ?? 0.05
+      const parts = spec.parts ?? descendingCount(spec.to, spec.from, stepPct)
+      assertPositiveInt("parts", parts)
+      assertPositiveInt("sets", spec.sets)
+      assertPositiveInt("holdSec", spec.holdSec)
+      const exercises = [spec.item.exercise]
+      const sets = env.mods.sets(spec.sets, volumeQuery(spec.kind, exercises))
+      const r = rest(env, spec.rest, exercises, {
+        pct: spec.from,
+        sets: spec.sets,
+      })
+      const { item, descending } = descendingItem(
+        env,
+        spec.item,
+        spec.from,
+        spec.to,
+        stepPct,
+        parts
+      )
+      const where = spec.hold === "TH" ? "gore" : "dole"
+      meta.descending = descending
+      meta.holds = { code: spec.hold, sec: spec.holdSec, position: where }
+      const written = item.repsScheme.join(
+        ` + ${spec.holdSec}s ${spec.hold} + `
+      )
+      return withRest(
+        {
+          ...block(`${LABELS.th_bh} (${spec.hold} ${spec.holdSec}s)`),
+          sets,
+          text: `${spec.hold}: izdržaj ${where} ${spec.holdSec}s između delova; svi delovi su jedna serija`,
+          items: [
+            { ...item, note: item.note ? `${written}; ${item.note}` : written },
+          ],
+        },
+        r
+      )
+    }
+
+    case "penalty": {
+      // D69-engine: silazne serije iznad maxa + kaznena serija posle svakog sečenja.
+      const stepPct = spec.stepPct ?? 0.05
+      const count = spec.sets ?? descendingCount(spec.to, spec.from, stepPct)
+      assertPositiveInt("sets", count)
+      const exercises = [spec.item.exercise, spec.penalty.exercise]
+      const sets = env.mods.sets(count, volumeQuery(spec.kind, exercises))
+      const r = rest(env, spec.rest, exercises, { pct: spec.from, sets: count })
+      const { item, descending } = descendingItem(
+        env,
+        spec.item,
+        spec.from,
+        spec.to,
+        stepPct,
+        sets
+      )
+      const pen = finalize(1, substitute(env, draft(env, spec.penalty)), maxes)
+      meta.descending = descending
+      meta.penalty = { position: 1, trigger: "secenje" }
+      return withRest(
+        {
+          ...block(LABELS.penalty ?? null),
+          sets,
+          text: "Penalty set: kad presečeš seriju, odmah uradi kaznenu seriju i nastavi gde si stao. Posle serije pauza bez rada.",
+          items: [
+            item,
+            {
+              ...pen,
+              note: pen.note ?? "kaznena serija, posle svakog sečenja",
+            },
+          ],
+        },
         r
       )
     }
@@ -682,26 +784,20 @@ export function expandBlock(
       const exercises = [spec.item.exercise]
       const sets = env.mods.sets(spec.sets, volumeQuery(spec.kind, exercises))
       const r = rest(env, spec.rest, exercises)
-      const peak = resolvePeak(
-        env,
-        spec.peak,
-        "lestvica",
-        1,
-        spec.item,
-        exercises
-      )
-      const scheme = pyramidScheme(peak.value, "lestvica")
-      meta.peak = peak.meta
+      // MAXXING piramida 1-N-N-1 (D69-engine): ista serija kao ladder, ali sa spuštanjem.
+      const shape: PyramidKind = spec.shape === "piramida" ? "puna" : "lestvica"
+      const repeat = spec.peak.repeatPeak ?? false
+      const peak = resolvePeak(env, spec.peak, shape, 1, spec.item, exercises)
+      const scheme = pyramidScheme(peak.value, shape, 1, repeat)
+      meta.peak = shape === "puna" ? { ...peak.meta, shape } : peak.meta
       meta.hold = spec.kind === "jr" ? "4s gore, 4s dole" : "4s gore"
       const items = schemeItems(env, [spec.item], scheme, peak)
-      return withRest(
-        {
-          ...block(`${LABELS[spec.kind]} ${sets}×(1–${peak.value})`),
-          sets,
-          items,
-        },
-        r
-      )
+      const v = peak.value
+      const label =
+        shape === "puna"
+          ? `Piramida ${sets}×(1–${v}${repeat ? `–${v}` : ""}–1)`
+          : `${LABELS[spec.kind]} ${sets}×(1–${v})`
+      return withRest({ ...block(label), sets, items }, r)
     }
 
     case "emom": {
@@ -715,7 +811,45 @@ export function expandBlock(
       const rounds = env.mods.sets(spec.rounds, q)
       const interval =
         scaleSec(spec.intervalSec, env.mods.restFactor(q)) ?? spec.intervalSec
-      const items = drafts.map((d, i) => finalize(i, substitute(env, d), maxes))
+      let items = drafts.map((d, i) => finalize(i, substitute(env, d), maxes))
+      if (spec.roundOffsets) {
+        // D69-engine: opadajuća ponavljanja po krugovima (V skraćuje krugove s kraja).
+        if (spec.roundOffsets.length !== spec.rounds)
+          throw new EngineError(
+            "invalid_spec",
+            "EMOM: roundOffsets mora imati po jedan pomeraj za svaki krug"
+          )
+        const offs = spec.roundOffsets.slice(0, rounds)
+        const flat = items
+        const formulas: Record<string, SetFormula[]> = {}
+        items = spec.items.map((it, i) => {
+          const base = it.pct
+          if (base === undefined) return flat[i]
+          const per = offs.map((o) => {
+            const p = normalize(base + o)
+            if (p < 0)
+              throw new EngineError(
+                "invalid_spec",
+                `EMOM: procenat kruga < 0 (${it.exercise})`
+              )
+            return finalize(
+              i,
+              substitute(env, draft(env, { ...it, pct: p })),
+              maxes
+            )
+          })
+          /* v8 ignore next -- BUR bez testa nema formulu (fiksno) */
+          if (per[0].baseCode === null) return per[0]
+          formulas[String(i)] = per.map(toFormula)
+          return {
+            ...per[0],
+            reps: null,
+            repsScheme: per.map((f) => f.reps ?? 0),
+          }
+        })
+        meta.roundOffsets = offs
+        meta.setFormulas = formulas
+      }
       return {
         ...block(`EMOM ${interval}s × ${rounds}`),
         sets: rounds,

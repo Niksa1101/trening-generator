@@ -78,7 +78,15 @@ export function prohibitBlock(spec: BlockSpec, L: ElbowPhaseParams, elbowWeek: n
   if (out.kind === "myo") {
     if (F.myo) out = deHeavyBlock(out)
   } else if (F.max) {
+    // MAX, lestvica do otkaza i penalty serije (rad iznad maxa, D69-engine) → 70%.
     out = deHeavyBlock(out)
+  }
+  if (out.kind === "th_bh" && out.hold === "BH" && F.bottomHold) {
+    out = {
+      ...out,
+      hold: "TH",
+      meta: { ...(out.meta ?? {}), elbowHoldFrom: "BH" },
+    }
   }
   if (out.kind === "top_backoff" && (F.top === "sve" || (F.top === "od90" && topPct(out) >= L3_TOP_LIMIT))) {
     out = withoutTop(out)

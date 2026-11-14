@@ -65,6 +65,9 @@ export const BLOCK_KINDS = [
   "hiit",
   "tekst",
   "test",
+  // Zimski MAXXING (D69-engine): delovi serije sa izdržajem (TH/BH) i penalty serije.
+  "th_bh",
+  "penalty",
 ] as const
 export type BlockKind = (typeof BLOCK_KINDS)[number]
 
@@ -284,6 +287,12 @@ export type LadderTarget = PeakSpec | { toFailure: true }
 
 export type TempoCode = "30X0" | "20X0"
 
+/** Izdržaj između delova serije (Zimski MAXXING): TH = top hold (gore), BH = bottom hold (dole). */
+export type HoldCode = "TH" | "BH"
+
+/** Oblik serije JR/ladder bloka: lestvica 1…n ili puna piramida 1…n…1 (MAXXING "1-N-N-1"). */
+export type SeriesShape = "lestvica" | "piramida"
+
 interface BlockSpecBase {
   /** Natpis za prikaz; podrazumevano se pravi iz tipa bloka. */
   label?: string
@@ -343,6 +352,11 @@ export type BlockSpec =
       intervalSec: number
       rounds: number
       items: ItemSpec[]
+      /**
+       * Opadajuća ponavljanja po krugovima (Zimski MAXXING kružni EMOM): pomeraj procenta
+       * stavke po krugu (npr. [0, −0.05, −0.10, −0.15, −0.20]), dužina = `rounds`.
+       */
+      roundOffsets?: Pct[]
     })
   | (BlockSpecBase & {
       kind: "talas"
@@ -379,6 +393,8 @@ export type BlockSpec =
       peak: PeakSpec
       item: ItemSpec
       rest: RestSpec
+      /** Podrazumevano lestvica; "piramida" = 1…n…1 (sa `peak.repeatPeak`: 1…n, n…1). */
+      shape?: SeriesShape
     })
   | (BlockSpecBase & {
       kind: "kruzni"
@@ -409,6 +425,38 @@ export type BlockSpec =
       kind: "tekst"
       text: string
       exercise?: ExerciseCode
+    })
+  | (BlockSpecBase & {
+      /**
+       * Serija iz delova sa izdržajem između (Zimski MAXXING `4 + 5s TH + 3 + 5s TH + 2`).
+       * Delovi su silazni, grade se odozdo (Sistem 1.3) od `to` do `from`; broj delova se
+       * ne menja sa V (V menja broj serija).
+       */
+      kind: "th_bh"
+      sets: number
+      hold: HoldCode
+      holdSec: number
+      from: Pct
+      to: Pct
+      stepPct?: Pct
+      /** Broj delova; podrazumevano (from − to) / step + 1. */
+      parts?: number
+      item: ItemSpec
+      rest: RestSpec
+    })
+  | (BlockSpecBase & {
+      /**
+       * Penalty serije (Zimski MAXXING): silazne serije iznad maxa, građene odozdo (Sistem 1.3);
+       * svako sečenje serije = jedna kaznena serija `penalty` (odmah), pa nastavak serije.
+       */
+      kind: "penalty"
+      from: Pct
+      to: Pct
+      stepPct?: Pct
+      sets?: number
+      item: ItemSpec
+      penalty: ItemSpec
+      rest: RestSpec
     })
   | (BlockSpecBase & {
       /** Jedan test test nedelje / retesta (Sistem 2; D18-engine): blok bez stavki. */
@@ -522,7 +570,14 @@ export interface BlockMeta {
   tempo?: TempoCode
   myoTail?: number[]
   /** Silazne: parametri gradnje odozdo (Sistem 1.3). */
-  descending?: { pTop: Pct; pBottom: Pct; stepPct: Pct; stepReps: number }
+  descending?: {
+    pTop: Pct
+    pBottom: Pct
+    stepPct: Pct
+    stepReps: number
+    /** Plafon spustio gornji procenat: serije su najviše ovoliko (⌈pTop × MAX⌉). */
+    capReps?: number
+  }
   /** Vrh piramide/lestvice i kako je dobijen. */
   peak?: {
     value: number
@@ -531,7 +586,15 @@ export interface BlockMeta {
     plus?: number
     step?: 1 | 2
     repeatPeak?: boolean
+    /** Oblik šeme (JR/ladder piramida: "puna"); izostavljeno = podrazumevani oblik bloka. */
+    shape?: "silazna" | "puna" | "lestvica"
   }
+  /** th_bh: izdržaj između delova serije (delovi su `repsScheme` stavke). */
+  holds?: { code: HoldCode; sec: number; position: "gore" | "dole" }
+  /** penalty: koja stavka je kaznena serija i kada se radi. */
+  penalty?: { position: number; trigger: "secenje" }
+  /** EMOM po krugovima: pomeraj procenta po krugu. */
+  roundOffsets?: Pct[]
   /** Formule po seriji za stavke sa šemom (ključ = `position` stavke). */
   setFormulas?: Record<string, SetFormula[]>
   /** HIIT/ABS nivo i interval. */

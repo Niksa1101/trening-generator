@@ -248,7 +248,10 @@ export function substituteBlock(spec: BlockSpec, ctx: SubstitutionContext): Bloc
     case "tempo":
     case "silazne":
     case "myo":
+    case "th_bh":
       return { ...spec, item: sub(spec.item) }
+    case "penalty":
+      return { ...spec, item: sub(spec.item), penalty: sub(spec.penalty) }
     case "top_backoff": {
       const top = sub(spec.top)
       if (top === spec.top) return spec

@@ -260,6 +260,40 @@ describe("najteži hvat samo na slotu 1 (rešeni konflikti, D30-engine)", () => 
     expect(tday(mon).blocks.some(isNearFailureBlock)).toBe(true)
   })
 
+  it("Zimski MAXXING (D69-engine): slot 1 = Dan 1 (top + TH/BH), slot 2 = Dan 4 (penalty → ravne 70% Zs), slot 3 = Dan 6 / Dan 3", () => {
+    for (const [idx, wi, sat] of [
+      [6, 5, 6],
+      [7, 6, 3],
+    ] as const) {
+      const m = mapWeek(week(ZIMSKI_WEEKS, idx), DEFAULT_SCHEDULE, wi)
+      const mon = dayOf(m.days, "pon")
+      expect(tday(mon).day).toBe(1)
+      expect(tday(mon).blocks.map((b) => b.kind)).toEqual(["top_backoff", "emom", "th_bh", "emom", "th_bh", "emom"])
+      const thu = dayOf(m.days, "cet")
+      expect(tday(thu).day).toBe(4)
+      expect(thu.notes).toMatch(/Najteži hvat spušten/)
+      const [pen] = expandDay(thu)
+      expect(pen).toMatchObject({ kind: "ravne", sets: 4, restSec: 120, label: "Ravne serije 70% (umesto penalty serija)" })
+      expect(pen.meta.deHeavy).toBe("penalty")
+      expect(pen.items).toHaveLength(1) // bez kaznene serije
+      expect(pen.items[0]).toMatchObject({ exerciseCode: "zgib", baseCode: "Zs", pct: 0.7, reps: 31 }) // Zs 44
+      expect(tday(dayOf(m.days, "sub")).day).toBe(sat)
+      expect(m.omitted.map((o) => o.templateDay)).toEqual([sat === 6 ? 3 : 6])
+    }
+  })
+
+  it("TH/BH nije najteži hvat (submaksimalni delovi); pred-teški slot ga ne menja; penalty jeste", () => {
+    const d1 = week(ZIMSKI_WEEKS, 6).days.find((d) => d.day === 1)
+    const d4 = week(ZIMSKI_WEEKS, 6).days.find((d) => d.day === 4)
+    if (!d1 || !d4) throw new Error("nema dana")
+    expect(d1.blocks.filter((b) => b.kind === "th_bh").map(isNearFailureBlock)).toEqual([false, false])
+    expect(isNearFailureBlock(d4.blocks[0])).toBe(true)
+    const thBh = d1.blocks[2]
+    expect(deHeavyBlock(thBh)).toBe(thBh)
+    const capped = expandBlock(thBh, MAXES, { modifiers: slotModifiers({ heavyCap: true, preHeavy: true }) })
+    expect(capped.items[0].repsScheme).toEqual([8, 6, 4]) // Z 40: dno 10%, korak 5% (plafon 75% ne seče)
+  })
+
   it("nijedan šablon nema najteži hvat van slota 1 (svi šabloni, nedelje i rasporedi)", () => {
     for (const weeks of [LETNJI_WEEKS, BEAST_WEEKS, ZIMSKI_WEEKS, getDeload("beast")]) {
       for (const tw of weeks) {

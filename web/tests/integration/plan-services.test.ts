@@ -611,6 +611,19 @@ describe.skipIf(!testDatabaseUrl)(
       expect(days.map((d) => d.date).sort()[0]).toBe("2027-01-25")
       expect(days).toHaveLength(res.days)
 
+      // Zimski MAXXING (D69-engine): nove vrste blokova se upisuju (DB enum block_kind).
+      const maxxing = await handle.db
+        .select({ kind: planBlock.kind, meta: planBlock.meta })
+        .from(planBlock)
+        .innerJoin(planDay, eq(planDay.id, planBlock.planDayId))
+        .where(eq(planDay.cycleId, res.cycleId))
+      const kinds = new Set(maxxing.map((b) => b.kind))
+      expect(kinds.has("th_bh")).toBe(true)
+      expect(
+        kinds.has("penalty") ||
+          maxxing.some((b) => b.meta.deHeavy === "penalty")
+      ).toBe(true)
+
       // Novi ciklus je aktivan; "Danas" ga čita.
       const today = await getToday(USER, "2027-01-25", { db: handle.db })
       expect(today.cycle?.id).toBe(res.cycleId)

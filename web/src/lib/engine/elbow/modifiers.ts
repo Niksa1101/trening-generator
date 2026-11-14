@@ -179,12 +179,16 @@ export function elbowBlockModifiers(env: ElbowModifierEnv, factor: number | null
 // Volumen (rast ≤ 15%, tolerisano ukupno)
 // ---------------------------------------------------------------------------
 
-/** Ukupno ponavljanja stavke u bloku (vremenske stavke 0). */
+/** Blokovi čija je šema jedna serija (stepenici / delovi), × broj serija. */
+const PER_SET_SCHEME_KINDS: readonly string[] = ["jr", "ladder", "th_bh"]
+
+/** Ukupno ponavljanja stavke u bloku (vremenske stavke 0; penalty serija nije planirana, 0). */
 export function itemVolume(block: GeneratedBlock, item: GeneratedItem): number {
   const sets = block.sets ?? 1
+  if (block.meta.penalty?.position === item.position) return 0
   if (item.repsScheme) {
     const sum = item.repsScheme.reduce((a, b) => a + b, 0)
-    return block.kind === "jr" || block.kind === "ladder" ? sum * sets : sum
+    return PER_SET_SCHEME_KINDS.includes(block.kind) ? sum * sets : sum
   }
   if (item.reps !== null) return item.reps * sets
   return 0

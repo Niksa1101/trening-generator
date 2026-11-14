@@ -25,7 +25,10 @@ export function blockItems(spec: BlockSpec): ItemSpec[] {
     case "myo":
     case "jr":
     case "ladder":
+    case "th_bh":
       return [spec.item]
+    case "penalty":
+      return [spec.item, spec.penalty]
     case "top_backoff":
       return [spec.top]
     case "active_rest":
@@ -51,10 +54,10 @@ function isHeavyItem(item: ItemSpec): boolean {
 
 /**
  * PRD F3.4: dan sa najtežim hvatom = AZ (bilo koji), MAX (i lestvica do otkaza),
- * top serije ≥ 80% Zs/Ps ili myo setovi.
+ * top serije ≥ 80% Zs/Ps, myo setovi ili penalty serije (iznad maxa, D69-engine).
  */
 export function isHeavyGripBlock(spec: BlockSpec): boolean {
-  if (spec.kind === "myo") return true
+  if (spec.kind === "myo" || spec.kind === "penalty") return true
   if (spec.kind === "lestvica" && "toFailure" in spec.target) return true
   return blockItems(spec).some(isHeavyItem)
 }

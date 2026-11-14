@@ -71,7 +71,10 @@ export function defaultRest(q: RestQuery): RestSpec {
     case "test":
       return { kind: "nema" }
     case "myo":
+    case "th_bh":
       return fixed(180)
+    case "penalty":
+      return fixed(120)
     case "tempo":
       return fixed(120, 180)
     default:

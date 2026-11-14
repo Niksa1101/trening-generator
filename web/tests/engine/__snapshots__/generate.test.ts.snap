@@ -5,20 +5,20 @@ exports[`determinizam (F3.8, TECH §9.1) > snapshot 1`] = `
   "izdrzljivost": {
     "days": 70,
     "endDate": "2027-01-31",
-    "inputsHash": "23cde78191d3c823048e49aca73700448e029171996de846b226c60b32870ec3",
-    "output": "07a90d925dc23da42392baffc886bbb6025fdb49aa90f37d70da4454b0760cd1",
+    "inputsHash": "2081a244e7adcc8352bb6d885353c9056f7d90973109b9b218b7d82528bcae7a",
+    "output": "d01d4b0d8e77dcfda207e2a0ccffd0c674bc0510be795c9068ba01b827be7ac5",
   },
   "izgled": {
     "days": 63,
     "endDate": "2027-01-24",
-    "inputsHash": "44657c5612778d1b9462208d66cddb3ae2483ef3be94dac7802e63e4ef2b1a86",
-    "output": "b7dd4878cf082a6422c2f2552fcb4a9e6ad00caec637d510fe42ccaf38cb0295",
+    "inputsHash": "12be50ed3f837bc91e821faeb9475fdb17584aae9b31fed1794fbec6dba2555f",
+    "output": "180891e0de1d20f095d57e5ceb37eace6b7b03568ef0905bee224dc426db1bbf",
   },
   "max": {
     "days": 63,
     "endDate": "2027-01-24",
-    "inputsHash": "a32f5d7f8b18fd3965701af9987fb62f7f48b5adbcd93d3feb68f3f520a1c899",
-    "output": "404211696db1be5e654937036fcf9e2d97bbf11bb3af47cb6af5ed3f01f62ee2",
+    "inputsHash": "072a819e61e5c444daa52369f1886a344243a9f9661972c5e47d4f99a963afcd",
+    "output": "6146241838efc2410272f7d292281deadba78e545d2cc7b3bbd13fc4c86cd074",
   },
 }
 `;
