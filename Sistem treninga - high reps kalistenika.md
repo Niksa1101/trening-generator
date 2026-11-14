@@ -1,7 +1,7 @@
 # Sistem high-reps kalisteničkih challenga (reverse engineering)
 
 Izvor: `Podaci/Letnji trening.md`, `Podaci/Trening izmedju leta i zime.md`, `Podaci/Zimski trening.md`, `Podaci/Zbirni testovi.md`.
-Metod: za svaki broj ponavljanja iz sva 3 challenga (ukupno **340 brojeva**) skriptom je traženo koji procenat od kog maxa i koje zaokruživanje ga daje. Rezultati validacije su u poglavlju 11.
+Metod: za svaki broj ponavljanja iz sva 3 challenga (ukupno **340 brojeva**, plus **158** iz Zimske MAXXING faze dodate kasnije) skriptom je traženo koji procenat od kog maxa i koje zaokruživanje ga daje. Rezultati validacije su u poglavlju 11.
 
 ---
 
@@ -165,6 +165,7 @@ Pravilo: kad se doda **treća vežba** ili **više serija**, procenat **pada** (
 | Lestvica `2,4,6…` (propadanje) | zbir = 3.5 × P → vrh 28; 4 × P → vrh 30 (kod P = 60 tačno) | | Do 90s |
 | Lestvica sa burpijem (Između D46) | vrh = **35%** Z / P, 25% S za incline | +1 nedeljno | minimalna |
 | Lestvica do otkaza | AZ: 1, 2, 3… dok ne staneš | | Do 150s |
+| Puna sa ponovljenim vrhom `1-N-N-1`, više serija (Zimski MAXXING) | po **zbiru**: N(N+1) ≤ ⌈75% × MAX⌉, 4s izdržaj gore između stepenika | +1 serija (ne vrh) | active rest |
 
 Kako se iz volumena dobija vrh: za `1..n` važi zbir = n(n+1)/2. Uzmi n čiji je zbir najbliži ciljnom volumenu.
 Primer: Z = 43, cilj 3.5 × 43 = 150.5, pa n = 17 (zbir 153) ✓.
@@ -179,8 +180,9 @@ Serija + odmor moraju stati u interval. Ako je interval "na 30s", jedna serija +
 | Vežba + burpi, ~60s (Između) | **25%** + burpi **20–25% BUR** | Z 11 + 5 |
 | Jedna vežba, 60s, veliki broj (Zimski) | **35–40%** | P 14, S 20 |
 | AZ EMOM 120s | **35% AZ** | 4 |
+| Kružni, opadajuće po krugu, 60s (Zimski MAXXING) | krug 1: **55%** (Z, P, N, S), 50% A, 45% (šir. N, incline, bench); **−5% po krugu** | Z 9, 8, 7, 6, 6 |
 
-Progresija ide preko **broja serija i kraćeg intervala**, a broj ponavljanja ostaje isti: 12 → 14 serija na 30s; pa parovi 15 serija na 45s → 40s → 16 serija na 40s → 14 serija na 35s. Beast: 8 → 9 → 10 krugova. Zimski kružni: 5 → 6 krugova.
+Progresija ide preko **broja serija i kraćeg intervala**, a broj ponavljanja ostaje isti: 12 → 14 serija na 30s; pa parovi 15 serija na 45s → 40s → 16 serija na 40s → 14 serija na 35s. Beast: 8 → 9 → 10 krugova. Zimski kružni: 5 → 6 krugova (MAXXING: šesti krug nastaje ponavljanjem kruga 3).
 
 ### F) TALAS "AZ + propadanje na šipci" (Između)
 Kompleks: 1 apsolutni zgib + propadanje na šipci (+ zgib u kasnijoj fazi).
@@ -200,6 +202,8 @@ Broj serija po grupi ide 5-4-3-2-1 → 4-4-3-2-2 → 3-3-3-3-3, pa ukupni volume
 - **Myo setovi:** `(80/70/60/50% Zs) + 3 + 2`, sa 10–15s između delova. Sledeće nedelje +5% (85/75/65/55%).
 - **JR propadanje / sklek:** lestvica 1→N, u kojoj se pre svakog "koraka" drži 4s gore i 4s dole. **Ladder** je isto, ali bez zadržaja dole. Ukupno ≈ 50–60% maxa po seriji (1–6 = 21, 1–7 = 28, 1–8 = 36).
 - **Active rest:** pauza se popunjava zadatom laganom vežbom (npr. čučanj 6, 5, 4, 3, 2, 1 u 120s, ili neutralni zgib 5, 4, 3, 2, 1 "dovoljno").
+- **TH / BH (MAXXING):** serija iz delova sa izdržajem između (`4 + 5s TH + 3 + 5s TH + 2`). Delovi silazno, odozdo (1.3): dno 10% Z, korak 5% Z. Izdržaj 5s, gore (TH) ili dole (BH). Pauza 180s.
+- **Penalty serije (MAXXING):** silazne serije iznad maxa od Zs, odozdo (1.3): dno 70% → 80% Zs (+10% nedeljno), korak 15% Zs (27/23/19/15 → 29/25/21/17 kod Zs 21). Svako sečenje = kaznena serija (sklek 40% S) odmah, pa nastavak. Pauza 120s.
 
 ### H) NOGE (sve iz B)
 | Vežba | Tipični % od B |
@@ -215,6 +219,7 @@ Broj serija po grupi ide 5-4-3-2-1 → 4-4-3-2-2 → 3-3-3-3-3, pa ukupni volume
 | Wall sit | fiksno: 30s → 100s |
 
 Pauza je 60s (glute bridge 45s). U gustoj fazi pada na 30s, a u kružnom treningu je minimalna. Progresija: +1 serija nedeljno, zatim prelaz na parove i trojke, zatim 30s pauze i 8–10 serija.
+Zimski MAXXING: kompleksi od 3–4 vežbe (i wall sit 60s kao deo kompleksa) sa pauzom 60–90s ili 45–60s, superset glute bridge 30–60s; progresija +1 serija (5 → 6), procenti isti.
 
 ### I) STOMAK / HIIT (opisno)
 - **Letnji:** "Video ABS n" posle svakog gornjeg dana (osim dana sa piramidom), "HIIT n" posle svakog dana za noge. Video se menja na svake 1–2 nedelje (ABS 1 → 6, HIIT 1 → 3).
@@ -244,6 +249,9 @@ Pauza je 60s (glute bridge 45s). U gustoj fazi pada na 30s, a u kružnom trening
 | Puna piramida, silazne serije, kružni | minimalna |
 | EMOM | ostatak intervala |
 | Noge | 60s → 30s |
+| TH/BH serije (Zimski MAXXING) | 180s |
+| Penalty serije (Zimski MAXXING) | 120s, bez rada (kaznene serije su u seriji, ne u pauzi) |
+| Kompleksi nogu 3–4 vežbe (Zimski MAXXING) | 60–90s / 45–60s; GB superset 30–60s |
 
 **Definicija minimalne pauze** (iz napomena): cilj je da sve serije budu gotove za što kraće vreme. Ne treba krenuti prebrzo pa "preživljavati", jer je tada ukupno vreme duže.
 
@@ -255,6 +263,7 @@ Pauza je 60s (glute bridge 45s). U gustoj fazi pada na 30s, a u kružnom trening
 
 1. **2-nedeljni blokovi:** isti šablon se radi 2 nedelje (2. nedelja = +5–10% ili +1 serija ili +1 na vrhu piramide). Novi blok menja strukturu: pojedinačne vežbe → parovi → trojke.
 2. **Redosled opterećenja:** prvo **intenzitet** (procenat ↑), zatim **volumen** (serije ↑), zatim **gustina** (pauza i interval ↓). Na kraju dolazi **vrh** (top serija ≥ 90% Zs/Ps i MAX pokušaji).
+   Zimski to radi po fazama od 2 nedelje: Adaptation (ravne i silazne, % raste) → Endurance (EMOM, myo, JR, kružni) → **MAXXING** (vrh: top 90 → 105% Zs, penalty serije iznad maxa, izdržaji TH/BH, EMOM sa opadajućim brojevima). U vršnoj fazi 2. nedelja diže top i penalty seriju (+10–15% Zs) i dodaje seriju ili krug, a ostali procenti ostaju isti.
 3. **Koraci:** ravne teške serije **+10%/ned.**; superseti i pomoćne vežbe **+5%/ned.**; piramide **+1 na vrhu/ned.**; EMOM, krugovi i noge **+1–2 serije/ned.**
 4. **Ukupan volumen po glavnoj vežbi na teškom danu ≈ 3 × MAX**, a na danu sa lestvicom 3.5–4 × MAX.
 5. **Nedelja:** 6 dana treninga + 1 odmor (u prvim nedeljama Beasta 5 + 2).
@@ -378,6 +387,57 @@ Maxevi u podacima: AZ 3, Z 16, Zs 21, N 15, A 38, P 40, Ps 47, S 58, B 30. Plan 
 | 26 / 33 | (Bugarski 30%/n + Čučanj 40%)×5 (×6) · Zakorak 5×40%/n · 1L HL 4×20% (25%) | 60–90 / 60s |
 | 27 / 34 | EMOM kružni ×5 (×6): Z 35–40%, P 40%, N 40%, S 40%, Šir. N 40% N, Incline 35% S, A 40%, Bench 35% S | EMOM (1–2 min posle kruga po potrebi) |
 
+**MAXXING faza (D36–D49, "Beyond Limits BW (teži)", klasično zaokruživanje)**
+Treća faza Zimskog: vrh. Top serije do 105% Zs, penalty serije iznad maxa, zgib sa izdržajima (TH/BH), piramide 1-N-N-1 i kružni EMOM sa opadajućim brojevima. Ned. 7 ponavlja ned. 6, uz +1 seriju na nogama, +1 seriju piramide skleka, jaču top seriju i penalty seriju (+10% Zs) i jedan krug više u EMOM-u. D49 je odmor ("kraj izazova, odmor i evaluacija").
+| Dan (ned. 6 / 7) | Recept | Pauza |
+|---|---|---|
+| 36 / 43 | Z top **90% Zs**, 85, 75% Zs (**105% Zs**, 80, 70%) · P EMOM 5×40% · Z 3×(4 + 5s **TH** + 3 + 5s TH + 2) · S EMOM 5×40% · Z 3×(4 + 5s **BH** + 3 + 5s BH + 2) · Incline EMOM 5×45% S | 180 / EMOM / 180 / EMOM / 180 / EMOM |
+| 37 / 44 | (Bugarski 35%/n + Skok čučanj 40% + Čučanj 40% + Wall 60s)×5 (×6) · (1L GB 35%/n + GB 50%)×5 (×6) | 60–90 / 30–60s |
+| 38 / 45 | JR propadanje 4×(1–6) · **Piramida** propadanje 3×(1-5-5-1) · JR sklek 3×(1–8) · Piramida sklek 3×(1-6-6-1) (4×) · active rest: N 5-4-3-2-1 "dovoljno" | active rest |
+| 39 / 46 | Z **penalty serije** 27/23/19/15 (29/25/21/17), penalty set: sklek 23 (40% S) · (N 60% + A 50%)×4 · (Šir. N + Incline) silazno 8…1 (vrh 50% N) · active rest: incline 6…1 | 120 / active rest / min |
+| 40 / 47 | (Bugarski 30%/n + Zakorak 35%/n + 1L GB 40%/n)×5 (×6) · (Iskorak 40%/n + Čučanj 50% + 1L HL 30%/n)×5 (×6) | 60–90 / 45–60s |
+| 41 / 48 | EMOM kružni ×5 (×6), ponavljanja opadaju po krugu (−5% po krugu; ned. 7 krug 3 ponovljen): Z 55→35%, P 55→35%, N 55→35%, S 55→35%, Šir. N 45→25% N, Incline 45→25% S, A 50→30%, Bench 45→25% S | EMOM |
+
+ABS-HIIT 3 posle dana nogu; u ned. 7 (D44/D47) 2 kruga sa pauzom 2–3 min, u ned. 6 (D37/D40) 1 krug.
+
+**Nove konstrukcije (MAXXING):**
+- **TH / BH** (top hold / bottom hold): serija iz delova sa izdržajem između, npr. `4 + 5s TH + 3 + 5s TH + 2` (9 pon. po seriji). Delovi su silazni i grade se odozdo kao u 1.3: dno = ⌈10% × Z⌉ = 2, korak = ⌈5% × Z⌉ = 1 → 4/3/2. Izdržaj je fiksan (5s). TH = izdržaj gore (brada iznad šipke), BH = izdržaj dole (vis).
+- **Penalty serije**: silazne serije **iznad maxa**, građene odozdo (1.3) od **Zs**: dno ⌈70% × Zs⌉ = 15 (ned. 7: 80% → 17), korak ⌈15% × Zs⌉ = 4. Svako sečenje serije zgiba = odmah jedna kaznena serija (sklek 40% S), pa nastavak serije; posle serije pauza 120s bez rada. Cilj je što manje kaznenih serija.
+- **Piramida 1-N-N-1**: puna piramida sa ponovljenim vrhom (1…N, N…1), sve u jednoj seriji, 4s izdržaj gore između stepenika (kao ladder, ali sa spuštanjem). Vrh po zbiru, kao JR/ladder: najveći N za koji je N(N+1) ≤ ⌈**75%** × MAX⌉ (P 40 → 30 → N = 5; S 58 → 44 → N = 6).
+- **Kružni EMOM sa opadajućim ponavljanjima**: krug 1 je najjači, svaki sledeći krug −5% (ista baza). Šest krugova (D48) = pet krugova D41 sa ponovljenim krugom 3.
+- **Kompleksi nogu sa 3–4 vežbe** (uključujući wall sit 60s u kompleksu) i opsezi pauza 30–60s i 45–60s.
+
+**Validacija MAXXING (baza, %, rezultat; maxevi Z 16, Zs 21, N 15, A 38, P 40, S 58, B 30)**
+| Dan | Vežba (podatak) | Baza, % | ceil | Poklapanje |
+|---|---|---|---|---|
+| 36 | Zgib 19, 18, 16 | 90 / 85 / 75% **Zs** | 19, 18, 16 | ✓ (Z bi tražio 115/110/100%) |
+| 43 | Zgib 23, 17, 15 | **105%** / 80 / 70% Zs | 23, 17, 15 | ✓ (klasično bi bilo 110%) |
+| 36/43 | Propadanje EMOM 16 | 40% P | 16 | ✓ |
+| 36/43 | Sklek EMOM 23 | 40% S | 24 | ±1 (23.2, klasično) |
+| 36/43 | Incline EMOM 26 | 45% S | 27 | ±1 (26.1, klasično) |
+| 36/43 | Zgib TH/BH 4 + 3 + 2 | odozdo: dno 10% Z, korak 5% Z (1.3) | 4, 3, 2 | ✓ (klasično 25/20/15% Z) |
+| 37/44 | Bugarski 11, Skok č. 12, Čučanj 12 | 35 / 40 / 40% B | 11, 12, 12 | ✓ |
+| 37/44 | 1L GB 11, GB 15 | 35 / 50% B | 11, 15 | ✓ |
+| 38/45 | JR P 1–6, JR S 1–8 | zbir ≤ 60% P, 65% S (kao Endurance) | 6, 8 | ✓ |
+| 38/45 | Piramida P 1-5-5-1, S 1-6-6-1 | N(N+1) ≤ ⌈75% × MAX⌉ | 5, 6 | ✓ (vrh po % ne pogađa P: 5/40 = 12.5%) |
+| 39 | Zgib penalty 27/23/19/15 | odozdo: dno 70% Zs, korak 15% Zs (1.3) | 27, 23, 19, 15 | ✓ (klasično: 130/110/90/70% Zs) |
+| 46 | Zgib penalty 29/25/21/17 | odozdo: dno 80% Zs, korak 15% Zs | 29, 25, 21, 17 | ✓ (klasično: 140/120/100/80% Zs) |
+| 39/46 | Penalty sklek 23 | 40% S | 24 | ±1 (23.2, klasično) |
+| 39/46 | N 9 + A 19 | 60% N + 50% A | 9, 19 | ✓ (kao D32) |
+| 39/46 | Šir. N + Incline 8…1 | vrh 50% N | 8 | ✓ (bez +1 u ned. 7) |
+| 40/47 | Bugarski 9, Zakorak 11, 1L GB 12 | 30 / 35 / 40% B | 9, 11, 12 | ✓ |
+| 40/47 | Iskorak 12, Čučanj 15, 1L HL 9 | 40 / 50 / 30% B | 12, 15, 9 | ✓ |
+| 41 | Zgib 9, 8, 7, 6, 6 | 55→35% Z | 9, 8, 8, 7, 6 | krugovi 3–4 ±1 (klasično 7.2 → 7, 6.4 → 6) |
+| 41 | Propadanje 22, 20, 18, 16, 14 | 55→35% P | isto | ✓ |
+| 41 | Neutralni 9, 8, 7, 6, 6 | 55→35% **N** | isto | ✓ (klasično bi trebalo od Z) |
+| 41 | Sklek 32, 29, 26, 23, 20 | 55→35% S | 32, 29, 27, 24, 21 | krugovi 3–5 ±1 |
+| 41 | Šir. N 7, 6, 6, 5, 4 | 45→25% N | isto | ✓ |
+| 41 | Incline / Bench 26, 23, 20, 17, 15 | 45→25% S | 27, 24, 21, 18, 15 | krugovi 1–4 ±1 |
+| 41 | Australijski 19, 17, 15, 13, 11 | 50→30% A | 19, 18, 16, 14, 12 | krugovi 2–5 ±1 |
+| 48 | isto kao 41, krug 4 = krug 3 | procenti 0, −5, −10, −10, −15, −20% | | 22 brojeva ±1 |
+
+Zaključak: MAXXING podaci, kao ENDURANCE, koriste **klasično zaokruživanje** (sklek 23 = 40% × 58 = 23.2, incline 26 = 45% × 58 = 26.1). Brojevi sa konstantnim korakom (penalty serije, TH/BH delovi) se sa ceil tačno dobijaju gradnjom odozdo (1.3), a pojedinačna top serija sa 105% Zs. Ostaje 45 brojeva ±1 (sve klasično zaokruživanje, poglavlje 11).
+
 ---
 
 ## 8. Namena svakog challenga
@@ -394,8 +454,8 @@ Maxevi u podacima: AZ 3, Z 16, Zs 21, N 15, A 38, P 40, Ps 47, S 58, B 30. Plan 
 
 **Između = izdržljivost.** Burpiji su u EMOM-u i lestvicama, noge se rade kao kružni trening sa minimalnom pauzom, lestvice imaju ukupni volumen 3.5–4 × MAX, a talas na propadanju raste sa 5 × P na 6 × P. Teški dan stoji na 70–75% (rad sa mnogo ponavljanja pod umorom), a ne ide prema 100%. Fokus je radni kapacitet, a ne vrh.
 
-**Zimski = baza i kvalitet, uz rast maxa kod slabijeg nivoa.** Plan je pravljen za niže maxeve: minimumi, guma, plan bez AZ. Tempo serije, myo setovi i JR zadržaji grade kvalitet ponavljanja i hipertrofiju. Top serije idu do 80–85% **Zs**. Faze su nazvane "Adaptation" i "Endurance".
-**Napomena:** u vidljivih 4 nedelje treninga plan sam sebe zove "Endurance". Elementi koji dižu max postoje (tempo, myo, 85% Zs), ali najdirektnije sredstvo za max je teški dan iz Letnjeg. Moguće je da Zimski ima i treću fazu (npr. snaga/max) koja nije u podacima.
+**Zimski = baza i kvalitet, uz rast maxa kod slabijeg nivoa.** Plan je pravljen za niže maxeve: minimumi, guma, plan bez AZ. Tempo serije, myo setovi i JR zadržaji grade kvalitet ponavljanja i hipertrofiju. Top serije idu do 80–85% **Zs**, a u fazi MAXXING do 105% Zs. Faze su "Adaptation", "Endurance" i "MAXXING".
+**Napomena:** prve 4 nedelje treninga plan zove "Endurance". Treća faza, **MAXXING** (ned. 6–7, 7.3), je u podacima i potvrđuje pretpostavku o fazi za max: top serije 90 → 105% Zs, penalty serije iznad maxa, izdržaji TH/BH i EMOM sa opadajućim brojevima.
 **Dopuna (poglavlje 12):** po raspodeli V/I, Zimski ima najviši prosečni intenzitet (~48% po seriji naspram ~25% u Letnjem) uz najmanji volumen. To ide u prilog tvojoj tezi da je Zimski za maxeve.
 
 ---
@@ -483,7 +543,10 @@ Za svaki broj iz planova traženi su baza, procenat (korak 5%) i zaokruživanje 
 | Letnji | 152 | 134 (88%) | 16 | 2 |
 | Između | 88 | 81 (92%) | 6 | 1 → objašnjen pravilom "+1 na vrhu lestvice" |
 | Zimski | 100 | 91 (91%) | 8 | 1 → objašnjen gradnjom silaznih serija odozdo |
-| **Ukupno** | **340** | **306 (90%)** | **30 (9%)** | **2 (0.6%)** |
+| Zimski MAXXING (D36–D48, dodato kasnije) | 158 | 118 (75%) | 40 (klasično zaokruživanje) | 0 |
+| **Ukupno** | **498** | **424 (85%)** | **70 (14%)** | **2 (0.4%)** |
+
+MAXXING: "tačno" uključuje brojeve koje ceil daje sa nekim procentom u koraku 5% (penalty serije i TH/BH delovi preko gradnje odozdo, 1.3). Generator za kružni EMOM drži pravilo −5% po krugu, pa kod zgiba 5 brojeva (krugovi sa 45% i 40% Z) ostaje ±1 iako bi ih nepravilni procenti pogodili. Ukupno je u MAXXING-u 45 brojeva ±1 u odnosu na ceil generator.
 
 Noge (B): **100%** poklapanje u sva 3 challenga.
 
@@ -521,6 +584,12 @@ Noge (B): **100%** poklapanje u sva 3 challenga.
 | Između D53 | Lestvice 17 / 22 | prethodna nedelja +1 |
 | Zimski D8 | Sklek 30 | silazne serije građene odozdo (18 + 4 × 3) |
 | Zimski D22/D29/D25/D27 | Sklek 20/23, Incline/Bench 20, A 30/32/15 | ENDURANCE faza koristi klasično zaokruživanje |
+| Zimski D36/D43 | Sklek EMOM 23, Incline EMOM 26 | 40% / 45% S, klasično (23.2, 26.1) |
+| Zimski D39/D46 | Penalty sklek 23 | 40% S, klasično (23.2) |
+| Zimski D41/D48 | Sklek 26/23/20, Incline i Bench 26/23/20/17, A 17/15/13/11, Zgib 7/6 | krugovi −5%, klasično (npr. 45% × 58 = 26.1, 45% × 16 = 7.2) |
+| Zimski D43 | Zgib 23 | 105% Zs (klasično bi bilo 110% = 23.1) |
+| Zimski D39/D46 | Penalty zgib 27/23 (29/25) | gradnja odozdo 70% (80%) Zs + 15% Zs; klasično 130/110% (140/120%) Zs |
+| Zimski D41 | Neutralni 9/8/7/6/6 | 55→35% **N** sa ceil; klasično bi tražilo bazu Z |
 
 ---
 
@@ -613,6 +682,8 @@ Prati bol posebno za levu i desnu ruku i za oba mesta (spolja = teniski, unutra 
 | Apsolutni zgib | izbaciti do L4 | najveći intenzitet po ponavljanju |
 | Propadanje, propadanje na šipci, bench dips | tok P0–P4 (13.6) | najviše opterećuje tvoj lakat (duboki pregib + veliki teret na triceps) |
 | Zgib bez pomoći, ako je max < 8 | zgib sa gumom (pravilo iz Zimskog) | spušta I bez promene šeme |
+| Penalty serije (iznad maxa) | ravne serije 70% iste baze, bez kaznenih serija, dok je MAX zabranjen (L0–L3); u L4 plafon seče serije | rad do otkaza i iznad maxa je najteži za tetivu |
+| Bottom hold (BH) u visu | top hold (TH) u L0–L1 | vis sa opruženim laktom pod celom težinom + stisak; TH je izometrija u pregibu (zadržaj, kao JR) |
 
 **Zadrži i pojačaj:** tempo serije (30X0) i izometrijske zadržaje (JR stil). Sporo spuštanje i zadržaji su "prijatni" za tetive i deo su većine rehab protokola. Pre svakog dana sa vučom uradi svoj rehab zagrevanje (npr. izometrija ekstenzora i fleksora ručnog zgloba). Hvat drži opušten koliko može ("ne gnječi šipku").
 

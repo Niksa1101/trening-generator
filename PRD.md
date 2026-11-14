@@ -48,7 +48,7 @@ Aplikacija nije medicinski savet (Sistem 13). Napomena iz Sistema 13 se prikazuj
 
 | Izbor u aplikaciji | Kod (`goal`) | Šablon (`template`) | Trening nedelja | Osnova |
 |---|---|---|---|---|
-| Povećanje maxa u seriji | `max` | `zimski` | 6 | Sistem 7.3 (ned. 2–5) + **faza Intenzitet** (ned. 6–7, dizajnirana) |
+| Povećanje maxa u seriji | `max` | `zimski` | 6 | Sistem 7.3 (ned. 2–7) |
 | Poboljšanje izdržljivosti | `izdrzljivost` | `beast` | 7 | Sistem 7.2 (ned. 2–8) |
 | Izgled | `izgled` | `letnji` | 6 | Sistem 7.1 (ned. 2–7) |
 
@@ -62,19 +62,15 @@ Uz bilo koji cilj može se uključiti **"Povreda laktova"** (`elbow_mode`), **sa
 - **Retest** jednog ciklusa je **test nedelja** sledećeg. Sledeći ciklus ne ponavlja test.
 - Datum početka bira korisnik (podrazumevano: sledeći ponedeljak).
 
-### 3.2 Zimski: faza "Intenzitet" (ned. 6–7), *dizajnirano, nije iz podataka*
-Podaci za Zimski pokrivaju samo Adaptation (ned. 2–3) i Endurance (ned. 4–5). Treća faza je dizajnirana po pravilima iz Sistema 6: prvo raste intenzitet, zatim dolazi vrh. Struktura dana je ista kao u Endurance fazi.
+### 3.2 Zimski: faza MAXXING (ned. 6–7), *iz podataka*
+Podaci za Zimski pokrivaju sve tri faze: Adaptation (ned. 2–3), Endurance (ned. 4–5) i **MAXXING** (ned. 6–7, D36–D49). Recepti, baze i procenti su u **Sistemu 7.3** (deo "MAXXING faza"). Ukratko:
+- Dan 1: top serije zgiba od Zs (90 → 105%), EMOM-i 5 × 40–45%, zgib sa izdržajima `4 + 5s TH + 3 + 5s TH + 2` (pa BH).
+- Dan 3: JR i **piramide 1-N-N-1** (propadanje, sklek) uz active rest.
+- Dan 4: **penalty serije** zgiba iznad maxa (kaznena serija skleka posle svakog sečenja), N + A superset, silazna piramida.
+- Dan 6: kružni EMOM sa **opadajućim ponavljanjima po krugu** (5 → 6 krugova).
+- Noge: kompleksi od 3–4 vežbe (sa wall sitom), ABS-HIIT 3.
 
-| Dan | Ned. 6 | Ned. 7 | Pauza |
-|---|---|---|---|
-| 1 | Z tempo 20X0 4×55% · P EMOM 8×40% · Z top **90% Zs**, 80, 70% Zs · S EMOM 8×40% · A 90/80/70% · Incline EMOM 8×40% S | Z tempo 4×55% · Z top **95% Zs**, 85, 75, 65% Zs · A 95/85/75/65% · EMOM-i isto | 180s (240s za ≥ 90%) / EMOM 60s |
-| 2 (noge) | (Skok čučanj 45% + Čučanj 35%)×6 · (Skok iskorak 25%/n + Iskorak 20%/n)×5 · 1L GB 6×35% · Wall 3×100s | ×7 · ×6 · 1L GB 6×40% · Wall 2×120s | 60–90 / 30 / 60s |
-| 3 | JR propadanje 4×(lestvica do ~60% P) · Ladder propadanje 3× · JR sklek 4× · Ladder sklek 3× · active rest N 5-4-3-2-1 | vrhovi lestvica +1 | active rest |
-| 4 | Z myo **(90/80/70/60% Zs)+3+2** · (N 60% + A 55%)×4 · (Z + Incline) silazno 9…1 | myo (95/85/75/65% Zs)+3+2 · (N 65% + A 60%)×4 · silazno 10…1 | active rest / min |
-| 5 (noge) | (Bugarski 35%/n + Čučanj 45%)×6 · Zakorak 6×45%/n · 1L HL 4×25% | ×7 · 6×50% · 4×30% | 60–90 / 60s |
-| 6 | EMOM kružni ×7: Z 40–45%, P 45%, N 45%, S 45%, Šir. N 45% N, Incline 40% S, A 45%, Bench 40% S | ×7, svi +5% | EMOM 60s |
-
-JR/Ladder lestvice: vrh `n` je najveći broj za koji je zbir `n(n+1)/2` ≤ ciljnog procenta maxa (Sistem 4G). Zaokruživanje je i ovde ceil.
+JR/Ladder lestvice: vrh `n` je najveći broj za koji je zbir `n(n+1)/2` ≤ ciljnog procenta maxa (Sistem 4G). Piramida 1-N-N-1: isto, sa zbirom `n(n+1)`. Zaokruživanje je i ovde ceil.
 
 ---
 
@@ -83,7 +79,7 @@ JR/Ladder lestvice: vrh `n` je najveći broj za koji je zbir `n(n+1)/2` ≤ cilj
 | # | Odluka | Sistem kaže | Razlog |
 |---|---|---|---|
 | D1 | Cilj Max → **Zimski** | 10: max → Letnji; 14: max → Zimski | Tvoja odluka (V/I analiza, Sistem 12.3) |
-| D2 | Zimski ima 6 trening nedelja (dodata faza Intenzitet) | podaci imaju 4 | Ravnopravna dužina ciklusa |
+| D2 | Zimski ima 6 trening nedelja: Adaptation, Endurance i MAXXING, sve iz podataka (ranije dizajnirana faza Intenzitet je uklonjena) | 7.3: podaci imaju 6 (D8–D48) | Verno podacima |
 | D3 | Dužine su prirodne: Letnji 6, Beast 7, Zimski 6 | 10: "6–7 nedelja" | Verno podacima |
 | D4 | Zaokruživanje je **uvek ceil** | 1.2: klasično u kasnijim blokovima | Preporuka Sistema za samostalno računanje |
 | D5 | Lakat režim **uvek kreće od L0/P0** | 13.2: kreni od L1 | Tvoja odluka (opreznije) |
@@ -158,7 +154,7 @@ Format: zahtev → **PK** (prihvatni kriterijumi).
     | Letnji | Teški dan (D1) | Superset/kompleks (D3) | EMOM (D6) / Piramide (D4) |
     | Beast ned. 2–3 | D8-tip (AZ + lestvice) | D10-tip (teški 70–75%) | D12-tip (AZ MAX + volumen) |
     | Beast ned. 4+ | Dan 1 (talas) | Dan 3 (teški 70–75%) | Dan 4 (EMOM + burpi) / Dan 6 (kompleks) |
-    | Zimski | Dan 1 (tempo + top) | Dan 4 (myo) | Dan 6 (EMOM krug) / Dan 3 (active rest) |
+    | Zimski | Dan 1 (tempo + top; MAXXING: top Zs + TH/BH) | Dan 4 (myo; MAXXING: penalty serije, van slota 1 → ravne 70% Zs) | Dan 6 (EMOM krug) / Dan 3 (active rest; MAXXING: JR + piramide) |
 
   - Dani nogu se mapiraju redom na slotove nogu. Kad ima više slotova nego dana šablona, višak slotova su odmor.
   - **Najteži hvat** (AZ, top serije ≥ 80% Zs/Ps, MAX, myo) ide samo na slot 1. Na upper slotu koji je **dan pre** slota 1 važi plafon vuče 75%: AZ ×MAX i lestvice do otkaza postaju 2×70% AZ, a myo postaje ravne serije 70/60/50%.
@@ -274,7 +270,7 @@ Javna registracija i više korisnika, AI generisanje i saveti, native aplikacije
 
 | Rizik / pretpostavka | Uticaj | Mera |
 |---|---|---|
-| Faza Intenzitet (Zimski) i ABS/HIIT nisu iz podataka | Moguća neoptimalnost | Jasno označeno u UI-u; parametri u jednom fajlu šablona |
+| ABS/HIIT nisu iz podataka (Zimski MAXXING faza jeste, od engine-a 1.1.0) | Moguća neoptimalnost | Jasno označeno u UI-u; parametri u jednom fajlu šablona |
 | Izvedeni maxevi (Zs = 1.1 Z, Ps = 1.2 P) su proseci iz 3 skupa podataka | ±1–3 pon. na top serijama | Preporuka u UI-u da se Zs/Ps testiraju |
 | Mapiranje 6→5 dana izostavlja blokove | Manje volumena | Namerno (Sistem 13.7), vidljivo u nedeljnom prikazu |
 | Ceil umesto klasičnog zaokruživanja | ±1 pon. naspram originala | Dokumentovano (Sistem 1.2), golden testovi sa tolerancijom samo za izuzetke iz Sistema 11 |

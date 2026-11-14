@@ -134,7 +134,7 @@ drizzle/                          # generisane SQL migracije
 | `bases.ts` | `resolveMaxes(tests)` → efektivni maxevi + izvođenje (N = 0.8Z, Zs = 1.1Z, Ps = 1.2P), oznake gume, minimumi | 2.4, 3 |
 | `templates/letnji.ts` | Nedelje 2–7 kao `TemplateWeek[]` | 7.1 |
 | `templates/beast.ts` | Nedelje 2–8 | 7.2 |
-| `templates/zimski.ts` | Nedelje 2–5 + faza Intenzitet 6–7 | 7.3, PRD 3.2 |
+| `templates/zimski.ts` | Nedelje 2–7: Adaptation, Endurance, MAXXING | 7.3, PRD 3.2 |
 | `templates/deload.ts` | Deload 1 i 2 + prilagođavanja po šablonu | 9.2–9.4 |
 | `templates/test-week.ts` | Test i retest nedelja (normalna i lakat varijanta) | 2.2, 9.5, PRD F2.6 |
 | `blocks.ts` | Pretvara `BlockSpec` u konkretne serije (ravne, superset, kompleks, silazne, piramide, lestvice, EMOM, talas, tempo, myo, JR/ladder, kružni, active rest) | 4A–4H |
