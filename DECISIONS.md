@@ -722,3 +722,248 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Popravke posle vizuelnog pregleda (375px):** doziranje duže od 18 znakova (TH/BH delovi, EMOM po krugovima) je `text-sm`, pa staje u jedan red umesto da "2)" ili "15" padne sam u novi red; kodovi faza Zimskog (`adaptation`, `endurance`, `maxxing`) se na stranici dana prikazuju kao "Adaptation", "Endurance", "MAXXING" (`phaseLabel`), ranije sirovo malim slovima. Bez horizontalnog scroll-a i malih dodirnih meta (layout-report).
 - **Provera:** unit (`tests/plan/set-count.test.ts`, `tests/timer/rest.test.ts`, `tests/format/maxxing-notation.test.ts` nad pravim izlazom engine-a), integracioni (`execution-services`: penalty ne menja status, `set_index` ≥ sets odbijen, dan `zavrsen` bez kaznenih serija, volumen u napretku), e2e sa screenshotovima 30–35 na 375px.
 - **Fajlovi:** `web/src/lib/plan/set-count.ts`, `web/src/server/services/{sets,history,plan}.ts`, `web/src/lib/format/notation.ts`, `web/src/components/plan/{set-controls,day-tracker,tracker-data,item-row,block-card,block-timer-button}.tsx|ts`, `web/src/components/timer/{rest,timer-store,timer-context,timer-provider,rest-timer,emom-timer}.ts|tsx`, `web/src/app/(app)/novi-ciklus/new-cycle-wizard.tsx`, `web/tests/{plan/set-count,timer/rest,format/maxxing-notation,integration/execution-services}.test.ts`, `web/tests/e2e/{zimski-maxxing.spec.ts,support/state.ts}`, `PRD.md`, `DB.md`, `TECH.md`, `README.md`.
+
+## D71-arch: prelazak na nativnu Android aplikaciju, samo lokalno
+
+- **Kontekst:** korisnik (2026-11-14) uvodi PRD v2 dodatak (adaptivna periodizacija) i menja platformu: aplikacija radi samo na njegovom telefonu, bez javne instalacije.
+- **Odluka:** nativna Android aplikacija u **Kotlinu** sa **Jetpack Compose** UI-jem. **Bez servera**: nema Vercela, Neona, Upstash Redisa, Better Auth-a, TOTP-a ni rate limita. Svi podaci su u lokalnoj bazi telefona. PRD v2 §F22.1 (offline/sync) se svodi na "app je uvek offline", pa sync, outbox i idempotentni server upsert otpadaju; idempotency key ostaje samo za lokalne state tranzicije (dupli tap, proces ubijen usred transakcije).
+- **Razlog:** jedan korisnik, jedan uređaj; server dodaje troškove, napadnu površinu i sync konflikte bez koristi. Kotlin je preporučen jezik za Android, Compose radi samo sa Kotlinom (Java ne donosi prednost).
+- **Fajlovi:** `PRD.md`, `TECH.md`, `DB.md`, `CLAUDE.md`.
+
+## D72-engine: engine se portuje u čist Kotlin modul
+
+- **Odluka:** TS engine (`web/src/lib/engine`, ~8.500 linija) se portuje u Gradle modul `:engine` (čist Kotlin/JVM, bez Android zavisnosti, bez I/O, bez `System.currentTimeMillis()`/`Clock` i slučajnosti; datum procene je eksplicitan ulaz). Golden testovi se prenose kao JUnit 5 testovi. Paritet se dokazuje i JSON fixture-ima koje generiše zamrznuti TS engine (isti ulaz → isti izlaz u oba jezika) za legacy šablone.
+- **Razlog:** jedan jezik, nema JS runtime-a ni mostova, determinizam i testabilnost ostaju (PRD v2 F21.3).
+
+## D73-db: Room + SQLCipher, ključ u Android Keystore-u
+
+- **Odluka:** lokalna baza je SQLite preko **Room**-a, šifrovana **SQLCipher**-om (`net.zetetic:sqlcipher-android`). Ključ baze je nasumičnih 32 bajta, čuva se umotan (wrapped) AES ključem iz Android Keystore-a; otvara se tek posle biometrijske potvrde (D74). Postgres-specifično (RLS, `timestamptz`, `jsonb`, enum tipovi) se prevodi u SQLite ekvivalente (TEXT/INTEGER, JSON kao TEXT, enum kao TEXT + CHECK / Kotlin enum konverteri).
+- **Razlog:** zdravstveni podaci (bol, simptomi, Hashimoto kontekst) ostaju nečitljivi i ako se fajl baze izvuče sa uređaja.
+
+## D74-security: zaključavanje biometrijom / PIN-om telefona
+
+- **Odluka:** `BiometricPrompt` sa `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` pri pokretanju i posle povratka iz pozadine duže od podesivog vremena (podrazumevano 5 min). Nema lozinke, TOTP-a, sesija, lockout-a ni rate limita (v1 F1 otpada). `android:allowBackup="false"` (backup ide samo kroz D75), `FLAG_SECURE` na ekranima sa zdravstvenim podacima, bez mrežne dozvole osim ako je zatraži neka buduća funkcija.
+- **Razlog:** korisnik je izabrao biometriju telefona; brzo i bez dodatne lozinke.
+
+## D75-backup: šifrovani izvoz na Google Drive kroz sistemski picker
+
+- **Odluka:** backup je jedan šifrovan fajl (JSON svih tabela + verzija šeme), šifrovan **backup lozinkom** (Argon2id → AES-256-GCM), nezavisno od Keystore-a, pa se otvara i na novom telefonu. Lozinka se unosi jednom pri podešavanju; za automatski izvoz se čuva umotana Keystore ključem. Odredište bira korisnik kroz Storage Access Framework (`ACTION_CREATE_DOCUMENT` / `ACTION_OPEN_DOCUMENT_TREE`), npr. folder na svom Google Drive-u; app čuva persistable URI. Automatski nedeljni izvoz preko WorkManager-a + ručno dugme; restore uz unos lozinke i pregled verzije. Bez Google Drive API-ja, OAuth-a i Google Cloud projekta.
+- **Razlog:** izbor korisnika; Drive provider u SAF-u radi upload sam, a app nema mrežnu logiku.
+
+## D76-platform: minSdk 34, notifikacije i foreground servis
+
+- **Odluka:** telefon je Android 14+, pa `minSdk = 34`, `targetSdk`/`compileSdk` = najnoviji instalirani stabilni (36). Tajmeri pauza/EMOM/beep rade kao foreground servis (tip `specialUse` ili `shortService` prema trajanju, vidi TECH) sa zvukom i vibracijom i pri zaključanom ekranu; lokalni podsetnici (check-in, jutarnji bol log) preko `AlarmManager`/WorkManager-a i `POST_NOTIFICATIONS` dozvole.
+
+## D77-distribution: potpisan release APK, instalacija preko USB/adb
+
+- **Odluka:** release APK potpisan lokalnim keystore-om koji je van gita (putanja i lozinke u `android/keystore.properties`, u `.gitignore`); instalacija `adb install -r` ili prebacivanjem fajla. Bez Google Play-a. Keystore pravi korisnik sam (komanda u TECH-u), jer lozinku bira on.
+
+## D78-checkin: ručni unos sna, puls opcioni i skriven
+
+- **Kontekst:** korisnik nema pametni sat.
+- **Odluka:** check-in (PRD v2 F16.1) ima ručni unos sati sna i subjektivnog kvaliteta. Jutarnji puls je opciono polje skriveno iza "Više" (može se izmeriti ručno, 60 s na zglobu), koristi se tek kad postoji dovoljno ličnih merenja. Bez Health Connect integracije u MVP; model podataka ima `source` polje (`manual` / kasnije `health_connect`) da integracija kasnije ne traži migraciju značenja.
+
+## D79-data: Android app počinje od nule
+
+- **Odluka:** nema migracije iz web verzije. Jedini test iz lokalne web baze se ne prenosi (korisnik: "pravimo nešto sasvim novo"). PRD v2 §22 zahtev o uvezivanju legacy ciklusa i `macrocycle_id = null` za stare planove se u Android verziji ne primenjuje; legacy šabloni i golden testovi ostaju kao verzionisana pravila engine-a, ne kao podaci.
+
+## D80-ui: intuitivnost i shadcn/ui kao stilski vodič
+
+- **Odluka:** UI ostaje maksimalno intuitivan (PRD v2 F13.1 "jedan sledeći korak", F22). Izgled prati **shadcn/ui** kao style guide: isti tokeni kao web preset (D02: neutral osnova, zelena primarna, radius, IBM Plex Sans / Source Sans 3 / Geist Mono sa `latin-ext`), prevedeni u Compose `MaterialTheme` (ColorScheme, Typography, Shapes) i set sopstvenih komponenti u duhu shadcn-a (Card, Button varijante, Badge, Sheet, Dialog, Tabs, Progress). Tamna tema, mete ≥ 48dp (Android standard, ≥ 44px iz v1), srpska latinica.
+
+## D81-docs: jedan PRD, ovaj run samo dokumenti i okruženje
+
+- **Odluka:** PRD v2 dodatak se spaja u `PRD.md` (§11–27), a v1 delovi koje v2 menja (§23 tabela) i web/PWA/server zahtevi se prepisuju na mestu za lokalnu Android aplikaciju. `TECH.md` i `DB.md` se prepisuju za Kotlin/Room. U ovom run-u nema koda aplikacije: samo dokumenti i priprema razvojnog okruženja (SDK, alati). `web/` ostaje zamrznut kao referenca (izvor golden fixture-a), Android projekat ide u `android/`.
+
+## D82-infra: Android razvojno okruženje
+
+- **Zatečeno:** JDK 21 (Temurin, `JAVA_HOME` postavljen), Android Studio (2025.3 / build 253), SDK u `%LOCALAPPDATA%\Android\Sdk` (platforme 35 i 36.1, build-tools 34/36.1/37, emulator, AVD `Pixel_9_Pro_XL` sa slikom API 37). Nedostajali su `cmdline-tools`, platforma 36 i promenljive okruženja.
+- **Urađeno (2026-11-14):** `cmdline-tools;latest` (16111833, SHA-1 proveren prema Google repo XML-u) u `Sdk\cmdline-tools\latest`; preko novog Android CLI-ja (`android sdk install`, zamena za zastareli `sdkmanager`) instalirani `platforms/android-36` i `platform-tools` 37.0.1. Korisničke promenljive: `ANDROID_HOME` = SDK, `Path` + `Sdk\platform-tools` i `Sdk\cmdline-tools\latest\bin`. Licence su ranije prihvaćene kroz Android Studio; nijedna nova nije tražena.
+- **Odluka:** `compileSdk`/`targetSdk` = **36** iako je API 37 dostupan: AGP, Compose i biblioteke imaju najširu podršku za 36; prelazak na 37 je jedna izmena u version catalog-u kad AGP to zvanično podrži. Gradle se ne instalira globalno, projekat koristi Gradle wrapper (pravi se pri inicijalizaciji `android/`).
+- **Ostaje korisniku:** uključiti Developer options + USB debugging na telefonu i jednom potvrditi RSA ključ računara (`adb devices`); napraviti release keystore komandom iz TECH-a (lozinku bira sam).
+
+## D83-prd: spajanje PRD v2 i usklađivanje v1 delova
+
+- **Kontekst:** PRD v2 dodatak je pisan pre D69 i za web/server; D71–D81 menjaju platformu.
+- **Odluka:**
+  - **MAXXING je jedina Zimska verzija.** Dizajnirana faza Intenzitet (`zimski_design_v1`) se ne portuje i ostaje samo u git istoriji i zamrznutom `web/` (D79: nema podataka koji je koriste). AT24/AT25 su prepisani na TS↔Kotlin paritet i MAXXING golden.
+  - **PRD §4 D11–D13:**
+    - D11: tolerisana doza je `tolerated_reference`, ne donja granica; plafon pobeđuje, doza sme biti 0. `max(2, round(s × V))` ostaje samo legacy pravilo.
+    - D12: lakat test upisuje `observed` + RIR, `estimated = observed + RIR`, a training max je podrazumevano `observed`, bez "+2" iz Sistema 13.3.
+    - D13: penalty serije se spuštaju na ravne 70% u svim L fazama dok je lakat režim aktivan. Menja L4 iz D69; praktično bez efekta jer je penalty uvek van slota 1 (D70).
+  - **Raspored i slotovi:** pravilo bez uzastopnih upper dana važi i NED→PON. Teški stimulus van slota 1 se spušta na istom danu ili izostavlja, ne premešta se.
+  - **Retest:** burpi test se dodaje ako je sledeći planirani ciklus Izdržljivost.
+  - **Lokalni rad:** ceo engine radi lokalno (otpada v2 F22.1 ograničenje offline generisanja); safety subset važi odmah. Vremenska zona je zona telefona, podrazumevano `Europe/Belgrade`.
+  - **Performanse:** "Danas" < 1 s posle otključavanja, generisanje < 2 s, preračun < 1 s.
+  - **Wizard:** korak 6 je podešavanje backupa (folder + lozinka, "Kasnije" dozvoljeno).
+  - **Telefon bez zaključanog ekrana:** app ne otvara podatke i prikazuje uputstvo. Timeout: odmah, 1, 5 ili 15 min.
+  - **Nešifrovani JSON izvoz ostaje** uz potvrdu i upozorenje.
+  - **Novi prihvatni testovi AT29–AT34:** backup/restore na drugom telefonu, pogrešna lozinka, auto-lock, nevažeći Keystore ključ, tajmer pri zaključanom ekranu, upozorenje posle 14 dana bez backupa.
+  - **Sprint 0:** sada obuhvata Android osnovu i paritet engine-a; migracija legacy ciklusa i sync su izbačeni.
+- **Otvoreno:** Sistem (10: max→Letnji, 13.2/14: tolerisano = donja granica, 13.3: +2) nije menjan. PRD važi (§23), a Sistem treba uskladiti posebnim zadatkom.
+- **Fajlovi:** `PRD.md`.
+
+## D84-arch: moduli, DI i alati (TECH)
+
+- **Moduli:** `:engine` (čist JVM, uključuje state machine-e, "Danas" resolver i broj serija), `:data` (Room/SQLCipher, kripto, backup), `:core:designsystem`, `:app`; bez feature modula. Paketi `dev.trening.*`, applicationId `dev.trening` (debug `dev.trening.debug`).
+- **Ručni DI:** `AppContainer` (proces) + `SessionContainer` (od otključavanja do zaključavanja), bez Hilt-a. Razlog: baza postoji samo dok je app otključana, a to Hilt opsezi ne pokrivaju bez custom komponenti.
+- **Alati:**
+  - ktlint (sa Compose pravilima) + Android Lint `warningsAsErrors` za bezbednosne provere, bez detekt-a (1.x kasni za K2).
+  - `java.time` umesto kotlinx-datetime (minSdk 34, bez desugaring-a).
+  - Kotest property testovi kroz JUnit 5 sa fiksnim seed-om.
+  - Kover ≥ 90% za `:engine`.
+- **Verzije:** polazne verzije (Kotlin 2.2.x, AGP 8.13, Compose BOM 2025.09…) se pinuju u `libs.versions.toml` pri A0. Novije stabilne iz Android Studio template-a se prihvataju uz zapis u DECISIONS.
+- **Build:**
+  - versionCode = major×10000 + minor×100 + patch.
+  - Debug ima `.debug` sufiks, pa debug i release mogu uporedo.
+  - A2 prvo prenosi v1 tok ciklusa, a S1 ga uokviruje makrociklusom.
+- **Fajlovi:** `TECH.md`, `.gitignore` (Android unosi iz TECH §2.3).
+
+## D85-engine: pravila Kotlin porta i determinizam
+
+- **Verzije:** `ENGINE_VERSION = "2.0.0"`, `LEGACY_RULES_VERSION = "1.1.0"`. Portuju se `letnji_v1`, `beast_v1`, `zimski_maxxing_v2`.
+- **Paritet:**
+  - `jsRound = floor(x + 0.5)`; `kotlin.math.round` je zabranjen.
+  - Isti redosled float operacija, stabilan sort, bez `HashMap` iteracije.
+  - `@SerialName` = TS kodovi.
+  - Fixture-i se generišu jednom iz zamrznutog `web/` (`web/scripts/export-parity-fixtures.ts`) i commituju; izuzeci idu u `parity-exceptions.json`.
+- **Heš:** kanonski JSON po RFC 8785 (JCS, ECMAScript format brojeva) + SHA-256, isti `inputsHash` kao TS (D15). v2 heš obuhvata `{input, ruleConfigId, overrides, on}`.
+- **Zaokruživanje u v2:**
+  - Legacy `ceil` važi samo u koraku šablona; smanjenja i plafoni idu preko `floor`.
+  - Doza 0 se izostavlja (`ZERO_DOSE_OMITTED`).
+  - Validator radi fiksnu tačku, najviše 3 prolaza; ako ne konvergira, `assessment_required`.
+- **Provenance:** svaka `Modification` ima `stage`, `reason`, `source`, `target`, `before`, `after`, `scope`, `requiresConfirmation`. Engine vraća zatvoren enum reason kodova, srpski tekst pravi `:app`.
+- **Konfiguracija:** nepromenljivi `RuleConfig` registar po id-u (`rules-2026.11-v1`). Korisnički pragovi su `RuleOverrides` u granicama; hard stop nema override.
+- **Stanja:** `TransitionRunner` radi u jednoj Room transakciji: proveru idempotency key-a (UUID kad se akcija prikaže), guard, `UPDATE … WHERE version = ?`, efekte i audit.
+- **Fajlovi:** `TECH.md` §4–5.
+
+## D86-security: ključevi, zaključavanje i oporavak
+
+- **Ključ baze:** AES-GCM Keystore alias `trening.db.kek.v1`. Traži potvrdu pri svakoj upotrebi (`setUserAuthenticationParameters(0, BIOMETRIC_STRONG|DEVICE_CREDENTIAL)`, `CryptoObject`, `setUnlockedDeviceRequired`, StrongBox ako postoji). SQLCipher dobija raw ključ, a kopija u memoriji se briše posle otvaranja.
+- **Novi otisak ne poništava ključ:** `setInvalidatedByBiometricEnrollment(false)` na oba ključa (PRD §9). PIN telefona je ionako dozvoljen, pa invalidacija ne bi dodala zaštitu.
+- **Oporavak:**
+  - Escrow `db_key_escrow.bin = AES-GCM(Argon2id(backup lozinka), dbKey)` u `noBackupFilesDir/keys/`.
+  - Ekran `KljucNevazi` se otvara kad god baza ne može da se otvori, sa tri izbora: otključaj lozinkom, vrati iz backupa, ili počni od nule (potvrda kucanjem "OBRIŠI").
+  - Stari fajl baze se čuva dok korisnik ne izabere.
+- **Zaključavanje:**
+  - Tokom treninga, dok radi tajmer servis, auto-lock se odlaže do kraja sesije, najviše 3 h.
+  - `FLAG_SECURE` je na celom prozoru i `setRecentsScreenshotEnabled(false)`; debug build sme da ih isključi.
+- **Mreža:** `INTERNET` dozvola se uklanja `tools:node="remove"`, a Gradle zadatak `:app:checkNoInternet` proverava spojeni manifest.
+- **Fajlovi:** `TECH.md` §6.
+
+## D87-backup: format, ključ i odredište
+
+- **Format `.tgbak`:**
+  - Magic "TGBK", verzija i JSON header kao AAD (kdf, so, nonce, šema, verzije).
+  - AES-256-GCM nad gzip JSON-om svih tabela; `room_master_table` je izostavljena.
+  - Argon2id preko Bouncy Castle (m = 64 MiB, t = 3, p = 1, parametri u header-u). Čist Java, testabilno na JVM-u.
+- **Lozinka:** najmanje 12 znakova, unosi se dvaput, bez oporavka. Umotana je aliasom `trening.backup.kek.v1`.
+- **Kad se izvozi:**
+  - Nedeljni WorkManager izvozi samo dok je sesija otvorena (auto-lock prozor ili trening sa tajmer servisom). Inače upisuje `backupDue`, a izvoz kreće odmah posle sledećeg otključavanja (expedited).
+  - Razlog: Keystore ključ bez potvrde bi omogućio dešifrovanje bez korisnika. Odbačena alternativa je zapisana u TECH §7.4.
+- **Odredište:**
+  - Svaki backup je novi fajl `trening-backup-YYYYMMDD-HHmm.tgbak`; ništa se ne prepisuje i app nikad ne briše stare fajlove.
+  - Podrazumevano se bira folder (`ACTION_OPEN_DOCUMENT_TREE`).
+  - Ako Drive provajder ne nudi izbor foldera, dospeo backup daje karticu na Danas i notifikaciju; jedan tap otvara `ACTION_CREATE_DOCUMENT` sa datiranim imenom.
+  - Treba proveriti na telefonu u A0/A2.
+- **Restore:** u jednoj transakciji u privremenu bazu u šemi backupa, zatim Room migracije, `foreign_key_check`/`integrity_check` i atomska zamena fajla. Noviji format ili šema se odbijaju.
+- **Rollback:** kopija pre migracije `trening.db.pre-v<n>`; `fallbackToDestructiveMigration` je zabranjen.
+- **Upozorenje:** posle 14 dana bez uspešnog backupa, na Danas i kao notifikacija.
+- **Fajlovi:** `TECH.md` §7.
+
+## D88-platform: tajmeri, podsetnici i design system
+
+- **FGS tip `specialUse`** (subtype `workout_interval_timer`): `shortService` je ograničen na ~3 min, `mediaPlayback` je semantički pogrešan, a `health` traži nepotrebnu dozvolu.
+- **Tajmer:**
+  - Monotoni sat (`elapsedRealtime`), stanje u DataStore-u, hronometar u notifikaciji.
+  - `PARTIAL_WAKE_LOCK` samo dok odbrojavanje traje.
+  - Rezervni alarm `setExactAndAllowWhileIdle` uz `USE_EXACT_ALARM`.
+  - Zvuk preko SoundPool + `USAGE_ALARM`, pa se čuje i u nečujnom režimu.
+- **Podsetnici:** pri zaključavanju se plan za 7 dana (samo vrsta i vreme) upiše u DataStore, jer je baza u pozadini zaključana. Zakazuju se `AlarmManager.setWindow`, uz ponovno zakazivanje na boot i promenu vremena.
+- **UI:**
+  - shadcn tokeni preseta (D02) su prevedeni u hex za Compose.
+  - Fontovi su u paketu, a Phosphor ikone su vector drawable-i.
+  - Za zeleni tekst na tamnoj pozadini koristi se `primaryEmphasis` #00C950 (kontrast ≥ 4.5:1), jer `primary` #016630 ga nema.
+  - Komponente imaju prefiks `Tg*`.
+- **Fajlovi:** `TECH.md` §8–9.
+
+## D89-db: ključevi, vreme i jedinice
+
+- **Ključevi:** svi PK su `INTEGER PRIMARY KEY AUTOINCREMENT`. `app_meta`, `training_profile` i `wizard_draft` su singletoni (`id = 1`), nema `user_id`. UUID ostaje samo za idempotency key i `installation_id`.
+- **Vreme:** trenuci su INTEGER epoch ms UTC. Dani su TEXT `YYYY-MM-DD` u zoni telefona i nikad se ne preračunavaju.
+- **Jedinice:** procenti u basis points (`*_bp`), masa u gramima (`*_g`), visina u cm; REAL se ne koristi.
+- **Razlog:** restore čuva id-jeve, a AUTOINCREMENT ne vraća stare id-jeve na koje audit pokazuje. Golden poređenje radi bez float greške.
+
+## D90-db: CHECK preko triggera, marker kolone, bez soft delete-a
+
+- **CHECK:** Room ga ne podržava u anotacijama.
+  - Prva linija su enum konverteri, koji bacaju izuzetak na nepoznat kod.
+  - Druga linija su `chk_*`/`imm_*` triggeri (`RAISE(ABORT)`), generisani iz `DbConstraints.kt` i ponovo instalirani u `onCreate` i posle svake migracije.
+- **"Jedan aktivan":** marker kolone (`active_marker`/`current_marker`/`open_marker`/`plan_marker`, vrednost NULL ili 1) sa običnim unique indeksom, umesto parcijalnih indeksa koje Room ne deklariše.
+- **Brisanje:**
+  - Istorija se čuva statusima i revizijama, bez soft delete-a.
+  - CASCADE samo za kompoziciju plana, nacrte i neodrađene snapshot-e; RESTRICT za sve što pokazuje na izvršenje.
+  - `foreign_keys = ON`, `secure_delete = ON`.
+
+## D91-db: plan u tri nivoa, sesija i `effective_from`
+
+- **Tri nivoa:**
+  - Baseline je `plan_version` 1 (`kind`, `revision_no`).
+  - Važeći dan je `plan_day` (`layer = 'plan'`, `current_marker = 1`).
+  - Snapshot sesije je kopija dana sa `layer = 'session'` u istim tabelama. `set_log` pokazuje samo na `session` sloj, a započet snapshot je nepromenljiv osim bezbednosnog prekida.
+- **Sesija:** tabela `session` (unique `local_date`) nosi status, readiness, RPE, trajanje i razlog preskakanja; zamenjuje v1 `plan_day.status`.
+- **Revizija važi od** prvog dana `>= danas` bez započete ili završene sesije, za sve vrste revizija (proširuje D46).
+
+## D92-db: idempotentnost, audit i konkurentnost
+
+- Deterministički idempotency ključevi (npr. `confirm:plan_version:{id}:v{version}`); dnevni logovi su upsert po prirodnom ključu.
+- `state_transition` je jedan red po komandi (unique `idempotency_key`). `audit_log` je jedan red po promeni entiteta, sa FK na `state_transition`. Obe tabele su append-only i trajne.
+- Optimistic concurrency preko `version` i `based_on_version`.
+
+## D93-db: testovi, training max i povreda
+
+- **Testovi:**
+  - `test_battery` + `test_observation` (nepromenljiv posle zaključavanja, sa `conditions_hash` i `comparability`).
+  - Retest ciklusa N je ista baterija kao početni test ciklusa N+1 (`cycle.initial_battery_id`), bez kopije (AT14).
+- **Training max:** `training_max_revision` je globalna vremenska linija po bazi. `plan_version_training_max` beleži koje revizije je plan koristio (AT21).
+- **Povreda:**
+  - `injury_state` je jedan red po epizodi (jedna aktivna po regiji), sa kešom L/P faze.
+  - `phase_decision` je vezan za epizodu.
+  - `pain_log` ima momente `pre_treninga`/`tokom`/`posle`/`sutradan`, regiju, ROM i funkciju.
+  - `safety_event` beleži hard stop.
+  - v1 `cycle.elbow_mode` i `start_*_phase` su uklonjeni.
+- **Statusi ciklusa:** pored PRD F21.2 tu su i `calibrating`, `taper` (iz dijagrama F21.2), `aborted` (ručno prekinut) i `discarded` (okvirni ciklus zamenjen revizijom makrociklusa).
+
+## D94-db: katalog u engine-u, `rule_config` po sadržaju
+
+- **Katalog:** vežbe, protokoli i šabloni nemaju tabele ni kopiju u bazi; baza čuva kodove i verzije (`engine_version`, `template_version`). Jedini seed je `app_meta`. Agregacija po mišićima se računa u Kotlinu.
+- **Konfiguracija:** korisnički pragovi su u `training_profile.rule_overrides_json`. Efektivna konfiguracija se čuva jednom u `rule_config` (unique hash), a odluke pokazuju na nju. `inputs_json` se čuva sirov, uz SHA-256.
+
+## D95-db: kodovi vežbi i imena enum vrednosti
+
+- **Nove vežbe:** PRD v2 `decline_pushup` = postojeći `decline_sklek` (Letnji), a `db_lateral_raise` = novi `odrucenje_bucicama`. PRD ID-jevi su opisni (napomena u PRD F20.1).
+- **Enum vrednosti:**
+  - v1 enum-i zadržavaju srpske vrednosti, a prošireni dobijaju nove srpske (`pre_treninga`, `taper`, `reaktivni_deload`, `bridge`, `pauza`…).
+  - Novi v2 enum-i su na engleskom (statusi iz F21.2, `readiness`, `muscle_group`, `spec_priority`).
+  - `reason_code` je otvoren TEXT sa registrom u engine-u.
+  - Uklonjeni v1 enum-i su mapirani u DB §2.1.
+- **Razlog:** kontinuitet sa golden fixture-ima.
+
+## D96-db: baza ili DataStore, restore i retencija
+
+- **Baza:** domenski podaci (raspored, `equipment_item`, prioriteti, Hashimoto kontekst, rehab tekst, pragovi).
+- **DataStore:** stanje uređaja (SAF URI, `backupDue` i poslednji izvoz, tajmer, podsetnici, zaključavanje, zvuk). Ne-tajni ključevi DataStore-a idu u backup kao `preferences`; SAF dozvola se ne vraća, jer ne važi na drugom telefonu.
+- **Izvoz:** tabele u topološkom redu, sirove vrednosti, očuvani id-jevi. Restore koristi `defer_foreign_keys`, a ostalo je kao D87.
+- **Retencija:** sve se čuva trajno, osim redova plana iz odbijenih ili zastarelih revizija, koji se brišu posle 30 dana (zaglavlje sa ulazima ostaje). Rast baze je oko 15–18 MB godišnje.
+
+## D97-db: zahtevi PRD v2 koji nisu direktno u modelu
+
+- **Ne postoji u Android verziji:**
+  - §22 legacy migracija (`cycle.macrocycle_id` je NOT NULL, D79).
+  - F22.1 server sync.
+- **Računa ih engine, ne čuvaju se:** budžet mišića (F15.2), maintenance doza (F14.4), "pouzdanost merenja" (F14.3) i procenjene indirektne serije (F20.4); čuva se samo provenance po stavci. Ako istorija budžeta zatreba, dodaje se u `diff_summary_json`.
+- **Otvoreno:**
+  - F16.3 "uporedive sesije" nemaju jedinstven ključ uporedivosti. Kolona se dodaje kad engine definiše pravilo.
+  - Fotografije i telesne mere (Faza 2) nisu modelovane; za sada postoji samo `body_metric` (masa).
+  - Rehab doza je tekst i opcioni `rehab_log`, bez strukture u budžetu.
+- **Fajlovi:** `DB.md`.

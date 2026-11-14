@@ -1,26 +1,28 @@
 # Trening generator: pravila za rad u repou
 
 ## Izvori istine
-- `PRD.md` (šta), `TECH.md` (kako), `DB.md` (podaci), `Sistem treninga - high reps kalistenika.md` (pravila računanja, "Sistem").
-- Kad se PRD i Sistem razlikuju, važi PRD (PRD §4). Kad TECH/DB ne pokriva detalj, bira se rešenje najbliže Sistemu i PRD-u.
+- `PRD.md` (šta, v1 + v2), `TECH.md` (kako), `DB.md` (podaci), `Sistem treninga - high reps kalistenika.md` (pravila računanja, "Sistem").
+- Kad se PRD i Sistem razlikuju, važi PRD (PRD §4, §23). Kad TECH/DB ne pokriva detalj, bira se rešenje najbliže Sistemu i PRD-u.
 - `Podaci/*.md` su transkribovani originalni planovi. Smeju da se čitaju (npr. za golden fixture), ali folder se **nikad** ne commituje (u `.gitignore`). Isto važi za foldere sa slikama.
 
 ## Raspored
-- Repo je ovaj folder. Aplikacija (Next.js) je u `web/`. Sve `pnpm` komande se pokreću iz `web/`.
-- Struktura unutar `web/` prati TECH.md §3.
+- Repo je ovaj folder. Aplikacija je **nativna Android app** (Kotlin + Jetpack Compose) u `android/`, radi samo lokalno na telefonu (D71). Struktura prati TECH.md §3 (`:app`, `:engine`, `:data`, `:core:designsystem`).
+- `web/` (Next.js PWA) je **zamrznut**: služi kao referenca i izvor TS↔Kotlin parity fixture-a (TECH §10). Ne menja se, osim skripte za izvoz fixture-a opisane u TECH-u.
+- Gradle komande se pokreću iz `android/` preko wrapper-a (`./gradlew`).
 
 ## Odluke
 - Ne postavljaj pitanja korisniku. Svaku nejasnoću ili odstupanje od dokumenata reši sam i upiši u `DECISIONS.md` (koren): `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi. Nastavi numeraciju od poslednje.
 
-## Lokalna infrastruktura (dev i testovi)
-- Docker compose u `web/docker-compose.yml`: Postgres i Upstash-kompatibilan Redis HTTP (serverless-redis-http). Neon/Upstash su samo za produkciju.
-- `.env.local` (nije u gitu) drži lokalne vrednosti, `.env.example` samo imena. Lokalni test nalog i lozinka su test vrednosti generisane za ovaj projekat; nikad ih ne ispisuj u izlazu.
+## Lokalno okruženje
+- JDK 21, Android Studio, SDK u `%LOCALAPPDATA%\Android\Sdk` (`ANDROID_HOME`), platforma 36, emulator `Pixel_9_Pro_XL` (D82). `android/local.properties` i `android/keystore.properties` nisu u gitu.
+- Release keystore i njegovu lozinku pravi korisnik (TECH §2.5); nikad ih ne pravi, ne čitaj i ne ispisuj.
 
 ## Kvalitet
-- TypeScript `strict`, bez `any` gde se može izbeći. Komentari kratki, na srpskom ili engleskom, dosledno sa okolnim kodom.
-- Pre commita: `pnpm typecheck`, `pnpm lint`, `pnpm test` moraju da prođu (za ono što postoji).
-- Engine (`web/src/lib/engine`) je čist TypeScript bez I/O, bez `Date.now()` i slučajnosti.
-- UI je na srpskom (latinica), mobile-first, tamna tema, dodirne mete ≥ 44px.
+- Kotlin, bez `!!` i nepotrebnih `Any`. Komentari kratki, na srpskom ili engleskom, dosledno sa okolnim kodom.
+- Pre commita: `./gradlew preCommit` (`ktlintCheck lintDebug test :engine:koverVerify`) mora da prođe (za ono što postoji).
+- Engine (`:engine`) je čist Kotlin/JVM bez Android zavisnosti, bez I/O, bez sata (`System.currentTimeMillis`, `Clock`, `LocalDate.now()`) i slučajnosti; datum procene je ulaz.
+- Zdravstveni podaci se nikad ne loguju; app nema `INTERNET` dozvolu.
+- UI je na srpskom (latinica), intuitivan ("jedan sledeći korak"), shadcn/ui kao stilski vodič, tamna tema, dodirne mete ≥ 48dp, tekst uvek prisutan (ne samo boja/ikona).
 
 ## Git
 - Commit na kraju svakog zadatka, poruka u formatu `<oblast>: opis` i na kraju:

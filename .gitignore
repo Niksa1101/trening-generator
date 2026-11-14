@@ -27,3 +27,16 @@ test-results/
 
 # Lokalna preview konfiguracija
 .claude/launch.json
+
+# Android (TECH §2.3)
+android/local.properties
+android/keystore.properties
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/.idea/
+android/captures/
+*.jks
+*.keystore
+*.apk
+*.aab

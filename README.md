@@ -1,5 +1,9 @@
 # Trening generator
 
+> **2026-11-14: prelazak na nativnu Android aplikaciju** (Kotlin + Compose, samo lokalno, D71–D97).
+> PRD/TECH/DB su prepisani za Android i PRD v2 (adaptivna periodizacija); kod ide u `android/`.
+> Opis ispod važi za zamrznutu web verziju u `web/`, koja ostaje kao referenca.
+
 Lična web aplikacija (PWA) koja iz rezultata test nedelje generiše high-reps kalistenički plan
 (šabloni Zimski / Beast / Letnji, deload, retest), vodi kroz trening (čekiranje serija, tajmeri,
 offline rad) i ima režim "Povreda laktova" (faze L0–L4 / P0–P4, bol log, predlog faze i preračun).
