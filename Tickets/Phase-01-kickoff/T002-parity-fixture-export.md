@@ -1,7 +1,7 @@
 # T002 — Parity & golden fixture export from the frozen TS engine
 
 **Phase:** 01 — Kickoff
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** None — can start immediately
@@ -40,4 +40,6 @@ A script `web/scripts/export-parity-fixtures.ts` that runs the frozen TS engine 
 - [ ] Definition of done (README §4); for this `web/`-only ticket, the checks are the two above instead of `preCommit`.
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-15, branch ticket/T002-parity-fixture-export
+
+_(rest filled in by the agent when done)_
