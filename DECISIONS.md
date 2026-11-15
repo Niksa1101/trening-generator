@@ -1093,3 +1093,17 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   Sve ide u `android/engine/src/test/resources/parity/` i u `manifest.json`. `web/` se inače ne menja (CLAUDE.md).
 - **Razlog:** Svaki tiket porta je proverljiv sam za sebe.
 - **Fajlovi:** T002 i tiketi porta engine-a.
+
+## D108-docs: Sistem usklađen sa PRD-om (zatvara otvoreno iz D83)
+
+- **Kontekst:** D83 je ostavilo otvoreno da Sistem (10: max→Letnji, 13.2/14: tolerisano = donja granica, 13.3: "+2") nije usklađen sa PRD §4 D1, D11–D13. Agenti koji čitaju Sistem dobijali su pravila koja se razlikuju od PRD-a (CLAUDE.md: PRD važi).
+- **Odluka:** Tiket T003 menja samo sledeća mesta u `Sistem treninga - high reps kalistenika.md`, svako sa kratkom oznakom "(PRD Dxx)":
+  - **10 (korak 2):** izgled → Letnji; max → Zimski (D1).
+  - **13.2:** polazni volumen je referentna doza, ne donja granica; plafon faze pobeđuje, doza sme biti 0 (D11). U koloni "Zabranjeno" za L4 dodate penalty serije i jurenje ponavljanja (D13).
+  - **13.3:** formula `max(2, round(serije × V))` ostaje kao legacy pravilo, uz napomenu da plafon pobeđuje i da je 0 dozvoljeno (D11). Lakat test vuče upisuje `observed` + RIR, `estimated = observed + RIR`, training max je konzervativan (podrazumevano `observed`), bez "+2" (D12).
+  - **13.5:** penalty serije se u lakat režimu zamenjuju ravnim 70% Zs u svakoj L fazi, uključujući L4 (D13).
+  - **14:** `tolerisano` je referentna doza (ulaz i redosled primene) (D11).
+  - **8 (napomena uz MAXXING):** dodata rečenica da je MAXXING iz podataka jedina Zimska verzija (D2, D83). U Sistemu nije bilo teksta koji dizajniranu fazu Intenzitet prikazuje kao aktuelnu, pa je to samo pojašnjenje.
+  - Nijedan broj, procenat ni recept koji koriste golden testovi (Sistem 1.1, 1.3, 7, primeri u 10, 11) nije menjan.
+- **Razlog:** Jedan izvor pravila za agente; PRD je ostao nepromenjen jer je već bio u pravu.
+- **Fajlovi:** `Sistem treninga - high reps kalistenika.md`, T003.

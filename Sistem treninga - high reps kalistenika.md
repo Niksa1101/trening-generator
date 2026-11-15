@@ -455,7 +455,7 @@ Zaključak: MAXXING podaci, kao ENDURANCE, koriste **klasično zaokruživanje** 
 **Između = izdržljivost.** Burpiji su u EMOM-u i lestvicama, noge se rade kao kružni trening sa minimalnom pauzom, lestvice imaju ukupni volumen 3.5–4 × MAX, a talas na propadanju raste sa 5 × P na 6 × P. Teški dan stoji na 70–75% (rad sa mnogo ponavljanja pod umorom), a ne ide prema 100%. Fokus je radni kapacitet, a ne vrh.
 
 **Zimski = baza i kvalitet, uz rast maxa kod slabijeg nivoa.** Plan je pravljen za niže maxeve: minimumi, guma, plan bez AZ. Tempo serije, myo setovi i JR zadržaji grade kvalitet ponavljanja i hipertrofiju. Top serije idu do 80–85% **Zs**, a u fazi MAXXING do 105% Zs. Faze su "Adaptation", "Endurance" i "MAXXING".
-**Napomena:** prve 4 nedelje treninga plan zove "Endurance". Treća faza, **MAXXING** (ned. 6–7, 7.3), je u podacima i potvrđuje pretpostavku o fazi za max: top serije 90 → 105% Zs, penalty serije iznad maxa, izdržaji TH/BH i EMOM sa opadajućim brojevima.
+**Napomena:** prve 4 nedelje treninga plan zove "Endurance". Treća faza, **MAXXING** (ned. 6–7, 7.3), je u podacima i potvrđuje pretpostavku o fazi za max: top serije 90 → 105% Zs, penalty serije iznad maxa, izdržaji TH/BH i EMOM sa opadajućim brojevima. MAXXING iz podataka je **jedina** Zimska verzija; ranije dizajnirana faza Intenzitet se ne koristi (PRD D2, D83).
 **Dopuna (poglavlje 12):** po raspodeli V/I, Zimski ima najviši prosečni intenzitet (~48% po seriji naspram ~25% u Letnjem) uz najmanji volumen. To ide u prilog tvojoj tezi da je Zimski za maxeve.
 
 ---
@@ -515,7 +515,7 @@ Isti testovi i redosled kao u poglavlju 2.2. Burpi 60s dodaj samo ako je sledeć
 ## 10. Generator: kako da napraviš svoj challenge
 
 1. **Test nedelja** (poglavlje 2). Zapiši sve maxeve. Za vežbe bez testa koristi mapu iz poglavlja 3.
-2. **Izaberi cilj:** izgled i max → šablon Letnjeg; izdržljivost → Beast; baza, kvalitet i niži nivo → Zimski.
+2. **Izaberi cilj:** izgled → šablon Letnjeg; izdržljivost → Beast; max, baza, kvalitet i niži nivo → Zimski (PRD D1).
 3. **Nedelja = 6 dana treninga + 1 odmor** (šablon iz poglavlja 6), u **2-nedeljnim blokovima**:
    - **Blok 1 (ned. 2–3):** pojedinačne vežbe i parovi. Teški dan 60 → 70%, superseti 40 → 45%, EMOM 20% na 30s, noge 40–60% B.
    - **Blok 2 (ned. 4–5):** trojke i pune piramide. Teški dan 70–80 → 80–90%, kompleksi 25–50%, EMOM parovi 45 → 40s, noge u parovima 30–45%.
@@ -645,7 +645,7 @@ Intenzitet ide poslednji zato što serije blizu otkaza najviše opterećuju teti
 ### 13.2 Polazne vrednosti i faze (procenat od normalnog plana)
 **Tvoje stanje:** lakat najviše oseća **propadanje**. Zgib, sklek i australijski zgib radiš ~2 meseca bez problema (zgib 5 po seriji, australijski 10, piramida sklekova ~170 ukupno). Zato:
 - **Propadanje i sve njegove varijante** idu svojim tokom **P0–P4** (13.6) i ne računaju se u tabeli ispod.
-- Za **zgib, sklek i australijski** generator kreće od **L1** umesto L0. Polazni volumen nikad nije manji od onoga što već radiš bez bola, i odatle raste najviše ~10–15% nedeljno.
+- Za **zgib, sklek i australijski** generator kreće od **L1** umesto L0. Polazni volumen je **referentna doza**: ono što već radiš bez bola. To nije donja granica: plafon trenutne faze uvek pobeđuje, a doza sme biti i 0 (PRD D11). Odatle raste najviše ~10–15% nedeljno.
 
 | Faza (min. trajanje) | V vuča | V sklek varijante | V noge | I – plafon vuče | I – plafon skleka | F vuča | Pauze | Zabranjeno |
 |---|---|---|---|---|---|---|---|---|
@@ -653,15 +653,15 @@ Intenzitet ide poslednji zato što serije blizu otkaza najviše opterećuju teti
 | **L1 Frekvencija** (2 ned.) | 60% | 80% | 100% | 60% | 75% | **pun plan** (3–4×) | ×1.5 | isto |
 | **L2 Volumen** (2 ned.) | **80%** | 90% | 100% | 65–70% | 80% | pun plan | ×1.25 | AZ, MAX, top serije, myo |
 | **L3 Gustina** (2 ned.) | 90% | 100% | 100% | 70–75% | 90% | pun plan | **normalne**, EMOM dozvoljen | MAX, top serije ≥ 90% |
-| **L4 Intenzitet** (2 ned.) | 100% | 100% | 100% | **85% → 100%** (+5%/ned.) | 100% | pun plan | normalne | — (AZ tek kad L4 prođe bez bola) |
+| **L4 Intenzitet** (2 ned.) | 100% | 100% | 100% | **85% → 100%** (+5%/ned.) | 100% | pun plan | normalne | penalty serije i jurenje ponavljanja (PRD D13; važi u svakoj L fazi); AZ tek kad L4 prođe bez bola |
 
 Posle L4 radiš normalan plan. Kao **deload** u lakat režimu uzmi jednu nedelju na **L1 nivou posle svake 3 nedelje** (normalni deload iz poglavlja 9 je i dalje na kraju challenga).
 
 ### 13.3 Kako se smanjenja primenjuju na formulu
-- **V** smanjuješ **brojem serija**, a ne ponavljanjima: `serije_nove = max(2, round(serije × V))`. Piramide: vrh × √V (zadržava oblik). EMOM: broj serija × V.
+- **V** smanjuješ **brojem serija**, a ne ponavljanjima: `serije_nove = max(2, round(serije × V))` (legacy pravilo; kad plafon ili tolerisana doza traže manje, pobeđuje plafon i 0 serija je dozvoljeno, PRD D11). Piramide: vrh × √V (zadržava oblik). EMOM: broj serija × V.
 - **I plafon:** `% = min(% iz plana, plafon)`. Ako je plan 80% a plafon 60%, radiš ⌈0.60 × MAX⌉.
 - **Pauze:** `pauza × faktor` (EMOM interval se produžava za isti faktor, npr. 30s → 45s).
-- **Max za računanje:** u L0–L2 nemoj testirati vuču do otkaza. Testiraj do **tehničkog otkaza sa 2 ponavljanja u rezervi** i upiši `rezultat + 2`. Ako ni to ne ide, upiši `stari max × 0.8`.
+- **Max za računanje:** u L0–L2 nemoj testirati vuču do otkaza. Testiraj do **tehničkog otkaza sa 2 ponavljanja u rezervi** i upiši `observed` (urađeno) i prijavljeni RIR. `estimated = observed + RIR` je samo procena; training max je konzervativan (podrazumevano `observed`), bez "+2" (PRD D12). Ako ni to ne ide, upiši `stari max × 0.8`.
 
 ### 13.4 Pravilo bola (kada sme dalje)
 Skala 0–10 (0 = ništa, 10 = najgore):
@@ -682,7 +682,7 @@ Prati bol posebno za levu i desnu ruku i za oba mesta (spolja = teniski, unutra 
 | Apsolutni zgib | izbaciti do L4 | najveći intenzitet po ponavljanju |
 | Propadanje, propadanje na šipci, bench dips | tok P0–P4 (13.6) | najviše opterećuje tvoj lakat (duboki pregib + veliki teret na triceps) |
 | Zgib bez pomoći, ako je max < 8 | zgib sa gumom (pravilo iz Zimskog) | spušta I bez promene šeme |
-| Penalty serije (iznad maxa) | ravne serije 70% iste baze, bez kaznenih serija, dok je MAX zabranjen (L0–L3); u L4 plafon seče serije | rad do otkaza i iznad maxa je najteži za tetivu |
+| Penalty serije (iznad maxa) | ravne serije 70% Zs, bez kaznenih serija, u svakoj L fazi dok je lakat režim aktivan, uključujući L4 (PRD D13) | rad do otkaza i iznad maxa je najteži za tetivu |
 | Bottom hold (BH) u visu | top hold (TH) u L0–L1 | vis sa opruženim laktom pod celom težinom + stisak; TH je izometrija u pregibu (zadržaj, kao JR) |
 
 **Zadrži i pojačaj:** tempo serije (30X0) i izometrijske zadržaje (JR stil). Sporo spuštanje i zadržaji su "prijatni" za tetive i deo su većine rehab protokola. Pre svakog dana sa vučom uradi svoj rehab zagrevanje (npr. izometrija ekstenzora i fleksora ručnog zgloba). Hvat drži opušten koliko može ("ne gnječi šipku").
@@ -733,7 +733,7 @@ ULAZ
   režim:          "normal" | "lakat"
   faza_lakat:     L0..L4 (samo u režimu lakat, menja se po pravilu bola)
   faza_propadanje: P0..P4 (13.6), nezavisna od L faze
-  tolerisano:     { vežba: trenutni bezbolni volumen }   → donja granica volumena (13.2)
+  tolerisano:     { vežba: trenutni bezbolni volumen }   → referentna doza, ne donja granica (13.2, PRD D11)
   raspored:       dani u nedelji + tip dana (npr. pon/čet/sub upper, uto/pet noge, sre/ned odmor)
   fiksne_stavke:  rehab podlaktice (pon, čet uveče), prehab ramena (uz noge)
   bol_log:        [ {datum, ruka, strana, vežba, tokom, sutradan} ]   (za automatsku odluku 13.4)
@@ -757,7 +757,7 @@ MODIFIKATORI (po obrascu: vuča / potisak / noge)
   lakat:  vrednosti iz tabele 13.2 za trenutnu fazu
 ```
 
-Redosled koji generator primenjuje: **šablon (cilj) → spajanje na tvoj raspored (13.7) → % iz plana → I plafon → V (serije, ne ispod "tolerisano") → F (raspored dana) → pauze → zamene vežbi (13.5) i propadanja po P fazi (13.6) → ⌈⌉ zaokruživanje.**
+Redosled koji generator primenjuje: **šablon (cilj) → spajanje na tvoj raspored (13.7) → % iz plana → I plafon → V (serije; "tolerisano" je referentna doza, plafon pobeđuje i doza sme biti 0, PRD D11) → F (raspored dana) → pauze → zamene vežbi (13.5) i propadanja po P fazi (13.6) → ⌈⌉ zaokruživanje.**
 
 ---
 
