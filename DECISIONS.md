@@ -1175,3 +1175,26 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Provera latin-ext** radi `TgFontsTest` bez Androida: parsira `cmap` (formati 4 i 12) i `OS/2.usWeightClass` iz svakog TTF-a i traži č ć š ž đ Č Ć Š Ž Đ, cifre i znakove notacije (× – − · …); proverava i da se težine u `FontFamily`-jima teme poklapaju sa fajlovima.
 - **Razlog:** Ponovljiva provera umesto ručnog pregleda; jedan skup fajlova bez preuzimanja u runtime-u (D88).
 - **Fajlovi:** `android/core/designsystem/src/main/res/font/*`, `android/core/designsystem/src/main/res/drawable/ic_ph_*.xml`, `android/core/designsystem/src/main/assets/licenses/*`, `TgTypography.kt`, `TgIcons.kt`, T007.
+
+## D114-backup: kontejner, greške i granice čitanja `.tgbak` (T008)
+
+- **Kontekst:** D99 definiše raspored fajla i polja, ali ne kaže šta je `format` u header-u (TECH §7.1 ima broj `1`, D99 samo "`format`"), kako se razlikuju strukturalna oštećenja od pogrešne lozinke, ni gde je gornja granica KDF parametara koji se čitaju iz neautentifikovanog header-a.
+- **Odluka:**
+  - Kod je `:data` paket `dev.trening.data.backup` (`BackupContainer`, `BackupHeader`, `BackupPayload`, `BackupException`, `BackupFileName`, `BackupPasswordPolicy`, `KdfParams`, interni `BackupCrypto`); bez Android/Room klasa, testovi su obični JVM. API radi nad `ByteArray`: `BackupContainer.write(payload, password, kdf, random)`, `readHeader(bytes, supportedSchemaVersion)` (pregled pre lozinke) i `read(bytes, password, supportedSchemaVersion)`. SAF, tokovi i čitanje baze su T053 / T061; `supportedSchemaVersion` je Room verzija koju prosleđuje pozivalac.
+  - Header `format` je **broj** (kao u TECH §7.1) i mora biti jednak bajtu posle magic-a. Payload `format` je string `"trening-backup"` (DB §7.2). `createdAt` u header-u je `Instant.ofEpochMilli(created_at).toString()` (ISO-8601 UTC), pa paket ne čita sat.
+  - Greške (`BackupException`): `WrongPasswordOrCorrupt`, `NewerFormat(found, supported)`, `NewerSchema(found, supported)`, `HeaderMismatch(header, payload)`. **Sva strukturalna oštećenja** (loš magic, skraćen fajl, `format` 0, nevalidan JSON header-a ili payload-a, loš base64, pogrešan alg/dužina soli/nonce-a, gzip greška) su `WrongPasswordOrCorrupt`; ne postoji zasebna greška "nije backup", da se ništa ne otkriva. Redosled: bajt `format` > 1 → `NewerFormat`, pa `schemaVersion` iz header-a > podržane → `NewerSchema` (oba bez KDF-a i bez dešifrovanja), zatim KDF + GCM, gunzip, payload `format`, `format_version` > 1 → `NewerFormat`, header šema ≠ payload šema → `HeaderMismatch`. `schemaVersion` < 1 je oštećenje.
+  - Posledica redosleda: izmenjen header koji "kaže" noviju šemu daje `NewerSchema` pre provere autentičnosti (header je u tom trenutku neautentifikovan). To je poruka "ažuriraj aplikaciju", bez štete.
+  - Čitanje prihvata samo KDF parametre u opsegu m = 8·p…256 MiB, t = 1…16, p = 1…8 (`KdfParams.isReadable`); van opsega je oštećenje. Razlog: parametri se čitaju pre dešifrovanja, pa bi izmenjen fajl sa m = 2 GiB srušio telefon (OOM). Produkcioni parametri (64 MiB, t = 3, p = 1) ostavljaju prostor za pojačavanje. Raspakovani payload je ograničen na 256 MiB (gzip bomba).
+  - Provere u `read` ne porede `appVersion`/`engineVersion` header-a sa payload-om; AAD ih već štiti, a ticket traži samo šemu.
+  - `BackupPayload.tables` je `Map<String, List<Map<String, JsonPrimitive>>>`: jedan ključ po tabeli (`plan_day` je jedna lista, iako DB §7.2 spominje dva sloja u redosledu umetanja), vrednosti su `JsonPrimitive`/`JsonNull`, nikad ugnježden JSON. Redosled umetanja određuje T053 / T061.
+- **Razlog:** Jedan nerazlučiv ishod za pogrešnu lozinku i oštećenje (T008), odbrana od DoS-a preko header-a, i čist API koji T053 / T061 samo pozivaju.
+- **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/backup/*`, `android/data/src/test/kotlin/dev/trening/data/backup/*`, T008.
+
+## D115-backup: lozinka i ime fajla (T008)
+
+- **Kontekst:** PRD F12.6 i TECH §7.1 kažu "najmanje 12 znakova", NFC/UTF-8 i ime `trening-backup-YYYYMMDD-HHmm.tgbak` sa `-2`, `-3`…, ali ne kako se broje znaci, kojim redom se prijavljuju greške ni da li je poređenje imena osetljivo na velika slova.
+- **Odluka:**
+  - Dužina se računa u Unicode code point-ovima **posle NFC normalizacije** (11 puta "e" + kombinujući akcent je 11 znakova). Poređenje oba unosa je takođe posle NFC. Pravila su samo dužina i jednakost (razmaci se ne skraćuju, nema pravila o klasama znakova). Redosled provere: `TooShort`, pa `Mismatch`; ishod `PasswordCheck` (`Valid`, `TooShort(minLength, length)`, `Mismatch`) ne sadrži tekst lozinke. KDF uvek normalizuje lozinku u NFC UTF-8, pa isti fajl otvara složena i rastavljena varijanta; bajtovi lozinke i ključ se brišu (`fill(0)`) posle upotrebe, a paket ništa ne loguje niti čuva.
+  - `BackupFileName.generate(now: Instant, zone: ZoneId, existing: Set<String>)` koristi `Locale.ROOT` (uvek ASCII cifre), a poređenje sa postojećim imenima je **bez obzira na velika i mala slova** (SAF provajderi se razlikuju). Sufiksi su `-2`, `-3`…, uzima se prvi slobodan. Isto lokalno vreme koje se ponovi pri prelasku na zimsko dobija sufiks.
+- **Razlog:** Pravila su deterministička i testabilna; nikad se ne vraća ime koje već postoji.
+- **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/backup/BackupPasswordPolicy.kt`, `BackupFileName.kt`, T008.
