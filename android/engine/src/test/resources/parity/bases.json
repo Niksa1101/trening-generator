@@ -1,0 +1,4222 @@
+{
+  "constants": {
+    "AZ_MIN": 5,
+    "BUR_FALLBACK_REPS": 5,
+    "DERIVATIONS": [
+      {
+        "code": "N",
+        "factor": 0.8,
+        "from": "Z"
+      },
+      {
+        "code": "Zs",
+        "factor": 1.1,
+        "from": "Z"
+      },
+      {
+        "code": "Ps",
+        "factor": 1.2,
+        "from": "P"
+      }
+    ],
+    "ELBOW_FALLBACK_FACTOR": 0.8,
+    "ELBOW_NOT_TESTED": [
+      "AZ",
+      "Zs",
+      "Ns",
+      "Ps",
+      "BEEP_Z",
+      "BEEP_P"
+    ],
+    "MINIMUMS": {
+      "A": 10,
+      "N": 5,
+      "P": 5,
+      "S": 15,
+      "Z": 5,
+      "Zs": 5
+    },
+    "RIR_BONUS": 2,
+    "RIR_CODES": [
+      "Z",
+      "N",
+      "A",
+      "P"
+    ]
+  },
+  "sections": {
+    "bandRetestRequired": [
+      {
+        "input": {
+          "options": {},
+          "tests": [
+            {
+              "code": "Z",
+              "value": 4
+            },
+            {
+              "code": "S",
+              "value": 10
+            },
+            {
+              "code": "A",
+              "value": 9
+            },
+            {
+              "code": "P",
+              "value": 4
+            },
+            {
+              "code": "N",
+              "value": 4
+            },
+            {
+              "code": "Zs",
+              "value": 3
+            }
+          ]
+        },
+        "name": "bandRetestRequired: ispod minimuma",
+        "output": [
+          {
+            "code": "Z",
+            "min": 5,
+            "value": 4
+          },
+          {
+            "code": "S",
+            "min": 15,
+            "value": 10
+          },
+          {
+            "code": "A",
+            "min": 10,
+            "value": 9
+          },
+          {
+            "code": "P",
+            "min": 5,
+            "value": 4
+          },
+          {
+            "code": "N",
+            "min": 5,
+            "value": 4
+          },
+          {
+            "code": "Zs",
+            "min": 5,
+            "value": 3
+          }
+        ]
+      },
+      {
+        "input": {
+          "options": {},
+          "tests": [
+            {
+              "code": "Z",
+              "value": 5
+            },
+            {
+              "code": "S",
+              "value": 15
+            },
+            {
+              "code": "A",
+              "value": 10
+            },
+            {
+              "code": "P",
+              "value": 5
+            }
+          ]
+        },
+        "name": "bandRetestRequired: na minimumu",
+        "output": []
+      },
+      {
+        "input": {
+          "options": {},
+          "tests": [
+            {
+              "band": "x",
+              "code": "Z",
+              "value": 1
+            },
+            {
+              "band": "y",
+              "code": "S",
+              "value": 1
+            }
+          ]
+        },
+        "name": "bandRetestRequired: sa gumom",
+        "output": []
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 3
+            },
+            {
+              "code": "A",
+              "value": 8
+            },
+            {
+              "code": "P",
+              "value": 3
+            },
+            {
+              "code": "S",
+              "value": 10
+            },
+            {
+              "code": "N",
+              "value": 2
+            }
+          ]
+        },
+        "name": "bandRetestRequired: lakat: +2 za RIR baze",
+        "output": [
+          {
+            "code": "S",
+            "min": 15,
+            "value": 10
+          },
+          {
+            "code": "N",
+            "min": 5,
+            "value": 4
+          }
+        ]
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true
+          },
+          "tests": [
+            {
+              "carried": true,
+              "code": "Z",
+              "value": 3
+            },
+            {
+              "carried": true,
+              "code": "A",
+              "value": 8
+            }
+          ]
+        },
+        "name": "bandRetestRequired: lakat: carried bez bonusa",
+        "output": [
+          {
+            "code": "Z",
+            "min": 5,
+            "value": 3
+          },
+          {
+            "code": "A",
+            "min": 10,
+            "value": 8
+          }
+        ]
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true
+          },
+          "tests": [
+            {
+              "code": "Zs",
+              "value": 1
+            },
+            {
+              "code": "AZ",
+              "value": 0
+            },
+            {
+              "code": "Ps",
+              "value": 1
+            }
+          ]
+        },
+        "name": "bandRetestRequired: lakat: AZ/Zs/Ps se preskaču",
+        "output": []
+      },
+      {
+        "input": {
+          "options": {},
+          "tests": [
+            {
+              "code": "Z",
+              "value": null
+            }
+          ]
+        },
+        "name": "bandRetestRequired: null vrednost",
+        "output": []
+      },
+      {
+        "input": {
+          "options": {},
+          "tests": [
+            {
+              "code": "B",
+              "value": 1
+            },
+            {
+              "code": "BUR",
+              "value": 0
+            },
+            {
+              "code": "AZ",
+              "value": 0
+            }
+          ]
+        },
+        "name": "bandRetestRequired: baza bez minimuma",
+        "output": []
+      }
+    ],
+    "deriveMax": [
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": null,
+            "code": "Z",
+            "raw": 16,
+            "source": "testirano",
+            "value": 16
+          }
+        },
+        "name": "deriveMax(N iz Z 16 × 0.8)",
+        "output": {
+          "band": null,
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 13
+        }
+      },
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": "crvena",
+            "code": "Z",
+            "raw": 16,
+            "source": "testirano",
+            "value": 16
+          }
+        },
+        "name": "deriveMax(N iz Z 16 × 0.8 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 13
+        }
+      },
+      {
+        "input": {
+          "code": "Zs",
+          "factor": 1.1,
+          "from": {
+            "band": null,
+            "code": "Z",
+            "raw": 16,
+            "source": "testirano",
+            "value": 16
+          }
+        },
+        "name": "deriveMax(Zs iz Z 16 × 1.1)",
+        "output": {
+          "band": null,
+          "code": "Zs",
+          "derivedFrom": "Z",
+          "factor": 1.1,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 18
+        }
+      },
+      {
+        "input": {
+          "code": "Zs",
+          "factor": 1.1,
+          "from": {
+            "band": "crvena",
+            "code": "Z",
+            "raw": 16,
+            "source": "testirano",
+            "value": 16
+          }
+        },
+        "name": "deriveMax(Zs iz Z 16 × 1.1 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "Zs",
+          "derivedFrom": "Z",
+          "factor": 1.1,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 18
+        }
+      },
+      {
+        "input": {
+          "code": "Ps",
+          "factor": 1.2,
+          "from": {
+            "band": null,
+            "code": "P",
+            "raw": 40,
+            "source": "testirano",
+            "value": 40
+          }
+        },
+        "name": "deriveMax(Ps iz P 40 × 1.2)",
+        "output": {
+          "band": null,
+          "code": "Ps",
+          "derivedFrom": "P",
+          "factor": 1.2,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 48
+        }
+      },
+      {
+        "input": {
+          "code": "Ps",
+          "factor": 1.2,
+          "from": {
+            "band": "crvena",
+            "code": "P",
+            "raw": 40,
+            "source": "testirano",
+            "value": 40
+          }
+        },
+        "name": "deriveMax(Ps iz P 40 × 1.2 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "Ps",
+          "derivedFrom": "P",
+          "factor": 1.2,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 48
+        }
+      },
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": null,
+            "code": "Z",
+            "raw": 7,
+            "source": "testirano",
+            "value": 7
+          }
+        },
+        "name": "deriveMax(N iz Z 7 × 0.8)",
+        "output": {
+          "band": null,
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 6
+        }
+      },
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": "crvena",
+            "code": "Z",
+            "raw": 7,
+            "source": "testirano",
+            "value": 7
+          }
+        },
+        "name": "deriveMax(N iz Z 7 × 0.8 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 6
+        }
+      },
+      {
+        "input": {
+          "code": "Zs",
+          "factor": 1.1,
+          "from": {
+            "band": null,
+            "code": "Z",
+            "raw": 0,
+            "source": "testirano",
+            "value": 0
+          }
+        },
+        "name": "deriveMax(Zs iz Z 0 × 1.1)",
+        "output": {
+          "band": null,
+          "code": "Zs",
+          "derivedFrom": "Z",
+          "factor": 1.1,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 0
+        }
+      },
+      {
+        "input": {
+          "code": "Zs",
+          "factor": 1.1,
+          "from": {
+            "band": "crvena",
+            "code": "Z",
+            "raw": 0,
+            "source": "testirano",
+            "value": 0
+          }
+        },
+        "name": "deriveMax(Zs iz Z 0 × 1.1 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "Zs",
+          "derivedFrom": "Z",
+          "factor": 1.1,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 0
+        }
+      },
+      {
+        "input": {
+          "code": "Ps",
+          "factor": 1.2,
+          "from": {
+            "band": null,
+            "code": "P",
+            "raw": 5,
+            "source": "testirano",
+            "value": 5
+          }
+        },
+        "name": "deriveMax(Ps iz P 5 × 1.2)",
+        "output": {
+          "band": null,
+          "code": "Ps",
+          "derivedFrom": "P",
+          "factor": 1.2,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 6
+        }
+      },
+      {
+        "input": {
+          "code": "Ps",
+          "factor": 1.2,
+          "from": {
+            "band": "crvena",
+            "code": "P",
+            "raw": 5,
+            "source": "testirano",
+            "value": 5
+          }
+        },
+        "name": "deriveMax(Ps iz P 5 × 1.2 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "Ps",
+          "derivedFrom": "P",
+          "factor": 1.2,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 6
+        }
+      },
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": null,
+            "code": "Z",
+            "raw": 43,
+            "source": "testirano",
+            "value": 43
+          }
+        },
+        "name": "deriveMax(N iz Z 43 × 0.8)",
+        "output": {
+          "band": null,
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 35
+        }
+      },
+      {
+        "input": {
+          "code": "N",
+          "factor": 0.8,
+          "from": {
+            "band": "crvena",
+            "code": "Z",
+            "raw": 43,
+            "source": "testirano",
+            "value": 43
+          }
+        },
+        "name": "deriveMax(N iz Z 43 × 0.8 guma)",
+        "output": {
+          "band": "crvena",
+          "code": "N",
+          "derivedFrom": "Z",
+          "factor": 0.8,
+          "raw": null,
+          "source": "izvedeno",
+          "value": 35
+        }
+      }
+    ],
+    "resolveMaxes": [
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": 3
+            },
+            {
+              "code": "Zs",
+              "value": 21
+            },
+            {
+              "code": "N",
+              "value": 15
+            },
+            {
+              "code": "Ps",
+              "value": 47
+            }
+          ]
+        },
+        "name": "resolveMaxes: osnovni zimski",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "AZ": {
+              "band": null,
+              "code": "AZ",
+              "raw": 3,
+              "source": "testirano",
+              "value": 3
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "raw": 15,
+              "source": "testirano",
+              "value": 15
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "raw": 47,
+              "source": "testirano",
+              "value": 47
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "raw": 21,
+              "source": "testirano",
+              "value": 21
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: izvedeni N, Zs, Ps iz Z i P",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "N",
+              "value": 30
+            },
+            {
+              "code": "Zs",
+              "value": 20
+            },
+            {
+              "code": "Ps",
+              "value": 40
+            }
+          ]
+        },
+        "name": "resolveMaxes: izvedeni se ne prepisuju testiranim",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "raw": 20,
+              "source": "testirano",
+              "value": 20
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "Ns",
+              "value": 12
+            }
+          ]
+        },
+        "name": "resolveMaxes: Ns se ne izvodi",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "Ns": {
+              "band": null,
+              "code": "Ns",
+              "raw": 12,
+              "source": "testirano",
+              "value": 12
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": 5
+            }
+          ]
+        },
+        "name": "resolveMaxes: AZ 5 (granica)",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": false,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "AZ": {
+              "band": null,
+              "code": "AZ",
+              "raw": 5,
+              "source": "testirano",
+              "value": 5
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": 4
+            }
+          ]
+        },
+        "name": "resolveMaxes: AZ 4 → bezAZ",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "AZ": {
+              "band": null,
+              "code": "AZ",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": 0
+            }
+          ]
+        },
+        "name": "resolveMaxes: AZ 0",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "AZ": {
+              "band": null,
+              "code": "AZ",
+              "raw": 0,
+              "source": "testirano",
+              "value": 0
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: bez AZ",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": null
+            }
+          ]
+        },
+        "name": "resolveMaxes: AZ null",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "beast"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: beast bez BUR → burFallback",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": true,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "beast"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "BUR",
+              "value": 25
+            }
+          ]
+        },
+        "name": "resolveMaxes: beast sa BUR",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "BUR": {
+              "band": null,
+              "code": "BUR",
+              "raw": 25,
+              "source": "testirano",
+              "value": 25
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: letnji bez BUR nije burFallback",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "S",
+              "value": 58
+            }
+          ]
+        },
+        "name": "resolveMaxes: nedostaju obavezne baze",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [
+            "A",
+            "P",
+            "B"
+          ],
+          "noDipsMax": false,
+          "values": {
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": null
+            },
+            {
+              "code": "A",
+              "value": null
+            },
+            {
+              "code": "P",
+              "value": null
+            },
+            {
+              "code": "S",
+              "value": null
+            },
+            {
+              "code": "B",
+              "value": null
+            }
+          ]
+        },
+        "name": "resolveMaxes: sve vrednosti null",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [
+            "Z",
+            "A",
+            "P",
+            "S",
+            "B"
+          ],
+          "noDipsMax": false,
+          "values": {}
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": []
+        },
+        "name": "resolveMaxes: prazan ulaz",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [
+            "Z",
+            "A",
+            "P",
+            "S",
+            "B"
+          ],
+          "noDipsMax": false,
+          "values": {}
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "band": "crvena",
+              "code": "Z",
+              "value": 4
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "band": "plava",
+              "code": "P",
+              "value": 4
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: guma se nasleđuje na izvedene",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": "crvena",
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 4
+            },
+            "P": {
+              "band": "plava",
+              "code": "P",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Ps": {
+              "band": "plava",
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": "crvena",
+              "code": "Z",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Zs": {
+              "band": "crvena",
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "band": "",
+              "code": "Z",
+              "value": 4
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: guma prazan string = bez gume",
+        "output": {
+          "bandRetest": [
+            {
+              "code": "Z",
+              "min": 5,
+              "value": 4
+            }
+          ],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 4
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 4
+            },
+            {
+              "code": "A",
+              "value": 9
+            },
+            {
+              "code": "P",
+              "value": 4
+            },
+            {
+              "code": "S",
+              "value": 14
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: ispod minimuma bez gume → bandRetest",
+        "output": {
+          "bandRetest": [
+            {
+              "code": "Z",
+              "min": 5,
+              "value": 4
+            },
+            {
+              "code": "A",
+              "min": 10,
+              "value": 9
+            },
+            {
+              "code": "P",
+              "min": 5,
+              "value": 4
+            },
+            {
+              "code": "S",
+              "min": 15,
+              "value": 14
+            }
+          ],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 9,
+              "source": "testirano",
+              "value": 9
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 4
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 14,
+              "source": "testirano",
+              "value": 14
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "band": "x",
+              "code": "Z",
+              "value": 4
+            },
+            {
+              "band": "y",
+              "code": "A",
+              "value": 9
+            },
+            {
+              "band": "z",
+              "code": "P",
+              "value": 4
+            },
+            {
+              "band": "w",
+              "code": "S",
+              "value": 14
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: ispod minimuma sa gumom → nema bandRetest",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": "y",
+              "code": "A",
+              "raw": 9,
+              "source": "testirano",
+              "value": 9
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": "x",
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 4
+            },
+            "P": {
+              "band": "z",
+              "code": "P",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Ps": {
+              "band": "z",
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            },
+            "S": {
+              "band": "w",
+              "code": "S",
+              "raw": 14,
+              "source": "testirano",
+              "value": 14
+            },
+            "Z": {
+              "band": "x",
+              "code": "Z",
+              "raw": 4,
+              "source": "testirano",
+              "value": 4
+            },
+            "Zs": {
+              "band": "x",
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "carried": true,
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "carried": true,
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: preneti (carried) maxevi",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "prenet",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "prenet",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "carried": true,
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: preneti nemaju RIR bonus u lakat režimu",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "prenet",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "N",
+              "value": 12
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: RIR +2 za Z, N, A, P",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "raw": 12,
+              "source": "rir_korigovano",
+              "value": 14
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "rir_korigovano",
+              "value": 18
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 20
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "AZ",
+              "value": 8
+            },
+            {
+              "code": "Zs",
+              "value": 20
+            },
+            {
+              "code": "Ns",
+              "value": 10
+            },
+            {
+              "code": "Ps",
+              "value": 50
+            },
+            {
+              "code": "BEEP_Z",
+              "value": 12
+            },
+            {
+              "code": "BEEP_P",
+              "value": 14
+            },
+            {
+              "code": "BEEP_S",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: AZ, Zs, Ns, Ps, beep se ignorišu",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [
+            "AZ",
+            "Zs",
+            "Ns",
+            "Ps",
+            "BEEP_Z",
+            "BEEP_P"
+          ],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "BEEP_S": {
+              "band": null,
+              "code": "BEEP_S",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 15
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "rir_korigovano",
+              "value": 18
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 20
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: bez P → noDipsMax",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": true,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 15
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "rir_korigovano",
+              "value": 18
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 20
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "previous": {
+              "A": 45,
+              "N": 17,
+              "Z": 21
+            },
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "P",
+              "value": 40
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: previous fallback ⌈0.8 × stari⌉",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "derivedFrom": "A",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 36
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "N",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 14
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 17
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 19
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "previous": {
+              "A": 100,
+              "Z": 100
+            },
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: previous se ne koristi kad je testirano",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 15
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "rir_korigovano",
+              "value": 18
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 20
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "previous": {
+              "A": 45,
+              "Z": 21
+            },
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "P",
+              "value": 40
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: previous ne važi van lakat režima",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [
+            "Z",
+            "A"
+          ],
+          "noDipsMax": false,
+          "values": {
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "previous": {
+              "A": 30,
+              "P": 40,
+              "Z": 20
+            },
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: previous za P se ignoriše",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": true,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "derivedFrom": "A",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 24
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 2
+            },
+            {
+              "code": "A",
+              "value": 7
+            },
+            {
+              "code": "P",
+              "value": 3
+            },
+            {
+              "code": "S",
+              "value": 14
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: lakat: bandRetest računa vrednost + 2",
+        "output": {
+          "bandRetest": [
+            {
+              "code": "Z",
+              "min": 5,
+              "value": 4
+            },
+            {
+              "code": "A",
+              "min": 10,
+              "value": 9
+            },
+            {
+              "code": "S",
+              "min": 15,
+              "value": 14
+            }
+          ],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 7,
+              "source": "rir_korigovano",
+              "value": 9
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 4
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 3,
+              "source": "rir_korigovano",
+              "value": 5
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 6
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 14,
+              "source": "testirano",
+              "value": 14
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 2,
+              "source": "rir_korigovano",
+              "value": 4
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 5
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 7
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 7
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: ceil u izvedenim: N = ⌈0.8 × Z⌉",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 6
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 7,
+              "source": "testirano",
+              "value": 7
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 9
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 7,
+              "source": "testirano",
+              "value": 7
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 8
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 500
+            },
+            {
+              "code": "A",
+              "value": 500
+            },
+            {
+              "code": "P",
+              "value": 500
+            },
+            {
+              "code": "S",
+              "value": 500
+            },
+            {
+              "code": "B",
+              "value": 500
+            }
+          ]
+        },
+        "name": "resolveMaxes: vrednost 500 (granica)",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 500,
+              "source": "testirano",
+              "value": 500
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 500,
+              "source": "testirano",
+              "value": 500
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 400
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 500,
+              "source": "testirano",
+              "value": 500
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 600
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 500,
+              "source": "testirano",
+              "value": 500
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 500,
+              "source": "testirano",
+              "value": 500
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 550
+            }
+          }
+        }
+      },
+      {
+        "error": {
+          "message": "Dupli test: Z",
+          "type": "RangeError"
+        },
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "Z",
+              "value": 17
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: dupli test"
+      },
+      {
+        "error": {
+          "message": "Rezultat Z mora biti ceo broj 0–500, dobijeno -1",
+          "type": "RangeError"
+        },
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": -1
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: negativna vrednost"
+      },
+      {
+        "error": {
+          "message": "Rezultat Z mora biti ceo broj 0–500, dobijeno 501",
+          "type": "RangeError"
+        },
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 501
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: vrednost 501"
+      },
+      {
+        "error": {
+          "message": "Rezultat Z mora biti ceo broj 0–500, dobijeno 16.5",
+          "type": "RangeError"
+        },
+        "input": {
+          "options": {
+            "template": "letnji"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16.5
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            }
+          ]
+        },
+        "name": "resolveMaxes: razlomljena vrednost"
+      },
+      {
+        "input": {
+          "options": {
+            "template": "zimski"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "P_GUMA",
+              "value": 12
+            },
+            {
+              "code": "BEEP_Z",
+              "value": 14
+            },
+            {
+              "code": "BEEP_P",
+              "value": 20
+            },
+            {
+              "code": "BEEP_S",
+              "value": 35
+            }
+          ]
+        },
+        "name": "resolveMaxes: P_GUMA i BEEP testovi",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "testirano",
+              "value": 38
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "BEEP_P": {
+              "band": null,
+              "code": "BEEP_P",
+              "raw": 20,
+              "source": "testirano",
+              "value": 20
+            },
+            "BEEP_S": {
+              "band": null,
+              "code": "BEEP_S",
+              "raw": 35,
+              "source": "testirano",
+              "value": 35
+            },
+            "BEEP_Z": {
+              "band": null,
+              "code": "BEEP_Z",
+              "raw": 14,
+              "source": "testirano",
+              "value": 14
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 13
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "testirano",
+              "value": 40
+            },
+            "P_GUMA": {
+              "band": null,
+              "code": "P_GUMA",
+              "raw": 12,
+              "source": "testirano",
+              "value": 12
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 48
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "testirano",
+              "value": 16
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 18
+            }
+          }
+        }
+      },
+      {
+        "input": {
+          "options": {
+            "elbowMode": true,
+            "template": "beast"
+          },
+          "tests": [
+            {
+              "code": "Z",
+              "value": 16
+            },
+            {
+              "code": "A",
+              "value": 38
+            },
+            {
+              "code": "P",
+              "value": 40
+            },
+            {
+              "code": "S",
+              "value": 58
+            },
+            {
+              "code": "B",
+              "value": 30
+            },
+            {
+              "code": "BUR",
+              "value": 20
+            }
+          ]
+        },
+        "name": "resolveMaxes: BUR u elbow režimu (testira se)",
+        "output": {
+          "bandRetest": [],
+          "bezAZ": true,
+          "burFallback": false,
+          "ignored": [],
+          "missing": [],
+          "noDipsMax": false,
+          "values": {
+            "A": {
+              "band": null,
+              "code": "A",
+              "raw": 38,
+              "source": "rir_korigovano",
+              "value": 40
+            },
+            "B": {
+              "band": null,
+              "code": "B",
+              "raw": 30,
+              "source": "testirano",
+              "value": 30
+            },
+            "BUR": {
+              "band": null,
+              "code": "BUR",
+              "raw": 20,
+              "source": "testirano",
+              "value": 20
+            },
+            "N": {
+              "band": null,
+              "code": "N",
+              "derivedFrom": "Z",
+              "factor": 0.8,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 15
+            },
+            "P": {
+              "band": null,
+              "code": "P",
+              "raw": 40,
+              "source": "rir_korigovano",
+              "value": 42
+            },
+            "Ps": {
+              "band": null,
+              "code": "Ps",
+              "derivedFrom": "P",
+              "factor": 1.2,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 51
+            },
+            "S": {
+              "band": null,
+              "code": "S",
+              "raw": 58,
+              "source": "testirano",
+              "value": 58
+            },
+            "Z": {
+              "band": null,
+              "code": "Z",
+              "raw": 16,
+              "source": "rir_korigovano",
+              "value": 18
+            },
+            "Zs": {
+              "band": null,
+              "code": "Zs",
+              "derivedFrom": "Z",
+              "factor": 1.1,
+              "raw": null,
+              "source": "izvedeno",
+              "value": 20
+            }
+          }
+        }
+      }
+    ],
+    "testedCodes": [
+      {
+        "input": {
+          "elbowMode": false,
+          "includeBurpi": false
+        },
+        "name": "testedCodes elbow=false burpi=false",
+        "output": [
+          "AZ",
+          "P",
+          "A",
+          "Z",
+          "Ps",
+          "Zs",
+          "B",
+          "Ns",
+          "S",
+          "N",
+          "BEEP_P",
+          "BEEP_Z",
+          "BEEP_S"
+        ]
+      },
+      {
+        "input": {
+          "elbowMode": false,
+          "includeBurpi": true
+        },
+        "name": "testedCodes elbow=false burpi=true",
+        "output": [
+          "AZ",
+          "P",
+          "A",
+          "Z",
+          "Ps",
+          "Zs",
+          "B",
+          "Ns",
+          "S",
+          "N",
+          "BEEP_P",
+          "BEEP_Z",
+          "BEEP_S",
+          "BUR"
+        ]
+      },
+      {
+        "input": {
+          "elbowMode": true,
+          "includeBurpi": false
+        },
+        "name": "testedCodes elbow=true burpi=false",
+        "output": [
+          "A",
+          "Z",
+          "B",
+          "S",
+          "N",
+          "BEEP_S"
+        ]
+      },
+      {
+        "input": {
+          "elbowMode": true,
+          "includeBurpi": true
+        },
+        "name": "testedCodes elbow=true burpi=true",
+        "output": [
+          "A",
+          "Z",
+          "B",
+          "S",
+          "N",
+          "BEEP_S",
+          "BUR"
+        ]
+      },
+      {
+        "input": {},
+        "name": "testedCodes prazne opcije",
+        "output": [
+          "AZ",
+          "P",
+          "A",
+          "Z",
+          "Ps",
+          "Zs",
+          "B",
+          "Ns",
+          "S",
+          "N",
+          "BEEP_P",
+          "BEEP_Z",
+          "BEEP_S"
+        ]
+      }
+    ]
+  }
+}

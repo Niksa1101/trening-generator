@@ -1,0 +1,1304 @@
+{
+  "byFamily": {
+    "abs": [
+      "crunch",
+      "reverse_crunch",
+      "plank_podlaktice",
+      "bocni_plank",
+      "dead_bug",
+      "hollow_hold",
+      "russian_twist",
+      "podizanje_nogu_lezeci",
+      "podizanje_nogu_vis",
+      "toes_to_bar"
+    ],
+    "australijski": [
+      "australijski_zgib",
+      "australijski_chin_up"
+    ],
+    "burpi": [
+      "burpi",
+      "burpi_sa_sklekom",
+      "polu_burpi",
+      "polu_burpi_bez_skleka"
+    ],
+    "hiit": [
+      "jumping_jacks",
+      "high_knees",
+      "mountain_climbers",
+      "skater"
+    ],
+    "noge": [
+      "bugarski_cucanj",
+      "cucanj",
+      "skok_cucanj",
+      "zakorak",
+      "iskorak",
+      "skok_iskorak",
+      "glute_bridge",
+      "glute_bridge_1n",
+      "glute_lever",
+      "hamstring_lever",
+      "hamstring_lever_1n",
+      "wall_sit"
+    ],
+    "p_prevezba": [
+      "zadrzaj_gore_propadanje",
+      "zadrzaj_pola_puta_propadanje",
+      "ekstenzija_tricepsa_guma",
+      "negativ_propadanje",
+      "propadanje_guma"
+    ],
+    "propadanje": [
+      "propadanje",
+      "propadanje_na_sipci",
+      "bench_dips",
+      "skullcrusher"
+    ],
+    "sklek": [
+      "sklek",
+      "incline_sklek",
+      "decline_sklek",
+      "pike_sklek",
+      "uski_sklek",
+      "uski_incline_sklek"
+    ],
+    "tekst": [
+      "rehab_podlaktice",
+      "prehab_ramena",
+      "mobilnost"
+    ],
+    "zgib": [
+      "zgib",
+      "neutralni_zgib",
+      "siroki_neutralni_zgib",
+      "chin_up",
+      "apsolutni_zgib"
+    ]
+  },
+  "byPattern": {
+    "core": [
+      "burpi",
+      "burpi_sa_sklekom",
+      "polu_burpi",
+      "polu_burpi_bez_skleka",
+      "crunch",
+      "reverse_crunch",
+      "plank_podlaktice",
+      "bocni_plank",
+      "dead_bug",
+      "hollow_hold",
+      "russian_twist",
+      "podizanje_nogu_lezeci",
+      "podizanje_nogu_vis",
+      "toes_to_bar",
+      "jumping_jacks",
+      "high_knees",
+      "mountain_climbers",
+      "skater"
+    ],
+    "noge": [
+      "bugarski_cucanj",
+      "cucanj",
+      "skok_cucanj",
+      "zakorak",
+      "iskorak",
+      "skok_iskorak",
+      "glute_bridge",
+      "glute_bridge_1n",
+      "glute_lever",
+      "hamstring_lever",
+      "hamstring_lever_1n",
+      "wall_sit"
+    ],
+    "potisak": [
+      "propadanje",
+      "propadanje_na_sipci",
+      "bench_dips",
+      "skullcrusher",
+      "sklek",
+      "incline_sklek",
+      "decline_sklek",
+      "pike_sklek",
+      "uski_sklek",
+      "uski_incline_sklek",
+      "zadrzaj_gore_propadanje",
+      "zadrzaj_pola_puta_propadanje",
+      "ekstenzija_tricepsa_guma",
+      "negativ_propadanje",
+      "propadanje_guma"
+    ],
+    "vuca": [
+      "zgib",
+      "neutralni_zgib",
+      "siroki_neutralni_zgib",
+      "chin_up",
+      "apsolutni_zgib",
+      "australijski_zgib",
+      "australijski_chin_up"
+    ]
+  },
+  "description": "Katalog vežbi (exercises.ts) i enum kodovi (types.ts). exerciseOrder = redosled ključeva u katalogu (iteracija `Object.keys`); byFamily/byPattern su u tom redosledu.",
+  "dipsFamily": [
+    "propadanje",
+    "propadanje_na_sipci",
+    "bench_dips",
+    "skullcrusher"
+  ],
+  "enums": {
+    "BLOCK_KINDS": [
+      "ravne",
+      "top_backoff",
+      "superset",
+      "kompleks",
+      "silazne",
+      "piramida_silazna",
+      "piramida_puna",
+      "lestvica",
+      "emom",
+      "talas",
+      "tempo",
+      "myo",
+      "jr",
+      "ladder",
+      "kruzni",
+      "active_rest",
+      "abs",
+      "hiit",
+      "tekst",
+      "test",
+      "th_bh",
+      "penalty"
+    ],
+    "DAY_ROLES": [
+      "upper",
+      "noge"
+    ],
+    "DAY_TYPES": [
+      "upper",
+      "noge",
+      "odmor",
+      "test"
+    ],
+    "DIPS_PHASES": [
+      "P0",
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ],
+    "ELBOW_PHASES": [
+      "L0",
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "EXERCISE_CODES": [
+      "zgib",
+      "neutralni_zgib",
+      "siroki_neutralni_zgib",
+      "chin_up",
+      "apsolutni_zgib",
+      "australijski_zgib",
+      "australijski_chin_up",
+      "propadanje",
+      "propadanje_na_sipci",
+      "bench_dips",
+      "skullcrusher",
+      "sklek",
+      "incline_sklek",
+      "decline_sklek",
+      "pike_sklek",
+      "uski_sklek",
+      "uski_incline_sklek",
+      "zadrzaj_gore_propadanje",
+      "zadrzaj_pola_puta_propadanje",
+      "ekstenzija_tricepsa_guma",
+      "negativ_propadanje",
+      "propadanje_guma",
+      "burpi",
+      "burpi_sa_sklekom",
+      "polu_burpi",
+      "polu_burpi_bez_skleka",
+      "bugarski_cucanj",
+      "cucanj",
+      "skok_cucanj",
+      "zakorak",
+      "iskorak",
+      "skok_iskorak",
+      "glute_bridge",
+      "glute_bridge_1n",
+      "glute_lever",
+      "hamstring_lever",
+      "hamstring_lever_1n",
+      "wall_sit",
+      "crunch",
+      "reverse_crunch",
+      "plank_podlaktice",
+      "bocni_plank",
+      "dead_bug",
+      "hollow_hold",
+      "russian_twist",
+      "podizanje_nogu_lezeci",
+      "podizanje_nogu_vis",
+      "toes_to_bar",
+      "jumping_jacks",
+      "high_knees",
+      "mountain_climbers",
+      "skater",
+      "rehab_podlaktice",
+      "prehab_ramena",
+      "mobilnost"
+    ],
+    "EXERCISE_FAMILIES": [
+      "zgib",
+      "australijski",
+      "propadanje",
+      "sklek",
+      "p_prevezba",
+      "burpi",
+      "noge",
+      "abs",
+      "hiit",
+      "tekst"
+    ],
+    "GOALS": [
+      "max",
+      "izdrzljivost",
+      "izgled"
+    ],
+    "GRIPS": [
+      "chin",
+      "pronacija",
+      "siroki",
+      "neutralni"
+    ],
+    "MAX_SOURCES": [
+      "testirano",
+      "izvedeno",
+      "rir_korigovano",
+      "prenet"
+    ],
+    "PATTERNS": [
+      "vuca",
+      "potisak",
+      "noge",
+      "core"
+    ],
+    "REST_KINDS": [
+      "fiksna",
+      "do",
+      "minimalna",
+      "emom",
+      "po_ponavljanju",
+      "active_rest",
+      "nema"
+    ],
+    "SCHEDULE_DAYS": [
+      "pon",
+      "uto",
+      "sre",
+      "cet",
+      "pet",
+      "sub",
+      "ned"
+    ],
+    "SCHEDULE_SLOTS": [
+      "upper",
+      "noge",
+      "odmor"
+    ],
+    "TEMPLATE_IDS": [
+      "zimski",
+      "beast",
+      "letnji"
+    ],
+    "TEST_CODES": [
+      "AZ",
+      "Z",
+      "Zs",
+      "N",
+      "Ns",
+      "A",
+      "P",
+      "Ps",
+      "S",
+      "B",
+      "BUR",
+      "BEEP_Z",
+      "BEEP_S",
+      "BEEP_P",
+      "P_GUMA"
+    ],
+    "TEST_PROTOCOLS": [
+      "max",
+      "max_60s",
+      "beep"
+    ],
+    "WEEK_KINDS": [
+      "test",
+      "trening",
+      "lakat_deload",
+      "deload",
+      "retest"
+    ]
+  },
+  "exerciseOrder": [
+    "zgib",
+    "neutralni_zgib",
+    "siroki_neutralni_zgib",
+    "chin_up",
+    "apsolutni_zgib",
+    "australijski_zgib",
+    "australijski_chin_up",
+    "propadanje",
+    "propadanje_na_sipci",
+    "bench_dips",
+    "skullcrusher",
+    "sklek",
+    "incline_sklek",
+    "decline_sklek",
+    "pike_sklek",
+    "uski_sklek",
+    "uski_incline_sklek",
+    "zadrzaj_gore_propadanje",
+    "zadrzaj_pola_puta_propadanje",
+    "ekstenzija_tricepsa_guma",
+    "negativ_propadanje",
+    "propadanje_guma",
+    "burpi",
+    "burpi_sa_sklekom",
+    "polu_burpi",
+    "polu_burpi_bez_skleka",
+    "bugarski_cucanj",
+    "cucanj",
+    "skok_cucanj",
+    "zakorak",
+    "iskorak",
+    "skok_iskorak",
+    "glute_bridge",
+    "glute_bridge_1n",
+    "glute_lever",
+    "hamstring_lever",
+    "hamstring_lever_1n",
+    "wall_sit",
+    "crunch",
+    "reverse_crunch",
+    "plank_podlaktice",
+    "bocni_plank",
+    "dead_bug",
+    "hollow_hold",
+    "russian_twist",
+    "podizanje_nogu_lezeci",
+    "podizanje_nogu_vis",
+    "toes_to_bar",
+    "jumping_jacks",
+    "high_knees",
+    "mountain_climbers",
+    "skater",
+    "rehab_podlaktice",
+    "prehab_ramena",
+    "mobilnost"
+  ],
+  "exercises": [
+    {
+      "bar": true,
+      "code": "zgib",
+      "defaultBase": "Z",
+      "family": "zgib",
+      "grip": "pronacija",
+      "hang": true,
+      "name": "Zgib",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "neutralni_zgib",
+      "defaultBase": "N",
+      "family": "zgib",
+      "grip": "neutralni",
+      "hang": true,
+      "name": "Neutralni zgib",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "siroki_neutralni_zgib",
+      "defaultBase": "N",
+      "family": "zgib",
+      "grip": "siroki",
+      "hang": true,
+      "name": "Široki neutralni zgib",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "chin_up",
+      "defaultBase": "N",
+      "family": "zgib",
+      "grip": "chin",
+      "hang": true,
+      "name": "Chin-up (podhvat)",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "apsolutni_zgib",
+      "defaultBase": "AZ",
+      "family": "zgib",
+      "grip": "pronacija",
+      "hang": true,
+      "name": "Apsolutni zgib",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "australijski_zgib",
+      "defaultBase": "A",
+      "family": "australijski",
+      "grip": "pronacija",
+      "hang": false,
+      "name": "Australijski zgib",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "australijski_chin_up",
+      "defaultBase": "A",
+      "family": "australijski",
+      "grip": "chin",
+      "hang": false,
+      "name": "Australijski chin-up",
+      "pattern": "vuca",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "propadanje",
+      "defaultBase": "P",
+      "family": "propadanje",
+      "grip": null,
+      "hang": false,
+      "name": "Propadanje",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "propadanje_na_sipci",
+      "defaultBase": "P",
+      "family": "propadanje",
+      "grip": null,
+      "hang": false,
+      "name": "Propadanje na šipci",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "bench_dips",
+      "defaultBase": "S",
+      "family": "propadanje",
+      "grip": null,
+      "hang": false,
+      "name": "Bench dips (propadanje na klupi)",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "skullcrusher",
+      "defaultBase": "P",
+      "family": "propadanje",
+      "grip": null,
+      "hang": false,
+      "name": "Skullcrusher",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "incline_sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Incline sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "decline_sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Decline sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "pike_sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Pike sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "uski_sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Uski sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "uski_incline_sklek",
+      "defaultBase": "S",
+      "family": "sklek",
+      "grip": null,
+      "hang": false,
+      "name": "Uski incline sklek",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "zadrzaj_gore_propadanje",
+      "defaultBase": null,
+      "family": "p_prevezba",
+      "grip": null,
+      "hang": false,
+      "name": "Zadržaj u gornjoj poziciji propadanja",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "zadrzaj_pola_puta_propadanje",
+      "defaultBase": null,
+      "family": "p_prevezba",
+      "grip": null,
+      "hang": false,
+      "name": "Zadržaj na pola puta (propadanje)",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "ekstenzija_tricepsa_guma",
+      "defaultBase": null,
+      "family": "p_prevezba",
+      "grip": null,
+      "hang": false,
+      "name": "Ekstenzija tricepsa sa gumom",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "negativ_propadanje",
+      "defaultBase": null,
+      "family": "p_prevezba",
+      "grip": null,
+      "hang": false,
+      "name": "Negativno propadanje (sporo spuštanje)",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "propadanje_guma",
+      "defaultBase": "P_GUMA",
+      "family": "p_prevezba",
+      "grip": null,
+      "hang": false,
+      "name": "Propadanje sa gumom",
+      "pattern": "potisak",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "burpi",
+      "defaultBase": "BUR",
+      "family": "burpi",
+      "grip": null,
+      "hang": false,
+      "name": "Burpi",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "burpi_sa_sklekom",
+      "defaultBase": "BUR",
+      "family": "burpi",
+      "grip": null,
+      "hang": false,
+      "name": "Burpi sa sklekom",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "polu_burpi",
+      "defaultBase": "BUR",
+      "family": "burpi",
+      "grip": null,
+      "hang": false,
+      "name": "Polu-burpi",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "polu_burpi_bez_skleka",
+      "defaultBase": "BUR",
+      "family": "burpi",
+      "grip": null,
+      "hang": false,
+      "name": "Polu-burpi bez skleka",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "bugarski_cucanj",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Bugarski čučanj",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "cucanj",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Čučanj",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "skok_cucanj",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Skok čučanj",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "zakorak",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Zakorak",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "iskorak",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Iskorak",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "skok_iskorak",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Skok iskorak",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "glute_bridge",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Glute bridge",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "glute_bridge_1n",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Jednonožni glute bridge",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "glute_lever",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Glute lever",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "hamstring_lever",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Hamstring lever",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "hamstring_lever_1n",
+      "defaultBase": "B",
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Jednonožni hamstring lever",
+      "pattern": "noge",
+      "perLeg": true,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "wall_sit",
+      "defaultBase": null,
+      "family": "noge",
+      "grip": null,
+      "hang": false,
+      "name": "Wall sit",
+      "pattern": "noge",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "crunch",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Crunch",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "reverse_crunch",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Reverse crunch",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "plank_podlaktice",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Plank na podlakticama",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "bocni_plank",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Bočni plank",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "dead_bug",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Dead bug",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "hollow_hold",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Hollow hold",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "russian_twist",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Russian twist",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "podizanje_nogu_lezeci",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": false,
+      "name": "Podizanje nogu (ležeći)",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "podizanje_nogu_vis",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": true,
+      "name": "Podizanje nogu u visu",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": true,
+      "code": "toes_to_bar",
+      "defaultBase": null,
+      "family": "abs",
+      "grip": null,
+      "hang": true,
+      "name": "Toes-to-bar",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "reps"
+    },
+    {
+      "bar": false,
+      "code": "jumping_jacks",
+      "defaultBase": null,
+      "family": "hiit",
+      "grip": null,
+      "hang": false,
+      "name": "Jumping jacks",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "high_knees",
+      "defaultBase": null,
+      "family": "hiit",
+      "grip": null,
+      "hang": false,
+      "name": "High knees",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "mountain_climbers",
+      "defaultBase": null,
+      "family": "hiit",
+      "grip": null,
+      "hang": false,
+      "name": "Mountain climbers",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "skater",
+      "defaultBase": null,
+      "family": "hiit",
+      "grip": null,
+      "hang": false,
+      "name": "Skater",
+      "pattern": "core",
+      "perLeg": false,
+      "unit": "sec"
+    },
+    {
+      "bar": false,
+      "code": "rehab_podlaktice",
+      "defaultBase": null,
+      "family": "tekst",
+      "grip": null,
+      "hang": false,
+      "name": "Rehab podlaktice",
+      "pattern": null,
+      "perLeg": false,
+      "unit": "tekst"
+    },
+    {
+      "bar": false,
+      "code": "prehab_ramena",
+      "defaultBase": null,
+      "family": "tekst",
+      "grip": null,
+      "hang": false,
+      "name": "Prehab ramena",
+      "pattern": null,
+      "perLeg": false,
+      "unit": "tekst"
+    },
+    {
+      "bar": false,
+      "code": "mobilnost",
+      "defaultBase": null,
+      "family": "tekst",
+      "grip": null,
+      "hang": false,
+      "name": "Mobilnost",
+      "pattern": null,
+      "perLeg": false,
+      "unit": "tekst"
+    }
+  ],
+  "isExerciseCode": [
+    {
+      "code": "zgib",
+      "result": true
+    },
+    {
+      "code": "neutralni_zgib",
+      "result": true
+    },
+    {
+      "code": "siroki_neutralni_zgib",
+      "result": true
+    },
+    {
+      "code": "chin_up",
+      "result": true
+    },
+    {
+      "code": "apsolutni_zgib",
+      "result": true
+    },
+    {
+      "code": "australijski_zgib",
+      "result": true
+    },
+    {
+      "code": "australijski_chin_up",
+      "result": true
+    },
+    {
+      "code": "propadanje",
+      "result": true
+    },
+    {
+      "code": "propadanje_na_sipci",
+      "result": true
+    },
+    {
+      "code": "bench_dips",
+      "result": true
+    },
+    {
+      "code": "skullcrusher",
+      "result": true
+    },
+    {
+      "code": "sklek",
+      "result": true
+    },
+    {
+      "code": "incline_sklek",
+      "result": true
+    },
+    {
+      "code": "decline_sklek",
+      "result": true
+    },
+    {
+      "code": "pike_sklek",
+      "result": true
+    },
+    {
+      "code": "uski_sklek",
+      "result": true
+    },
+    {
+      "code": "uski_incline_sklek",
+      "result": true
+    },
+    {
+      "code": "zadrzaj_gore_propadanje",
+      "result": true
+    },
+    {
+      "code": "zadrzaj_pola_puta_propadanje",
+      "result": true
+    },
+    {
+      "code": "ekstenzija_tricepsa_guma",
+      "result": true
+    },
+    {
+      "code": "negativ_propadanje",
+      "result": true
+    },
+    {
+      "code": "propadanje_guma",
+      "result": true
+    },
+    {
+      "code": "burpi",
+      "result": true
+    },
+    {
+      "code": "burpi_sa_sklekom",
+      "result": true
+    },
+    {
+      "code": "polu_burpi",
+      "result": true
+    },
+    {
+      "code": "polu_burpi_bez_skleka",
+      "result": true
+    },
+    {
+      "code": "bugarski_cucanj",
+      "result": true
+    },
+    {
+      "code": "cucanj",
+      "result": true
+    },
+    {
+      "code": "skok_cucanj",
+      "result": true
+    },
+    {
+      "code": "zakorak",
+      "result": true
+    },
+    {
+      "code": "iskorak",
+      "result": true
+    },
+    {
+      "code": "skok_iskorak",
+      "result": true
+    },
+    {
+      "code": "glute_bridge",
+      "result": true
+    },
+    {
+      "code": "glute_bridge_1n",
+      "result": true
+    },
+    {
+      "code": "glute_lever",
+      "result": true
+    },
+    {
+      "code": "hamstring_lever",
+      "result": true
+    },
+    {
+      "code": "hamstring_lever_1n",
+      "result": true
+    },
+    {
+      "code": "wall_sit",
+      "result": true
+    },
+    {
+      "code": "crunch",
+      "result": true
+    },
+    {
+      "code": "reverse_crunch",
+      "result": true
+    },
+    {
+      "code": "plank_podlaktice",
+      "result": true
+    },
+    {
+      "code": "bocni_plank",
+      "result": true
+    },
+    {
+      "code": "dead_bug",
+      "result": true
+    },
+    {
+      "code": "hollow_hold",
+      "result": true
+    },
+    {
+      "code": "russian_twist",
+      "result": true
+    },
+    {
+      "code": "podizanje_nogu_lezeci",
+      "result": true
+    },
+    {
+      "code": "podizanje_nogu_vis",
+      "result": true
+    },
+    {
+      "code": "toes_to_bar",
+      "result": true
+    },
+    {
+      "code": "jumping_jacks",
+      "result": true
+    },
+    {
+      "code": "high_knees",
+      "result": true
+    },
+    {
+      "code": "mountain_climbers",
+      "result": true
+    },
+    {
+      "code": "skater",
+      "result": true
+    },
+    {
+      "code": "rehab_podlaktice",
+      "result": true
+    },
+    {
+      "code": "prehab_ramena",
+      "result": true
+    },
+    {
+      "code": "mobilnost",
+      "result": true
+    },
+    {
+      "code": "nepoznato",
+      "result": false
+    },
+    {
+      "code": "",
+      "result": false
+    },
+    {
+      "code": "toString",
+      "result": false
+    },
+    {
+      "code": "__proto__",
+      "result": false
+    }
+  ]
+}

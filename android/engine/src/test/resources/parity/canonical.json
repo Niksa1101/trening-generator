@@ -1,0 +1,293 @@
+{
+  "canonical": [
+    {
+      "canonical": "{}",
+      "inputJson": "{}",
+      "name": "prazan objekat",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "canonical": "[]",
+      "inputJson": "[]",
+      "name": "prazan niz",
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    {
+      "canonical": "null",
+      "inputJson": "null",
+      "name": "null",
+      "sha256": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b"
+    },
+    {
+      "canonical": "true",
+      "inputJson": "true",
+      "name": "true",
+      "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+    },
+    {
+      "canonical": "false",
+      "inputJson": "false",
+      "name": "false",
+      "sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa"
+    },
+    {
+      "canonical": "42",
+      "inputJson": "42",
+      "name": "ceo broj",
+      "sha256": "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+    },
+    {
+      "canonical": "-7",
+      "inputJson": "-7",
+      "name": "negativan ceo",
+      "sha256": "a770d3270c9dcdedf12ed9fd70444f7c8a95c26cae3cae9bd867499090a2f14b"
+    },
+    {
+      "canonical": "0.1",
+      "inputJson": "0.1",
+      "name": "0.1",
+      "sha256": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+    },
+    {
+      "canonical": "0.30000000000000004",
+      "inputJson": "0.30000000000000004",
+      "name": "0.1+0.2 (float)",
+      "sha256": "06bad31060c1212ae832de4c031f7b31e3b48aed57858294478cb19450cf34ca"
+    },
+    {
+      "canonical": "1e+21",
+      "inputJson": "1e21",
+      "name": "1e21",
+      "sha256": "241c4643fa70b1dcde1205b71be4e3bebb17e9f880c8e1a33d0ead6c27271d3c"
+    },
+    {
+      "canonical": "1e-7",
+      "inputJson": "1e-7",
+      "name": "1e-7",
+      "sha256": "5b33e02f2c5103a05d32f6ba9cb058294452bfbf393967f68bb30c1bdcbbab22"
+    },
+    {
+      "canonical": "1.5e+300",
+      "inputJson": "1.5e300",
+      "name": "1.5e300",
+      "sha256": "ba5b9d007ed3bac3aed4e53fff4395ec6e034ab008e90969287e3b8860c31b12"
+    },
+    {
+      "canonical": "123456789012345680000",
+      "inputJson": "123456789012345680000",
+      "name": "123456789012345680000",
+      "sha256": "725abf175290195635e55a971cf88e02a46d6d56e964ec2d8bc47614b9559062"
+    },
+    {
+      "canonical": "0",
+      "inputJson": "-0",
+      "name": "-0",
+      "sha256": "5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"
+    },
+    {
+      "canonical": "[0,0,0]",
+      "inputJson": "[-0, 0, 0.0]",
+      "name": "-0 u nizu",
+      "sha256": "2a08979e8002252124e861b2816490b04fe03b6b779f9287fb7c25652bbc4052"
+    },
+    {
+      "canonical": "{\"a\":\"x\",\"b\":{\"a\":[3,2,{\"x\":null,\"y\":true}],\"z\":1},\"c\":[]}",
+      "inputJson": "{\"b\":{\"z\":1,\"a\":[3,2,{\"y\":true,\"x\":null}]},\"a\":\"x\",\"c\":[]}",
+      "name": "ugnezdeni objekti sortirani",
+      "sha256": "405f76db42951ec772f6868925ad2bc330f1765109f8d13adff5d406ab4c36b9"
+    },
+    {
+      "canonical": "{\"\":3,\"a\":2,\"aa\":1,\"b\":4}",
+      "inputJson": "{\"aa\":1,\"a\":2,\"\":3,\"b\":4}",
+      "name": "kljucevi razlicite duzine",
+      "sha256": "0ee46348a89c89a448968bac3e48a3a428853ce9efffd1a2c983b0948de2bd22"
+    },
+    {
+      "canonical": "{\"d\":6,\"z\":7,\"ć\":4,\"č\":5,\"đ\":1,\"š\":3,\"ž\":2}",
+      "inputJson": "{\"đ\":1,\"ž\":2,\"š\":3,\"ć\":4,\"č\":5,\"d\":6,\"z\":7}",
+      "name": "unicode ključevi (č ć š ž đ)",
+      "sha256": "48b350941ecb8b4678f20a63bd8116f4b55eff3d41f210d207fb111784490059"
+    },
+    {
+      "canonical": "\"čćšžđ ČĆŠŽĐ\"",
+      "inputJson": "\"čćšžđ ČĆŠŽĐ\"",
+      "name": "tekst č ć š ž đ",
+      "sha256": "8e3226ccb88895ab1165aa865d83b1fd1456b742c5ea3bbbb7225b0f7d32a448"
+    },
+    {
+      "canonical": "\"vežba 💪 sklek 🏋️\"",
+      "inputJson": "\"vežba 💪 sklek 🏋️\"",
+      "name": "emoji u tekstu",
+      "sha256": "d86b6b906bab887c6cf191f1ba47cb203cc696728868fa9d03aa87a4f1afbc95"
+    },
+    {
+      "canonical": "{\"😀\":2,\"\\ud83e\":3,\"～\":1}",
+      "inputJson": "{\"\\uff5e\":1,\"😀\":2,\"\\ud83e\":3}",
+      "name": "emoji kao ključ (surogati) pre U+FF5E",
+      "sha256": "6b48ff278008be8de9f158a3c6d658381d281ed7e5b920ab718b262c00f12341"
+    },
+    {
+      "canonical": "{\"😀\":2,\"\":1}",
+      "inputJson": "{\"\\ue000\":1,\"\\ud83d\\ude00\":2}",
+      "name": "UTF-16 redosled: surrogat pre U+E000",
+      "sha256": "28c95d1bbb2209223307e62f489020e8f9e0cfa16adf2daf6d88127a1e8dd22a"
+    },
+    {
+      "canonical": "\"a\\\"b\\\\c\\n\\t\\u0001\\u001f/\"",
+      "inputJson": "\"a\\\"b\\\\c\\n\\t\\u0001\\u001f/\"",
+      "name": "escape: navodnik, backslash, kontrolni",
+      "sha256": "f0ff7fab4a5d47ab056df1096d32fffd580cbb92c94762054a15ccbedcdc6f4e"
+    },
+    {
+      "canonical": "\"  \"",
+      "inputJson": "\"\\u2028\\u2029\\u007f\"",
+      "name": "escape: U+2028, U+2029, DEL",
+      "sha256": "42f0dd2fc3fc1c8a559a2bfb4d7760aa4f520465b2fc1346e5dbef39cbd54d25"
+    },
+    {
+      "canonical": "\"\\ud800\"",
+      "inputJson": "\"\\ud800\"",
+      "name": "samotni surogat (dobro formiran JSON.stringify)",
+      "sha256": "8c0c59dd0d275aadcd462a5fe12eb352cbdfeaf961eae4f85a4660521df7d2f5"
+    },
+    {
+      "canonical": "[{\"a\":1,\"b\":2},{\"a\":[]},null,\"x\",1.5]",
+      "inputJson": "[{\"b\":2,\"a\":1},{\"a\":[]},null,\"x\",1.5]",
+      "name": "niz sa objektima",
+      "sha256": "b416fa2d307bdd494ace9399e2981d703fc202b85ab7005239d3c49c9223fade"
+    },
+    {
+      "canonical": "[0,1,-1,100,0.0025,100,100000000000000000000,0.000001,0.000001]",
+      "inputJson": "[0,1,-1,1e2,2.5e-3,1E+2,100000000000000000000,1e-6,0.000001]",
+      "name": "dublji niz brojeva",
+      "sha256": "f0d0506df1038bd18f3a8089226027822828db436c514484babfa3a325ebbd30"
+    },
+    {
+      "canonical": "{\"d\":\"2026-11-16\",\"t\":\"{[]}\"}",
+      "inputJson": "{\"d\":\"2026-11-16\",\"t\":\"{[]}\"}",
+      "name": "datum i zagrade u tekstu",
+      "sha256": "befbd45aaf7215d53706023b292147d0993babf7682248bd462a52be9ee16168"
+    },
+    {
+      "canonical": "{\"b\":2,\"b c\":1,\"b-c\":3,\"b_c\":4}",
+      "inputJson": "{\"b c\":1,\"b\":2,\"b-c\":3,\"b_c\":4}",
+      "name": "kljuc sa razmakom",
+      "sha256": "c6e385429ac1c361776505e43a6ba10404f1b0d9bd1292496ea7a2c5ac19a188"
+    },
+    {
+      "canonical": "{\"1\":3,\"10\":1,\"9\":2,\"A\":5,\"a\":4}",
+      "inputJson": "{\"10\":1,\"9\":2,\"1\":3,\"a\":4,\"A\":5}",
+      "name": "ključevi brojevi kao tekst",
+      "sha256": "07301ec62828376286ffbc85c8715fe87d59234de8780c277775108be334caa4"
+    }
+  ],
+  "description": "canonicalJson (JCS + ECMAScript brojevi) i SHA-256 (hex, UTF-8). inputJson je sirovi JSON tekst; canonical je očekivani izlaz; sha256 je heš canonical teksta.",
+  "jsOnly": [
+    {
+      "canonical": "{\"a\":1}",
+      "description": "{a: 1, b: undefined}",
+      "name": "undefined polje se izostavlja"
+    },
+    {
+      "canonical": "[1,null]",
+      "description": "[1, undefined]",
+      "name": "undefined u nizu postaje null"
+    }
+  ],
+  "rejected": [
+    {
+      "description": "NaN",
+      "error": {
+        "message": "Kanonski JSON ne podržava broj NaN",
+        "type": "TypeError"
+      },
+      "name": "NaN"
+    },
+    {
+      "description": "Infinity",
+      "error": {
+        "message": "Kanonski JSON ne podržava broj Infinity",
+        "type": "TypeError"
+      },
+      "name": "Infinity"
+    },
+    {
+      "description": "undefined",
+      "error": {
+        "message": "Kanonski JSON ne podržava tip undefined",
+        "type": "TypeError"
+      },
+      "name": "undefined (vrednost)"
+    },
+    {
+      "description": "new Date(0)",
+      "error": {
+        "message": "Kanonski JSON podržava samo obične objekte i nizove",
+        "type": "TypeError"
+      },
+      "name": "Date"
+    }
+  ],
+  "sha256Text": [
+    {
+      "name": "sha256 (0 znakova)",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "text": ""
+    },
+    {
+      "name": "sha256 (3 znakova)",
+      "sha256": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      "text": "abc"
+    },
+    {
+      "name": "sha256 (56 znakova)",
+      "sha256": "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1",
+      "text": "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+    },
+    {
+      "name": "sha256 (55 znakova)",
+      "sha256": "9f4390f8d30c2dd92ec9f095b65e2b9ae9b0a925a5258e241c9f1e910f734318",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (56 znakova)",
+      "sha256": "b35439a4ac6f0948b6d6f9e3c6af0f5f590ce20f1bde7090ef7970686ec6738a",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (63 znakova)",
+      "sha256": "7d3e74a05d7db15bce4ad9ec0658ea98e3f06eeecf16b4c6fff2da457ddc2f34",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (64 znakova)",
+      "sha256": "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (65 znakova)",
+      "sha256": "635361c48bb9eab14198e76ea8ab7f1a41685d6ad62aa9146d301d4f17eb0ae0",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (1000 znakova)",
+      "sha256": "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3",
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "name": "sha256 (5 znakova)",
+      "sha256": "d05e2c8f25a952f2657f4fd753a5faef80e738140f611fc5785943139df3dc9e",
+      "text": "čćšžđ"
+    },
+    {
+      "name": "sha256 (2 znakova)",
+      "sha256": "f0443a342c5ef54783a111b51ba56c938e474c32324d90c3a60c9c8e3a37e2d9",
+      "text": "😀"
+    },
+    {
+      "name": "sha256 (26 znakova)",
+      "sha256": "9ad8414d1a3c78ea807cd174a8851fb3e82439f75f9e9fdfaed685379e4df5b7",
+      "text": "inputsHash vektor: {\"a\":1}"
+    }
+  ]
+}

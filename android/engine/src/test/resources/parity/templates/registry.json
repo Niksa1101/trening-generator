@@ -1,0 +1,609 @@
+{
+  "DEFAULT_FIXED_ITEMS": {
+    "prehabEnabled": true,
+    "prehabText": "Prehab ramena",
+    "rehabEnabled": true,
+    "rehabText": "Rehab podlaktice"
+  },
+  "ELBOW_DELOAD_EVERY": 3,
+  "TEMPLATE_BY_GOAL": {
+    "izdrzljivost": "beast",
+    "izgled": "letnji",
+    "max": "zimski"
+  },
+  "TEMPLATE_VERSION": {
+    "beast": "beast_v1",
+    "letnji": "letnji_v1",
+    "zimski": "zimski_maxxing_v2"
+  },
+  "TRAINING_WEEKS": {
+    "beast": 7,
+    "letnji": 6,
+    "zimski": 6
+  },
+  "getTemplate": [
+    {
+      "input": {
+        "template": "letnji"
+      },
+      "name": "getTemplate(letnji)",
+      "output": [
+        {
+          "days": 6,
+          "index": 2,
+          "phase": "Blok 1: pojedinačne vežbe i parovi"
+        },
+        {
+          "days": 6,
+          "index": 3,
+          "phase": "Blok 1: pojedinačne vežbe i parovi"
+        },
+        {
+          "days": 6,
+          "index": 4,
+          "phase": "Blok 2: trojke i pune piramide"
+        },
+        {
+          "days": 6,
+          "index": 5,
+          "phase": "Blok 2: trojke i pune piramide"
+        },
+        {
+          "days": 6,
+          "index": 6,
+          "phase": "Blok 3: gustina + vrh"
+        },
+        {
+          "days": 6,
+          "index": 7,
+          "phase": "Blok 3: gustina + vrh"
+        }
+      ]
+    },
+    {
+      "input": {
+        "template": "beast"
+      },
+      "name": "getTemplate(beast)",
+      "output": [
+        {
+          "days": 5,
+          "index": 2,
+          "phase": "lestvice"
+        },
+        {
+          "days": 5,
+          "index": 3,
+          "phase": "lestvice"
+        },
+        {
+          "days": 6,
+          "index": 4,
+          "phase": "talas"
+        },
+        {
+          "days": 6,
+          "index": 5,
+          "phase": "talas"
+        },
+        {
+          "days": 6,
+          "index": 6,
+          "phase": "talas"
+        },
+        {
+          "days": 6,
+          "index": 7,
+          "phase": "vrh"
+        },
+        {
+          "days": 6,
+          "index": 8,
+          "phase": "vrh"
+        }
+      ]
+    },
+    {
+      "input": {
+        "template": "zimski"
+      },
+      "name": "getTemplate(zimski)",
+      "output": [
+        {
+          "days": 6,
+          "index": 2,
+          "phase": "adaptation"
+        },
+        {
+          "days": 6,
+          "index": 3,
+          "phase": "adaptation"
+        },
+        {
+          "days": 6,
+          "index": 4,
+          "phase": "endurance"
+        },
+        {
+          "days": 6,
+          "index": 5,
+          "phase": "endurance"
+        },
+        {
+          "days": 6,
+          "index": 6,
+          "phase": "maxxing"
+        },
+        {
+          "days": 6,
+          "index": 7,
+          "phase": "maxxing"
+        }
+      ]
+    },
+    {
+      "error": {
+        "code": "unknown_template",
+        "message": "Nepoznat šablon: nepoznat",
+        "type": "EngineError"
+      },
+      "input": {
+        "template": "nepoznat"
+      },
+      "name": "getTemplate nepoznat"
+    },
+    {
+      "input": {
+        "template": "nepoznat"
+      },
+      "name": "getDeload nepoznat",
+      "output": [
+        {
+          "days": [
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "apsolutni_zgib",
+                    "pct": 0.5
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 150
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "zgib",
+                    "pct": 0.5
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 180
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "propadanje",
+                    "pct": 0.5
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 180
+                  },
+                  "sets": 3
+                }
+              ],
+              "day": 1,
+              "heavyGrip": true,
+              "priority": 1,
+              "role": "upper",
+              "title": "Deload: AZ, zgib, propadanje"
+            },
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "bugarski_cucanj",
+                    "pct": 0.3
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "cucanj",
+                    "pct": 0.4
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "glute_bridge",
+                    "pct": 0.4
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "items": [],
+                  "kind": "abs",
+                  "level": 1,
+                  "meta": {
+                    "intensity": "lagano",
+                    "placeholder": true,
+                    "sourceLevel": 1,
+                    "template": "deload",
+                    "templateWeek": 1
+                  },
+                  "rounds": 0
+                }
+              ],
+              "day": 2,
+              "heavyGrip": false,
+              "priority": 1,
+              "role": "noge",
+              "title": "Deload: noge + ABS lagano"
+            },
+            {
+              "blocks": [
+                {
+                  "items": [
+                    {
+                      "exercise": "neutralni_zgib",
+                      "pct": 0.3
+                    },
+                    {
+                      "exercise": "sklek",
+                      "pct": 0.3
+                    }
+                  ],
+                  "kind": "superset",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 120
+                  },
+                  "sets": 3
+                },
+                {
+                  "items": [
+                    {
+                      "exercise": "australijski_zgib",
+                      "pct": 0.3
+                    },
+                    {
+                      "exercise": "incline_sklek",
+                      "pct": 0.3
+                    }
+                  ],
+                  "kind": "superset",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 120
+                  },
+                  "sets": 3
+                }
+              ],
+              "day": 4,
+              "heavyGrip": false,
+              "priority": 2,
+              "role": "upper",
+              "title": "Deload: superseti"
+            },
+            {
+              "blocks": [
+                {
+                  "intervalSec": 60,
+                  "items": [
+                    {
+                      "exercise": "zgib",
+                      "pct": 0.2
+                    },
+                    {
+                      "exercise": "sklek",
+                      "pct": 0.2
+                    },
+                    {
+                      "exercise": "propadanje",
+                      "pct": 0.2
+                    },
+                    {
+                      "exercise": "australijski_zgib",
+                      "pct": 0.2
+                    }
+                  ],
+                  "kind": "emom",
+                  "label": "EMOM 60s, 2 kruga",
+                  "meta": {
+                    "rotate": true
+                  },
+                  "rounds": 2
+                }
+              ],
+              "day": 6,
+              "heavyGrip": false,
+              "priority": 3,
+              "role": "upper",
+              "title": "Deload: EMOM 60s"
+            }
+          ],
+          "index": 1,
+          "phase": "Deload 1",
+          "rounding": "ceil"
+        },
+        {
+          "days": [
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "apsolutni_zgib",
+                    "pct": 0.6
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 150
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "zgib",
+                    "pct": 0.6
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 240
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "propadanje",
+                    "pct": 0.6
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 240
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "sklek",
+                    "pct": 0.5
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 180
+                  },
+                  "sets": 2
+                }
+              ],
+              "day": 1,
+              "heavyGrip": true,
+              "priority": 1,
+              "role": "upper",
+              "title": "Deload: AZ, zgib, propadanje, sklek"
+            },
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "bugarski_cucanj",
+                    "pct": 0.4
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "skok_cucanj",
+                    "pct": 0.4
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "item": {
+                    "exercise": "glute_bridge",
+                    "pct": 0.45
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 60
+                  },
+                  "sets": 3
+                },
+                {
+                  "items": [],
+                  "kind": "hiit",
+                  "level": 1,
+                  "meta": {
+                    "intensity": "pola",
+                    "placeholder": true,
+                    "sourceLevel": 1,
+                    "template": "deload",
+                    "templateWeek": 2
+                  },
+                  "rounds": 0
+                }
+              ],
+              "day": 2,
+              "heavyGrip": false,
+              "priority": 1,
+              "role": "noge",
+              "title": "Deload: noge + ½ HIIT"
+            },
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "zgib",
+                    "pct": 0.7
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "maxSec": 300,
+                    "sec": 240
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "propadanje",
+                    "pct": 0.7
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "maxSec": 300,
+                    "sec": 240
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "sklek",
+                    "pct": 0.6
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "maxSec": 300,
+                    "sec": 240
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "australijski_zgib",
+                    "pct": 0.6
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "maxSec": 300,
+                    "sec": 240
+                  },
+                  "sets": 2
+                },
+                {
+                  "exercise": "zgib",
+                  "kind": "tekst",
+                  "meta": {
+                    "beepIntervalSec": 60,
+                    "levels": 5
+                  },
+                  "text": "Proba beep ritma: zgib EMOM 60s, nivoi 1 → 5 (1 ponavljanje u 1. intervalu, 2 u 2. … 5 u 5.)."
+                }
+              ],
+              "day": 4,
+              "heavyGrip": false,
+              "priority": 2,
+              "role": "upper",
+              "title": "Otvarač"
+            },
+            {
+              "blocks": [
+                {
+                  "item": {
+                    "exercise": "zgib",
+                    "pct": 0.3
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 90
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "propadanje",
+                    "pct": 0.3
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 90
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "sklek",
+                    "pct": 0.3
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 90
+                  },
+                  "sets": 2
+                },
+                {
+                  "item": {
+                    "exercise": "australijski_zgib",
+                    "pct": 0.3
+                  },
+                  "kind": "ravne",
+                  "rest": {
+                    "kind": "fiksna",
+                    "sec": 90
+                  },
+                  "sets": 2
+                },
+                {
+                  "exercise": "mobilnost",
+                  "kind": "tekst",
+                  "text": "Mobilnost"
+                }
+              ],
+              "day": 5,
+              "heavyGrip": false,
+              "priority": 3,
+              "role": "upper",
+              "title": "Lagano + mobilnost"
+            }
+          ],
+          "index": 2,
+          "phase": "Deload 2",
+          "rounding": "ceil"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1299 @@
+{
+  "engineErrors": [
+    {
+      "code": "missing_max",
+      "file": "parity/cycle-extra-invalid-missing-max.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_input",
+      "file": "parity/cycle-extra-invalid-ordinal0.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_date",
+      "file": "parity/cycle-extra-invalid-date.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_schedule",
+      "file": "parity/cycle-extra-invalid-schedule-elbow.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_date",
+      "file": "parity/recompute-letnji-invalid-history-date.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_schedule",
+      "file": "parity/testweek-elbow-max-four_upper.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_schedule",
+      "file": "parity/testweek-elbow-izdrzljivost-four_upper.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_schedule",
+      "file": "parity/testweek-elbow-izgled-four_upper.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_date",
+      "file": "parity/testweek-invalid-date.json",
+      "type": "EngineError"
+    },
+    {
+      "code": "invalid_schedule",
+      "file": "parity/testweek-invalid-schedule-elbow.json",
+      "type": "EngineError"
+    }
+  ],
+  "files": [
+    {
+      "bytes": 14755,
+      "cases": 40,
+      "path": "golden/beast.json",
+      "sha256": "f57dc3e272ff9cf705abbca43447beeef78a3cd38d66739cf192deb8b8f33db9"
+    },
+    {
+      "bytes": 24729,
+      "cases": 36,
+      "path": "golden/letnji.json",
+      "sha256": "2c51cba9ea288fce0a6928a04bdfa0bca72982ff02088c5e6958200c0262280b"
+    },
+    {
+      "bytes": 27562,
+      "cases": 36,
+      "path": "golden/zimski.json",
+      "sha256": "38407bdafd68caa5c886ed13359ef14b72e05ba9dba98a078855f560e39139c7"
+    },
+    {
+      "bytes": 2304726,
+      "cases": 1827,
+      "path": "parity/abs-hiit.json",
+      "sha256": "c9119675c627a5b777b6092812d40cbaf47b53d4e9142dad5565e8cacbb0c694"
+    },
+    {
+      "bytes": 98305,
+      "cases": 64,
+      "path": "parity/bases.json",
+      "sha256": "4866705b85aa878fdc5982603b641e6e06ac97ea05e6b8fb0ddaaedcc9b330ec"
+    },
+    {
+      "bytes": 1198579,
+      "cases": 1211,
+      "path": "parity/blocks.json",
+      "sha256": "4b803a4cb4fd5f940b3739da58cb08e46597deecbce52fefe3870542040772fc"
+    },
+    {
+      "bytes": 11178,
+      "cases": 48,
+      "path": "parity/canonical.json",
+      "sha256": "f758c6c140f603dce2ad04e96c55ad422d13736b31287509bcd34664134f9bea"
+    },
+    {
+      "bytes": 25905,
+      "cases": 55,
+      "path": "parity/catalog.json",
+      "sha256": "f13adf0c4b124534543207e854d150c9d7401586161a60e8e2532ebbbe8cd08b"
+    },
+    {
+      "bytes": 159794,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-default-golden.json",
+      "sha256": "40a497e71b0621792ba6278ae7109d4f5e9a62fe9cfb16bfee9fba4707287fc1"
+    },
+    {
+      "bytes": 160848,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-default-large.json",
+      "sha256": "f6c83638b2707ad551f3d4ca4830a167f26ee097291728585005387d9fe6c1c8"
+    },
+    {
+      "bytes": 159214,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-default-small.json",
+      "sha256": "9ee4793bce8ba621ca27dbbf6141a2040e54ff62c7d442e3264cd9887f3110b3"
+    },
+    {
+      "bytes": 145527,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-omitted_day-golden.json",
+      "sha256": "8a9176a41368c427a07913b6619d1a80dc8d7447270deac866919c6facc96492"
+    },
+    {
+      "bytes": 146577,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-omitted_day-large.json",
+      "sha256": "d5951fb66c4c7681da5d43b3181a0dd081ac29dad3d6094fa67802b5b6085333"
+    },
+    {
+      "bytes": 145037,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-omitted_day-small.json",
+      "sha256": "1629383ba13ee04baa1ad18d01bcf9642806154766ae21dffafbd4efe2d4213e"
+    },
+    {
+      "bytes": 128171,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-two_upper-golden.json",
+      "sha256": "ad63b455228ec795d951a88f43ac19ab0e8ec0c26532326a460fa07c9cdf0f6e"
+    },
+    {
+      "bytes": 129071,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-two_upper-large.json",
+      "sha256": "cbbd05b3619ab1f5e4a65e8b3eb99b611d6fe2dc400c796553a2d7a37b0aeb34"
+    },
+    {
+      "bytes": 127587,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L0P0-two_upper-small.json",
+      "sha256": "4cdb97acb9b62a3ae16e583d9ae5d68e71d2a4157800bab1731182d720678dae"
+    },
+    {
+      "bytes": 160532,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-default-golden.json",
+      "sha256": "f09f2eece4e04ec21a5a1716bc7c0a5159376214e3f214ff247052e7c160b0bf"
+    },
+    {
+      "bytes": 161796,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-default-large.json",
+      "sha256": "6c181e9d600c63dad55ede3e7b513eb66646d89e7d529dc7d3a3eca36e79a89b"
+    },
+    {
+      "bytes": 159134,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-default-small.json",
+      "sha256": "c8c47f7f54dc14a2abcb5e75a1dec38e6c040d6bedcc04db7ba8640047db5393"
+    },
+    {
+      "bytes": 146265,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-omitted_day-golden.json",
+      "sha256": "a8c90239ab6328bdc7e138437e522d2953ce81e2e54c646365ceaec804dc69b0"
+    },
+    {
+      "bytes": 147525,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-omitted_day-large.json",
+      "sha256": "cc2414981f656887b3ab5ac18e1870645e533e3aacba3a477f5ddc69bb4c88b3"
+    },
+    {
+      "bytes": 144957,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-omitted_day-small.json",
+      "sha256": "3169dc5f3eb178e45885cb571b408e1ccc14ecedd59fcf4634e0b7457f447a04"
+    },
+    {
+      "bytes": 126985,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-two_upper-golden.json",
+      "sha256": "f4df40b41ed6b3744b5cf27c871ab3783eacc3103114376f5288bcd6bec88a2b"
+    },
+    {
+      "bytes": 127873,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-two_upper-large.json",
+      "sha256": "81e8d9aab6db3d2fa5222d23bfcdc519e77b1e71411b2b9896d5384f627e564f"
+    },
+    {
+      "bytes": 125958,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L2P1-two_upper-small.json",
+      "sha256": "bc3eb44a7dde9f61f0deb9a05f41930e9c97173a02bdf0ff11bc7b8246765587"
+    },
+    {
+      "bytes": 156902,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-default-golden.json",
+      "sha256": "95ccd4909c8dc38bf9deedcb5b4026b6121f8cdbfe7cd6b1a1eb277f50c19979"
+    },
+    {
+      "bytes": 158189,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-default-large.json",
+      "sha256": "dbd3affb480e1932e704f7949b25fdf742c1b6d372ca4e77e04792f5d8f05b0c"
+    },
+    {
+      "bytes": 155444,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-default-small.json",
+      "sha256": "7e288a68d92c701597e152f27b36fb350c05710507836f6e100ab29505fdefd6"
+    },
+    {
+      "bytes": 142635,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-omitted_day-golden.json",
+      "sha256": "165c9672291ae17961ccc3ab739b47a6cf274fbd3d526c8e99f7b6cab120b8ac"
+    },
+    {
+      "bytes": 143918,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-omitted_day-large.json",
+      "sha256": "059456d800b4e1e6c9e96ce9f67d7967d553182ebfc858d3b7439e2fbe48747b"
+    },
+    {
+      "bytes": 141267,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-omitted_day-small.json",
+      "sha256": "d67651939de54195db53848d5cf8ea18d1d6fdb57576604d62961bec47a9b139"
+    },
+    {
+      "bytes": 124462,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-two_upper-golden.json",
+      "sha256": "28d5da282dbf70e302db8af0c199782399887c16fe421e5d8eb89069f9afc655"
+    },
+    {
+      "bytes": 125279,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-two_upper-large.json",
+      "sha256": "39370b4025720d47cdc9e36ce31cad13649063921e33c1420bd04be5bfcf4f3a"
+    },
+    {
+      "bytes": 123164,
+      "cases": 1,
+      "path": "parity/cycle-beast-elbow-L4P4-two_upper-small.json",
+      "sha256": "6d07a85308965d7dc1f64cb75bae163eac3107845f3cc2744df6caeeaf4cc9e2"
+    },
+    {
+      "bytes": 130671,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-default-golden.json",
+      "sha256": "81539dbc1cfa25ac55303fb068dbe842123e346ca4810219fbd47e7f000eb928"
+    },
+    {
+      "bytes": 131888,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-default-large.json",
+      "sha256": "46f2cd0d6819214164f80072c89439bfe7c1aee5e7728a0d42097ec3ed8166a5"
+    },
+    {
+      "bytes": 125143,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-default-small.json",
+      "sha256": "068369bfd7ebbdf7f040c9113f0124f5c4bc74df7a9a83a839fc26673df060d8"
+    },
+    {
+      "bytes": 142156,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-four_upper-golden.json",
+      "sha256": "b57084c63c4af7cc598325c9125e9c24b31c7d494d084ba2f15f7b84a70c285a"
+    },
+    {
+      "bytes": 143872,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-four_upper-large.json",
+      "sha256": "0aa3ebbc87d02af97ba638094016635d453910bbdad8920cbaa140444c2bcc3e"
+    },
+    {
+      "bytes": 135554,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-four_upper-small.json",
+      "sha256": "bff77cf5f92790891ae9681e87951b163c1946548745bcf06ae3828d4f04844f"
+    },
+    {
+      "bytes": 119798,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-omitted_day-golden.json",
+      "sha256": "c66207eb71ff9d30bfcf838b5351661e461642afab54a5a0e598348217332189"
+    },
+    {
+      "bytes": 121011,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-omitted_day-large.json",
+      "sha256": "591bcc85dfb7ee7f00f083142e756657b025d4011b9566e5b7d9269aa7d25031"
+    },
+    {
+      "bytes": 114338,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-omitted_day-small.json",
+      "sha256": "ea181a830e051a7e38d68e487dea458478e2620bf9faa8be0d4e7619cbb057f9"
+    },
+    {
+      "bytes": 104910,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-two_upper-golden.json",
+      "sha256": "24a753b1144a17827e59c6ce27c60c376ac99d87857b7dcf313ef43f9fd23a84"
+    },
+    {
+      "bytes": 105617,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-two_upper-large.json",
+      "sha256": "b901c55586a7c3e461d8d9835bd2a395b65c822d59bb592d877c34c1aa2cd463"
+    },
+    {
+      "bytes": 100363,
+      "cases": 1,
+      "path": "parity/cycle-beast-normal-two_upper-small.json",
+      "sha256": "10df124a26f762a4b2b26f0c7a1ff14fa3bc747b392134c1e4bd593b64f3bd57"
+    },
+    {
+      "bytes": 143653,
+      "cases": 1,
+      "path": "parity/cycle-extra-beast-elbow-p3-guma.json",
+      "sha256": "9a768a825f2ce424645b4cbd6ad99cadabd564a61c981ecccb5c4fcbceb22bad"
+    },
+    {
+      "bytes": 157844,
+      "cases": 1,
+      "path": "parity/cycle-extra-beast-elbow-p3-no-guma.json",
+      "sha256": "cf9cb225724283bcae68ba50e1e8bc9af2ecac7f671aed1e9e45cbf2f08f6427"
+    },
+    {
+      "bytes": 130412,
+      "cases": 1,
+      "path": "parity/cycle-extra-beast-nextgoal-max.json",
+      "sha256": "dbf0904d34a2c141f26716e5f57c9a3a5f3eb9debe036a8d72b80781ce0837fd"
+    },
+    {
+      "bytes": 130832,
+      "cases": 1,
+      "path": "parity/cycle-extra-beast-no-bur.json",
+      "sha256": "6cb5e1d24a264c8f369b1cd0d5cc6322d85ef132d18b2b94cd5a82dbfefc2798"
+    },
+    {
+      "bytes": 131664,
+      "cases": 1,
+      "path": "parity/cycle-extra-carried-maxes.json",
+      "sha256": "69753049a7a988149f98e7f26bfc190516e5146dc546f8c30060147cfe2206a1"
+    },
+    {
+      "bytes": 1208,
+      "cases": 1,
+      "path": "parity/cycle-extra-invalid-date.json",
+      "sha256": "9cce07e8136f57c6399c0d0bd781d42f48ecfaf31d51b7267ff89841c30dff7c"
+    },
+    {
+      "bytes": 825,
+      "cases": 1,
+      "path": "parity/cycle-extra-invalid-missing-max.json",
+      "sha256": "26b143553f2fe1de181f4c6a5e65bf1450d61b223e6e37d83226e1853361a9ac"
+    },
+    {
+      "bytes": 1232,
+      "cases": 1,
+      "path": "parity/cycle-extra-invalid-ordinal0.json",
+      "sha256": "5235987d76da9f7c7a6bdc7ce1b31e1c9eb5ce5278ef482d54a1ddf0cd0abe3a"
+    },
+    {
+      "bytes": 1237,
+      "cases": 1,
+      "path": "parity/cycle-extra-invalid-schedule-elbow.json",
+      "sha256": "10e10fc3749f43b760996de512b10b9babfbc4fdb1a8abeb2e454cef6b0bad3c"
+    },
+    {
+      "bytes": 134668,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-bands.json",
+      "sha256": "f775a335f0884a674c35f5e28471c45aefc4e3292d9ea402b697be772ef1f113"
+    },
+    {
+      "bytes": 163217,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-elbow-prev-maxes.json",
+      "sha256": "1a746178827b4272a0852a41c415ee2da5832927781e5c4411e46e1df3ab4f70"
+    },
+    {
+      "bytes": 130384,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-explicit-beast.json",
+      "sha256": "cb474c66cd5bb81843508ec5b085aba061cab40eb936046e4f07209958c441fd"
+    },
+    {
+      "bytes": 137958,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-fixed-items.json",
+      "sha256": "9f5128871469cffc846870af6457cf655c2f91145b0429d6b608a916ebc9bd26"
+    },
+    {
+      "bytes": 141554,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-leap-year-start.json",
+      "sha256": "70081ac5b9e493d2c018b4a89b0b8fb4614e4996e3724586102c135f18907878"
+    },
+    {
+      "bytes": 144320,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-ordinal4.json",
+      "sha256": "166473c69452699a37cca1fa51bb0570c8b68d34133a4bbb56f1fca139b71572"
+    },
+    {
+      "bytes": 141252,
+      "cases": 1,
+      "path": "parity/cycle-extra-letnji-start-wed.json",
+      "sha256": "af8bf68438277ca3e4a3cfadf5fa1247802704466f9f138c043ac7eb7e98aadb"
+    },
+    {
+      "bytes": 147878,
+      "cases": 1,
+      "path": "parity/cycle-extra-zimski-elbow-l4p4-tolerated.json",
+      "sha256": "80c5bcf838be7f38abf586f5732fa73759f6f427a5dabc0c6f7df6ec8feb395a"
+    },
+    {
+      "bytes": 148957,
+      "cases": 1,
+      "path": "parity/cycle-extra-zimski-elbow-no-p.json",
+      "sha256": "b0556a2fe38be33c7dd7265f5661013b95a2a4cf6cb308c8788f97637621a262"
+    },
+    {
+      "bytes": 147678,
+      "cases": 1,
+      "path": "parity/cycle-extra-zimski-elbow-start-thu.json",
+      "sha256": "bb17704fd5238e19ed771e751246a9c87c6d67a0b432f94cc5bf7934ee003b1b"
+    },
+    {
+      "bytes": 162204,
+      "cases": 1,
+      "path": "parity/cycle-extra-zimski-explicit-letnji.json",
+      "sha256": "e333067f6bf71b15bed3c40c712075960b7b0f51ed56e24786f234139841e479"
+    },
+    {
+      "bytes": 136022,
+      "cases": 1,
+      "path": "parity/cycle-extra-zimski-ordinal2-az.json",
+      "sha256": "b1e25b229b3c12848ae26f993ed96e25f8e80abeba19697e20272f96de7dc178"
+    },
+    {
+      "bytes": 165740,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-default-golden.json",
+      "sha256": "b93d1e63acca3947d8590485af825e644c633158bfa7337000c08720129fafd0"
+    },
+    {
+      "bytes": 166583,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-default-large.json",
+      "sha256": "c7871c2ba5bcb4afb7d5a65cef550a7228b9f59c3367ac486226cb901c489ef0"
+    },
+    {
+      "bytes": 166024,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-default-small.json",
+      "sha256": "a0cbcf8582ddb02a24da93d3bb18f8d6337fdeaa6885ee8cb224cfa9cf05a23c"
+    },
+    {
+      "bytes": 144810,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-omitted_day-golden.json",
+      "sha256": "6d26871345dd2e3f8e4bddcbd0a437d0c86b03a077d55e6d12ec514ee423dc37"
+    },
+    {
+      "bytes": 145624,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-omitted_day-large.json",
+      "sha256": "abacdec74c062d510d9f0dcedf9fad4e9cb2deef30e5dc463b888f581a077e0c"
+    },
+    {
+      "bytes": 145133,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-omitted_day-small.json",
+      "sha256": "a3971dd28d5876c29a69d705c3d632202198765f4c219fc64a3606a306c5d7b3"
+    },
+    {
+      "bytes": 110419,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-two_upper-golden.json",
+      "sha256": "1a1c2dbd20c3bcdd01f235b3cc86261dc4e30f178d79d5e778257dd92b083222"
+    },
+    {
+      "bytes": 111882,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-two_upper-large.json",
+      "sha256": "1cf73344d6d6094caba5fd8378f32db27fd764fce0cca7beea312833601e8038"
+    },
+    {
+      "bytes": 109869,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L0P0-two_upper-small.json",
+      "sha256": "d8b832dc6d6f35e92095bb09212259ec68e0e1f9e98c1e760d0c1f6d0ba0a95d"
+    },
+    {
+      "bytes": 162752,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-default-golden.json",
+      "sha256": "3e528c0f0f01de3990854b9664cefc935ff469546ad4fe947e62e583ee07c3ea"
+    },
+    {
+      "bytes": 164185,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-default-large.json",
+      "sha256": "3a559299dfd7932a3b0e10e758855fc4e9cc8d6ee9f40be82cb7e9ca0924b600"
+    },
+    {
+      "bytes": 161787,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-default-small.json",
+      "sha256": "4dbb74e6760813a756fba50c9a5b6a792c0760285d7eb4ae2f7ca7ca63ef1288"
+    },
+    {
+      "bytes": 141962,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-omitted_day-golden.json",
+      "sha256": "d56f06b684c952f897d1ddd785e087833b2b0edb992c42058119f1e06673b545"
+    },
+    {
+      "bytes": 143366,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-omitted_day-large.json",
+      "sha256": "3692a6a619b45505531dd657567356bee9dba0f4b10b8c1991b55a04930a17f2"
+    },
+    {
+      "bytes": 141036,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-omitted_day-small.json",
+      "sha256": "de157922541e9b55aa45cda143d6e95de93091ff659bf84fbc060b7c5e82a969"
+    },
+    {
+      "bytes": 109384,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-two_upper-golden.json",
+      "sha256": "2293427abde5226601c72d0e49b819e8f56f1158563b87686165c72f9ad85a90"
+    },
+    {
+      "bytes": 111489,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-two_upper-large.json",
+      "sha256": "9cef379085f1c6c11f3e2ab1f082ba7aae64299871e28cf2e2ad89a39dbd22d7"
+    },
+    {
+      "bytes": 107822,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L2P1-two_upper-small.json",
+      "sha256": "fa5de24517999bd6126a3e1dc5faabe7653eed2e5753c4bf523e23fe7fa5c3be"
+    },
+    {
+      "bytes": 156340,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-default-golden.json",
+      "sha256": "34b5f3bd0d2eee64367386d9166923937eabe15f52ed6bef6d0659a0a3bee60e"
+    },
+    {
+      "bytes": 158118,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-default-large.json",
+      "sha256": "5441394a0517594a9fd35a54b0864d7a86df73d2b35c117a684cc8ccbca44d2b"
+    },
+    {
+      "bytes": 155034,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-default-small.json",
+      "sha256": "daf3f522f6004a114853dcfd39b7d53fe1c09002d136ff7694409189f0f9eae8"
+    },
+    {
+      "bytes": 135550,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-omitted_day-golden.json",
+      "sha256": "4fe422f61ff19f1a371613e0cd911a4bcdc96541a28b11b592e3a17d54493d5f"
+    },
+    {
+      "bytes": 137299,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-omitted_day-large.json",
+      "sha256": "09ce80796d082e163ae774f2edb44cc22ecf6f2ae6e096bba8e696be948656a8"
+    },
+    {
+      "bytes": 134283,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-omitted_day-small.json",
+      "sha256": "d3deca4cfaa1593759220f3f2f9013f9683452fb1ee42fb7ef7b8ee3d553e683"
+    },
+    {
+      "bytes": 106581,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-two_upper-golden.json",
+      "sha256": "6da3913b114c4a45699a2e8cf4e78fea0292abb5536206679a401f19ba4c8a2c"
+    },
+    {
+      "bytes": 108587,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-two_upper-large.json",
+      "sha256": "12c18521bd7736adc10a74a707a8bbe9942ebf4776d94a29aaddfa8c91984188"
+    },
+    {
+      "bytes": 104932,
+      "cases": 1,
+      "path": "parity/cycle-letnji-elbow-L4P4-two_upper-small.json",
+      "sha256": "c0c0c170fe09c513c1647d70c2b19d92f158846b18d7215f6159f7d824c5a373"
+    },
+    {
+      "bytes": 141554,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-default-golden.json",
+      "sha256": "9b82a7f3e80a04371c4a21c77dde91a21a1d89d5e1826df992d5830005e83880"
+    },
+    {
+      "bytes": 144377,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-default-large.json",
+      "sha256": "1577425eecfc15dfb0778bc12a65c622d7457fddacc8e3d562bc3bb7000633fc"
+    },
+    {
+      "bytes": 134166,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-default-small.json",
+      "sha256": "cb64d80bedcdaf6cb721533a5e5ef33c7f07e92a067264c2c4c959ca01d70be2"
+    },
+    {
+      "bytes": 162193,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-four_upper-golden.json",
+      "sha256": "e21ddc68a5a5145a14d46ea31106f9c83a684c5383eb4d7fcfce3b45eae3f4a5"
+    },
+    {
+      "bytes": 167054,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-four_upper-large.json",
+      "sha256": "d46677c119703f3e5d1be1f412b32580cc3718ab04598fc06a0948fce82453c9"
+    },
+    {
+      "bytes": 152954,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-four_upper-small.json",
+      "sha256": "78c682409cd0b6afdde31f064f9df2518a4d86ef730416e0620d284e7f14ab4b"
+    },
+    {
+      "bytes": 123941,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-omitted_day-golden.json",
+      "sha256": "e7f667c2b1c9d91fa183c55da5f78aea64131fcbe8820b964d2cb15e26b9a017"
+    },
+    {
+      "bytes": 126739,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-omitted_day-large.json",
+      "sha256": "564c84a3ef33cd80838e0191dd171eb918e61a84ed2d9b0dafca83eb872a4cc7"
+    },
+    {
+      "bytes": 116586,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-omitted_day-small.json",
+      "sha256": "ef61f0d96f4981dc99824e4695551dbf25e81f1a49a4db1b6ee95fa94e8e1d78"
+    },
+    {
+      "bytes": 100191,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-two_upper-golden.json",
+      "sha256": "ee874c37dd6c9e436750d8ab147cb188285f461f8b30cc475f1f11613dcb5cdc"
+    },
+    {
+      "bytes": 102564,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-two_upper-large.json",
+      "sha256": "1e84d641797bc0e30f37d551b8d432129da960cb34f7dc1070dffaf6a7de25c6"
+    },
+    {
+      "bytes": 93216,
+      "cases": 1,
+      "path": "parity/cycle-letnji-normal-two_upper-small.json",
+      "sha256": "fb24b6d86bf6822b63aade96d22b432d37c29cbb4ed1e7286628e35a6966f41d"
+    },
+    {
+      "bytes": 150612,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-default-golden.json",
+      "sha256": "775729debd2a5f4630b8d901c7d8845862ffe74fc41a4e89846741279e7ed3be"
+    },
+    {
+      "bytes": 151352,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-default-large.json",
+      "sha256": "2a4afe427fa9cde8dc1b310b75902578de64514fd4b582eab85994f89393706f"
+    },
+    {
+      "bytes": 150846,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-default-small.json",
+      "sha256": "c84c860230d15f3f6cf7cb2581104f05c9d8f7eab9447871a459dd581ef2309c"
+    },
+    {
+      "bytes": 123480,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-omitted_day-golden.json",
+      "sha256": "e0eee9400faba02366d7538c1deb8f211e4fc5684cefa79ec0ca679269ce0d41"
+    },
+    {
+      "bytes": 124208,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-omitted_day-large.json",
+      "sha256": "1aa7460f133aea59ef57cbf0d8ac1244c34450f6e9e9784c2783fbddbc15b369"
+    },
+    {
+      "bytes": 123762,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-omitted_day-small.json",
+      "sha256": "5faa8a5c2bae899509dfef2f54f4d8f0cb22d582bc897494ec8f50329448375c"
+    },
+    {
+      "bytes": 106507,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-two_upper-golden.json",
+      "sha256": "855afcfce664c432cafdc847493980ac0b6a5c8893f62b2774affe56e3b0e198"
+    },
+    {
+      "bytes": 107020,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-two_upper-large.json",
+      "sha256": "f161572989978e17496c7e6b88d026076088138a8fedd212d70d1d0ea11d79b0"
+    },
+    {
+      "bytes": 106332,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L0P0-two_upper-small.json",
+      "sha256": "953d85211b84fc64631fe720d359964db4a11b3500afe638e35d5c24fa813a75"
+    },
+    {
+      "bytes": 148206,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-default-golden.json",
+      "sha256": "26c583d59bda609a884c720fa3658fa7fc632f5309744f21a00232674af9dbe5"
+    },
+    {
+      "bytes": 149098,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-default-large.json",
+      "sha256": "b20429203763a9a149076c6fb92c94189212331a9556dc36a2e238b92fc818ee"
+    },
+    {
+      "bytes": 148016,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-default-small.json",
+      "sha256": "32dad90a2cf9aae5ae2cc249b391b6070e343c7eef91c733281e545ed21c287a"
+    },
+    {
+      "bytes": 121214,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-omitted_day-golden.json",
+      "sha256": "b0c4ad544d235024118e094dd2bf4ca1677fbda86b1713e75962378b7069ab31"
+    },
+    {
+      "bytes": 122094,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-omitted_day-large.json",
+      "sha256": "02bfef1839ba3c3917f01be5b531c6854c94266ccdb3cb3adcb7dba5d20d96c7"
+    },
+    {
+      "bytes": 121072,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-omitted_day-small.json",
+      "sha256": "b6ae6464543b0d51a41d9e576ca908bcf5d22f75934e7d168457016ffefe7929"
+    },
+    {
+      "bytes": 105271,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-two_upper-golden.json",
+      "sha256": "ab1afb32e44b57913009e1b7c3536ff0b93ef09470adc35e35c3570f188ce453"
+    },
+    {
+      "bytes": 105870,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-two_upper-large.json",
+      "sha256": "37251df22b3757c9c042533a19f5c9244c08e3249fdfb33cfac1ed458da93d33"
+    },
+    {
+      "bytes": 104576,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L2P1-two_upper-small.json",
+      "sha256": "53c735230c412a98b1b15f9c0bae96ef916c05b92e8bbd96482a713ba7ab7913"
+    },
+    {
+      "bytes": 147697,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-default-golden.json",
+      "sha256": "75a1c3e2a6993868b9347e597e3222657d2cf5b5ee9c2ffbd32cdf66f3e249a4"
+    },
+    {
+      "bytes": 148559,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-default-large.json",
+      "sha256": "085374200b022e7816e13eb39a3a4018f8b76d400dde0afb70fe078a0b172338"
+    },
+    {
+      "bytes": 147127,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-default-small.json",
+      "sha256": "887cdbf6d097c64072dc2d3594417680ca654344fba59b8c72c06f69dc69a5f2"
+    },
+    {
+      "bytes": 120705,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-omitted_day-golden.json",
+      "sha256": "9f2ee6d84b9393b7a992295c4c9076f275ebd57d9d615bca7c3239887318ee7c"
+    },
+    {
+      "bytes": 121555,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-omitted_day-large.json",
+      "sha256": "983d023fd622e6d8ef48a4f5950bf5b1c7faa336a8956adc219590719e6d362b"
+    },
+    {
+      "bytes": 120183,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-omitted_day-small.json",
+      "sha256": "1a99569b703141956cc64d22034328ebb0a0222fc0e945d1fd7481087a10abc1"
+    },
+    {
+      "bytes": 103098,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-two_upper-golden.json",
+      "sha256": "e2f4cfa8b18ef9cd00bbd43dee516087021407209a99b7ddb61acecfa6c0a2d6"
+    },
+    {
+      "bytes": 103692,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-two_upper-large.json",
+      "sha256": "b324845b3536d8f6254e53059a882415992d32f90c2faf1ce5ad2b4c93bf4d47"
+    },
+    {
+      "bytes": 102043,
+      "cases": 1,
+      "path": "parity/cycle-zimski-elbow-L4P4-two_upper-small.json",
+      "sha256": "178a98b78833b875c6c1eeea3631d2ca58949eceea0c885a7120fa0f5b7c6d30"
+    },
+    {
+      "bytes": 131805,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-default-golden.json",
+      "sha256": "3598efe7a4ade99d786e1c29059156dd57e9dcbdd060dab84cc3137163cb8758"
+    },
+    {
+      "bytes": 133583,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-default-large.json",
+      "sha256": "49b40abea6c7d6af76b73b304a4f18c8aeabc16df9f638ccbbf6b0f11b69bdf6"
+    },
+    {
+      "bytes": 131041,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-default-small.json",
+      "sha256": "a1f7d131c43a47a4bfa2a4daffe91a404764b57d88d625b8b0ae709ba2b6634f"
+    },
+    {
+      "bytes": 146435,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-four_upper-golden.json",
+      "sha256": "6fbe5cee879ca089819819207ca1de6ef127e356d63c9b201738a2a6c822e6e4"
+    },
+    {
+      "bytes": 148467,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-four_upper-large.json",
+      "sha256": "760cdc3f39c3422cf5c35c6b47f4e4ccd7558f26a0a7c4070763c1b2b493403e"
+    },
+    {
+      "bytes": 145436,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-four_upper-small.json",
+      "sha256": "d6089eac79941d50d22a8a1d05f9cc869dcbd12e0a1a75402924bf48b279afce"
+    },
+    {
+      "bytes": 108560,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-omitted_day-golden.json",
+      "sha256": "038c5eb5c37288744f71f328f7503e19ef72cdccf4f089bcd7bff3c08d8197ef"
+    },
+    {
+      "bytes": 110328,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-omitted_day-large.json",
+      "sha256": "38256766eab2bd761b696d914275100e847825752e5a0d06b2dce1075cc9921d"
+    },
+    {
+      "bytes": 107838,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-omitted_day-small.json",
+      "sha256": "fa4db88f306da9b213b0e77a4ad63bad8ec768953ec20279c74eff85c086f2db"
+    },
+    {
+      "bytes": 94188,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-two_upper-golden.json",
+      "sha256": "24cc01a7b0fbe2d75845003d3c0076a3e29be66bf072cc0cf9c5a03cacdf68fc"
+    },
+    {
+      "bytes": 95487,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-two_upper-large.json",
+      "sha256": "cd3be8762ad56110f9da98588426df9e7845a42ed79f792a6eaf421dae3d6bb2"
+    },
+    {
+      "bytes": 93611,
+      "cases": 1,
+      "path": "parity/cycle-zimski-normal-two_upper-small.json",
+      "sha256": "cf482ae732a03cc1b84a5580e1f0d725af3ab3643e23ec9345df9bce5c2fca2e"
+    },
+    {
+      "bytes": 1780202,
+      "cases": 4051,
+      "path": "parity/elbow.json",
+      "sha256": "7e17d91b17599c6550bd6352089f4c856b1075ec2cfaaceeaaf3623e8db5c64f"
+    },
+    {
+      "bytes": 84614,
+      "cases": 1,
+      "path": "parity/recompute-beast-elbow-back.json",
+      "sha256": "9727abeded07070e86a45397b2ddc5c2d02c7f6a264e29475b28200af9df16e1"
+    },
+    {
+      "bytes": 99745,
+      "cases": 1,
+      "path": "parity/recompute-beast-elbow-history.json",
+      "sha256": "a235adc85f4280803cadfbaf378a6e554ca45a9d5b2c2562d53b29a27e78628e"
+    },
+    {
+      "bytes": 104689,
+      "cases": 1,
+      "path": "parity/recompute-beast-plain.json",
+      "sha256": "983f19ce7d5960c5be407a0e1f4ac951f4d607b7e492c8b59c38966f6590c29f"
+    },
+    {
+      "bytes": 69291,
+      "cases": 1,
+      "path": "parity/recompute-letnji-elbow-back.json",
+      "sha256": "7217c24b9f4e26c5e0ab20de341d39e4e4954ccf30133f45c8c5528455ee29b0"
+    },
+    {
+      "bytes": 89987,
+      "cases": 1,
+      "path": "parity/recompute-letnji-elbow-history.json",
+      "sha256": "ad170c2cbe7b89aecbe33dafdcd74f11180ee4528cde4b02ba76526dcad9833b"
+    },
+    {
+      "bytes": 128918,
+      "cases": 1,
+      "path": "parity/recompute-letnji-elbow-same-day-history.json",
+      "sha256": "5786c3aacd6aae157283bf266d3387c3e827abd7002e0c02dc662d76f2bc5c59"
+    },
+    {
+      "bytes": 1428,
+      "cases": 1,
+      "path": "parity/recompute-letnji-from-after-end.json",
+      "sha256": "15c28e5a2ffb9dbe9d2403a320c0a2c1c426bf4b89971d1f29fe721e48d4688a"
+    },
+    {
+      "bytes": 141641,
+      "cases": 1,
+      "path": "parity/recompute-letnji-from-before-training.json",
+      "sha256": "9e90255b078ea35e12254b003708a22d4ef2638c92252b275f6448259be45783"
+    },
+    {
+      "bytes": 1423,
+      "cases": 1,
+      "path": "parity/recompute-letnji-invalid-history-date.json",
+      "sha256": "bf7b46397acce0f38691f3758de0bea0d8448e9150bea299444d02576ff7ba28"
+    },
+    {
+      "bytes": 109768,
+      "cases": 1,
+      "path": "parity/recompute-letnji-plain.json",
+      "sha256": "bdd7daa15a26d69c379dff247fa618786f493bdf28adbce2693aabf31e36daaf"
+    },
+    {
+      "bytes": 64972,
+      "cases": 1,
+      "path": "parity/recompute-zimski-elbow-back.json",
+      "sha256": "9d936ff17705a38dd60152f49c9c61e34e4dae3e6b4482524f1e8a6e79b723e6"
+    },
+    {
+      "bytes": 83367,
+      "cases": 1,
+      "path": "parity/recompute-zimski-elbow-history.json",
+      "sha256": "76e44d2cdef1ae0ea4189d729f71f1f07da1b7943492583f6baddb66270fea4e"
+    },
+    {
+      "bytes": 100647,
+      "cases": 1,
+      "path": "parity/recompute-zimski-plain.json",
+      "sha256": "edb9b24123f99474d4ad2e2293aae1fd87cf61eef075f9ee1b03ccd518d702e3"
+    },
+    {
+      "bytes": 1343475,
+      "cases": 639,
+      "path": "parity/schedule.json",
+      "sha256": "643f14c536a1a81940013a050ea42db6bb43f816b5164a63eba97875be2f6e40"
+    },
+    {
+      "bytes": 47365,
+      "cases": 14,
+      "path": "parity/templates/beast.json",
+      "sha256": "89c4178b0fb0ad0b662b6ca3ec80ceb5ca08ca085c01ed8b3526ed72acbd5f0a"
+    },
+    {
+      "bytes": 25063,
+      "cases": 12,
+      "path": "parity/templates/deload.json",
+      "sha256": "b735e62bead07844a6dcb794517524dadbd23ece9bcabdbe9c4c226049df907e"
+    },
+    {
+      "bytes": 51028,
+      "cases": 12,
+      "path": "parity/templates/letnji.json",
+      "sha256": "422affd4eee28d38299f01241c2a6fd5cf6bfbcfc0ea7ec7cc6ba0586f93eba1"
+    },
+    {
+      "bytes": 15878,
+      "cases": 5,
+      "path": "parity/templates/registry.json",
+      "sha256": "66b3098d84395799cff7bf6d4f98dd527f611fc2a105d34282325478c4a65830"
+    },
+    {
+      "bytes": 99266,
+      "cases": 63,
+      "path": "parity/templates/test-week.json",
+      "sha256": "0704373531e473a8b6247c10fc52eb88fa11afa38710c811a69e0da127cf14a6"
+    },
+    {
+      "bytes": 49842,
+      "cases": 12,
+      "path": "parity/templates/zimski.json",
+      "sha256": "93a8de8b83a696167bb747e392e31d82c1b4e98826f287ebd9b74597699d5fb7"
+    },
+    {
+      "bytes": 5529,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izdrzljivost-L3P2-default.json",
+      "sha256": "a5a0241c3e8378bf18a05e81e714b770c70ce6801d2a077b6d3711e4e56fd417"
+    },
+    {
+      "bytes": 5432,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izdrzljivost-default.json",
+      "sha256": "6777915cc05392763dbcb0e5d2477631ab79c3e3ef9500d615910f8149c0db4b"
+    },
+    {
+      "bytes": 683,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izdrzljivost-four_upper.json",
+      "sha256": "b730ee3a125e7dc731c082e982f4418624d37bc0678083561cb00378028cef75"
+    },
+    {
+      "bytes": 5438,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izdrzljivost-omitted_day.json",
+      "sha256": "ed7817498340e0b5728bc550fdabd0f3685b21965db937e7e995ea7793ff0f56"
+    },
+    {
+      "bytes": 5436,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izdrzljivost-two_upper.json",
+      "sha256": "615b29877022669c42d008fbde2f9e88cacb7a9d878f47c5000eb5652cefe1b7"
+    },
+    {
+      "bytes": 5223,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izgled-L1P1-two-upper-thu.json",
+      "sha256": "8a383970f1ed48dd0ade583f674c3748e1a30c9ca3fc8ff0b5b3d4ec018a7f19"
+    },
+    {
+      "bytes": 5118,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izgled-default.json",
+      "sha256": "2793d42a59970a4207e3d5a5dfae96c3b7d470b920cc8c32e8b5cd180d5ca491"
+    },
+    {
+      "bytes": 665,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izgled-four_upper.json",
+      "sha256": "fe74a4509ed45404f2bc99ff61eec79497ed6c2e7a71de7a1538fdc390895058"
+    },
+    {
+      "bytes": 5124,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izgled-omitted_day.json",
+      "sha256": "a85b11fd33d93e90a1cfc0dada5a9ddae351026f7bedcf25f7e2a4c8bebd59e9"
+    },
+    {
+      "bytes": 5122,
+      "cases": 1,
+      "path": "parity/testweek-elbow-izgled-two_upper.json",
+      "sha256": "4748ab4433654ae006e3e094e53e33bd62b1f0ae770ae3cdde93aa93e630e848"
+    },
+    {
+      "bytes": 5109,
+      "cases": 1,
+      "path": "parity/testweek-elbow-max-default.json",
+      "sha256": "2f8e44524f12f7fd24934a69f9caff354c448a252a9c89be7675a913a447624e"
+    },
+    {
+      "bytes": 656,
+      "cases": 1,
+      "path": "parity/testweek-elbow-max-four_upper.json",
+      "sha256": "63f22f64516379ab633ea572f480c1f1aec429e593c6f745a75d5f3428ff52d1"
+    },
+    {
+      "bytes": 5115,
+      "cases": 1,
+      "path": "parity/testweek-elbow-max-omitted_day.json",
+      "sha256": "251b47aeef627a879249730bc9cb29919c99d50248b93b54c1c2032a4b03ad97"
+    },
+    {
+      "bytes": 5113,
+      "cases": 1,
+      "path": "parity/testweek-elbow-max-two_upper.json",
+      "sha256": "390fc2b7bd22cca7db3991235afb11f31f60584beb9abf63fc277cee16aac990"
+    },
+    {
+      "bytes": 643,
+      "cases": 1,
+      "path": "parity/testweek-invalid-date.json",
+      "sha256": "8b5155e5ce152f2fd854e634ac1310331752217876b8880b1cf27114211450eb"
+    },
+    {
+      "bytes": 664,
+      "cases": 1,
+      "path": "parity/testweek-invalid-schedule-elbow.json",
+      "sha256": "bb47e0b16012e93507c55ed18aad2b0d1d30e46801d0a55ca778363e6decb603"
+    },
+    {
+      "bytes": 8178,
+      "cases": 1,
+      "path": "parity/testweek-normal-izdrzljivost.json",
+      "sha256": "33ab2ec0487c3fe6a36015ac8d47d74c201fb5a05f59321556736a112e91f619"
+    },
+    {
+      "bytes": 7864,
+      "cases": 1,
+      "path": "parity/testweek-normal-izgled.json",
+      "sha256": "956ddb8205e65e0d5c7abc5bfeee799a92caf9aa1d6344c8a98d5a27e209d10f"
+    },
+    {
+      "bytes": 7855,
+      "cases": 1,
+      "path": "parity/testweek-normal-max.json",
+      "sha256": "de3879ac433415e61068b890b62fb9a50ed8e4aa7554d20289cb54348423f366"
+    },
+    {
+      "bytes": 8177,
+      "cases": 1,
+      "path": "parity/testweek-normal-start-wed.json",
+      "sha256": "0065d3c562c0d39b45221be2f3e12f872ffc67d14b8f80e0377cf081e62c79bd"
+    },
+    {
+      "bytes": 990178,
+      "cases": 5269,
+      "path": "parity/units.json",
+      "sha256": "2fd916121c6edb75f9edbbc5cbb799cc156d14afaf07dbdc053200e4989f88db"
+    }
+  ],
+  "format": 1,
+  "generator": "web/scripts/export-parity-fixtures.ts",
+  "skipped": [
+    {
+      "file": "parity/cycle-letnji-elbow-L0P0-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L2P1-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L4P4-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L0P0-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L2P1-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L4P4-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L0P0-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L2P1-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-letnji-elbow-L4P4-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L0P0-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L2P1-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L4P4-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L0P0-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L2P1-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L4P4-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L0P0-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L2P1-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-beast-elbow-L4P4-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L0P0-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L2P1-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L4P4-four_upper-golden.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L0P0-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L2P1-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L4P4-four_upper-small.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L0P0-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L2P1-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    },
+    {
+      "file": "parity/cycle-zimski-elbow-L4P4-four_upper-large.json",
+      "reason": "Raspored four_upper ima dva upper dana zaredom (ned → pon uključeno); lakat režim to odbija (validateSchedule, PRD F3.4)"
+    }
+  ],
+  "totalCases": 13565,
+  "tsEngineCommit": "aec5928cac476815af3428add7c000231abeaa44",
+  "tsEngineVersion": "1.1.0"
+}

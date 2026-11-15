@@ -1107,3 +1107,17 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Nijedan broj, procenat ni recept koji koriste golden testovi (Sistem 1.1, 1.3, 7, primeri u 10, 11) nije menjan.
 - **Razlog:** Jedan izvor pravila za agente; PRD je ostao nepromenjen jer je već bio u pravu.
 - **Fajlovi:** `Sistem treninga - high reps kalistenika.md`, T003.
+
+## D109-engine: oblik parity i golden fixture-a (T002)
+
+- **Kontekst:** TECH §10.3 i D107 opisuju šta se izvozi iz zamrznutog TS engine-a 1.1.0, ali ne i oblik fajlova, imena ni šta se radi sa kombinacijama koje engine odbija. Tiketi porta moraju moći da čitaju fixture-e bez dogovora.
+- **Odluka:** `web/scripts/export-parity-fixtures.ts` (pokretanje: `pnpm tsx scripts/export-parity-fixtures.ts --out ../android/engine/src/test/resources`) piše u `android/engine/src/test/resources/`:
+  - **Oblik:** ključevi sortirani (UTF-16), brojevi kako ih piše `JSON.stringify`, LF i novi red na kraju; bez vremenskih oznaka. Veliki fajlovi (ciklusi, blokovi, lakat, raspored, ABS/HIIT, jedinice) su kompaktni, mali su uvučeni. Drugi pokretanje daje iste bajtove.
+  - **Ciklusi:** `parity/cycle-<šablon>-<normal|elbow-<L><P>>-<raspored>-<golden|small|large>.json` = `{ name, input, inputsHash, inputsHashPreimage, output }`; `inputsHashPreimage` je kanonski JSON koji se hešira (za lakše traženje razlike u JCS-u). Raspored: `default`, `two_upper`, `four_upper`, `omitted_day` (3 upper + 1 noge). Maxevi: golden iz fixture-a, `small` (0–5), `large`. Normalni režim nema startne faze (jedna kombinacija), lakat ima L0/P0, L2/P1, L4/P4. Lakat × `four_upper` se ne generiše (4 upper dana u nedelji uvek imaju dva zaredom, `validateSchedule` ga odbija); 27 preskočenih fajlova je u `manifest.json` → `skipped`, svaki sa razlogom. Uz matricu (117 fajlova) ide 21 `cycle-extra-*` slučaj (redni broj ciklusa, eksplicitan šablon, `nextGoal`, bez BUR, podešavanja rehab/prehab, gume, preneti maxevi, `previousMaxes`, tolerisano, start usred nedelje, prestupna godina) i `recompute-*`, `testweek-*`.
+  - **Greške su deo parity-ja:** slučaj koji engine odbija ima `output: null` i `error: { type, code?, message }` (npr. `missing_max`, `invalid_schedule`, `invalid_date`); port poredi `type` i `code`, ne tekst poruke. Sve takve datoteke su i u `manifest.json` → `engineErrors`. U vektorima jedinica izuzeci su isto `error`, uz `RangeError` kao tip.
+  - **Vektori:** svaki odeljak je niz `{ name, input, output | error }`. Funkcije koje primaju modifikatore (`expandBlock`) dobijaju serijalizabilan opis `ModDesc` (`none`, `slot`, `elbow`, `compose`), a baze se zadaju imenom iz `maxSets`.
+  - **Golden:** `golden/{letnji,beast,zimski}.json` sa `data` (broj iz plana), `expected` (engine) i `exceptions`; skripta proverava da je `expected` = `data` + izuzeci (Letnji 36, Beast 40, Zimski 36 dana, od toga 12 MAXXING), pa ne može da izveze fixture koji engine ne ispunjava.
+  - **Manifest:** `tsEngineCommit` je poslednji commit koji je menjao `web/src/lib/engine` ili `web/tests/engine/fixtures` (a ne `HEAD`), da commit samih fixture-a ne menja manifest. `manifest.json` ne navodi sopstveni SHA-256.
+  - **Pokretanje u worktree-u:** `pnpm` pokušava `install` kad `node_modules` nije pravi folder, pa se u worktree-u koristi `web/node_modules/.bin/tsx` direktno (isti rezultat).
+- **Razlog:** Port se proverava modul po modul i bez dogovora o formatu; determinizam omogućava da se razlika vidi u `git diff`.
+- **Fajlovi:** `web/scripts/export-parity-fixtures.ts`, `android/engine/src/test/resources/**` (T002).
