@@ -1,7 +1,7 @@
 # T003 — Align Sistem with PRD
 
 **Phase:** 01 — Kickoff
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** None — can start immediately
@@ -28,4 +28,4 @@ The Sistem document (`Sistem treninga - high reps kalistenika.md`) no longer con
 - [ ] Definition of done (README §4); this doc-only ticket needs no Gradle run.
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-15, branch ticket/T003-align-sistem-with-prd
