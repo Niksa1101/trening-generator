@@ -1,7 +1,7 @@
 # T008 — Backup container & crypto (.tgbak)
 
 **Phase:** 02 — Foundations
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T001
@@ -41,4 +41,6 @@ Pure-JVM code in `:data` `backup/` that writes and reads `.tgbak` files exactly 
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-15, branch ticket/T008-backup-container
+
 _(filled in by the agent when done)_
