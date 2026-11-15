@@ -1,7 +1,7 @@
 # T001 — Android project skeleton & quality gates
 
 **Phase:** 01 — Kickoff
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** None — can start immediately
@@ -33,4 +33,6 @@ A buildable multi-module Android project in `android/` (`:app`, `:engine`, `:dat
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-15, branch ticket/T001-android-project-skeleton
+
 _(filled in by the agent when done)_
