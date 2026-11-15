@@ -967,3 +967,129 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Fotografije i telesne mere (Faza 2) nisu modelovane; za sada postoji samo `body_metric` (masa).
   - Rehab doza je tekst i opcioni `rehab_log`, bez strukture u budžetu.
 - **Fajlovi:** `DB.md`.
+
+## D98-process: tiketi za agente i paralelni rad
+
+- **Kontekst:** Implementacija A0–S3 se deli na tikete koje agenti rade paralelno. Korisnik je 2026-11-15 odlučio: tiketi na engleskom, folder `Tickets/` sa podfolderom po fazi, git worktree po tiketu, agenti smeju da commituju i merguju u lokalni `main`, a provere na telefonu su posebni ručni tiketi.
+- **Odluka:**
+  - Tiketi su `Tickets/Phase-NN-<slug>/TNNN-<slug>.md` sa globalnim ID-jevima T001–T089. `Tickets/Phases.md` daje faze i redosled, `Tickets/README.md` protokol rada, a `Tickets/status.sh` stanje i frontier (tiketi čiji su svi blokeri gotovi).
+  - "Blocked by" znači da je blokirajući tiket `done` i mergovan u `main`. Faze služe za orijentaciju; početak određuje frontier.
+  - `Run: ALONE` ima samo T088. Ostali tiketi su paralelni jer prefactor tiketi (T001, T004, T006, T009, T016) unapred prave zajednička mesta (D105).
+  - Tok rada: claim na `main` (commit samo svog tiket fajla) → worktree na grani `ticket/TNNN-<slug>` → rad → `Status: done` i completion notes → rebase na `main` i `preCommit` → `git merge --ff-only` u lokalni `main`. Push radi samo glavni agent ili korisnik (CLAUDE.md).
+  - Odluke tiket upisuje kao `D??`; pravi broj (sledeći slobodan) dodeljuje se pri merge-u, posle rebase-a.
+  - Emulator koristi jedan agent u isto vreme (lock fajl). Istovremeno radi najviše 4 tiketa, zbog memorije Gradle daemon-a.
+  - Ručni tiketi (`Owner: user`) ne blokiraju agentske tikete.
+- **Razlog:** Paralelan rad bez konflikata i bez dve različite odluke o istom pitanju.
+- **Fajlovi:** `Tickets/**`.
+
+## D99-backup: format backup fajla (TECH §7.1 i DB §7.2)
+
+- **Kontekst:** TECH §7.1 opisuje binarni kontejner (header sa `schemaVersion: 3`, plaintext `{schemaVersion, exportedAt, tables}`). DB §7.2 opisuje JSON sa `format: "trening-backup"`, `schema_version: 1`, `preferences` i drugačijim spiskom isključenih tabela.
+- **Odluka:**
+  - **Spoljni fajl je po TECH §7.1:** `"TGBK"` | `u8 format = 1` | `u16 BE headerLen` | header (UTF-8 JSON, autentifikovan kao AAD) | ciphertext | GCM tag 16 B. Header ima `format`, `createdAt` (ISO-8601 UTC), `appVersion`, `schemaVersion`, `engineVersion`, `kdf` i `cipher`, bez zdravstvenih podataka.
+  - **Plaintext je gzip JSON-a po DB §7.2:** `format: "trening-backup"`, `format_version: 1`, `schema_version`, `app_version` (`"<versionName> (<versionCode>)"`), `engine_version`, `created_at` (epoch ms), `source_installation_id`, `preferences` (ne-tajni DataStore ključevi) i `tables` (redosled i sirove vrednosti po DB §7.2).
+  - `schemaVersion` u header-u, `schema_version` u payload-u i Room verzija baze su ista vrednost, trenutno **1** ("3" u TECH-u je bio primer). Neslaganje znači oštećen fajl.
+  - Isključeno je ono što navodi DB §7.2: `room_master_table`, `sqlite_sequence`, `app_meta`, ključevi, SAF URI, stanje tajmera i ostala uređajska stanja.
+  - Restore pravi privremenu bazu sa **novim** `dbKey` (TECH §7.6), zatim novo umotavanje ključa i nov escrow.
+- **Razlog:** TECH daje kripto kontejner, a DB precizan sadržaj; zajedno su potpuni.
+- **Fajlovi:** T008, T053, T061.
+
+## D100-engine: reason kodovi i mesto enum-a
+
+- **Kontekst:** TECH §4.7 traži zatvoren enum (`SLOT_PRE_HEAVY_CAP`…) koji se upisuje kao TEXT. DB §2.3 traži TEXT malim slovima (`initial_plan`…, GLOB `[a-z0-9_]`), delimično sa drugim imenima. Nigde nije rečeno gde žive enum-i iz DB §2.
+- **Odluka:**
+  - Postoji jedan zatvoren `enum class ReasonCode(val code: String)` u `:engine` `model/`. Konstante su SCREAMING_SNAKE, a `code` je lowercase snake_case (prolazi GLOB iz DB §2.3). Isti `code` ide u bazu i u `provenance_json`.
+  - Katalog je unija DB §2.3 i TECH §4.7. Kad oba dokumenta imenuju isti pojam, važi ime iz DB-a: `SLOT_PRE_HEAVY_CAP → slot_heavy_cap`, `INJURY_HARD_STOP → safety_stop`, `DELOAD_PLANNED → planned_deload`, `DELOAD_REACTIVE → reactive_deload`, `DELOAD_INJURY → injury_deload`, `DELOAD_MERGED → deload_merge`, `TAPER → taper`, `READINESS_YELLOW_HOLD → readiness_yellow_single`, `READINESS_YELLOW_REDUCE → readiness_yellow_multi`, `READINESS_RED_STOP → readiness_red`, `READINESS_MISSING_NO_INCREASE → missing_check_in`, `TM_FROM_OBSERVED → tm_initial`, `BUDGET_FAMILY_LIMIT → budget_cap`, `PROGRESSION_WEEKLY_CAP → weekly_growth_cap`, `ROUNDING_CAP_RECHECK → rounding_cap`, `ZERO_DOSE_OMITTED → dose_zero_omitted`, `SPEC_INCLINE_REDUCED → incline_reduced`.
+  - Ostali TECH kodovi ostaju, malim slovima (`slot_deheavy`, `injury_phase_cap`, `validator_no_safe_solution`…). Grupa iz TECH-a (`SLOT_*`, `INJURY_*`…) je polje `stage` u `Modification`.
+  - Novi kod dodaje tiket kome treba: enum vrednost + srpski tekst u `:app` `format/`, uz napomenu u completion notes.
+  - **Svi enum-i iz DB §2** žive u `:engine` `model/` (v1 iz porta `types.ts`, v2 iz T009), sa `code` jednakim stringu iz DB-a. `:data` ih samo konvertuje.
+- **Razlog:** Jedna zatvorena lista po enum-u; baza i engine ne mogu da se raziđu.
+- **Fajlovi:** T004, T009, T036.
+
+## D101-ui: redosled pravila "Danas"
+
+- **Kontekst:** TECH §5.6 (10 pravila) i DB §5.1 (9 pravila) imaju različit redosled. DB nema unos posle treninga, a TECH stavlja predlog ispred treninga koji je u toku.
+- **Odluka:** `resolveNextAction` pobeđuje prvim pravilom koje važi:
+  1. nerazrešen `safety_event` → bezbednosno uputstvo / "Potrebna procena" (bez override-a);
+  2. `assessment_required` (povreda ili ciklus) → "Potrebna procena";
+  3. nema aktivnog makrociklusa ili postoji `wizard_draft` → "Nastavi podešavanje" (korak iz nacrta);
+  4. sesija danas `in_progress` → "Nastavi trening";
+  5. otvoren predlog (prioritet iz DB §5.1, prikazuje se jedan) → "Potvrdi promenu";
+  6. lakat režim, trening juče ili prekjuče bez `sutradan` bol loga → "Jutarnji unos bola";
+  7. dan treninga ili testa bez check-in-a → "Kratka provera spremnosti";
+  8. dan testa ili kalibracije → "Test" (lista iz `resolveTests`);
+  9. dan treninga, check-in urađen, sesija nije počela → "Počni trening";
+  10. sesija danas završena ili delimična bez unosa posle treninga → "Kratak unos posle treninga";
+  11. kraj ciklusa: retest spremnost, završen ciklus bez potvrđenog sledećeg ili makrociklus u `review` → "Retest" / "Evaluacija";
+  12. dan odmora → "Odmor" i sledeći trening.
+  - Baneri (backup, lakat upozorenja, izmena dana) se prikazuju iznad i nikad ne menjaju glavnu akciju.
+- **Razlog:** Započet trening se ne prekida predlogom (DB). Unos posle treninga ostaje (TECH, PRD F16.1). Check-in ide i pre testa (PRD F18.2).
+- **Fajlovi:** T024, T060.
+
+## D102-data: idempotency ključevi
+
+- **Kontekst:** TECH §5.3 kaže da ViewModel pravi UUID v4 kad se akcija prikaže. DB §1.9 traži determinističke ključeve gde god može.
+- **Odluka:** Komanda sa prirodnim ključem koristi deterministički ključ iz DB §1.9 (`confirm:plan_version:{id}:v{version}`, `lock:test_battery:{id}:v{version}`, `auto:…:{date}`…). Ostale komande koriste UUID v4 koji ViewModel pravi kad se akcija prikaže (ne pri tapu) i čuva u `SavedStateHandle`, pa ključ preživljava ubijanje procesa. Dnevni logovi su upsert po prirodnom ključu.
+- **Razlog:** Deterministički ključ hvata i ponovljen posao WorkManager-a; UUID pokriva ostalo.
+- **Fajlovi:** T051, T059.
+
+## D103-ui: koraci wizarda
+
+- **Kontekst:** PRD §5 ima korake za tolerisanu dozu i za backup. DB `wizard_step` nema `tolerated` ni `backup`, a ima `confirm`.
+- **Odluka:**
+  - `wizard_step` = `goals`, `priorities`, `state`, `tolerated` (samo uz lakat režim), `equipment`, `muscles`, `schedule`, `horizon`, `proposal`, `backup`. Vrednost `confirm` se ne koristi.
+  - Potvrda na koraku `proposal` u jednoj transakciji (`completion_key`) pravi profil, makrociklus (`active`) sa revizijom, prvi ciklus (`testing`/`calibrating`) i početnu test bateriju; nacrt zatim prelazi na `backup`.
+  - Posle "Sačuvaj" ili "Kasnije" na koraku `backup` nacrt se briše. Dok nacrt postoji, "Danas" vodi na njegov korak (D101, pravilo 3). `POST_NOTIFICATIONS` se traži na kraju koraka `backup`.
+- **Razlog:** Redosled iz PRD-a (backup posle predloga), bez gubitka stanja.
+- **Fajlovi:** T030 (CHECK za `wizard_step`), T057, T064, T075.
+
+## D104-security: opcije auto-lock-a
+
+- **Kontekst:** PRD F11 i D83 navode odmah, 1, 5 i 15 min; TECH §6.2 navodi 1, 5, 15 i 30 min.
+- **Odluka:** Opcije su **odmah, 1, 5 i 15 min**, podrazumevano 5 (PRD važi).
+- **Fajlovi:** T006, T034, T056.
+
+## D105-arch: redosled implementacije i tačke proširenja
+
+- **Kontekst:** TECH §12 je sekvencijalan (A0 → A1 → A2 → S0 → S1…), a A2 pravi privremeni v1 tok "novi ciklus" koji S1 kasnije zamenjuje.
+- **Odluka:**
+  - Rad ide po tiketima (D98) i po zavisnostima, ne strogo po fazama TECH §12. Mapiranje je u `Tickets/Phases.md`.
+  - Nema zasebnog v1 toka "novi ciklus": wizard je jedini ulaz u prvi ciklus (ciklus zahteva makrociklus, D97).
+  - App uvek pravi plan kroz `buildWeek` (v2 pipeline sa validatorom). Legacy generator je korak 3 tog pipeline-a i osnova za golden i paritet. Sigurnosna pravila iz S0 se ugrađuju odmah, ne kao naknadni "hotfix".
+  - Prefactor tačke proširenja:
+    - T001: sve zavisnosti u version catalog-u i build fajlovima modula;
+    - T004: registar šablona sa placeholder objektima i zajednički tipovi blokova (`BlockModifiers`, `PctQuery`, `ExpandContext`);
+    - T006: svi entiteti, konverteri i fajlovi provera po oblasti, DAO-i po oblasti i svi DataStore ključevi;
+    - T009: v2 ugovori, svi enum-i i `Engine.kt` fasada koja delegira na funkcije po paketima (stub-ovi);
+    - T016: sve rute sa placeholder ekranima, `strings_<feature>.xml`, kanali notifikacija i fabrike zavisnosti po feature-u.
+  - Kasniji tiketi menjaju samo svoje fajlove. Dodaci u zajedničke fajlove (DAO-i, `RuleConfig`, `ReasonCode`, `SessionContainer`, `strings_common.xml`, DECISIONS) su append-only; pri konfliktu se zadržavaju obe strane.
+- **Razlog:** Paralelan rad bez bacanja koda.
+- **Fajlovi:** `Tickets/**`.
+
+## D106-data: šema v1 do prvog pravog release-a
+
+- **Kontekst:** DB §6.1 kaže da je verzija 1 cela šema. Tokom razvoja tiket može otkriti da kolona fali.
+- **Odluka:**
+  - Do T088 (prvi release sa stvarnim podacima) Room verzija ostaje **1**.
+  - Tiketi oblasti (T030–T033) ne commituju `android/data/schemas/`; T043 commituje `1.json`.
+  - Kasnija izmena entiteta pre T088 regeneriše `1.json` u istom tiketu (posle rebase-a se fajl ponovo generiše, ne spaja se ručno) i navodi se u completion notes.
+  - Instalacije pre T088 su testne i smeju se obrisati (`adb uninstall`).
+  - Posle T088 svaka izmena šeme znači novu verziju, migraciju i test (DB §6.1).
+- **Razlog:** Nema migracija za podatke koji još ne postoje; od prvog stvarnog unosa važi DB §6.1.
+- **Fajlovi:** T030–T033, T043, T088.
+
+## D107-engine: dodatni parity fixture-i po modulu
+
+- **Kontekst:** TECH §10.3 izvozi cikluse, jedinice, kanonski JSON i golden. Bez dodatnih podataka port pojedinačnih modula (katalog, šabloni, blokovi, raspored, lakat) može da se proveri tek kad je ceo generator gotov.
+- **Odluka:** Skripta za izvoz fixture-a dodatno izvozi:
+  - katalog vežbi;
+  - šablone (serijalizovane specifikacije);
+  - vektore `expandBlock` po vrsti bloka;
+  - vektore mapiranja rasporeda;
+  - baze;
+  - ABS/HIIT biblioteku;
+  - lakat tabele (L0–L4, P0–P4, zamene, modifikatori, projekcija, `proposePhase`).
+
+  Sve ide u `android/engine/src/test/resources/parity/` i u `manifest.json`. `web/` se inače ne menja (CLAUDE.md).
+- **Razlog:** Svaki tiket porta je proverljiv sam za sebe.
+- **Fajlovi:** T002 i tiketi porta engine-a.

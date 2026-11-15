@@ -1,0 +1,30 @@
+# T078 — Cycle plan generation (baseline)
+
+**Phase:** 10 — Plan generation & injury flows
+**Status:** ready-for-agent
+**Run:** PARALLEL
+**Owner:** agent
+**Blocked by:** T028, T051, T059, T074
+**Covers:** PRD F3.1–F3.8, F14.2, F18.1, F21.2, §7 (generation < 2 s); DB §3.5, §5.4 (baseline), §5.7; D105
+
+## What to build
+`GenerateCyclePlanUseCase` turns a locked test battery into the cycle's baseline plan:
+1. TM revisions (`resolveTests` / TM initialization, T028), confirmed as `initial`.
+2. `buildWeek` (T074) for every week: development, transition (deload / taper per F18 baseline), retest, and elbow deload weeks.
+3. In **one transaction**, write the baseline `plan_version` (`kind = baseline`, raw `inputs_json`, hashes, `rule_config`) with its weeks, days, blocks, items and provenance; `plan_version_training_max`; `recovery_phase` rows (overlaps merged per DB §5.7); the cycle's `current_plan_version_id` and planned dates; and the macrocycle's updated provisional dates.
+
+Generation runs off the main thread (`Dispatchers.Default`).
+
+## Context for the agent
+- Display never regenerates; this is the only place a baseline is created (later changes are revisions, T059).
+- Locking the battery and the `testing → training` transition are T082, which calls this use case.
+
+## Acceptance criteria
+- [ ] The stored plan equals the engine output (mapper round-trip test on a full cycle).
+- [ ] Running it again with the same input gives the same hashes and is idempotent.
+- [ ] Overlapping recovery phases are stored merged; the DB §5.7 overlap guard returns 0.
+- [ ] Measured: generation < 2 s on the emulator (result in completion notes).
+- [ ] Definition of done (README §4).
+
+## Completion notes
+_(filled in by the agent when done)_
