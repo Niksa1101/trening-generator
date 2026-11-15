@@ -1,7 +1,7 @@
 # T005 — Canonical JSON, SHA-256 & parity test harness
 
 **Phase:** 02 — Foundations
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T001, T002
@@ -35,4 +35,6 @@ Two things:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-15, branch ticket/T005-canonical-harness
+
 _(filled in by the agent when done)_
