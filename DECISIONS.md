@@ -1121,3 +1121,32 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Pokretanje u worktree-u:** `pnpm` pokušava `install` kad `node_modules` nije pravi folder, pa se u worktree-u koristi `web/node_modules/.bin/tsx` direktno (isti rezultat).
 - **Razlog:** Port se proverava modul po modul i bez dogovora o formatu; determinizam omogućava da se razlika vidi u `git diff`.
 - **Fajlovi:** `web/scripts/export-parity-fixtures.ts`, `android/engine/src/test/resources/**` (T002).
+
+## D110-infra: Gradle wrapper i verzije alata (T001)
+
+- **Kontekst:** Gradle nije instaliran globalno (D82), a TECH §1 daje samo polazne verzije.
+- **Odluka:**
+  - Wrapper je generisan iz zvanične distribucije `gradle-8.14.3-bin.zip` sa `services.gradle.org`. SHA-256 `bd71102213493060956ec229d946beee57158dbd89d0e62b91bca0fa2c5f3531` je upoređen sa objavljenim `.sha256` fajlom i upisan kao `distributionSha256Sum` u `gradle-wrapper.properties`. `gradle-wrapper.jar` je commitovan.
+  - Sve verzije iz TECH §1 su se razrešile bez izmene (Kotlin 2.2.20, AGP 8.13.0, KSP 2.2.20-2.0.3, Compose BOM 2025.09.01, Room 2.8.1, SQLCipher 4.10.0, `de.mannodermaus.android-junit5` 1.14.0.0, Kotest 6.0.3, Kover 0.9.2, ktlint plugin 13.1.0 / ktlint 1.7.1 / compose-rules 0.4.27 i ostale).
+  - Dodate verzije koje TECH ne navodi: `activity-compose` 1.11.0, `core-ktx` 1.17.0, `androidx.test` runner/core 1.7.0 i `ext:junit` 1.3.0, JUnit BOM 5.13.4 (jupiter, vintage, platform-launcher), JUnit 4.13.2, `sqlite-framework` 2.6.1 (uz `sqlite`, potreban za SQLCipher open helper).
+  - **Espresso 3.7.0** se eksplicitno dodaje u `androidTest` svih Android modula: Compose `ui-test` povlači 3.6.x, koji na emulatoru API 37 pada sa `NoSuchMethodException: InputManager.getInstance`.
+  - Repozitorijumi su `google()` (sa filterom grupa), `mavenCentral()` i `gradlePluginPortal()` samo za plugin-e; `FAIL_ON_PROJECT_REPOS`.
+- **Razlog:** Reproduktivan build bez globalne instalacije; provera checksum-a štiti od izmenjene distribucije.
+- **Fajlovi:** `android/gradle/wrapper/*`, `android/gradle/libs.versions.toml`, `android/settings.gradle.kts`.
+
+## D111-build: kapije kvaliteta i izvedeni Gradle zadaci (T001)
+
+- **Kontekst:** TECH §2.4, §6.5 i §11 opisuju ciljeve, ali ne i tačnu realizaciju u Gradle-u.
+- **Odluka:**
+  - `preCommit` (root) = `ktlintCheck`, `lintDebug`, `test` svih modula, `:engine:koverVerify` i dodatno `:app:checkNoInternet` (jeftino, a štiti D71).
+  - `:app:checkNoInternet` čita spojeni release manifest kroz AGP `SingleArtifact.MERGED_MANIFEST` i pada na `INTERNET` ili `ACCESS_NETWORK_STATE`. Manifest uklanja **obe** dozvole sa `tools:node="remove"` (`work-runtime` 2.10.5 dodaje `ACCESS_NETWORK_STATE`; TECH §6.5 pominje samo `INTERNET`). Posledica za T0xx sa WorkManager-om: nedeljni backup worker ne sme koristiti mrežna ograničenja (`NetworkType`).
+  - `:engine:checkNoAndroidDeps` razrešava `compile/runtime/testCompile/testRuntime` classpath i pada na grupu `android*`, `androidx*`, `com.android.*`, `com.google.android.*` (direktno ili tranzitivno); `compileKotlin` zavisi od njega, pa pada svaki build koji uključuje `:engine`. `:engine` još koristi `-Xjdk-release=17` (nema JDK API-ja novijih od 17) i `allWarningsAsErrors`.
+  - Kover pravilo `minBound(90)` samo na `:engine`.
+  - Unit testovi Android modula rade samo za `debug` (`enableUnitTest = false` za `release`): Compose `ui-test-manifest` je debug-only, pa bi release varijanta pala bez koristi.
+  - Android Lint: bezbednosne provere (`AllowBackup`, `ExportedReceiver/Service/ContentProvider`, `HardcodedDebugMode`, `UnsafeIntentLaunch`, `UnspecifiedImmutableFlag`, `SetJavaScriptEnabled`, `WorldReadableFiles`…) su `error`; lista je u root `build.gradle.kts` (`securityLintChecks`).
+  - ktlint je primenjen na root i sve module (osim kontejnera `:core`), sa `ktlint_official`, max linija 120 i Compose pravilima.
+  - Release bez `android/keystore.properties` se pravi nepotpisan (`app-release-unsigned.apk`) uz `WARNING` na kraju `assembleRelease`; TECH §11.4 navodi `app-release.apk`, što važi tek kad postoji keystore. Build skript ne ispisuje lozinke.
+  - `BuildConfig.SECURE_SCREENS`: release uvek `true`; debug `true` osim sa `-Papp.debugSecureScreens=false` (TECH §6.5).
+  - `:app` ima privremenu platformsku temu (`Theme.Material.NoActionBar`) bez AppCompat/Material Components zavisnosti i debug ime aplikacije "Trening (debug)".
+- **Razlog:** Svi kasniji tiketi samo dodaju kod; kapije su ispitane negativnim testovima (INTERNET u manifestu, androidx u `:engine`).
+- **Fajlovi:** `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/engine/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/.editorconfig`.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Prekoracena sipka: jednostavan privremeni znak -->
+    <path
+        android:fillColor="#FAFAFA"
+        android:pathData="M30,50h48v8h-48z" />
+    <path
+        android:fillColor="#FAFAFA"
+        android:pathData="M26,40h8v28h-8z" />
+    <path
+        android:fillColor="#FAFAFA"
+        android:pathData="M74,40h8v28h-8z" />
+</vector>
