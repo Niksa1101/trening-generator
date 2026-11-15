@@ -1,0 +1,207 @@
+package dev.trening.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+
+private const val STORE_NAME = "trening_prefs"
+
+private val Context.treningDataStore: DataStore<Preferences> by preferencesDataStore(name = STORE_NAME)
+
+/**
+ * Tipizovan pristup uređajskim podešavanjima i stanjima (DB 1.10, D96). Nema zdravstvenih podataka.
+ * Čitanja su `Flow` sa podrazumevanim vrednostima; neispravan sačuvan JSON vraća podrazumevanu vrednost.
+ */
+class AppPreferences(
+    private val store: DataStore<Preferences>,
+) {
+    val lockTimeout: Flow<LockTimeout> =
+        store.data
+            .map { LockTimeout.fromMinutes(it[PreferenceKeys.LOCK_TIMEOUT_MIN] ?: LockTimeout.DEFAULT.minutes) }
+            .distinctUntilChanged()
+
+    val soundEnabled: Flow<Boolean> = bool(PreferenceKeys.SOUND_ENABLED, DEFAULT_SOUND)
+
+    val vibrationEnabled: Flow<Boolean> = bool(PreferenceKeys.VIBRATION_ENABLED, DEFAULT_VIBRATION)
+
+    val keepScreenOn: Flow<Boolean> = bool(PreferenceKeys.KEEP_SCREEN_ON, DEFAULT_KEEP_SCREEN_ON)
+
+    val reminderPlan: Flow<ReminderPlan> =
+        store.data
+            .map { decode(it[PreferenceKeys.REMINDER_PLAN], ReminderPlan.serializer()) ?: ReminderPlan() }
+            .distinctUntilChanged()
+
+    /** Persistable SAF URI foldera za backup (kao tekst); null dok nije izabran. */
+    val backupFolderUri: Flow<String?> = store.data.map { it[PreferenceKeys.BACKUP_FOLDER_URI] }.distinctUntilChanged()
+
+    val backupMode: Flow<BackupMode> =
+        store.data.map { BackupMode.fromCode(it[PreferenceKeys.BACKUP_MODE]) }.distinctUntilChanged()
+
+    val backupDue: Flow<Boolean> = bool(PreferenceKeys.BACKUP_DUE, DEFAULT_BACKUP_DUE)
+
+    val lastBackupSuccess: Flow<LastBackupSuccess?> =
+        store.data
+            .map { prefs ->
+                val at = prefs[PreferenceKeys.LAST_BACKUP_SUCCESS_AT]
+                val file = prefs[PreferenceKeys.LAST_BACKUP_SUCCESS_FILE]
+                if (at != null && file != null) LastBackupSuccess(at, file) else null
+            }.distinctUntilChanged()
+
+    val lastBackupAttempt: Flow<LastBackupAttempt?> =
+        store.data
+            .map { prefs ->
+                val at = prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_AT]
+                val outcome = BackupOutcome.fromCode(prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_OUTCOME])
+                if (at != null && outcome != null) {
+                    LastBackupAttempt(
+                        atEpochMs = at,
+                        outcome = outcome,
+                        fileName = prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_FILE],
+                        reason = prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_REASON],
+                    )
+                } else {
+                    null
+                }
+            }.distinctUntilChanged()
+
+    /** Stanje aktivnog tajmera; null kad tajmer ne radi. */
+    val timerState: Flow<TimerState?> =
+        store.data.map { decode(it[PreferenceKeys.TIMER_STATE], TimerState.serializer()) }.distinctUntilChanged()
+
+    suspend fun setLockTimeout(value: LockTimeout) {
+        store.edit { it[PreferenceKeys.LOCK_TIMEOUT_MIN] = value.minutes }
+    }
+
+    suspend fun setSoundEnabled(value: Boolean) {
+        store.edit { it[PreferenceKeys.SOUND_ENABLED] = value }
+    }
+
+    suspend fun setVibrationEnabled(value: Boolean) {
+        store.edit { it[PreferenceKeys.VIBRATION_ENABLED] = value }
+    }
+
+    suspend fun setKeepScreenOn(value: Boolean) {
+        store.edit { it[PreferenceKeys.KEEP_SCREEN_ON] = value }
+    }
+
+    suspend fun setReminderPlan(value: ReminderPlan) {
+        store.edit { it[PreferenceKeys.REMINDER_PLAN] = JSON.encodeToString(ReminderPlan.serializer(), value) }
+    }
+
+    /** `null` briše izabrani folder (npr. posle opozvane dozvole). */
+    suspend fun setBackupFolderUri(value: String?) {
+        store.edit {
+            if (value ==
+                null
+            ) {
+                it.remove(PreferenceKeys.BACKUP_FOLDER_URI)
+            } else {
+                it[PreferenceKeys.BACKUP_FOLDER_URI] = value
+            }
+        }
+    }
+
+    suspend fun setBackupMode(value: BackupMode) {
+        store.edit { it[PreferenceKeys.BACKUP_MODE] = value.code }
+    }
+
+    suspend fun setBackupDue(value: Boolean) {
+        store.edit { it[PreferenceKeys.BACKUP_DUE] = value }
+    }
+
+    /** Uspešan backup: upisuje i poslednji uspeh i poslednji pokušaj, i skida `backupDue`, u jednom upisu. */
+    suspend fun recordBackupSuccess(
+        atEpochMs: Long,
+        fileName: String,
+    ) {
+        store.edit {
+            it[PreferenceKeys.LAST_BACKUP_SUCCESS_AT] = atEpochMs
+            it[PreferenceKeys.LAST_BACKUP_SUCCESS_FILE] = fileName
+            writeAttempt(it, LastBackupAttempt(atEpochMs, BackupOutcome.SUCCESS, fileName))
+            it[PreferenceKeys.BACKUP_DUE] = false
+        }
+    }
+
+    /** Neuspeo backup: poslednji uspeh i `backupDue` ostaju netaknuti. */
+    suspend fun recordBackupFailure(
+        atEpochMs: Long,
+        reason: String,
+        fileName: String? = null,
+    ) {
+        store.edit { writeAttempt(it, LastBackupAttempt(atEpochMs, BackupOutcome.FAILURE, fileName, reason)) }
+    }
+
+    /** `null` znači da tajmer ne radi (briše stanje). */
+    suspend fun setTimerState(value: TimerState?) {
+        store.edit {
+            if (value == null) {
+                it.remove(PreferenceKeys.TIMER_STATE)
+            } else {
+                it[PreferenceKeys.TIMER_STATE] = JSON.encodeToString(TimerState.serializer(), value)
+            }
+        }
+    }
+
+    /** Brisanje svih podešavanja (TECH 6.7 "Obriši sve podatke"). */
+    suspend fun clearAll() {
+        store.edit { it.clear() }
+    }
+
+    private fun bool(
+        key: Preferences.Key<Boolean>,
+        default: Boolean,
+    ): Flow<Boolean> = store.data.map { it[key] ?: default }.distinctUntilChanged()
+
+    private fun writeAttempt(
+        prefs: MutablePreferences,
+        attempt: LastBackupAttempt,
+    ) {
+        prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_AT] = attempt.atEpochMs
+        prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_OUTCOME] = attempt.outcome.code
+        setOrRemove(prefs, PreferenceKeys.LAST_BACKUP_ATTEMPT_FILE, attempt.fileName)
+        setOrRemove(prefs, PreferenceKeys.LAST_BACKUP_ATTEMPT_REASON, attempt.reason)
+    }
+
+    private fun setOrRemove(
+        prefs: MutablePreferences,
+        key: Preferences.Key<String>,
+        value: String?,
+    ) {
+        if (value == null) prefs.remove(key) else prefs[key] = value
+    }
+
+    private fun <T> decode(
+        raw: String?,
+        serializer: KSerializer<T>,
+    ): T? =
+        raw?.let {
+            try {
+                JSON.decodeFromString(serializer, it)
+            } catch (_: SerializationException) {
+                null
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        }
+
+    companion object {
+        const val DEFAULT_SOUND = true
+        const val DEFAULT_VIBRATION = true
+        const val DEFAULT_KEEP_SCREEN_ON = true
+        const val DEFAULT_BACKUP_DUE = false
+
+        private val JSON = Json { ignoreUnknownKeys = true }
+
+        /** Jedna instanca po procesu (DataStore to zahteva); delegat na nivou fajla garantuje singleton. */
+        fun from(context: Context): AppPreferences = AppPreferences(context.applicationContext.treningDataStore)
+    }
+}
