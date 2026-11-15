@@ -1,7 +1,7 @@
 # T006 — Data skeleton: entity graph, database shell & constraint framework
 
 **Phase:** 02 — Foundations
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T001
@@ -47,4 +47,6 @@ The structural skeleton of `:data`, so the four data-area tickets (T030–T033) 
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-15, branch ticket/T006-data-skeleton
+
 _(filled in by the agent when done)_

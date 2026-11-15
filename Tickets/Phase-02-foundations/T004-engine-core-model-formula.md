@@ -1,7 +1,7 @@
 # T004 — Engine core: model types, block contracts, formula & template helpers
 
 **Phase:** 02 — Foundations
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T001, T002
@@ -42,4 +42,6 @@ The base of `:engine`, which every other engine ticket builds on:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-15, branch ticket/T004-engine-core
+
 _(filled in by the agent when done)_
