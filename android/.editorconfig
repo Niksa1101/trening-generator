@@ -12,6 +12,8 @@ indent_size = 4
 max_line_length = 120
 ktlint_code_style = ktlint_official
 ktlint_function_naming_ignore_when_annotated_with = Composable
+# Tokeni design systema (T007) su jedini dozvoljeni CompositionLocal-i
+compose_allowed_composition_locals = LocalTgColors,LocalTgSpacing,LocalTgType
 
 [*.{xml,toml,properties,pro}]
 indent_style = space

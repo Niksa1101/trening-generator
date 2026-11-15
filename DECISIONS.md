@@ -1150,3 +1150,28 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - `:app` ima privremenu platformsku temu (`Theme.Material.NoActionBar`) bez AppCompat/Material Components zavisnosti i debug ime aplikacije "Trening (debug)".
 - **Razlog:** Svi kasniji tiketi samo dodaju kod; kapije su ispitane negativnim testovima (INTERNET u manifestu, androidx u `:engine`).
 - **Fajlovi:** `android/build.gradle.kts`, `android/app/build.gradle.kts`, `android/engine/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`, `android/.editorconfig`.
+
+## D112-ui: tokeni design systema, imena i odstupanja od TECH 9.1–9.3 (T007)
+
+- **Kontekst:** TECH 9.1 navodi i `TgTheme.colors` i `Tg.colors`/`Tg.type.dose`; `ring` je "50% alpha"; `chart-1…5` su "`#E5E5E5`… `#404040`"; M3 `ColorScheme` ima uloge (tertiary, errorContainer, surfaceTint) koje shadcn nema.
+- **Odluka:**
+  - `TgTheme` je i `@Composable` funkcija (tema) i `object` sa `colors`, `spacing`, `type`; `typealias Tg = TgTheme` daje kraći oblik iz TECH-a. `TreningTheme` iz T001 ostaje kao tanak alias dok T016 ne pređe na `TgTheme`.
+  - Tri `staticCompositionLocalOf` (`LocalTgColors`, `LocalTgSpacing`, `LocalTgType`) su dozvoljeni u compose-rules kroz `compose_allowed_composition_locals` u `android/.editorconfig` (jedina izmena zajedničkog fajla). Drugi `CompositionLocal` i dalje ne prolazi ktlint.
+  - `TgColors.ring` je puna `#737373`, a `ringFocus` isti ton sa 50% alfa (okvir fokusa). `warningContainer` je `#FFB900` sa 10% alfa. `border`/`input` su bela 10% / 15% alfa (`outlineVariant` / `outline`).
+  - `chart[0..4]` = `#E5E5E5, #A3A3A3, #737373, #525252, #404040` (neutralna skala sa krajevima iz TECH-a). Tačna konverzija oklch vrednosti sa weba bi dala `#D4D4D4 … #262626`, a poslednja je skoro nevidljiva na `#0A0A0A`.
+  - Uloge koje shadcn nema: `errorContainer` = destructive 15% preko pozadine unapred spojeno `#2F1818` (tekst `error` na njemu je ≥ 4.5:1); `tertiary` = `primaryEmphasis` (`onTertiary` `#0A0A0A`), `tertiaryContainer` = secondary; `inversePrimary` = `primaryEmphasis`; `surfaceTint` = prozirno (ravan izgled bez tonalnih senki, ivice kao u shadcn-u). Nijedna uloga ne ostaje M3 podrazumevana (test).
+  - Tipografija: naslovi (`headline*`, `title*`) Source Sans 3 600/700; `body*`/`label*` IBM Plex Sans 400/500; `display*` Geist Mono 600 sa `tnum` (veliki brojevi, `displayLarge` 64sp = tajmer). `TgTheme.type` dodaje `timer` (64sp), `dose` (20sp, 500) i `number` (16sp, 500), svi Geist Mono + `tnum`. Ostale vrednosti (headlineLarge 32, headlineSmall 24, titleSmall 16, bodySmall 12, labelMedium 12, labelSmall 11, displayMedium 44, displaySmall 36) nisu u TECH-u pa su izvedene iz M3 skale.
+  - Razmaci `TgSpacing` imaju i `gutter` 16, `touchTarget` 48 i `primaryAction` 56 (TECH 9.2, 9.5); radijusi su u `TgRadius` (8, 11, 14, 20, 25).
+- **Razlog:** Jedan izvor tokena u kodu koji test poredi sa TECH-om; odstupanja su mala i ne menjaju vizuelni jezik.
+- **Fajlovi:** `android/core/designsystem/src/main/kotlin/dev/trening/designsystem/theme/Tg*.kt`, `android/.editorconfig`, T007.
+
+## D113-ui: fontovi, ikone i licence (T007)
+
+- **Kontekst:** TECH 9.3 traži pakovane statičke TTF fontove sa latin-ext i licence u `assets/licenses/`; D02 navodi Phosphor ikone; T007 dozvoljava samo preuzimanje sa zvaničnih upstream izvora.
+- **Odluka:**
+  - **Fontovi** (nepromenjeni TTF iz zvaničnih repoa, SIL OFL 1.1) u `core/designsystem/src/main/res/font/`: Source Sans 3 `Semibold` 600 i `Bold` 700 (`adobe-fonts/source-sans`, grana `release`, `TTF/`), IBM Plex Sans `Regular` 400, `Medium` 500, `SemiBold` 600 (`IBM/plex`, `packages/plex-sans/fonts/complete/ttf/`), Geist Mono `Regular`, `Medium`, `SemiBold` (`vercel/geist-font`, `fonts/GeistMono/ttf/`). Samo težine iz TECH 9.3, bez kurziva i ostalih težina (APK ostaje manji). Tačni URL-ovi i commit SHA su u `assets/licenses/SOURCES.txt`.
+  - **Licence** su u `core/designsystem/src/main/assets/licenses/` (`SourceSans3-OFL.txt`, `IBMPlexSans-OFL.txt`, `GeistMono-OFL.txt`, `Phosphor-MIT.txt`, `SOURCES.txt`). To je Android `assets` biblioteke: spajaju se u APK, pa ekran "O aplikaciji" (T056) čita `context.assets.open("licenses/…")` bez nove zavisnosti.
+  - **Phosphor** (`phosphor-icons/core`, MIT): SVG-ovi `regular` za sve ikone iz tiketa i `fill` za aktivne stavke donje navigacije (house, calendar-blank, chart-line-up, gear). Svaki je jedna putanja u viewBox 256, pa je prepisan u vector drawable (`ic_ph_<ime>.xml`, 24dp, isti `pathData`, `fillColor` crna, boja se postavlja tintom). Konstante su u `TgIcons` (`@DrawableRes val`, ne `const`, jer AGP generiše ne-konstantne R ID-jeve), prikaz kroz `TgIcon`. Navigacija: Danas = house, Plan = calendar-blank, Napredak = chart-line-up, Podešavanja = gear.
+  - **Provera latin-ext** radi `TgFontsTest` bez Androida: parsira `cmap` (formati 4 i 12) i `OS/2.usWeightClass` iz svakog TTF-a i traži č ć š ž đ Č Ć Š Ž Đ, cifre i znakove notacije (× – − · …); proverava i da se težine u `FontFamily`-jima teme poklapaju sa fajlovima.
+- **Razlog:** Ponovljiva provera umesto ručnog pregleda; jedan skup fajlova bez preuzimanja u runtime-u (D88).
+- **Fajlovi:** `android/core/designsystem/src/main/res/font/*`, `android/core/designsystem/src/main/res/drawable/ic_ph_*.xml`, `android/core/designsystem/src/main/assets/licenses/*`, `TgTypography.kt`, `TgIcons.kt`, T007.

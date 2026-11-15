@@ -1,0 +1,25 @@
+Izvori i licence fontova i ikona (T007, TECH 9.3).
+Preuzeto 2026-11-15 sa zvanicnih upstream repozitorijuma, bez izmena datoteka.
+
+Source Sans 3 (naslovi, Semibold 600 i Bold 700): SIL OFL 1.1, Adobe
+  https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Semibold.ttf
+  https://raw.githubusercontent.com/adobe-fonts/source-sans/release/TTF/SourceSans3-Bold.ttf
+  repo adobe-fonts/source-sans, grana release, commit 87b37a2daaed80fcb8e8ccb0085c4d72ddade12e
+  licenca: SourceSans3-OFL.txt (LICENSE.md iz repoa)
+
+IBM Plex Sans (tekst, Regular 400, Medium 500, SemiBold 600): SIL OFL 1.1, IBM Corp.
+  https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-{Regular,Medium,SemiBold}.ttf
+  repo IBM/plex, grana master, commit bc6a7e4b37634eb79785d59781893db63ee3edcb
+  licenca: IBMPlexSans-OFL.txt (LICENSE.txt iz repoa)
+
+Geist Mono (brojevi, Regular 400, Medium 500, SemiBold 600): SIL OFL 1.1, The Geist Project Authors
+  https://raw.githubusercontent.com/vercel/geist-font/main/fonts/GeistMono/ttf/GeistMono-{Regular,Medium,SemiBold}.ttf
+  repo vercel/geist-font, grana main, commit ef2597cfc42f4797676df105517ccc0a1cfa6569
+  licenca: GeistMono-OFL.txt (OFL.txt iz repoa)
+
+Phosphor Icons (ikone, vector drawable-i ic_ph_*): MIT, Phosphor Icons
+  https://raw.githubusercontent.com/phosphor-icons/core/main/assets/{regular,fill}/<ime>.svg
+  repo phosphor-icons/core, grana main, commit 2b75f3ad12b420c9504ef05df8d2564a28f8500e
+  licenca: Phosphor-MIT.txt (LICENSE iz repoa)
+  SVG (viewBox 256, jedna putanja) je prepisan u Android vector drawable: pathData je isti,
+  samo je dodat fillColor i dimenzija 24dp.
