@@ -1,7 +1,7 @@
 # T018 — Design system components II: overlays & training controls
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T007
@@ -33,4 +33,6 @@ The overlay and training-specific components in `:core:designsystem`:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T018-design-components-overlays-training
+
 _(filled in by the agent when done)_
