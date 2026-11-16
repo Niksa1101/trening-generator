@@ -1405,3 +1405,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Test:** šabloni (T012–T014) i `expandBlock` (T020) još ne postoje, pa `ScheduleTest` čita nedelje iz `parity/templates` i proverava pravila nad specifikacijama blokova i `capPct` hook-om; provera nad proširenim stavkama ide u T020/T068.
 - **Razlog:** Identično ponašanje kao TS (639 parity vektora + port `schedule.test.ts`), bez menjanja ugovora iz T004/T009; izlazi se serijalizuju istim `EngineJson` kao ostatak engine-a.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/schedule/Schedule.kt`, testovi `android/engine/src/test/kotlin/dev/trening/engine/schedule/{ScheduleTest,ScheduleParityTest}.kt` (T015).
+
+## D133-engine: Beast sablon kao `lazy` podatak i `weeksWithoutAZ` (T013)
+
+- **Kontekst:** TS `BEAST_WEEKS` i `BEAST_WEEKS_BEZ_AZ` su dve zamrznute konstante; placeholder iz T004 je imao `weeks` kao getter (`TODO`). Tiket T013 traži da `weeks` ne gradi sablon iznova pri svakom pozivu (review T090).
+- **Odluka:** `BeastTemplate.weeks` je `by lazy` (gradi se jednom, isti objekat pri svakom čitanju), a varijanta bez apsolutnog zgiba (TS `BEAST_WEEKS_BEZ_AZ`) je `BeastTemplate.weeksWithoutAZ`, takođe `by lazy`, izvedena iz `withoutAZ(weeks)` (T004). Vrednosti su preuzete 1:1 iz `beast.ts`; razlika je samo u izražavanju (`ItemSpec`/`BlockSpec` konstruktori umesto objekt-literala, nedelje 2-3, 4-6 i 7-8 kao tri funkcije sa indeksom `w`). `TemplatesRegistryTest` više ne očekuje `NotImplementedError` za Beast.
+- **Razlog:** Isti oblik treba da prate `LetnjiTemplate` i `ZimskiTemplate`; `lazy` izbegava ponovno građenje, a registar (`Templates.kt`) ostaje nepromenjen (D105).
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/templates/BeastTemplate.kt`, testovi `templates/BeastTemplateTest.kt`, `templates/TemplatesRegistryTest.kt` (T013).

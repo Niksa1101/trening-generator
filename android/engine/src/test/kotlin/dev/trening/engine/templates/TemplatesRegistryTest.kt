@@ -73,7 +73,6 @@ class TemplatesRegistryTest {
     fun `placeholderi bacaju NotImplementedError sa tiketom koji ih popunjava`() {
         val expected =
             mapOf(
-                TemplateId.BEAST to "T013",
                 TemplateId.ZIMSKI to "T014",
             )
         for ((id, ticket) in expected) {
