@@ -65,6 +65,7 @@ fun TgThemeGallery(modifier: Modifier = Modifier) {
                 SpacingSection()
                 TypographySection()
                 IconSection()
+                TgOverlayControlsGallery()
             }
         }
     }
