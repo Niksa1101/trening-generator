@@ -27,7 +27,7 @@ Claimed 2026-11-16, branch ticket/T013-template-beast
 
 **Extension points:** `Templates.getTemplate(TemplateId.BEAST)` / `Templates.byVersion("beast_v1")` return it; T015 reads `weeks`/`days` (priority, heavyGrip), T020 consumes the blocks. The BUR fallback stays in `bases` (T011).
 
-**Decisions:** D?? (engine: Beast as `lazy` data and `weeksWithoutAZ`).
+**Decisions:** D133 (engine: Beast as `lazy` data and `weeksWithoutAZ`).
 
 **Deviations:** none from `beast.ts`. Code vs. blocker notes: T004 matched (placeholder object, `templateDay`, `withoutAZ`, `absPlaceholder`); no differences found. `TemplatesRegistryTest` was edited by one line (Beast no longer throws `NotImplementedError`); T012/T014 will touch adjacent lines of the same map, so on rebase keep both removals.
 
