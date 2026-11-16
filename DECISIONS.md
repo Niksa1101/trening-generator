@@ -1329,3 +1329,28 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Pinovan heš v1** je u `RuleConfigTest`. Do T088 (prvi release sa podacima, D106) tiket koji doda polje u v1 (append-only) ažurira pinovan heš i navodi to u completion notes; posle T088 nova vrednost ili polje znači nov id.
 - **Razlog:** Pragovi su reproducibilni i u hešu, bez širenja potpisa; bezbednosna pravila se ne mogu oslabiti podešavanjima.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/rules/*`, `provenance/EngineStamps.kt`, testovi `RuleConfigTest`, `RuleOverridesTest`, `EngineStampsTest` (T009).
+
+## D127-security: `db_key.bin`, test alias i greške otvaranja (T019)
+
+- **Kontekst:** TECH 6.3 kaže da se `{iv, ciphertext}` čuva u `noBackupFilesDir/keys/db_key.bin`, ali ne daje format. TECH 6.4 nabraja slučajeve kad baza ne može da se otvori, a tiket traži tipove `KeyInvalidated`, `KeyFileMissing`, `KeyFileCorrupt`, `WrongKey`, `DatabaseCorrupt`. Emulator bez korisnika ne može da prođe `BiometricPrompt`, a `KeyInfo` nema getter za `setUnlockedDeviceRequired`.
+- **Odluka:**
+  - `db_key.bin` v1 ima fiksnih 66 B: magic `TGDK`, verzija 1, dužina IV-a 12, IV, AES-GCM(dbKey 32 B) + tag 16 B. GCM AAD je `trening.db.key.v1`. Upis je atomski (privremeni fajl, `fsync`, preimenovanje). Svako odstupanje je `KeyFileCorrupt`; nepostojeći fajl je `KeyFileMissing`.
+  - AAD se dodaje u `wrap`/`unwrap`, posle potvrde: kod ključa sa potvrdom pri svakoj upotrebi i `update` poziv traži potvrđenu operaciju.
+  - Šesti tip `NotAuthenticated` (`needsRecovery = false`): otkazan ili istekao prompt nije kvar ključa, pa ne vodi na `KljucNevazi`, nego na novi pokušaj (T034). Mapiranje: `KeyPermanentlyInvalidatedException` (i u lancu uzroka), nestao alias i ostale Keystore greške → `KeyInvalidated`; `UserNotAuthenticatedException` i `IllegalBlockSizeException` na `doFinal` → `NotAuthenticated`; `AEADBadTagException` (izmenjen fajl ili zamenjen KEK) → `KeyFileCorrupt`; SQLCipher `SQLiteNotADatabaseException` / "file is not a database" → `WrongKey`; `SQLiteDatabaseCorruptException`, neuspeo `quick_check` i ostale greške pri otvaranju (npr. Room identity hash) → `DatabaseCorrupt`. Oštećena prva stranica se ne razlikuje od pogrešnog ključa (obe su `WrongKey`); obe vode na isti ekran.
+  - `KekPolicy` nosi alias i zastavice; `KekPolicy.PRODUCTION` je tačno TECH 6.3. Instrumentovani testovi umotavanja koriste nasumičan alias bez potvrde i bez `unlockedDeviceRequired`. Produkcijske zastavice se proveravaju na `KeyGenParameterSpec` (sve, uključujući `isUnlockedDeviceRequired`) i na `KeyInfo` pravog ključa sa potvrdom (`isUserAuthenticationRequired`, trajanje 0, tip BIOMETRIC_STRONG|DEVICE_CREDENTIAL, `isInvalidatedByBiometricEnrollment == false`). Ključ sa potvrdom može da nastane samo na uređaju sa zaključavanjem ekrana, pa je `KeyInfo` test pod `assumeTrue(isDeviceSecure)`. AVD `Pixel_9_Pro_XL` nema zaključavanje ekrana, pa je taj test tamo preskočen; agent ne menja bezbednosna podešavanja emulatora.
+  - StrongBox se traži prvi, a `StrongBoxUnavailableException` vraća na TEE.
+- **Razlog:** Fiksan, verzionisan format se lako proverava i menja (escrow T053 i rotacija T061 dodaju svoje fajlove pored). Prompt koji je korisnik otkazao ne sme da ponudi brisanje podataka.
+- **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/security/{DbKeyFile,DbOpenFailure,KeyManager,KeyWipe}.kt`, testovi `android/data/src/test/kotlin/dev/trening/data/security/**`, `android/data/src/androidTest/kotlin/dev/trening/data/security/KeyManagerTest.kt` (T019).
+
+## D128-data: SQLCipher sa jednom konekcijom, PRAGMA preko hook-a i rekey (T019)
+
+- **Kontekst:** TECH 6.3 traži brisanje ključa iz memorije odmah posle otvaranja. SQLCipher (`SupportOpenHelperFactory`) čuva isti niz sa passphrase-om u konfiguraciji i njime ključa svaku novu konekciju (u WAL režimu to su konekcije za čitanje). SQLCipher posle `postKey` postavlja `foreign_keys` po konfiguraciji konekcije (podrazumevano OFF), a Room nema `onConfigure`. Review T090 traži `foreign_keys` i `secure_delete` na svakoj konekciji, ne samo u `onOpen`.
+- **Odluka:**
+  - `DatabaseOpener.open` otvara bazu sa journal režimom `TRUNCATE` (bez WAL-a, jedna konekcija), a passphrase `x'<64 hex>'` (bez `String`-a) i ulazni `dbKey` briše odmah posle otvaranja. `open` preuzima ključ (briše ga uvek, i pri grešci).
+  - `SecurePragmasHook.postKey` postavlja `foreign_keys = ON` i `secure_delete = ON` na svakoj SQLCipher konekciji; `CipherOpenHelperFactory` u `onConfigure` zove `setForeignKeyConstraintsEnabled(true)`, da SQLCipher ne vrati `foreign_keys` na OFF. `TreningDatabaseCallback.onOpen` (T006) ostaje i za Robolectric.
+  - `CipherOpenHelperFactory.onCorruption` ne briše fajl (TECH 6.4); SQLCipher-ov `DefaultDatabaseErrorHandler` ga sa kodekom ionako ne briše.
+  - Posle otvaranja ide `PRAGMA quick_check`; sve osim `ok` je `DatabaseCorrupt` (baza je mala, provera je brza).
+  - `rekey(oldKey, newKey)` radi nad **zatvorenim** fajlom (SQLCipher `changePassword` sa raw passphrase-om); briše `oldKey` i oba passphrase-a, `newKey` ostaje pozivaocu za `KeyManager.wrap` (T061).
+  - `System.loadLibrary("sqlcipher")` je u `DatabaseOpener.loadSqlCipher()`.
+- **Razlog:** Jedna konekcija je jedini način da ključ zaista nestane iz memorije posle otvaranja; za jednog korisnika i malu bazu WAL ne donosi primetnu razliku. Hook pokriva i svaku konekciju koju bi SQLCipher kasnije otvorio.
+- **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/security/{DatabaseOpener,CipherOpenHelper,SqlCipherKey}.kt`, `android/data/src/androidTest/kotlin/dev/trening/data/security/DatabaseOpenerTest.kt` (T019).
