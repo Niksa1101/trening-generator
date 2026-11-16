@@ -70,15 +70,7 @@ class TemplatesRegistryTest {
     }
 
     @Test
-    fun `placeholderi bacaju NotImplementedError sa tiketom koji ih popunjava`() {
-        val expected =
-            mapOf(
-                TemplateId.ZIMSKI to "T014",
-            )
-        for ((id, ticket) in expected) {
-            val e = assertThrows(NotImplementedError::class.java) { Templates.getTemplate(id) }
-            assertTrue(e.message.orEmpty().contains(ticket), e.message)
-        }
+    fun `placeholder nedelje testa baca NotImplementedError sa tiketom koji ga popunjava`() {
         val e =
             assertThrows(NotImplementedError::class.java) {
                 Templates.getTestWeek(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX))
