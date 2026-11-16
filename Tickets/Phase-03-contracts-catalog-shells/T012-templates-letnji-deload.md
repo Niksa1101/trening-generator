@@ -1,7 +1,7 @@
 # T012 — Templates: Letnji & deload
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004
@@ -22,4 +22,6 @@ The Letnji template (`letnji_v1`, 6 development weeks) and the deload templates,
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T012-templates-letnji-deload
+
 _(filled in by the agent when done)_
