@@ -1,7 +1,7 @@
 # T019 — Keystore key manager & SQLCipher opening
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006
@@ -37,4 +37,6 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T019-keystore-sqlcipher
+
 _(filled in by the agent when done)_
