@@ -69,11 +69,12 @@ allprojects {
 val preCommitTaskNames = setOf("ktlintCheck", "lintDebug", "test")
 tasks.register("preCommit") {
     group = "verification"
-    description = "ktlintCheck + lintDebug + test + :engine:koverVerify + :app:checkNoInternet"
+    description =
+        "ktlintCheck + lintDebug + test + :engine:koverVerify + :app:checkNoInternet + :app:checkManifestHardening"
     dependsOn(
         provider {
             allprojects.flatMap { project -> project.tasks.matching { it.name in preCommitTaskNames } }
         },
     )
-    dependsOn(":engine:koverVerify", ":app:checkNoInternet")
+    dependsOn(":engine:koverVerify", ":app:checkNoInternet", ":app:checkManifestHardening")
 }

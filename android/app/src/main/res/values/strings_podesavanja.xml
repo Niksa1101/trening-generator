@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Podešavanja (T056). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="podesavanja_title">Podešavanja</string>
+    <string name="podesavanja_bezbednost_title">Bezbednost</string>
+    <string name="podesavanja_zvuk_title">Zvuk i vibracija</string>
+    <string name="podesavanja_raspored_title">Raspored</string>
+    <string name="podesavanja_oprema_title">Oprema</string>
+    <string name="podesavanja_prioriteti_title">Prioriteti</string>
+    <string name="podesavanja_misicne_grupe_title">Mišićne grupe</string>
+    <string name="podesavanja_podsetnici_title">Podsetnici</string>
+    <string name="podesavanja_napredno_title">Napredno</string>
+    <string name="podesavanja_podaci_title">Podaci</string>
+    <string name="podesavanja_o_aplikaciji_title">O aplikaciji</string>
+</resources>

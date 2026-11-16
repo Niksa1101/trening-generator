@@ -163,6 +163,52 @@ abstract class CheckNoInternetTask : DefaultTask() {
     }
 }
 
+// Ojacan manifest (TECH 6.5, T016): backup iskljucen, extraction pravila, samo MainActivity exported.
+abstract class CheckManifestHardeningTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val mergedManifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val ns = "http://schemas.android.com/apk/res/android"
+        val factory =
+            javax.xml.parsers.DocumentBuilderFactory
+                .newInstance()
+                .apply { isNamespaceAware = true }
+        val doc = factory.newDocumentBuilder().parse(mergedManifest.get().asFile)
+        val errors = mutableListOf<String>()
+
+        val application = doc.getElementsByTagName("application").item(0) as org.w3c.dom.Element
+        if (application.getAttributeNS(ns, "allowBackup") != "false") errors += "allowBackup mora biti false"
+        if (application.getAttributeNS(ns, "fullBackupContent") !=
+            "false"
+        ) {
+            errors += "fullBackupContent mora biti false"
+        }
+        if (application.getAttributeNS(ns, "dataExtractionRules") != "@xml/data_extraction_rules") {
+            errors += "dataExtractionRules mora biti @xml/data_extraction_rules"
+        }
+
+        // Exported sme samo launcher; izuzetak je komponenta koju stiti dozvola koju ima samo sistem.
+        val systemOnlyPermissions = setOf("android.permission.BIND_JOB_SERVICE")
+        val allowedExported = setOf("dev.trening.app.MainActivity")
+        listOf("activity", "activity-alias", "service", "receiver", "provider").forEach { tag ->
+            val nodes = doc.getElementsByTagName(tag)
+            for (i in 0 until nodes.length) {
+                val element = nodes.item(i) as org.w3c.dom.Element
+                if (element.getAttributeNS(ns, "exported") != "true") continue
+                val name = element.getAttributeNS(ns, "name")
+                val guarded = element.getAttributeNS(ns, "permission") in systemOnlyPermissions
+                if (name !in allowedExported && !guarded) errors += "exported $tag: $name"
+            }
+        }
+        if (errors.isNotEmpty()) {
+            throw GradleException("Release manifest nije ojacan (TECH 6.5):\n- " + errors.joinToString("\n- "))
+        }
+    }
+}
+
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         val checkNoInternet =
@@ -171,7 +217,14 @@ androidComponents {
                 description = "Pada ako spojeni release manifest ima INTERNET ili ACCESS_NETWORK_STATE"
                 mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
             }
-        tasks.named("check") { dependsOn(checkNoInternet) }
+        val checkManifestHardening =
+            tasks.register<CheckManifestHardeningTask>("checkManifestHardening") {
+                group = "verification"
+                description =
+                    "Pada ako release manifest dozvoljava backup ili ima exported komponentu osim MainActivity"
+                mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            }
+        tasks.named("check") { dependsOn(checkNoInternet, checkManifestHardening) }
     }
 }
 

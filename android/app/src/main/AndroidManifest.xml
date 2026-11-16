@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
+    <!-- Backup samo kroz TECH 7: bez auto backupa i bez prenosa na drugi uredjaj (TECH 6.5) -->
     <application
         android:name=".TreningApp"
         android:allowBackup="false"
@@ -16,6 +17,7 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.Trening">
 
+        <!-- Jedina exported komponenta (launcher) -->
         <activity
             android:name=".MainActivity"
             android:exported="true">
@@ -24,5 +26,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Dijagnostika biblioteka (adb, DUMP) nije potrebna; samo MainActivity je exported (T016).
+             SystemJobService ostaje exported jer ga stiti sistemska BIND_JOB_SERVICE (D130).
+             profileinstaller je samo runtime zavisnost (Compose), pa ga Lint ne vidi (MissingClass). -->
+        <receiver
+            android:name="androidx.work.impl.diagnostics.DiagnosticsReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            tools:ignore="MissingClass"
+            android:exported="false"
+            tools:replace="android:exported" />
     </application>
 </manifest>

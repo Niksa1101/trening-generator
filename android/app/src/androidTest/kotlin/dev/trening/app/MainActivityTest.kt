@@ -1,7 +1,8 @@
 package dev.trening.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import dev.trening.app.ui.placeholderTag
 import org.junit.Rule
 import org.junit.Test
 
@@ -10,7 +11,7 @@ class MainActivityTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun startsAndShowsAppName() {
-        composeRule.onNodeWithText("Trening", substring = true).assertExists()
+    fun startsOnDanas() {
+        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
     }
 }

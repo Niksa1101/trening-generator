@@ -1,0 +1,39 @@
+package dev.trening.app.feature.test
+
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
+import dev.trening.app.R
+import dev.trening.app.nav.AppRoute
+import dev.trening.app.nav.FeatureContext
+import kotlinx.serialization.Serializable
+import java.time.LocalDate
+
+/** Ruta `TestDan` (TECH 5.5); datumi su ISO stringovi, id-jevi su Room `Long`. */
+@Serializable
+data class TestDan(
+    val date: String,
+) : AppRoute {
+    constructor(date: LocalDate) : this(date.toString())
+
+    /** Datum iz rute (ISO `YYYY-MM-DD`). */
+    val localDate: LocalDate get() = LocalDate.parse(date)
+}
+
+/**
+ * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T063, T082)
+ * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
+ * `buildAppGraph` samo ako mora u drugi graf).
+ */
+fun NavGraphBuilder.testDestinations(context: FeatureContext) {
+    val dependencies = TestDanDependencies(context.app, context.session)
+    composable<TestDan> { entry ->
+        TestDanScreen(
+            route = entry.toRoute<TestDan>(),
+            dependencies = dependencies,
+            title = stringResource(R.string.test_dan_title),
+            onBack = { context.navigator.back() },
+        )
+    }
+}

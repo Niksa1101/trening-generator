@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature CheckIn i PostWorkout (T071, T076). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="checkin_title">Provera spremnosti</string>
+    <string name="checkin_post_workout_title">Posle treninga</string>
+</resources>
