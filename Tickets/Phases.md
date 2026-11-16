@@ -1,6 +1,6 @@
 # Phases
 
-**12 phases, 89 tickets** (85 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
+**12 phases, 90 tickets** (86 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
 
 ## How the order works
 
@@ -15,7 +15,7 @@
 | Phase | Name | Tickets | IDs | TECH milestone |
 |---:|---|---:|---|---|
 | 1 | Kickoff | 3 | T001–T003 | A0, A1 |
-| 2 | Foundations | 5 | T004–T008 | A0, A1, A2 |
+| 2 | Foundations | 6 | T004–T008, T090 | A0, A1, A2 |
 | 3 | Contracts, catalog & shells | 11 | T009–T019 | A0, A1, S0 |
 | 4 | Engine logic, data areas & lock | 17 | T020–T036 | A0, A1, A2, S0, S1 |
 | 5 | Safety engine & schema freeze | 9 | T037–T045 | A1, A2, S0, S1 |
@@ -26,7 +26,7 @@
 | 10 | Plan generation & injury flows | 4 | T078–T081 | A2, S0, S1 |
 | 11 | Test week, training max, reminders, accessories | 4 | T082–T085 | A2, S2, S3 |
 | 12 | Cycle closure & release | 4 | T086–T089 | S1, S2, release |
-| | **Total** | **89** | | |
+| | **Total** | **90** | | |
 
 ## Phase by phase
 
@@ -34,8 +34,8 @@
 T001 Android project skeleton & quality gates · T002 Parity & golden fixture export (web/) · T003 Align Sistem with PRD.
 All three are independent; start them together.
 
-### Phase 2: Foundations (5)
-T004 Engine core model, block contracts & formula · T005 Canonical JSON, SHA-256 & parity harness · T006 Data skeleton · T007 Design system theme · T008 Backup container & crypto.
+### Phase 2: Foundations (6)
+T004 Engine core model, block contracts & formula · T005 Canonical JSON, SHA-256 & parity harness · T006 Data skeleton · T007 Design system theme · T008 Backup container & crypto · T090 Review fixes for phases 1–2.
 
 ### Phase 3: Contracts, catalog & shells (11)
 T009 Engine v2 contracts & facade stubs · T010 Exercise catalog, calendar & rest · T011 Bases · T012 Templates Letnji & deload · T013 Template Beast · T014 Template Zimski MAXXING · T015 Legacy schedule mapping · T016 App shell & navigation extension points · T017 Design system components I · T018 Design system components II · T019 Keystore key manager & SQLCipher opening.
