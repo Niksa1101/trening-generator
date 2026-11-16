@@ -1,0 +1,49 @@
+package dev.trening.engine.specialization
+
+import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.model.AccessoryState
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.Goal
+import dev.trening.engine.model.Modification
+import dev.trening.engine.model.MuscleGroup
+import dev.trening.engine.model.SpecPriority
+import dev.trening.engine.model.WeekDraft
+import kotlinx.serialization.Serializable
+
+// Ugovor `applySpecialization` (PRD F20). T049/T050 ga implementiraju i smeju da dodaju polja.
+
+/** Ciljana misicna grupa i prioritet (DB `specialization_target`). */
+@Serializable
+data class SpecializationTarget(
+    val muscle: MuscleGroup,
+    val priority: SpecPriority,
+)
+
+/** Stanje double progression-a jedne dodatne vezbe (DB `accessory_progress`). */
+@Serializable
+data class AccessoryProgress(
+    val exercise: ExerciseCode,
+    val state: AccessoryState,
+    val sets: Int? = null,
+    val reps: Int? = null,
+    /** kg po bucici ili visina oslonca u cm, po vezbi. */
+    val load: Double? = null,
+)
+
+@Serializable
+data class SpecializationInput(
+    val goal: Goal,
+    val targets: List<SpecializationTarget> = emptyList(),
+    val equipment: List<EquipmentKind> = emptyList(),
+    val accessories: List<AccessoryProgress> = emptyList(),
+    val elbowMode: Boolean = false,
+    val safety: SafetyConstraints? = null,
+)
+
+/** Izmenjen nacrt; izostavljene vezbe imaju svoju `Modification` sa razlogom (npr. `spec_no_budget`). */
+@Serializable
+data class SpecializationOutcome(
+    val draft: WeekDraft,
+    val modifications: List<Modification> = emptyList(),
+)

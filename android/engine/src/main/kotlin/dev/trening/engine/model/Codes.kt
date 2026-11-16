@@ -255,7 +255,7 @@ enum class RestKind(
     NEMA("nema"),
 }
 
-/** Vrsta nedelje (v1; v2 vrednosti dodaje T009). */
+/** Vrsta nedelje (DB 2.1 `week_kind`). Prvih pet su v1 (TS), ostale su prelazne faze PRD F18 (T009, D100). */
 @Serializable
 enum class WeekKind(
     override val code: String,
@@ -274,6 +274,21 @@ enum class WeekKind(
 
     @SerialName("retest")
     RETEST("retest"),
+
+    @SerialName("taper")
+    TAPER("taper"),
+
+    @SerialName("reaktivni_deload")
+    REAKTIVNI_DELOAD("reaktivni_deload"),
+
+    @SerialName("bridge")
+    BRIDGE("bridge"),
+
+    @SerialName("pauza")
+    PAUZA("pauza"),
+
+    @SerialName("kalibracija")
+    KALIBRACIJA("kalibracija"),
 }
 
 /** Tip dana. */
@@ -366,7 +381,10 @@ enum class ScheduleSlot(
     ODMOR("odmor"),
 }
 
-/** Protokol testa (Sistem 2.1, 2.3; v2 dodaje T009). */
+/**
+ * Protokol testa (DB 2.1 `test_method`, Sistem 2.1, 2.3). Prva tri su v1 (TS); `submaks_rir` (F17, F19.2)
+ * i `kalibracija` (Izgled, accessories) dodaje T009.
+ */
 @Serializable
 enum class TestProtocol(
     override val code: String,
@@ -379,6 +397,12 @@ enum class TestProtocol(
 
     @SerialName("beep")
     BEEP("beep"),
+
+    @SerialName("submaks_rir")
+    SUBMAKS_RIR("submaks_rir"),
+
+    @SerialName("kalibracija")
+    KALIBRACIJA("kalibracija"),
 }
 
 /** Tempo bloka. */

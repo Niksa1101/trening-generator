@@ -1,0 +1,58 @@
+package dev.trening.engine
+
+import dev.trening.engine.V2Samples.config
+import dev.trening.engine.V2Samples.on
+import dev.trening.engine.state.Event
+import dev.trening.engine.state.Machine
+import dev.trening.engine.state.State
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.TestFactory
+import org.junit.jupiter.api.assertThrows
+
+/**
+ * Fasada (TECH 4.4, D105): svaki stub baca `NotImplementedError` sa tiketom koji ga implementira, a
+ * `applySpecialization` je identitet. Kad tiket zameni stub, brise svoj red iz `stubs` (i dodaje svoje testove).
+ */
+class EngineFacadeTest {
+    private val s = V2Samples
+
+    private val stubs: List<Triple<String, String, () -> Any>> =
+        listOf(
+            Triple("buildMacrocycle", "T027") { Engine.buildMacrocycle(s.macrocycleInput, config, on) },
+            Triple("recommendNextCycle", "T042") { Engine.recommendNextCycle(s.nextCycleInput, config, on) },
+            Triple("resolveTests", "T028") { Engine.resolveTests(s.testResolutionInput, config, on) },
+            Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
+            Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
+            Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
+            Triple("evaluateInjury", "T038") { Engine.evaluateInjury(s.injuryInput, config, on) },
+            Triple("validatePlan", "T039") { Engine.validatePlan(s.planDraft, s.safety, config) },
+            Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
+            Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
+            Triple("generateTestWeek", "T021") { Engine.generateTestWeek(s.testWeekInput) },
+            Triple("proposePhase", "T022") { Engine.proposePhase(listOf(s.painLog), s.history, on, s.proposeOptions) },
+            Triple("transition", "T023") {
+                Engine.transition(Machine.CYCLE, State("testing"), Event("lock_tests"), s.guards)
+            },
+            Triple("resolveNextAction", "T024") { Engine.resolveNextAction(s.todaySnapshot, on) },
+        )
+
+    @TestFactory
+    fun `stub baca NotImplementedError sa tiketom`(): List<DynamicTest> =
+        stubs.map { (name, ticket, call) ->
+            DynamicTest.dynamicTest("$name -> $ticket") {
+                val e = assertThrows<NotImplementedError> { call() }
+                assertTrue(e.message.orEmpty().endsWith(ticket), "$name: ${e.message}")
+            }
+        }
+
+    @Test
+    fun `applySpecialization je identitet dok T049 i T050 ne stignu`() {
+        val out = Engine.applySpecialization(s.weekDraft, s.specializationInput, config)
+        assertSame(s.weekDraft, out.draft)
+        assertEquals(emptyList<Any>(), out.modifications)
+    }
+}
