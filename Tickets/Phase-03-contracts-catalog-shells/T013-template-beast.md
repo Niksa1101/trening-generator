@@ -1,7 +1,7 @@
 # T013 — Template: Beast
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004
@@ -21,4 +21,6 @@ The Beast template (`beast_v1`, 7 development weeks) as data, filling T004's pla
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T013-template-beast
+
 _(filled in by the agent when done)_
