@@ -1279,3 +1279,16 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** Ništa se ne menja. Verzije je zaključao TECH §1 (D110), pa podizanje ide kao zaseban tiket sa odlukom. Pre prvog pusha na GitHub treba proceniti da li fixture ostaje u gitu ili ga treba generisati iz `web/`. Istorija commitova T001–T003 (trailer sa drugim imenom modela) se ne prepravlja; pravilo za trailer je u CLAUDE.md.
 - **Razlog:** Izmena zaključanih verzija ili istorije bez potrebe nosi veći rizik od koristi; zabeleženo da se ne zaboravi.
 - **Fajlovi:** nema (T090).
+
+## D123-engine: port baza (`bases/Bases.kt`) i oblik izlaza (T011)
+
+- **Kontekst:** `bases.ts` (legacy 1.1.0) ima TS `RangeError` za nevalidan unos i `Partial<Record<...>>` ulaze; `TestInput.value` je u modelu (D119) `Int?`, pa vektor sa rezultatom 16.5 ne moze da se zada.
+- **Odluka:**
+  - Port je 1:1 sa TS-om, u `dev.trening.engine.bases`: `resolveMaxes`, `deriveMax`, `bandRetestRequired`, `testedCodes`, `maxTable` i konstante (`DERIVATIONS`, `MINIMUMS`, `AZ_MIN`, `BUR_FALLBACK_REPS`, `RIR_BONUS`, `RIR_CODES`, `ELBOW_NOT_TESTED`, `ELBOW_FALLBACK_FACTOR`). v2 podela observed/estimated/training-max ostaje za T028 (ne meša se ovde).
+  - `ResolveOptions`, `ResolvedMaxes` i `BandRequirement` su `data class` (`ResolvedMaxes`/`BandRequirement` su `@Serializable` radi poredjenja sa fixture-om); `ResolveOptions.previous` je `Map<TestCode, Int>?`.
+  - Izvedena baza se prepoznaje po `EffectiveMax.isDerived` (`source == IZVEDENO`; extension u `bases/`), a `derivedFrom` i `factor` ostaju u modelu. UI nikad ne prikazuje izvedenu bazu kao izmerenu (PRD F2.5). Lakat fallback `ceil(0.8 x stari)` je takodje `IZVEDENO` (`derivedFrom` = isti kod).
+  - TS `RangeError` (dupli test, vrednost van 0-500) je `IllegalArgumentException` (`require`). Necela vrednost se iskljucuje tipom (`Int`); parity test tretira vektor "razlomljena vrednost" kao ocekivanu gresku (dekoder odbija 16.5), kao i u D119.
+  - Prazna guma (`""`) je kao nema gume (JS truthiness), isto kao u TS-u.
+  - `testedCodes` prima `elbowMode`/`includeBurpi` kao imenovane parametre sa podrazumevanim `false`.
+- **Razlog:** Identicno ponasanje kao TS (68 parity vektora) bez menjanja ugovora iz T004; kasniji tiketi (T015, T021, T028) uvoze isti paket.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/bases/Bases.kt`, testovi `android/engine/src/test/kotlin/dev/trening/engine/bases/{BasesTest,BasesParityTest}.kt` (T011).
