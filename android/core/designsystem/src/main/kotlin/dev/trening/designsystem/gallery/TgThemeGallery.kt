@@ -66,6 +66,7 @@ fun TgThemeGallery(modifier: Modifier = Modifier) {
                 TypographySection()
                 IconSection()
                 TgOverlayControlsGallery()
+                TgCoreComponentsGallery()
             }
         }
     }
