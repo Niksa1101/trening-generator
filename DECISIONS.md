@@ -1105,6 +1105,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **14:** `tolerisano` je referentna doza (ulaz i redosled primene) (D11).
   - **8 (napomena uz MAXXING):** dodata rečenica da je MAXXING iz podataka jedina Zimska verzija (D2, D83). U Sistemu nije bilo teksta koji dizajniranu fazu Intenzitet prikazuje kao aktuelnu, pa je to samo pojašnjenje.
   - Nijedan broj, procenat ni recept koji koriste golden testovi (Sistem 1.1, 1.3, 7, primeri u 10, 11) nije menjan.
+- **Dopuna (T090):** zatvoren je i follow-up iz T003: 13.2 više ne kaže "kreni od L1" nego da generator kreće od L0/P0 kad nema pouzdane prethodne faze, a poslednja potvrđena faza se prenosi samo kad je bezbedno (PRD D5, F7.2). Brojevi i tabele nisu menjani.
 - **Razlog:** Jedan izvor pravila za agente; PRD je ostao nepromenjen jer je već bio u pravu.
 - **Fajlovi:** `Sistem treninga - high reps kalistenika.md`, T003.
 
@@ -1187,6 +1188,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Čitanje prihvata samo KDF parametre u opsegu m = 8·p…256 MiB, t = 1…16, p = 1…8 (`KdfParams.isReadable`); van opsega je oštećenje. Razlog: parametri se čitaju pre dešifrovanja, pa bi izmenjen fajl sa m = 2 GiB srušio telefon (OOM). Produkcioni parametri (64 MiB, t = 3, p = 1) ostavljaju prostor za pojačavanje. Raspakovani payload je ograničen na 256 MiB (gzip bomba).
   - Provere u `read` ne porede `appVersion`/`engineVersion` header-a sa payload-om; AAD ih već štiti, a ticket traži samo šemu.
   - `BackupPayload.tables` je `Map<String, List<Map<String, JsonPrimitive>>>`: jedan ključ po tabeli (`plan_day` je jedna lista, iako DB §7.2 spominje dva sloja u redosledu umetanja), vrednosti su `JsonPrimitive`/`JsonNull`, nikad ugnježden JSON. Redosled umetanja određuje T053 / T061.
+- **Dopuna (T090):** gornja granica memorije KDF-a je **128 MiB** (`KdfParams.MAX_M_KIB`), ne 256 MiB: produkcija je 64 MiB (rezerva za budući jači KDF ostaje), a 256 MiB je na telefonu preveliko za fajl iz neautentifikovanog header-a. `BackupContainer.read` hvata `OutOfMemoryError` pri izvođenju ključa i vraća `WrongPasswordOrCorrupt` (ključ i lozinka se i dalje brišu u `finally`). `BackupCrypto.decrypt` prima `(input, offset, length)` pa `read` ne pravi kopiju celog tela. Čitanje i pisanje fajla kao stream (a ne ceo fajl više puta u memoriji) je kriterijum T053 i T061.
 - **Razlog:** Jedan nerazlučiv ishod za pogrešnu lozinku i oštećenje (T008), odbrana od DoS-a preko header-a, i čist API koji T053 / T061 samo pozivaju.
 - **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/backup/*`, `android/data/src/test/kotlin/dev/trening/data/backup/*`, T008.
 
@@ -1263,3 +1265,17 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Tagovi** su meta-anotacije `@Golden`, `@Parity`, `@Property`, `@V2`, `@Slow` (`@Tag` sa imenima iz TECH §10.1).
 - **Razlog:** Hash mora da bude bajt-identičan sa TS-om da bi se stari ciklusi prepoznali; harness bez zavisnosti od modela omogućava paralan rad, a glasno odbijanje neispravnih izuzetaka sprečava tiho gutanje razlika.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/canonical/Canonical.kt`, `android/engine/src/test/kotlin/dev/trening/engine/testing/*`, `android/engine/src/test/kotlin/dev/trening/engine/canonical/*` (T005).
+
+## D121-engine: strog i blag JSON engine-a (T090)
+
+- **Kontekst:** `EngineJson` (D119) ima `ignoreUnknownKeys = false` da parity fixture sa poljem van modela padne glasno. Isti objekat bi se koristio i za čitanje snapshot-a iz baze i backupa, pa bi aplikacija posle dodavanja polja u model (ili sa backupom nastalim u drugoj verziji) odbila da otvori sačuvane podatke.
+- **Odluka:** `EngineJson` ostaje strog i koristi se za izlaz engine-a i parity/golden testove. Novi `EngineStorageJson = Json(EngineJson) { ignoreUnknownKeys = true }` je za čitanje onoga što je aplikacija sama sačuvala (snapshot-i u bazi, restore backupa). Pisanje je u oba isto (ista konfiguracija osim tog jednog polja). T032 i T061 čitaju preko `EngineStorageJson`; `EngineJsonTest` proverava razliku i da oba pišu isti JSON.
+- **Razlog:** Stroža provera tamo gde hvata greške u kodu, blaža tamo gde bi ista strogost rušila korisnikove podatke.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/model/EngineJson.kt`, `android/engine/src/test/kotlin/dev/trening/engine/model/EngineJsonTest.kt`, T032, T061, T090.
+
+## D122-process: otvoreno pre prvog pusha (T090)
+
+- **Kontekst:** Pregled faza 1–2 je našao dve stvari koje se ne rešavaju izmenom koda sada: parity fixture je velik (oko 27 MB u repou), a verzije alata (AGP 8.13.2, Gradle 8.14.x, Compose BOM) nisu najnovije.
+- **Odluka:** Ništa se ne menja. Verzije je zaključao TECH §1 (D110), pa podizanje ide kao zaseban tiket sa odlukom. Pre prvog pusha na GitHub treba proceniti da li fixture ostaje u gitu ili ga treba generisati iz `web/`. Istorija commitova T001–T003 (trailer sa drugim imenom modela) se ne prepravlja; pravilo za trailer je u CLAUDE.md.
+- **Razlog:** Izmena zaključanih verzija ili istorije bez potrebe nosi veći rizik od koristi; zabeleženo da se ne zaboravi.
+- **Fajlovi:** nema (T090).

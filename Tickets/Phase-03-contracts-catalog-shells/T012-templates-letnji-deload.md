@@ -18,6 +18,7 @@ The Letnji template (`letnji_v1`, 6 development weeks) and the deload templates,
 ## Acceptance criteria
 - [ ] Serialized Letnji equals `parity/templates/letnji*.json`; deload equals its fixture.
 - [ ] The registry returns them for their template ids.
+- [ ] `weeks` / `days` are a `val` or `by lazy`, never a getter that rebuilds the template on every call (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

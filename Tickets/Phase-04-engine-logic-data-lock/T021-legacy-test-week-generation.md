@@ -21,6 +21,7 @@ The test week template and `generateTestWeek` in `legacy/`, replacing T009's stu
 - [ ] Every `parity/testweek-*.json` case gives an identical output and `inputsHash` (harness from T005).
 - [ ] The elbow variant excludes the listed tests and never schedules pulls on consecutive days (tests).
 - [ ] The ported `test-week.test.ts` passes.
+- [ ] `weeks` / `days` of the test-week source are a `val` or `by lazy`, never a getter that rebuilds the template on every call (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

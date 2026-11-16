@@ -23,8 +23,13 @@ object ConstraintSql {
         max: Long,
     ): String = "NEW.$column IS NOT NULL AND (NEW.$column < $min OR NEW.$column > $max)"
 
-    /** Tekstualni datum koji nije oblika `YYYY-MM-DD` (DB 1.3). */
-    fun badDate(column: String): String = "NEW.$column IS NOT NULL AND NEW.$column NOT GLOB '$DATE_GLOB'"
+    /**
+     * Tekstualni datum koji nije oblika `YYYY-MM-DD` ili ne postoji u kalendaru (DB 1.3).
+     * Modifikator `'+0 days'` je obavezan: goli `date()` ostavlja `2026-02-31` nepromenjen, a sa modifikatorom ga
+     * normalizuje u `2026-03-03`; za `2026-13-01` vraća NULL. U oba slučaja se razlikuje od ulaza.
+     */
+    fun badDate(column: String): String =
+        "NEW.$column IS NOT NULL AND (NEW.$column NOT GLOB '$DATE_GLOB' OR date(NEW.$column, '+0 days') IS NOT NEW.$column)"
 
     /** Tekst koji nije ispravan JSON (`json_valid`, DB 1.5). */
     fun badJson(column: String): String = "NEW.$column IS NOT NULL AND json_valid(NEW.$column) = 0"

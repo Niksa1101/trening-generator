@@ -14,13 +14,13 @@ import androidx.compose.runtime.ReadOnlyComposable
 fun TgTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalTgColors provides TgDarkColors,
-        LocalTgSpacing provides TgSpacing(),
+        LocalTgSpacing provides TgSpacingDefault,
         LocalTgType provides TgTypeScaleDefault,
     ) {
         MaterialTheme(
-            colorScheme = tgDarkColorScheme(),
-            typography = tgTypography(),
-            shapes = tgShapes(),
+            colorScheme = TgDarkColorScheme,
+            typography = TgTypographyDefault,
+            shapes = TgShapesDefault,
             content = content,
         )
     }

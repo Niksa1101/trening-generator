@@ -22,4 +22,7 @@ data class TgSpacing(
     val primaryAction: Dp = 56.dp,
 )
 
-internal val LocalTgSpacing = staticCompositionLocalOf { TgSpacing() }
+/** Jedna instanca za celu temu (vidi `TgDarkColorScheme`). */
+internal val TgSpacingDefault = TgSpacing()
+
+internal val LocalTgSpacing = staticCompositionLocalOf { TgSpacingDefault }

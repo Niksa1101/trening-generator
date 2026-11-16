@@ -17,6 +17,7 @@ The Beast template (`beast_v1`, 7 development weeks) as data, filling T004's pla
 ## Acceptance criteria
 - [ ] Serialized Beast equals `parity/templates/beast*.json`.
 - [ ] The registry returns it for `beast_v1`.
+- [ ] `weeks` / `days` are a `val` or `by lazy`, never a getter that rebuilds the template on every call (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

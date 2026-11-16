@@ -35,6 +35,7 @@ The complete data area for these DB §3.5–3.6 tables, on T006's skeleton files
 - [ ] Editing a started snapshot aborts, except the safety cancel columns.
 - [ ] The CASCADE composition works; `current_marker` is unique per cycle + date; `session.local_date` is unique.
 - [ ] A day from a parity `GeneratedPlan` round-trips through the mappers unchanged.
+- [ ] Snapshots (`plan_item` / session snapshot JSON) are read with `EngineStorageJson`, not the strict `EngineJson` (D121).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

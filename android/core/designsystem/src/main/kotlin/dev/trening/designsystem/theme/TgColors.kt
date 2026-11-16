@@ -121,3 +121,6 @@ internal fun tgDarkColorScheme(): ColorScheme =
         surfaceContainerHigh = TgPalette.popover,
         surfaceContainerHighest = TgPalette.accent,
     )
+
+/** Jedna instanca za celu temu: `TgTheme` ne pravi novu šemu pri svakoj rekompoziciji. */
+internal val TgDarkColorScheme: ColorScheme = tgDarkColorScheme()

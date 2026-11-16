@@ -47,18 +47,23 @@ internal object BackupCrypto {
         return cipher.doFinal(plaintext)
     }
 
-    /** `ciphertext || tag` u plaintext; pogrešan ključ, AAD ili bajt daju [BackupException.WrongPasswordOrCorrupt]. */
+    /**
+     * `ciphertext || tag` (bajtovi `input[offset, offset + length)`) u plaintext, bez kopije ulaza;
+     * pogrešan ključ, AAD ili bajt daju [BackupException.WrongPasswordOrCorrupt].
+     */
     fun decrypt(
         key: ByteArray,
         nonce: ByteArray,
         aad: ByteArray,
-        ciphertextAndTag: ByteArray,
+        input: ByteArray,
+        offset: Int = 0,
+        length: Int = input.size - offset,
     ): ByteArray =
         try {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, "AES"), GCMParameterSpec(TAG_BITS, nonce))
             cipher.updateAAD(aad)
-            cipher.doFinal(ciphertextAndTag)
+            cipher.doFinal(input, offset, length)
         } catch (_: GeneralSecurityException) {
             throw BackupException.WrongPasswordOrCorrupt()
         }

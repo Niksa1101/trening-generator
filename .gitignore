@@ -36,6 +36,8 @@ android/.kotlin/
 android/**/build/
 android/.idea/
 android/captures/
+# Generisani Room schema JSON; T043 ga uklanja odavde i commituje 1.json (D106)
+android/data/schemas/
 *.jks
 *.keystore
 *.apk

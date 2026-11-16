@@ -38,6 +38,7 @@
 - [ ] The escrow decrypts the `dbKey` with the password and fails with a wrong one.
 - [ ] Instrumented on the emulator: export into a local SAF folder succeeds and verifies (emulator lock).
 - [ ] The password never appears in logs (test over `Logx`).
+- [ ] The export streams: write to the destination as a stream and do not keep the whole file in memory several times (review T090, D114).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

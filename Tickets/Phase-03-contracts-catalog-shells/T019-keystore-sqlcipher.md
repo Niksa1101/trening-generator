@@ -33,6 +33,7 @@
   - `KeyInfo` shows user-auth required, not invalidated by biometric enrollment, unlocked device required.
 - [ ] Deleting the Keystore alias gives `KeyInvalidated` without a crash (instrumented).
 - [ ] JVM tests: the `db_key.bin` file format, the error mapping, and the key-wipe helper.
+- [ ] `foreign_keys` and `secure_delete` are set through the SQLCipher hook (`postKey`) or `onConfigure`, not only in `onOpen`; an instrumented test checks both PRAGMAs on the connection that writes and on the connection that reads (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

@@ -645,7 +645,7 @@ Intenzitet ide poslednji zato što serije blizu otkaza najviše opterećuju teti
 ### 13.2 Polazne vrednosti i faze (procenat od normalnog plana)
 **Tvoje stanje:** lakat najviše oseća **propadanje**. Zgib, sklek i australijski zgib radiš ~2 meseca bez problema (zgib 5 po seriji, australijski 10, piramida sklekova ~170 ukupno). Zato:
 - **Propadanje i sve njegove varijante** idu svojim tokom **P0–P4** (13.6) i ne računaju se u tabeli ispod.
-- Za **zgib, sklek i australijski** generator kreće od **L1** umesto L0. Polazni volumen je **referentna doza**: ono što već radiš bez bola. To nije donja granica: plafon trenutne faze uvek pobeđuje, a doza sme biti i 0 (PRD D11). Odatle raste najviše ~10–15% nedeljno.
+- Generator kreće od **L0/P0** kad nema pouzdane prethodne faze (PRD D5, F7.2). Poslednja potvrđena faza (kod tebe L1 za zgib, sklek i australijski) prenosi se samo kad je bezbedno: nema pogoršanja i postoji svež bol log. Polazni volumen je **referentna doza**: ono što već radiš bez bola. To nije donja granica: plafon trenutne faze uvek pobeđuje, a doza sme biti i 0 (PRD D11). Odatle raste najviše ~10–15% nedeljno.
 
 | Faza (min. trajanje) | V vuča | V sklek varijante | V noge | I – plafon vuče | I – plafon skleka | F vuča | Pauze | Zabranjeno |
 |---|---|---|---|---|---|---|---|---|

@@ -13,10 +13,7 @@ interface Coded {
 
 /** Pronalazi vrednost enum-a po kodu; null ako kod ne postoji. */
 inline fun <reified E> fromCode(code: String): E? where E : Enum<E>, E : Coded =
-    enumValues<E>().firstOrNull {
-        it.code ==
-            code
-    }
+    enumValues<E>().firstOrNull { it.code == code }
 
 /** Kod testa / baze (Sistem 2, DB test_code). */
 @Serializable

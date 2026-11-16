@@ -45,10 +45,15 @@ android {
         if (hasReleaseKeystore) {
             create("release") {
                 val props = Properties().apply { keystorePropertiesFile.inputStream().use(::load) }
-                storeFile = rootProject.file(props.getProperty("storeFile"))
-                storePassword = props.getProperty("storePassword")
-                keyAlias = props.getProperty("keyAlias")
-                keyPassword = props.getProperty("keyPassword")
+
+                // Poruka navodi samo IME ključa, nikad vrednost (TECH 2.5).
+                fun required(name: String): String =
+                    requireNotNull(props.getProperty(name)) { "keystore.properties: nedostaje '$name'" }
+
+                storeFile = rootProject.file(required("storeFile"))
+                storePassword = required("storePassword")
+                keyAlias = required("keyAlias")
+                keyPassword = required("keyPassword")
             }
         }
     }

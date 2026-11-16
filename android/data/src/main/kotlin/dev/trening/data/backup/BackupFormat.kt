@@ -52,6 +52,8 @@ data class KdfParams(
         const val MIN_T: Int = 1
         const val MAX_T: Int = 16
         const val MIN_M_PER_LANE: Int = 8
-        const val MAX_M_KIB: Int = 256 * 1024
+
+        /** 128 MiB: duplo od produkcionih 64 MiB, ali ispod granice na kojoj ART/Android ruši proces (D114). */
+        const val MAX_M_KIB: Int = 128 * 1024
     }
 }

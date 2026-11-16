@@ -71,6 +71,16 @@ class ConstraintTest {
     }
 
     @Test
+    fun `badDate trazi oblik i postojanje dana`() {
+        assertEquals(
+            "NEW.d IS NOT NULL AND (NEW.d NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' " +
+                "OR date(NEW.d, '+0 days') IS NOT NEW.d)",
+            ConstraintSql.badDate("d"),
+        )
+        assertFalse(Constraint("t", "chk_t_d", ConstraintSql.badDate("d")).usesJsonFunctions)
+    }
+
+    @Test
     fun `agregirane provere imaju jedinstvena imena triggera`() {
         val names = DbConstraints.all.flatMap(Constraint::triggerNames)
         assertEquals(names.size, names.toSet().size)

@@ -1,14 +1,18 @@
 package dev.trening.data.prefs
 
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 class AppPreferencesTest {
     private fun dataStore() = InMemoryPreferencesStore()
@@ -218,5 +222,57 @@ class AppPreferencesTest {
             assertTrue(PreferenceKeys.BACKED_UP.all { it in PreferenceKeys.ALL })
             assertFalse(PreferenceKeys.BACKUP_FOLDER_URI in PreferenceKeys.BACKED_UP)
             assertFalse(PreferenceKeys.TIMER_STATE in PreferenceKeys.BACKED_UP)
+        }
+
+    /** `DataStore` čiji tok čitanja odmah baca zadati izuzetak. */
+    private fun failingStore(error: Throwable) =
+        object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw error }
+
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw error
+        }
+
+    @Test
+    fun `IOException pri citanju vraca podrazumevane vrednosti`() =
+        runTest {
+            val p = AppPreferences(failingStore(IOException("oštećen fajl")))
+            assertEquals(LockTimeout.DEFAULT, p.lockTimeout.first())
+            assertTrue(p.soundEnabled.first())
+            assertTrue(p.vibrationEnabled.first())
+            assertTrue(p.keepScreenOn.first())
+            assertEquals(ReminderPlan(), p.reminderPlan.first())
+            assertNull(p.backupFolderUri.first())
+            assertEquals(BackupMode.FOLDER, p.backupMode.first())
+            assertFalse(p.backupDue.first())
+            assertNull(p.lastBackupSuccess.first())
+            assertNull(p.lastBackupAttempt.first())
+            assertNull(p.timerState.first())
+        }
+
+    @Test
+    fun `drugi izuzetak pri citanju se propagira`() =
+        runTest {
+            val p = AppPreferences(failingStore(IllegalStateException("bug")))
+            val error = runCatching { p.soundEnabled.first() }.exceptionOrNull()
+            assertTrue(error is IllegalStateException)
+        }
+
+    @Test
+    fun `brisanje foldera uklanja kljuc`() =
+        runTest {
+            val store = dataStore()
+            val p = AppPreferences(store)
+            p.setBackupFolderUri("content://tree/x")
+            assertEquals("content://tree/x", p.backupFolderUri.first())
+            p.setBackupFolderUri(null)
+            assertNull(p.backupFolderUri.first())
+            assertFalse(
+                PreferenceKeys.BACKUP_FOLDER_URI in
+                    store.data
+                        .first()
+                        .asMap()
+                        .keys,
+            )
         }
 }

@@ -29,6 +29,7 @@ The Zimski template `zimski_maxxing_v2` as data, filling T004's placeholder obje
 ## Acceptance criteria
 - [ ] Serialized Zimski equals `parity/templates/zimski*.json`.
 - [ ] The registry returns it for `zimski_maxxing_v2`; nothing references `zimski_design_v1`.
+- [ ] `weeks` / `days` are a `val` or `by lazy`, never a getter that rebuilds the template on every call (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

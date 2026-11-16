@@ -113,3 +113,6 @@ internal fun tgTypography(): Typography =
         labelMedium = body(12.sp, 16.sp, FontWeight.Medium),
         labelSmall = body(11.sp, 16.sp, FontWeight.Medium),
     )
+
+/** Jedna instanca za celu temu (vidi [TgDarkColorScheme]). */
+internal val TgTypographyDefault: Typography = tgTypography()

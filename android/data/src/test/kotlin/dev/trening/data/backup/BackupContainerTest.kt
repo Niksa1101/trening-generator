@@ -284,4 +284,37 @@ class BackupContainerTest {
         val error = assertThrowsBackup { BackupContainer.read(tampered, TEST_PASSWORD, TEST_SCHEMA) }
         assertTrue(error is BackupException.WrongPasswordOrCorrupt)
     }
+
+    @Test
+    fun `memorija KDF-a iznad 128 MiB je ostecen fajl bez izvodjenja kljuca`() {
+        val file = export()
+        val headerLength = ((file[5].toInt() and 0xFF) shl 8) or (file[6].toInt() and 0xFF)
+        val header = String(file, 7, headerLength, Charsets.UTF_8)
+        // 129 MiB u KiB; header se odbija u parseHeader, pre svakog Argon2 poziva.
+        val tampered = withHeader(file, headerLength, header.replace("\"m\":64,", "\"m\":${129 * 1024},"))
+        val error = assertThrowsBackup { BackupContainer.read(tampered, TEST_PASSWORD, TEST_SCHEMA) }
+        assertTrue(error is BackupException.WrongPasswordOrCorrupt)
+    }
+
+    @Test
+    fun `granica 128 MiB je citljiva a 128 MiB plus jedan KiB nije`() {
+        assertTrue(KdfParams(memoryKiB = 128 * 1024, iterations = 3, parallelism = 1).isReadable)
+        assertFalse(KdfParams(memoryKiB = 128 * 1024 + 1, iterations = 3, parallelism = 1).isReadable)
+    }
+
+    private fun withHeader(
+        file: ByteArray,
+        oldHeaderLength: Int,
+        newHeader: String,
+    ): ByteArray {
+        val headerBytes = newHeader.toByteArray(Charsets.UTF_8)
+        val body = file.copyOfRange(7 + oldHeaderLength, file.size)
+        return ByteBuffer
+            .allocate(7 + headerBytes.size + body.size)
+            .put(file, 0, 5)
+            .putShort(headerBytes.size.toShort())
+            .put(headerBytes)
+            .put(body)
+            .array()
+    }
 }

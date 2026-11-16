@@ -36,6 +36,8 @@
 - [ ] An exception during import leaves no partial data; leftover temp files are removed on the next start.
 - [ ] A newer format or schema is rejected before decryption.
 - [ ] Instrumented swap test on the emulator (emulator lock).
+- [ ] The restore reads the file as a stream and does not copy the whole body several times in memory (review T090, D114).
+- [ ] Snapshots and the restored payload are read with `EngineStorageJson` (D121).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

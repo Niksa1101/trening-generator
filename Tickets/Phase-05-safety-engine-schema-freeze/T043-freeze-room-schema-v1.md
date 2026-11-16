@@ -29,6 +29,8 @@ Schema v1 becomes final, and the migration machinery exists before any real data
 - [ ] Pre-migration copy and restore-on-failure are tested (simulated failing migration).
 - [ ] The table-order constant matches DB §7.2 and covers all tables minus exclusions.
 - [ ] Instrumented SQLCipher smoke test passes (emulator lock, README §7).
+- [ ] `android/data/schemas/` is removed from `.gitignore` and `1.json` is committed (it was ignored until now, D106, T090).
+- [ ] The instrumented test from T019 (`foreign_keys` and `secure_delete` on the writing and the reading connection) is part of the frozen suite, next to the SQLCipher `json_valid` check (review T090).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
