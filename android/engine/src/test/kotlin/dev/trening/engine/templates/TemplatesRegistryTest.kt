@@ -73,17 +73,12 @@ class TemplatesRegistryTest {
     fun `placeholderi bacaju NotImplementedError sa tiketom koji ih popunjava`() {
         val expected =
             mapOf(
-                TemplateId.LETNJI to "T012",
                 TemplateId.BEAST to "T013",
                 TemplateId.ZIMSKI to "T014",
             )
         for ((id, ticket) in expected) {
             val e = assertThrows(NotImplementedError::class.java) { Templates.getTemplate(id) }
             assertTrue(e.message.orEmpty().contains(ticket), e.message)
-        }
-        for (id in TemplateId.entries) {
-            val e = assertThrows(NotImplementedError::class.java) { Templates.getDeload(id) }
-            assertTrue(e.message.orEmpty().contains("T012"))
         }
         val e =
             assertThrows(NotImplementedError::class.java) {
