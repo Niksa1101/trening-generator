@@ -1,7 +1,7 @@
 # T016 — App shell & navigation extension points
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006, T007
@@ -45,4 +45,6 @@ A running app shell with every place later feature tickets plug into (prefactor,
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T016-app-shell-navigation
+
 _(filled in by the agent when done)_
