@@ -1,7 +1,7 @@
 # T009 — Engine v2 contracts, enums, RuleConfig & facade stubs
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004, T005
@@ -39,4 +39,6 @@ All shared v2 types in `:engine`, so the v2 engine tickets can run in parallel:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T009-engine-v2-contracts-facade
+
 _(filled in by the agent when done)_

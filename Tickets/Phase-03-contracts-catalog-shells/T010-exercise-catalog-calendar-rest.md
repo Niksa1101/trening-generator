@@ -1,7 +1,7 @@
 # T010 — Exercise catalog, calendar & rest
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004
@@ -27,4 +27,6 @@ The port of three TS files, each checked against T002's fixtures:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-16, branch ticket/T010-exercise-catalog-calendar-rest
+
 _(filled in by the agent when done)_
