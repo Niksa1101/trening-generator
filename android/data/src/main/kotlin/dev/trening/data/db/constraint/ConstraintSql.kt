@@ -36,4 +36,18 @@ object ConstraintSql {
 
     /** Marker mora biti NULL ili 1 (DB 1.6). */
     fun badMarker(column: String): String = "NEW.$column IS NOT NULL AND NEW.$column <> 1"
+
+    /** Logička kolona koja nije 0 ni 1 (DB 1.4). */
+    fun notBool(column: String): String = "NEW.$column IS NOT NULL AND NEW.$column NOT IN (0, 1)"
+
+    /** Tekst čija je dužina (u znakovima) van zatvorenog opsega. */
+    fun badLength(
+        column: String,
+        min: Int,
+        max: Int,
+    ): String = "NEW.$column IS NOT NULL AND (length(NEW.$column) < $min OR length(NEW.$column) > $max)"
+
+    /** Otvoren katalog (`reason_code`, `event`): mora počinjati malim slovom, dalje samo `a-z`, `0-9`, `_` (DB 2.3). */
+    fun badCode(column: String): String =
+        "NEW.$column IS NOT NULL AND (NEW.$column NOT GLOB '[a-z]*' OR NEW.$column GLOB '*[^a-z0-9_]*')"
 }

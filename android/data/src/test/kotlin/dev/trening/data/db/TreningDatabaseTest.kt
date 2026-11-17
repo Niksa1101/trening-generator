@@ -72,7 +72,8 @@ class TreningDatabaseTest {
 
     @Test
     fun `triggeri iz koda su instalirani posle onCreate`() {
-        val expected = DbConstraints.all.flatMap { it.triggerNames() }.toSet()
+        // Robolectric SQLite nema JSON funkcije (D117), pa su provere sa `json_valid` izostavljene.
+        val expected = DbConstraints.withoutJson.flatMap { it.triggerNames() }.toSet()
         assertTrue(expected.isNotEmpty())
         assertEquals(expected, DbConstraints.installedTriggerNames(sql))
     }
