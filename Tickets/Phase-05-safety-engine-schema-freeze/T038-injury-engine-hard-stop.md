@@ -1,7 +1,7 @@
 # T038 — Injury engine: evaluateInjury & hard stop
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T022
@@ -57,4 +57,4 @@ It outputs a `safety_action`. There is **no override** (AT11).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T038-injury-engine-hard-stop
