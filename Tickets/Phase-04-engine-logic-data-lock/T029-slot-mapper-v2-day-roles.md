@@ -1,7 +1,7 @@
 # T029 — Slot mapper v2: day roles & SLOT provenance
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T015
@@ -26,4 +26,6 @@ A `week/` slot mapper that wraps the legacy mapping (T015) and adds:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-17, branch ticket/T029-slot-mapper-v2-day-roles
+
 _(filled in by the agent when done)_
