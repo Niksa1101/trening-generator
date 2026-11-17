@@ -1,7 +1,7 @@
 # T033 — Data area: injury, recovery & specialization
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006, T009
@@ -38,4 +38,4 @@ The complete data area for these DB §3.7–3.9 tables, on T006's skeleton files
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T033-data-area-injury-recovery-specialization
