@@ -1,7 +1,7 @@
 # T031 — Data area: macrocycle, cycle, tests & training max
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006, T009
@@ -34,4 +34,6 @@ For each table:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-17, branch ticket/T031-data-macrocycle-cycle-tests
+
 _(filled in by the agent when done)_
