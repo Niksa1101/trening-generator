@@ -14,7 +14,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
-// Ugovor `resolveNextAction` (TECH 5.6, D101). Stub (T009); T024 ga implementira i sme da doda polja.
+// Ugovor `resolveNextAction` (TECH 5.6, D101); implementacija u `ResolveNextAction.kt` (T024).
 
 /** Otvoren predlog koji ceka potvrdu (vrsta = tabela predloga, prioritet iz DB 5.1; manji broj = vazniji). */
 @Serializable
@@ -36,6 +36,8 @@ data class TodaySnapshot(
     val todaySessionStatus: SessionStatus? = null,
     val openProposals: List<OpenProposal> = emptyList(),
     val elbowMode: Boolean = false,
+    /** Aktivno upozorenje lakta (baner; ne menja glavnu akciju). */
+    val elbowWarning: Boolean = false,
     /** Treninzi juce ili prekjuce bez `sutradan` bol loga. */
     val missingMorningPainDates: List<LocalDate> = emptyList(),
     val checkInDone: Boolean = false,

@@ -1537,3 +1537,16 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - `BlocksParityTest` poredi sve vektore jednostavnih vrsta sa modifikatorima `none`, `slot` (`slotModifiers`) i `compose` iz fixture-a. Vektori sa `elbow` (i `compose` koji ga sadrži) se preskaču (JUnit `assumeTrue`) dok `ElbowModifiersSupport.elbowModifiers` vraća `null`; T058 ga povezuje sa `elbowBlockModifiers` i vektori se uključuju bez drugih izmena. Skup `PENDING_KINDS` u `BlocksParityTest` prazni T037.
 - **Razlog:** Isti tok koraka 5-11 kao TS, jedna implementacija po grani, a T037 menja samo svoje fajlove i koristi zajedničke funkcije bez dupliranja. Lakat paritet ne sme da se lažira, a ne sme ni da blokira T020 jer je `elbowBlockModifiers` posao T058.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/blocks/**`, `model/BlockMeta.kt`, testovi `blocks/BlocksTest`, `BlocksParityTest`, `BlocksDispatcherTest`, `ElbowModifiersSupport` (T020).
+
+## D146-engine: činjenice i izlazi `resolveNextAction` (T024)
+
+- **Kontekst:** D101 daje 12 pravila, a `TodaySnapshot` iz T009 nema polje za lakat upozorenja, a nije jasno šta znači "dan testa ili kalibracije", kad važi check-in i kad se baner za backup prikazuje.
+- **Odluka:**
+  - Pravila 1-12 tačno po D101. "Aktivan makrociklus" je `active` ili `review`; bez njega ili uz `wizardStep` pobeđuje "Nastavi podešavanje" (korak iz nacrta, bez nacrta `goals`). Procena = `assessmentRequired` ili `cycleStatus = assessment_required`.
+  - Dan testa i kalibracije je `todayDayType = test`. Pravila 7-9 važe samo dok sesija nije završena (nema sesije ili `planned`/`ready`/`adjusted`), pa završena, delimična ili preskočena sesija ne traži ponovni check-in. Preskočen dan i dan bez plana padaju na "Odmor" (rezerva).
+  - Predlog: bira se najmanji `priority`, pri izjednačenju abecedno po `kind` (determinizam). Jutarnji unos: samo datumi `on-2`..`on-1`, sortirani, bez duplikata.
+  - Kraj ciklusa: `retestReady` daje `mode=retest`; `cycleEndPending`, `cycleStatus = completed` ili makrociklus `review` daju `mode=evaluation`.
+  - Argumenti su stringovi sa ključevima iz `NextActionArgs` (`step`, `dayType`, `dates`, `proposalKind`, `priority`, `mode`, `nextTrainingDate`); tekst je u `:app` (T036).
+  - Baneri (redosled: `backup_failed`, `backup_overdue`, `elbow_warning`, `plan_changed`) ne utiču na akciju. `backup_overdue`: poslednji uspešan backup stariji od `BACKUP_OVERDUE_DAYS` = 14 dana ili ga nikad nije bilo, ali tek kad je onboarding gotov (aktivan makrociklus i nema nacrta wizarda), da korak `backup` ne dobije upozorenje. Novo polje snapshot-a `elbowWarning: Boolean` (default `false`) nosi upozorenje lakta; T060 ga popunjava.
+- **Razlog:** Najbliže D101, PRD F13.1/F18.2 i TECH §7.5; činjenice ostaju proste, a odluke su u engine-u.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/today/{ResolveNextAction,TodayModels}.kt`, test `today/ResolveNextActionTest.kt` (T024).

@@ -5,6 +5,7 @@ import dev.trening.engine.V2Samples.on
 import dev.trening.engine.state.Event
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import dev.trening.engine.today.NextActionKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -35,7 +36,6 @@ class EngineFacadeTest {
             Triple("transition", "T023") {
                 Engine.transition(Machine.CYCLE, State("testing"), Event("lock_tests"), s.guards)
             },
-            Triple("resolveNextAction", "T024") { Engine.resolveNextAction(s.todaySnapshot, on) },
         )
 
     @TestFactory
@@ -46,6 +46,12 @@ class EngineFacadeTest {
                 assertTrue(e.message.orEmpty().endsWith(ticket), "$name: ${e.message}")
             }
         }
+
+    @Test
+    fun `resolveNextAction delegira na today resolver`() {
+        val out = Engine.resolveNextAction(s.todaySnapshot, on)
+        assertEquals(NextActionKind.CONTINUE_SETUP, out.kind)
+    }
 
     @Test
     fun `applySpecialization je identitet dok T049 i T050 ne stignu`() {

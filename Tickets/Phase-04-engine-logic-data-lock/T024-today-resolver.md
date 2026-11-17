@@ -1,7 +1,7 @@
 # T024 — Today resolver (resolveNextAction)
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009
@@ -21,13 +21,23 @@ It also returns a banner list that never replaces the main action:
 - Output is codes and arguments; Serbian text is in `:app` (T036).
 
 ## Acceptance criteria
-- [ ] One test per D101 rule, plus precedence tests for each adjacent pair of rules.
-- [ ] Banners never change the chosen action (test).
-- [ ] AT12: in elbow mode, a missing morning pain log yields "Jutarnji unos bola".
-- [ ] Deterministic; Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] One test per D101 rule, plus precedence tests for each adjacent pair of rules.
+- [x] Banners never change the chosen action (test).
+- [x] AT12: in elbow mode, a missing morning pain log yields "Jutarnji unos bola".
+- [x] Deterministic; Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-17, branch ticket/T024-today-resolver
 
-_(filled in by the agent when done)_
+**Built:** `resolveNextAction(snapshot, on)` in `engine/today/ResolveNextAction.kt` (replaces the T009 stub): the 12 D101 rules in order, plus the banner list (`backup_failed`, `backup_overdue`, `elbow_warning`, `plan_changed`) that never alters the action. `NextActionArgs` holds the argument keys (`step`, `dayType`, `dates`, `proposalKind`, `priority`, `mode`, `nextTrainingDate`) and `BACKUP_OVERDUE_DAYS` = 14. `TodaySnapshot` got one new defaulted field, `elbowWarning`.
+
+**Extension points:** T060 builds the snapshot (fill `elbowWarning`, `missingMorningPainDates` for yesterday/day before, `lastBackupSuccess`); T036 maps `NextActionKind`/`BannerKind` + args to Serbian text. `RETEST_OR_EVALUATION` is split by `args["mode"]` = `retest` | `evaluation`.
+
+**Decisions:** D146 (semantics of facts, args, banners; see DECISIONS.md).
+
+**Deviations:** none from D101. Interpretations are in the decision: test day = `todayDayType == test`; rules 7-9 only while the session is not finished; `backup_overdue` is suppressed until onboarding is done. Code vs. T009 notes: no differences.
+
+**Follow-ups:** T060 must provide `elbowWarning`; T036 text for args.
+
+**How to verify (from `android/`):** `./gradlew :engine:test --tests "dev.trening.engine.today.*" :engine:koverVerify`, then `./gradlew preCommit`. Tests: `ResolveNextActionTest`, `EngineFacadeTest`.
