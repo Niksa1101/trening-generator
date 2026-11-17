@@ -29,7 +29,6 @@ class EngineFacadeTest {
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
             Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
             Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
-            Triple("evaluateInjury", "T038") { Engine.evaluateInjury(s.injuryInput, config, on) },
             Triple("validatePlan", "T039") { Engine.validatePlan(s.planDraft, s.safety, config) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
@@ -51,6 +50,13 @@ class EngineFacadeTest {
     fun `resolveNextAction delegira na today resolver`() {
         val out = Engine.resolveNextAction(s.todaySnapshot, on)
         assertEquals(NextActionKind.CONTINUE_SETUP, out.kind)
+    }
+
+    @Test
+    fun `evaluateInjury delegira na injury engine`() {
+        val out = Engine.evaluateInjury(s.injuryInput, config, on)
+        assertTrue(out.constraints.hardStop)
+        assertTrue(out.assessmentRequired)
     }
 
     @Test
