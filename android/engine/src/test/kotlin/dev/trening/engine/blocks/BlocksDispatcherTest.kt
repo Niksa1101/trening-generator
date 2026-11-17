@@ -10,13 +10,10 @@ import dev.trening.engine.model.RestSpec
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.blockKind
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertThrows
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * Dispatcher `expandBlock` pokriva svaku vrstu bloka (iscrpan `when` nad `BlockSpec`). Jednostavne vrste daju blok
- * svoje vrste; slozene (T037) bacaju `NotImplementedError("T037")` dok ih T037 ne popuni.
+ * Dispatcher `expandBlock` pokriva svaku vrstu bloka (iscrpan `when` nad `BlockSpec`).
  */
 class BlocksDispatcherTest {
     private val maxes = maxTable(mapOf(TestCode.Z to 20, TestCode.AZ to 5, TestCode.P to 30, TestCode.S to 40))
@@ -64,18 +61,7 @@ class BlocksDispatcherTest {
             BlockSpec.Test(TestCode.Z, ExerciseCode.ZGIB, dev.trening.engine.model.TestProtocol.MAX, text = "test"),
         ).associateBy { it.blockKind }
 
-    private val pending =
-        setOf(
-            BlockKind.SUPERSET,
-            BlockKind.KOMPLEKS,
-            BlockKind.EMOM,
-            BlockKind.KRUZNI,
-            BlockKind.ACTIVE_REST,
-            BlockKind.TH_BH,
-            BlockKind.PENALTY,
-            BlockKind.ABS,
-            BlockKind.HIIT,
-        )
+    private val pending: Set<BlockKind> = emptySet()
 
     @Test
     fun `primeri pokrivaju svaku vrstu bloka`() {
@@ -84,24 +70,11 @@ class BlocksDispatcherTest {
     }
 
     @Test
-    fun `jednostavne vrste daju blok svoje vrste`() {
-        for (kind in BlockKind.entries.filter { it !in pending }) {
+    fun `sve vrste daju blok svoje vrste`() {
+        for (kind in BlockKind.entries) {
             val block = expandBlock(checkNotNull(specs[kind]), maxes)
             assertEquals(kind, block.kind, kind.code)
             assertEquals(0, block.position, kind.code)
-        }
-    }
-
-    @Test
-    fun `slozene vrste bacaju NotImplementedError T037`() {
-        for (kind in pending) {
-            val e =
-                assertThrows(
-                    NotImplementedError::class.java,
-                    { expandBlock(checkNotNull(specs[kind]), maxes) },
-                    kind.code,
-                )
-            assertTrue(e.message.orEmpty().contains("T037"), kind.code)
         }
     }
 }

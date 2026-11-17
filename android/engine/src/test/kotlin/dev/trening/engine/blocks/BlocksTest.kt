@@ -51,9 +51,8 @@ import org.junit.jupiter.api.Test
 import kotlin.math.sqrt
 
 /**
- * Port `web/tests/engine/blocks.test.ts` za jednostavne vrste (ravne, tempo, top + back-off, silazne, piramide,
- * lestvice, JR/ladder, talas, myo, tekst, test), validaciju stavki i maxeva, modifikatore (koraci 6-10) i `expandBlocks`.
- * Slozene vrste (superset, kompleks, EMOM, kruzni, ABS/HIIT, active rest, th_bh, penalty) su T037.
+ * Port `web/tests/engine/blocks.test.ts` za jednostavne vrste, validaciju stavki i maxeva, modifikatore
+ * (koraci 6-10) i `expandBlocks`. Testovi slozenih vrsta su u `BlocksComplexTest`.
  */
 class BlocksTest {
     private val letnji =
@@ -173,7 +172,7 @@ class BlocksTest {
                 ItemSpec(exercise = ExerciseCode.WALL_SIT, durationSec = 60),
                 ItemSpec(exercise = ExerciseCode.SKOK_ISKORAK, pct = 0.35, perLeg = false),
             )
-        // Superset je T037, ali deli `expandStraightSets` sa ravne/tempo; ovde se proverava taj zajednicki deo.
+        // Zajednicki deo za ravne/tempo/superset/kompleks proverava se i direktno.
         val env = ExpandEnv(beast, IDENTITY_MODIFIERS, BlockKind.SUPERSET, null, 0, null, null)
         val straight = env.expandStraightSets(items, 5, RestSpec.Fiksna(60, 90)) { "Superset ×$it" }
         assertEquals("Superset ×5", straight.label)

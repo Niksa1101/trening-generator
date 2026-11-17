@@ -36,7 +36,7 @@ import org.junit.jupiter.api.TestFactory
  * Vektori iz `parity/blocks.json` (TS 1.1.0): `expandBlock` po vrsti bloka, sa i bez modifikatora, i `expandBlocks`.
  * `ctx.modifiers` je opis koji se prevodi: `none` (nista), `slot` -> `slotModifiers`, `compose` -> `composeModifiers`,
  * `elbow` -> `elbowBlockModifiers` (T058; dok ga nema, takvi vektori se preskacu, vidi [elbowModifiers]).
- * Slozene vrste (T037) se ne porede nego se proverava da bacaju `NotImplementedError` (`BlocksDispatcherTest`).
+ * Sve vrste se porede; vektori sa lakat modifikatorima cekaju T058.
  */
 @Parity
 class BlocksParityTest {
@@ -95,7 +95,6 @@ class BlocksParityTest {
         val cases = root.getValue("cases").jsonArray.map { it.jsonObject }
         assertTrue(cases.size > 1000, "Ocekivano > 1000 vektora, ima ${cases.size}")
         return cases
-            .filter { specOf(it.getValue("spec")).blockKind !in PENDING_KINDS }
             .mapIndexed { i, case ->
                 DynamicTest.dynamicTest("#$i ${case.name()}") {
                     val maxes = maxesOf(case.getValue("maxes").jsonPrimitive.content)
@@ -117,7 +116,7 @@ class BlocksParityTest {
     }
 
     @Test
-    fun `svaka jednostavna vrsta ima vektore i sa slot modifikatorima`() {
+    fun `svaka vrsta ima vektore i sa slot modifikatorima`() {
         val withSlot =
             root
                 .getValue("cases")
@@ -126,8 +125,7 @@ class BlocksParityTest {
                 .filter { modKind(it) == "slot" }
                 .map { specOf(it.getValue("spec")).blockKind }
                 .toSet()
-        val simple = BlockKind.entries.filter { it !in PENDING_KINDS }
-        assertEquals(emptyList<BlockKind>(), simple.filter { it !in withSlot })
+        assertEquals(emptyList<BlockKind>(), BlockKind.entries.filter { it !in withSlot })
     }
 
     private fun modKind(case: JsonObject): String =
@@ -158,18 +156,7 @@ class BlocksParityTest {
         }
 
     companion object {
-        /** Slozene vrste blokova koje popunjava T037; kad se port zavrsi, skup postaje prazan. */
-        val PENDING_KINDS: Set<BlockKind> =
-            setOf(
-                BlockKind.SUPERSET,
-                BlockKind.KOMPLEKS,
-                BlockKind.EMOM,
-                BlockKind.KRUZNI,
-                BlockKind.ACTIVE_REST,
-                BlockKind.TH_BH,
-                BlockKind.PENALTY,
-                BlockKind.ABS,
-                BlockKind.HIIT,
-            )
+        /** Nema neportovanih vrsta; lakat modifikatore povezuje T058. */
+        val PENDING_KINDS: Set<BlockKind> = emptySet()
     }
 }

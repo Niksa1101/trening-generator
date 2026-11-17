@@ -1550,3 +1550,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Baneri (redosled: `backup_failed`, `backup_overdue`, `elbow_warning`, `plan_changed`) ne utiču na akciju. `backup_overdue`: poslednji uspešan backup stariji od `BACKUP_OVERDUE_DAYS` = 14 dana ili ga nikad nije bilo, ali tek kad je onboarding gotov (aktivan makrociklus i nema nacrta wizarda), da korak `backup` ne dobije upozorenje. Novo polje snapshot-a `elbowWarning: Boolean` (default `false`) nosi upozorenje lakta; T060 ga popunjava.
 - **Razlog:** Najbliže D101, PRD F13.1/F18.2 i TECH §7.5; činjenice ostaju proste, a odluke su u engine-u.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/today/{ResolveNextAction,TodayModels}.kt`, test `today/ResolveNextActionTest.kt` (T024).
+
+## D147-engine: složeni blokovi dele osnovu, kružni EMOM ostaje EMOM (T037)
+
+- **Kontekst:** T020 je ostavio devet `blocks/kinds/` stubova, a TS `blocks.ts` deli tok za `kruzni`, `abs` i `hiit`. MAXXING kružni EMOM sa opadajućim ponavljanjima je u šablonu `emom` sa `roundOffsets` i `meta.circuit` (D69), ne `kruzni` blok.
+- **Odluka:** T037 popunjava stubove bez promene modela ili fasade. `superset` i `kompleks` koriste T020 `expandStraightSets`; TH/BH i penalty koriste `descendingItem`. `kruzni`, `abs` i `hiit` dele internu funkciju `expandCircuit` u `Kruzni.kt`; ABS/HIIT placeholder sa praznim stavkama ostaje hook za T046. EMOM čuva `meta.circuit`, skraćuje `roundOffsets` posle V modifikatora i piše formule za svaki krug. Vektori sa lakat modifikatorima ostaju preskočeni do T058 po D145.
+- **Razlog:** Jedna semantika za tri srodne vrste i parity sa TS 1.1.0, bez preuranjene lakat politike.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/blocks/kinds/{Superset,Kompleks,Emom,Kruzni,Abs,Hiit,ActiveRest,ThBh,Penalty}.kt`, testovi `blocks/{BlocksComplexTest,BlocksParityTest,BlocksDispatcherTest}.kt` (T037).
