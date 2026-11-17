@@ -1,7 +1,7 @@
 # T036 — Notation, labels & reason text
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T016
@@ -23,11 +23,30 @@
 - New reason codes added later must get their text here (append-only, README §5).
 
 ## Acceptance criteria
-- [ ] The ported `web/tests/format` tests pass, including MAXXING notation (TH/BH, penalty, circular EMOM, pyramid).
-- [ ] A completeness test: every `ReasonCode` has a text, and every argument it uses is supplied.
-- [ ] TM formulas never say "% stvarnog maksimuma" (test).
-- [ ] Date format test ("pon 16. nov").
-- [ ] Definition of done (README §4).
+- [x] The ported `web/tests/format` tests pass, including MAXXING notation (TH/BH, penalty, circular EMOM, pyramid).
+- [x] A completeness test: every `ReasonCode` has a text, and every argument it uses is supplied.
+- [x] TM formulas never say "% stvarnog maksimuma" (test).
+- [x] Date format test ("pon 16. nov").
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-17, branch ticket/T036-notation-labels-reason-text
+
+**Built (`android/app/src/main/kotlin/dev/trening/app/format/`, package `dev.trening.app.format`):**
+- `Notation.kt` (`Notation.scheme/itemDose/rest/restDetails/substitutionText/itemNote/blockHints/dayNotes/daySummary/blockTitle/penaltyLine`, `pctLabel`, `secLabel`), `Formula.kt` (`Formula.lines/maxSourceText`, `formulaText`, `MaxInfo`), `Labels.kt` (goal/template/week kind/day type/max source/schedule/block kind/exercise/test/base/region labels, `plural`), `MetaAccess.kt` (safe `BlockMeta` readers).
+- `DateFormat.kt` ("pon 16. nov", `DateStyle`, `range`), `ElbowLabels.kt` (labels, `PainForm`), `ElbowPhaseText.kt` (L/P phase descriptions from engine tables), `History.kt`, `SettingsFormat.kt`.
+- `ReasonText.kt` (`ReasonText.of(code, args)`, `of(Modification)`, `of(HorizonWarning)`, `specOf`) + `ReasonTexts.kt` (exhaustive `when` over all 87 `ReasonCode`s; a new code does not compile until it has text), `NextActionText.kt` (`ActionText(title, detail, cta)` for every `NextActionKind`, `RETEST_OR_EVALUATION` split by `args["mode"]`, banners), `PhaseProposalText.kt` (`reason(proposal, today)`, `phaseName`, `TestStatusText`).
+
+**Extension points:** a ticket that adds a `ReasonCode` adds its branch at the end of the right group in `ReasonTexts.kt` (declare read arg keys via `spec(...)`); `ReasonTextTest` then checks it automatically (add sample values for any new arg key to `sample`). Screens call `Formula.lines(block, item, trainingMax = true)` when `baseValue` is a training max (engine does not mark it). T052/T054 use `Notation`, `Formula`; T059 uses `ReasonText`, `PhaseProposalText`; T060 uses `NextActionText`.
+
+**Decisions:** D160-ui (texts in Kotlin, arg keys per reason, TM formula form, date tables, proposal text, labels).
+
+**Deviations:**
+- Dates use name tables instead of `DateTimeFormatter` + `sr-Latn-RS` (JDK vs ICU differ); TECH 9.6 says formatters.
+- `PainMoment.TOKOM` label is "Tokom treninga" (TS had "Posle treninga").
+- `setSquareLabel` stays in `:engine` (T025 allowed either).
+- Code vs. blocker notes: no differences found. Ported tests: `web/tests/format/{notation,maxxing-notation,elbow-ui}.test.ts`; MAXXING blocks are real engine output (`expandBlocks` over the Zimski template, weeks 6-7) because `generateCycle` is still a stub (T068).
+
+**Follow-ups:** T042, T040, T041, T049, T050 and any ticket adding reason codes: add text in `ReasonTexts.kt`. T052/T054/T059/T060 consume these helpers. No `strings_*.xml` entries were needed (text lives in `format/`).
+
+**How to verify (from `android/`):** `./gradlew :app:testDebugUnitTest --tests 'dev.trening.app.format.*'` (`NotationTest`, `MaxxingNotationTest`, `ElbowAndHistoryFormatTest`, `ReasonTextTest`, `DateAndActionTextTest`, `TrainingMaxFormulaTest`), then `./gradlew preCommit`.
