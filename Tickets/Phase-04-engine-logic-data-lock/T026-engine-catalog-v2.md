@@ -40,7 +40,7 @@ Claimed 2026-11-17, branch ticket/T026-engine-catalog-v2
 
 **Extension points:** T039 reads `tissues` / `allowedElbowPhases` / `allowedDipsPhases`; T041/T049/T050 read `directMuscles` / `indirectMuscles` / `equipment` / `loadParam` / `requiresTolerance`. A new `ExerciseCode` fails to compile until `tagsFor` covers it.
 
-**Decisions:** D143-engine "v2 katalog vezbi: tagovi, tkivo, dozvole faza, accessory (T026)".
+**Decisions:** D144-engine "v2 katalog vezbi: tagovi, tkivo, dozvole faza, accessory (T026)".
 
 **Deviations:**
 - Phase allowances are derived in the catalog from the Sistem tables, not imported from the Kotlin elbow tables: T022 was still in progress. The test compares them to forbidden lists transcribed from Sistem 13, so a later cross-check against T022's tables (T058/T039) is optional.
