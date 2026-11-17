@@ -2,11 +2,12 @@ package dev.trening.engine.state
 
 import dev.trening.engine.model.Coded
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RetestReadiness
 import dev.trening.engine.model.SkipReason
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Ugovor `transition` (TECH 5.3, DB 5.9). Stub (T009); T023 pravi tabele prelaza i sme da doda polja/efekte.
+// Ugovor `transition` (TECH 5.3, DB 5.9). Tabele prelaza su u `TransitionTables.kt` (T023, D149).
 
 /** Masina stanja; `code` je ime entiteta u bazi (`state_transition.entity_type`). */
 @Serializable
@@ -54,7 +55,7 @@ value class State(
     val code: String,
 )
 
-/** Dogadjaj prelaza (npr. `lock_tests`, `confirm`); skup dogadjaja definise T023. */
+/** Dogadjaj prelaza (npr. `lock`, `confirm`); skup dogadjaja po masini je u `Events` (T023). */
 @Serializable
 @JvmInline
 value class Event(
@@ -72,9 +73,21 @@ data class GuardContext(
     val skipReason: SkipReason? = null,
     val userConfirmed: Boolean = false,
     val criteriaMet: Boolean = false,
+    /** T023: nova polja su false/null dok app ne dokaze suprotno, pa guard odbija. Baterija ciklusa postoji. */
+    val batteryExists: Boolean = false,
+    /** Neki drugi ciklus je vec aktivan (`active_marker`); jedan aktivan ciklus odjednom. */
+    val otherCycleActive: Boolean = false,
+    /** Revizija makrociklusa je potvrdjena (`draft -> active`). */
+    val macrocycleRevisionConfirmed: Boolean = false,
+    /** Prvi ciklus makrociklusa postoji (`draft -> active`). */
+    val firstCycleExists: Boolean = false,
+    /** Predlog je zasnovan na trenutnoj `version` roditelja (`based_on_version`), pa se sme potvrditi. */
+    val basedOnCurrent: Boolean = false,
+    /** Ishod `evaluateRetestReadiness`; `null` = nije procenjen. Retest ne sme na odlaganje ni bridge. */
+    val retestReadiness: RetestReadiness? = null,
 )
 
-/** Posledica prelaza koju app izvrsava u istoj transakciji (npr. `create_revision`); kodove definise T023. */
+/** Posledica prelaza koju app izvrsava u istoj transakciji (npr. `apply_revision`); kodovi su u `Effects`. */
 @Serializable
 @JvmInline
 value class Effect(

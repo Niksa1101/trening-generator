@@ -2,9 +2,10 @@ package dev.trening.engine
 
 import dev.trening.engine.V2Samples.config
 import dev.trening.engine.V2Samples.on
-import dev.trening.engine.state.Event
+import dev.trening.engine.state.Events
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import dev.trening.engine.state.TransitionResult
 import dev.trening.engine.today.NextActionKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
@@ -32,9 +33,6 @@ class EngineFacadeTest {
             Triple("validatePlan", "T039") { Engine.validatePlan(s.planDraft, s.safety, config) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
-            Triple("transition", "T023") {
-                Engine.transition(Machine.CYCLE, State("testing"), Event("lock_tests"), s.guards)
-            },
         )
 
     @TestFactory
@@ -57,6 +55,12 @@ class EngineFacadeTest {
         val out = Engine.evaluateInjury(s.injuryInput, config, on)
         assertTrue(out.constraints.hardStop)
         assertTrue(out.assessmentRequired)
+    }
+
+    @Test
+    fun `transition je spojen na tabele stanja`() {
+        val out = Engine.transition(Machine.CYCLE, State("testing"), Events.Cycle.BEGIN_TRAINING, s.guards)
+        assertEquals(TransitionResult.Allowed(State("training")), out)
     }
 
     @Test

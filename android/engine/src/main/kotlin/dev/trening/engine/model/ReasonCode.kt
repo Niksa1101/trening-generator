@@ -260,4 +260,41 @@ enum class ReasonCode(
 
     @SerialName("validator_no_safe_solution")
     VALIDATOR_NO_SAFE_SOLUTION("validator_no_safe_solution"),
+
+    // T023 (D149): odbijanja prelaza stanja (DB 5.9). Srpski tekst dodaje T036.
+    @SerialName("transition_not_allowed")
+    TRANSITION_NOT_ALLOWED("transition_not_allowed"),
+
+    @SerialName("guard_battery_missing")
+    GUARD_BATTERY_MISSING("guard_battery_missing"),
+
+    @SerialName("guard_baseline_missing")
+    GUARD_BASELINE_MISSING("guard_baseline_missing"),
+
+    @SerialName("guard_active_cycle_exists")
+    GUARD_ACTIVE_CYCLE_EXISTS("guard_active_cycle_exists"),
+
+    @SerialName("guard_cycle_in_progress")
+    GUARD_CYCLE_IN_PROGRESS("guard_cycle_in_progress"),
+
+    @SerialName("guard_macrocycle_not_ready")
+    GUARD_MACROCYCLE_NOT_READY("guard_macrocycle_not_ready"),
+
+    @SerialName("guard_skip_reason_missing")
+    GUARD_SKIP_REASON_MISSING("guard_skip_reason_missing"),
+
+    @SerialName("guard_session_closed")
+    GUARD_SESSION_CLOSED("guard_session_closed"),
+
+    @SerialName("guard_confirmation_missing")
+    GUARD_CONFIRMATION_MISSING("guard_confirmation_missing"),
+
+    @SerialName("guard_criteria_unmet")
+    GUARD_CRITERIA_UNMET("guard_criteria_unmet"),
+
+    @SerialName("guard_stale_basis")
+    GUARD_STALE_BASIS("guard_stale_basis"),
+
+    @SerialName("guard_battery_locked")
+    GUARD_BATTERY_LOCKED("guard_battery_locked"),
 }
