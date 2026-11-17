@@ -40,6 +40,7 @@ object MetaKeys {
     const val RIR = "rir"
     const val PREVIOUS = "previous"
     const val BAND = "band"
+    const val HOLD = "hold"
 }
 
 /** Silazne: parametri gradnje odozdo (Sistem 1.3). */
