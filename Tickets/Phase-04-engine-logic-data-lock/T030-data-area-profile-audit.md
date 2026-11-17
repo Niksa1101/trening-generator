@@ -1,7 +1,7 @@
 # T030 — Data area: profile, settings, rule config & audit
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006, T009
@@ -36,4 +36,4 @@ For each table:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T030-data-area-profile-audit
