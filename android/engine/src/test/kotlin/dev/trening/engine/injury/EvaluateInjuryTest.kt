@@ -270,6 +270,14 @@ class EvaluateInjuryTest {
     }
 
     @Test
+    fun `L4 P3 zadrzava strozi faktor pauze za P3 propadanja`() {
+        val p3 = evaluateInjury(input(elbow = ElbowPhase.L4, dips = DipsPhase.P3), config, on)
+        assertEquals(1.25, p3.constraints.phaseCaps.restFactor)
+        val stricterL = evaluateInjury(input(elbow = ElbowPhase.L0, dips = DipsPhase.P3), config, on)
+        assertEquals(1.5, stricterL.constraints.phaseCaps.restFactor)
+    }
+
+    @Test
     fun `korisnicka zabrana se primenjuje a razreseno stanje ne aktivira L P plafone`() {
         val out =
             evaluateInjury(

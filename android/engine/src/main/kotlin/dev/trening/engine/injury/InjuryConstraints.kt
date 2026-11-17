@@ -86,7 +86,7 @@ internal fun injuryConstraints(
             pullVolumeFactor = l?.volume?.vuca,
             pushVolumeFactor = l?.volume?.potisak,
             maxPullDays = l?.maxPullDays,
-            restFactor = l?.restFactor,
+            restFactor = listOfNotNull(l?.restFactor, p?.restFactor).maxOrNull(),
             minEmomIntervalSec = if (elbow != null && elbow.ordinal <= ElbowPhase.L2.ordinal) 60 else null,
         )
     val blocks =

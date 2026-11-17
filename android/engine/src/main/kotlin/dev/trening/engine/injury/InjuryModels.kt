@@ -52,6 +52,7 @@ data class PhaseCaps(
     val pullVolumeFactor: Double? = null,
     val pushVolumeFactor: Double? = null,
     val maxPullDays: Int? = null,
+    /** Najstrozi faktor pauze iz aktivnih L/P faza; veci faktor produzava pauzu. */
     val restFactor: Double? = null,
     val minEmomIntervalSec: Int? = null,
 )
