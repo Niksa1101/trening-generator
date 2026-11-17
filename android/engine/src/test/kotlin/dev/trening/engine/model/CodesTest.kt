@@ -60,8 +60,8 @@ class CodesTest {
         check<ScheduleDay>("SCHEDULE_DAYS")
         check<ScheduleSlot>("SCHEDULE_SLOTS")
         check<TestProtocol>("TEST_PROTOCOLS", listOf("submaks_rir", "kalibracija"))
-        check<ExerciseCode>("EXERCISE_CODES")
-        check<ExerciseFamily>("EXERCISE_FAMILIES")
+        check<ExerciseCode>("EXERCISE_CODES", listOf("odrucenje_bucicama"))
+        check<ExerciseFamily>("EXERCISE_FAMILIES", listOf("akcesorija"))
         check<Grip>("GRIPS")
     }
 

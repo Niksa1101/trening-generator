@@ -1,9 +1,14 @@
 package dev.trening.engine.catalog
 
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.DoseUnit
+import dev.trening.engine.model.ElbowPhase
+import dev.trening.engine.model.EngineException
+import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.Grip
+import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.fromCode
@@ -11,7 +16,8 @@ import kotlinx.serialization.Serializable
 
 // Katalog vezbi: Sistem 3 (baze), 4, 7, 9, 12.1 (obrasci), 13.5-13.6 (zamene), PRD F8 (ABS/HIIT).
 // Port `exercises.ts`. Redosled definicija je redosled TS kataloga (parity/catalog.json -> exerciseOrder).
-// v2 polja (misicne grupe, oprema, tkivo; T026) se dodaju u `Exercise` sa podrazumevanim vrednostima.
+// v2 polja (misicne grupe, oprema, tkivo, dozvole faza; T026) su u `Exercise` sa podrazumevanim vrednostima;
+// podaci su u `ExerciseTags.kt`, a `EXERCISES` ih spaja pri inicijalizaciji (parity poredi samo legacy polja).
 
 /** Definicija vezbe iz kataloga. Imena polja i vrednosti su isti kao u TS `ExerciseDef` (parity/catalog.json). */
 @Serializable
@@ -33,7 +39,38 @@ data class Exercise(
     /** "/n" podrazumevano (Sistem 7: bugarski, zakorak, iskorak...). */
     val perLeg: Boolean,
     val unit: DoseUnit,
-)
+    /** v2 (T026): misici koje vezba direktno radi (`muscle_group`). Prazno samo za `mobilnost`. */
+    val directMuscles: List<MuscleGroup> = emptyList(),
+    /** Misici koji rade kao pomocni (sinergisti, stabilizatori). */
+    val indirectMuscles: List<MuscleGroup> = emptyList(),
+    /** Potrebna oprema (sve navedeno); prazno = telesna tezina, bez opreme (`equipment_kind`). */
+    val equipment: List<EquipmentKind> = emptyList(),
+    /** Klasifikacija tkiva koje vezba opterecuje (PRD F17). */
+    val tissues: List<TissueLoad> = emptyList(),
+    /** L faze u kojima je vezba dozvoljena kao takva (izvedeno iz tabela lakat rezima). */
+    val allowedElbowPhases: List<ElbowPhase> = ElbowPhase.entries,
+    /** P faze u kojima je vezba dozvoljena (porodica propadanja tek P4, pred-vezbe od svoje faze). */
+    val allowedDipsPhases: List<DipsPhase> = DipsPhase.entries,
+    /** Nedelje stabilnosti u prvoj dozvoljenoj fazi pre nego sto vezba sme (13.6, 13.2); 0 = bez uslova. */
+    val entryStableWeeks: Int = 0,
+    /** Kako se doza odredjuje mimo % od maxa baze (gramovi po bucici, visina oslonca u cm). */
+    val loadParam: LoadParam = LoadParam.NONE,
+    /** Vezba ima varijantu (`variant_code`), npr. decline sklek uz visinu oslonca. */
+    val hasVariant: Boolean = false,
+    /** Incline varijante: smeju kao zamena za zabranjen potisak u P fazi (PRD F20.2 `rehab_substitution`). */
+    val rehabSubstitute: Boolean = false,
+    /** Nema obavezu u L/P tabelama, ali ulazi tek kad je individualno tolerisana (PRD F20.1-F20.3). */
+    val requiresTolerance: Boolean = false,
+) {
+    /** `true` ako se doza racuna kao % od maxa baze (accessory sa spoljnom tezinom nema max test). */
+    val percentOfMax: Boolean get() = defaultBase != null && loadParam != LoadParam.EXTERNAL_G
+
+    /** Dozvoljena u datoj kombinaciji faza; `null` = taj lakat/propadanje rezim nije aktivan. */
+    fun isAllowedIn(
+        elbow: ElbowPhase?,
+        dips: DipsPhase?,
+    ): Boolean = (elbow == null || elbow in allowedElbowPhases) && (dips == null || dips in allowedDipsPhases)
+}
 
 private fun pull(
     code: ExerciseCode,
@@ -223,12 +260,59 @@ private val DEFINITIONS: List<Exercise> =
         text(ExerciseCode.REHAB_PODLAKTICE, "Rehab podlaktice"),
         text(ExerciseCode.PREHAB_RAMENA, "Prehab ramena"),
         text(ExerciseCode.MOBILNOST, "Mobilnost"),
+        // v2 accessory (PRD F20.1 `db_lateral_raise`, D95): gramovi po bucici, bez max testa i bez % od maxa
+        Exercise(
+            code = ExerciseCode.ODRUCENJE_BUCICAMA,
+            name = "Odručenje bučicama",
+            pattern = Pattern.POTISAK,
+            family = ExerciseFamily.AKCESORIJA,
+            defaultBase = null,
+            grip = null,
+            hang = false,
+            bar = false,
+            perLeg = false,
+            unit = DoseUnit.REPS,
+        ),
     )
+
+/** Dopune v2 podataka: decline (visina oslonca i varijanta), incline (rehab zamena), accessory (gramovi). */
+private fun Exercise.withV2(): Exercise {
+    val tags = tagsFor(code)
+    val base =
+        copy(
+            directMuscles = tags.direct,
+            indirectMuscles = tags.indirect,
+            equipment = tags.equipment,
+            tissues = tags.tissues,
+        )
+    val phased =
+        base.copy(
+            allowedElbowPhases = allowedElbowPhases(base),
+            allowedDipsPhases = allowedDipsPhases(base),
+            entryStableWeeks = entryStableWeeks(code),
+        )
+    return when (code) {
+        ExerciseCode.DECLINE_SKLEK ->
+            phased.copy(
+                loadParam = LoadParam.SUPPORT_HEIGHT_CM,
+                hasVariant = true,
+                requiresTolerance = true,
+            )
+        ExerciseCode.ODRUCENJE_BUCICAMA ->
+            phased.copy(loadParam = LoadParam.EXTERNAL_G, requiresTolerance = true)
+        ExerciseCode.INCLINE_SKLEK, ExerciseCode.USKI_INCLINE_SKLEK -> phased.copy(rehabSubstitute = true)
+        else -> phased
+    }
+}
 
 /** Ceo katalog po kodu; iteracija prati redosled TS kataloga. */
 val EXERCISES: Map<ExerciseCode, Exercise> =
     LinkedHashMap<ExerciseCode, Exercise>().also { map ->
-        DEFINITIONS.forEach { check(map.put(it.code, it) == null) { "Duplirana vezba u katalogu: ${it.code.code}" } }
+        for (definition in DEFINITIONS.map { it.withV2() }) {
+            check(map.put(definition.code, definition) == null) {
+                "Duplirana vezba u katalogu: ${definition.code.code}"
+            }
+        }
         val missing = ExerciseCode.entries.filter { it !in map }
         check(missing.isEmpty()) { "Vezbe bez definicije: ${missing.joinToString { it.code }}" }
     }
@@ -246,3 +330,20 @@ fun exercisesByFamily(family: ExerciseFamily): List<ExerciseCode> =
 
 fun exercisesByPattern(pattern: Pattern): List<ExerciseCode> =
     EXERCISES.values.filter { it.pattern == pattern }.map { it.code }
+
+/**
+ * Baza za racunanje doze kao % od maxa: [override] (baza stavke) ili podrazumevana baza vezbe.
+ * Baca `EngineException("no_max_base")` za vezbu bez %-od-maxa doze (odrucenje bucicama: gramovi po bucici,
+ * bez max testa) i kad nema ni jedne baze; nikad ne vraca MAX[S] za accessory (PRD F20.1, F20.3).
+ */
+fun percentBase(
+    code: ExerciseCode,
+    override: TestCode? = null,
+): TestCode {
+    val exercise = getExercise(code)
+    if (exercise.loadParam == LoadParam.EXTERNAL_G) {
+        throw EngineException("no_max_base", "Vezba ${code.code} se ne racuna kao % od maxa (doza je u gramima)")
+    }
+    return override ?: exercise.defaultBase
+        ?: throw EngineException("no_max_base", "Vezba ${code.code} nema bazu za % od maxa")
+}

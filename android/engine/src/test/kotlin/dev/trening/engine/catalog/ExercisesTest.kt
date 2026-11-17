@@ -21,9 +21,22 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
-/** Port `exercises.test.ts` + paritet sa `parity/catalog.json` (TS 1.1.0). */
+/**
+ * Port `exercises.test.ts` + paritet sa `parity/catalog.json` (TS 1.1.0).
+ * Paritet poredi samo legacy polja i legacy vezbe; v2 dodaci (T026) imaju svoj test (`ExerciseCatalogV2Test`).
+ */
 class ExercisesTest {
     private val fixture: JsonObject = Fixtures.jsonObject("parity/catalog.json")
+
+    /** Vezbe koje TS katalog nema (v2), posle TS vezbi u redosledu enum-a. */
+    private val v2Codes = listOf(ExerciseCode.ODRUCENJE_BUCICAMA)
+
+    private val legacyKeys: Set<String> =
+        fixture
+            .getValue("exercises")
+            .jsonArray
+            .flatMap { it.jsonObject.keys }
+            .toSet()
 
     private fun codes(name: String): List<String> = fixture.getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
@@ -36,7 +49,9 @@ class ExercisesTest {
     @Test
     @Parity
     fun `serijalizovan katalog je isti kao parity catalog json`() {
-        val actual = EngineJson.encodeToJsonElement(ListSerializer(Exercise.serializer()), EXERCISES.values.toList())
+        val legacy = EXERCISES.values.filter { it.code !in v2Codes }
+        val encoded = EngineJson.encodeToJsonElement(ListSerializer(Exercise.serializer()), legacy).jsonArray
+        val actual = JsonArray(encoded.map { e -> JsonObject(e.jsonObject.filterKeys { it in legacyKeys }) })
         val diff = JsonComparator.firstDifference(fixture.getValue("exercises"), actual)
         assertNull(diff, diff.toString())
     }
@@ -44,8 +59,9 @@ class ExercisesTest {
     @Test
     @Parity
     fun `redosled kataloga je redosled TS-a i redosled enum-a`() {
-        assertEquals(codes("exerciseOrder"), names(EXERCISES.keys.toList()))
-        assertEquals(codes("exerciseOrder"), ExerciseCode.entries.map { it.code })
+        val expected = codes("exerciseOrder") + v2Codes.map { it.code }
+        assertEquals(expected, names(EXERCISES.keys.toList()))
+        assertEquals(expected, ExerciseCode.entries.map { it.code })
         val enumCodes =
             fixture
                 .getValue("enums")
@@ -53,21 +69,26 @@ class ExercisesTest {
                 .getValue("EXERCISE_CODES")
                 .jsonArray
         assertEquals(codes("exerciseOrder"), enumCodes.map { it.jsonPrimitive.content })
+        assertEquals(codes("exerciseOrder").size + v2Codes.size, EXERCISES.size)
     }
 
     @Test
     @Parity
     fun `porodice, obrasci i porodica propadanja kao u TS-u`() {
         val byFamily = fixture.getValue("byFamily").jsonObject
-        assertEquals(ExerciseFamily.entries.map { it.code }.sorted(), byFamily.keys.sorted())
-        for (family in ExerciseFamily.entries) {
+        val legacyFamilies = ExerciseFamily.entries.filter { it != ExerciseFamily.AKCESORIJA }
+        assertEquals(legacyFamilies.map { it.code }.sorted(), byFamily.keys.sorted())
+        for (family in legacyFamilies) {
             val expected = byFamily.getValue(family.code).jsonArray.map { it.jsonPrimitive.content }
             assertEquals(expected, names(exercisesByFamily(family)), family.code)
         }
+        assertEquals(listOf("odrucenje_bucicama"), names(exercisesByFamily(ExerciseFamily.AKCESORIJA)))
         val byPattern = fixture.getValue("byPattern").jsonObject
         assertEquals(Pattern.entries.map { it.code }.sorted(), byPattern.keys.sorted())
         for (pattern in Pattern.entries) {
-            val expected = byPattern.getValue(pattern.code).jsonArray.map { it.jsonPrimitive.content }
+            val expected =
+                byPattern.getValue(pattern.code).jsonArray.map { it.jsonPrimitive.content } +
+                    v2Codes.filter { getExercise(it).pattern == pattern }.map { it.code }
             assertEquals(expected, names(exercisesByPattern(pattern)), pattern.code)
         }
         val dips = codes("dipsFamily")
