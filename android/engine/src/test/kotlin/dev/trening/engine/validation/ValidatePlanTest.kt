@@ -34,6 +34,13 @@ import dev.trening.engine.model.setFormulas
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.testing.Property
 import dev.trening.engine.testing.Slow
+import io.kotest.common.ExperimentalKotest
+import io.kotest.property.Arb
+import io.kotest.property.PropTestConfig
+import io.kotest.property.ShrinkingMode
+import io.kotest.property.arbitrary.int
+import io.kotest.property.checkAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -44,9 +51,9 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
-import java.util.Random
 import kotlin.math.floor
 
+@OptIn(ExperimentalKotest::class)
 class ValidatePlanTest {
     private val date = LocalDate.of(2026, 11, 17)
     private val config = RuleConfigs.current
@@ -429,7 +436,6 @@ class ValidatePlanTest {
     fun `fixed seed slow 10000 cases`() = generatedCases(10_000)
 
     private fun generatedCases(count: Int) {
-        val random = Random(39_2026L)
         val kinds = BlockKind.entries
         val phases = ElbowPhase.entries.flatMap { l -> DipsPhase.entries.map { p -> l to p } }
         val constraints =
@@ -446,92 +452,113 @@ class ValidatePlanTest {
                     date,
                 ).constraints
             }
-        for (i in 0 until count) {
-            val pair = phases[i % phases.size]
-            val kind = kinds[(i / phases.size) % kinds.size]
-            val base = if (i % 2 == 0) random.nextInt(6) else random.nextInt(501)
-            val reps = maxOf(1, base)
-            val sourceItem = pull(base, reps)
-            val sourceScheme =
-                when (kind) {
-                    BlockKind.PIRAMIDA_PUNA, BlockKind.EMOM -> listOf(1, 2, 3, 2, 1)
-                    BlockKind.PIRAMIDA_SILAZNA -> listOf(3, 2, 1)
-                    BlockKind.LESTVICA, BlockKind.JR, BlockKind.LADDER -> listOf(1, 2, 3)
-                    BlockKind.SILAZNE, BlockKind.TH_BH -> listOf(5, 4, 3, 2, 1)
-                    BlockKind.TOP_BACKOFF -> listOf(5, 4, 4, 3, 3)
-                    else -> null
-                }
-            val source =
-                if (sourceScheme ==
-                    null
-                ) {
-                    sourceItem
-                } else {
-                    sourceItem.copy(reps = null, repsScheme = sourceScheme)
-                }
-            val sets = if (kind in SCHEME_AS_SETS || kind == BlockKind.EMOM) sourceScheme?.size ?: 5 else 3
-            val b = block(kind, source, sets)
-            val input = draft(if (kind == BlockKind.TEKST || kind == BlockKind.TEST) b.copy(items = emptyList()) else b)
-            val c =
-                constraints.getValue(pair).copy(
-                    tolerated =
-                        listOf(
-                            ToleratedVolume(
-                                ExerciseCode.AUSTRALIJSKI_ZGIB,
-                                repsPerSet = random.nextInt(11),
-                                totalPerSession = random.nextInt(201),
+        var iteration = 0
+        runBlocking {
+            // Stable case indices cover every phase pair and block kind; shrinking would shift those indices.
+            checkAll(
+                PropTestConfig(seed = 39_2026L, iterations = count, shrinkingMode = ShrinkingMode.Off),
+                Arb.int(0..5),
+                Arb.int(0..500),
+                Arb.int(0..10),
+                Arb.int(0..200),
+            ) { lowBase, highBase, repsPerSet, totalPerSession ->
+                val i = iteration++
+                val pair = phases[i % phases.size]
+                val kind = kinds[(i / phases.size) % kinds.size]
+                val base = if (i % 2 == 0) lowBase else highBase
+                val reps = maxOf(1, base)
+                val sourceItem = pull(base, reps)
+                val sourceScheme =
+                    when (kind) {
+                        BlockKind.PIRAMIDA_PUNA, BlockKind.EMOM -> listOf(1, 2, 3, 2, 1)
+                        BlockKind.PIRAMIDA_SILAZNA -> listOf(3, 2, 1)
+                        BlockKind.LESTVICA, BlockKind.JR, BlockKind.LADDER -> listOf(1, 2, 3)
+                        BlockKind.SILAZNE, BlockKind.TH_BH -> listOf(5, 4, 3, 2, 1)
+                        BlockKind.TOP_BACKOFF -> listOf(5, 4, 4, 3, 3)
+                        else -> null
+                    }
+                val source =
+                    if (sourceScheme ==
+                        null
+                    ) {
+                        sourceItem
+                    } else {
+                        sourceItem.copy(reps = null, repsScheme = sourceScheme)
+                    }
+                val sets = if (kind in SCHEME_AS_SETS || kind == BlockKind.EMOM) sourceScheme?.size ?: 5 else 3
+                val b = block(kind, source, sets)
+                val input =
+                    draft(
+                        if (kind == BlockKind.TEKST ||
+                            kind == BlockKind.TEST
+                        ) {
+                            b.copy(items = emptyList())
+                        } else {
+                            b
+                        },
+                    )
+                val c =
+                    constraints.getValue(pair).copy(
+                        tolerated =
+                            listOf(
+                                ToleratedVolume(
+                                    ExerciseCode.AUSTRALIJSKI_ZGIB,
+                                    repsPerSet = repsPerSet,
+                                    totalPerSession = totalPerSession,
+                                ),
                             ),
-                        ),
+                    )
+                val out = validatePlan(input, c, this@ValidatePlanTest.config)
+                assertEquals(out, validatePlan(input, c, this@ValidatePlanTest.config), "determinism case $i")
+                assertEquals(
+                    (1..out.modifications.size).toList(),
+                    out.modifications.map { it.seq },
+                    "sequence case $i",
                 )
-            val out = validatePlan(input, c, config)
-            assertEquals(out, validatePlan(input, c, config), "determinism case $i")
-            assertEquals(
-                (1..out.modifications.size).toList(),
-                out.modifications.map { it.seq },
-                "sequence case $i",
-            )
-            for (result in out.draft.days
-                .single()
-                .blocks) {
-                assertTrue((result.sets ?: 1) > 0, "sets case $i")
-                assertTrue((result.restSec ?: 0) >= 0, "rest case $i")
-                assertTrue((result.emomIntervalSec ?: 0) >= 0, "EMOM case $i")
-                if (result.kind ==
-                    BlockKind.EMOM
-                ) {
-                    assertTrue((result.emomIntervalSec ?: 0) >= 60 || pair.first > ElbowPhase.L2)
-                }
-                for (item in result.items) {
-                    assertFalse(c.forbids(item.exerciseCode, result.kind), "forbidden case $i")
-                    assertTrue(dosePositive(item), "dose case $i")
-                    val limits = itemLimits(item, c)
-                    val cap = limits.pct?.let { floor(it * base).toInt() }
-                    if (cap != null) {
-                        assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= cap, "cap case $i")
+                for (result in out.draft.days
+                    .single()
+                    .blocks) {
+                    assertTrue((result.sets ?: 1) > 0, "sets case $i")
+                    assertTrue((result.restSec ?: 0) >= 0, "rest case $i")
+                    assertTrue((result.emomIntervalSec ?: 0) >= 0, "EMOM case $i")
+                    if (result.kind ==
+                        BlockKind.EMOM
+                    ) {
+                        assertTrue((result.emomIntervalSec ?: 0) >= 60 || pair.first > ElbowPhase.L2)
                     }
-                    limits.repsPerSet?.let { ceiling ->
-                        assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= ceiling, "per-set case $i")
-                    }
-                    limits.totalPerSession?.let { ceiling ->
-                        assertTrue(itemTotal(item, result) <= ceiling, "total case $i")
-                    }
-                    if (result.kind in SCHEME_AS_SETS) {
-                        assertEquals(result.sets, item.repsScheme?.size, "scheme structure case $i")
-                    }
-                    if (result.kind in DESCENDING_KINDS && item.repsScheme != null) {
-                        assertEquals(item.repsScheme.sortedDescending(), item.repsScheme, "descending case $i")
-                    }
-                    assertTrue((item.pct ?: 0.0) <= (source.pct ?: 0.0), "pct increase case $i")
-                    item.reps?.let { assertTrue(it <= (source.reps ?: it), "rep increase case $i") }
-                    item.repsScheme?.zip(source.repsScheme.orEmpty())?.forEach { (after, before) ->
-                        assertTrue(after <= before, "scheme increase case $i")
+                    for (item in result.items) {
+                        assertFalse(c.forbids(item.exerciseCode, result.kind), "forbidden case $i")
+                        assertTrue(dosePositive(item), "dose case $i")
+                        val limits = itemLimits(item, c)
+                        val cap = limits.pct?.let { floor(it * base).toInt() }
+                        if (cap != null) {
+                            assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= cap, "cap case $i")
+                        }
+                        limits.repsPerSet?.let { ceiling ->
+                            assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= ceiling, "per-set case $i")
+                        }
+                        limits.totalPerSession?.let { ceiling ->
+                            assertTrue(itemTotal(item, result) <= ceiling, "total case $i")
+                        }
+                        if (result.kind in SCHEME_AS_SETS) {
+                            assertEquals(result.sets, item.repsScheme?.size, "scheme structure case $i")
+                        }
+                        if (result.kind in DESCENDING_KINDS && item.repsScheme != null) {
+                            assertEquals(item.repsScheme.sortedDescending(), item.repsScheme, "descending case $i")
+                        }
+                        assertTrue((item.pct ?: 0.0) <= (source.pct ?: 0.0), "pct increase case $i")
+                        item.reps?.let { assertTrue(it <= (source.reps ?: it), "rep increase case $i") }
+                        item.repsScheme?.zip(source.repsScheme.orEmpty())?.forEach { (after, before) ->
+                            assertTrue(after <= before, "scheme increase case $i")
+                        }
                     }
                 }
-            }
-            if (i < phases.size * kinds.size) {
-                assertEquals(pair, phases[i % phases.size])
-                assertEquals(kind, kinds[(i / phases.size) % kinds.size])
+                if (i < phases.size * kinds.size) {
+                    assertEquals(pair, phases[i % phases.size])
+                    assertEquals(kind, kinds[(i / phases.size) % kinds.size])
+                }
             }
         }
+        assertEquals(count, iteration)
     }
 }
