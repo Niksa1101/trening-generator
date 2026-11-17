@@ -35,7 +35,7 @@ import org.junit.jupiter.api.TestFactory
 /**
  * Vektori iz `parity/blocks.json` (TS 1.1.0): `expandBlock` po vrsti bloka, sa i bez modifikatora, i `expandBlocks`.
  * `ctx.modifiers` je opis koji se prevodi: `none` (nista), `slot` -> `slotModifiers`, `compose` -> `composeModifiers`,
- * `elbow` -> `elbowBlockModifiers` (T022; dok ga nema, takvi vektori se preskacu, vidi [elbowModifiers]).
+ * `elbow` -> `elbowBlockModifiers` (T058; dok ga nema, takvi vektori se preskacu, vidi [elbowModifiers]).
  * Slozene vrste (T037) se ne porede nego se proverava da bacaju `NotImplementedError` (`BlocksDispatcherTest`).
  */
 @Parity
@@ -51,7 +51,7 @@ class BlocksParityTest {
 
     private fun maxesOf(name: String): MaxTable = checkNotNull(maxSets[name]) { "Nema maxSets.$name" }
 
-    /** `ModDesc` iz fixture-a -> modifikatori; `null` kad opis zahteva jos neportovan deo (lakat, T022). */
+    /** `ModDesc` iz fixture-a -> modifikatori; `null` kad opis zahteva jos neportovan deo (lakat, T058). */
     private fun modifiersOf(
         desc: JsonObject,
         maxes: MaxTable,
@@ -108,7 +108,7 @@ class BlocksParityTest {
                                 .jsonObject,
                             maxes,
                         )
-                    assumeTrue(mods != null, "lakat modifikatori (T022) jos nisu portovani")
+                    assumeTrue(mods != null, "lakat modifikatori (T058) jos nisu portovani")
                     val ctx = contextOf(case.getValue("ctx").jsonObject, checkNotNull(mods))
                     val actual = encode(expandBlock(specOf(case.getValue("spec")), maxes, ctx))
                     JsonParity.assertEqual(case.name(), case.getValue("output"), actual)
