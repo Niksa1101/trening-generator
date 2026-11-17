@@ -1,0 +1,176 @@
+package dev.trening.engine.validation
+
+import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.formula.pyramidScheme
+import dev.trening.engine.injury.Restriction
+import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.ExerciseFamily
+import dev.trening.engine.model.GeneratedBlock
+import dev.trening.engine.model.GeneratedItem
+import dev.trening.engine.model.Pattern
+import dev.trening.engine.model.PyramidKind
+import dev.trening.engine.model.RestrictionKind
+import dev.trening.engine.model.descending
+import dev.trening.engine.model.peak
+import kotlin.math.floor
+
+/** Plafoni jedne stavke. Referentna tolerisana doza je dodatni plafon, nikad minimum. */
+internal data class ItemLimits(
+    val pct: Double?,
+    val repsPerSet: Int?,
+    val totalPerSession: Int?,
+)
+
+internal fun itemLimits(
+    item: GeneratedItem,
+    constraints: SafetyConstraints,
+): ItemLimits {
+    val exercise = getExercise(item.exerciseCode)
+    val phasePcts =
+        listOfNotNull(
+            if (exercise.pattern == Pattern.VUCA) constraints.phaseCaps.pullPct else null,
+            if (exercise.pattern == Pattern.POTISAK) constraints.phaseCaps.pushPct else null,
+            if (exercise.family == ExerciseFamily.PROPADANJE || exercise.family == ExerciseFamily.P_PREVEZBA) {
+                constraints.phaseCaps.dipsPct
+            } else {
+                null
+            },
+        )
+    val restrictions = constraints.restrictions.filter { it.matches(item) }
+    val tolerated = constraints.tolerated.filter { it.exercise == item.exerciseCode }
+    val perSet =
+        (
+            restrictions.filter { it.kind == RestrictionKind.LIMIT_REPS_PER_SET }.mapNotNull { it.limit } +
+                tolerated.mapNotNull { it.repsPerSet }
+        ).minOrNull()
+    val total =
+        (
+            restrictions.filter { it.kind == RestrictionKind.LIMIT_TOTAL_PER_SESSION }.mapNotNull { it.limit } +
+                tolerated.mapNotNull { it.totalPerSession }
+        ).minOrNull()
+    return ItemLimits(phasePcts.minOrNull(), perSet?.coerceAtLeast(0), total?.coerceAtLeast(0))
+}
+
+private fun Restriction.matches(item: GeneratedItem): Boolean {
+    val def = getExercise(item.exerciseCode)
+    return (exercise == null || exercise == item.exerciseCode) &&
+        (family == null || family == def.family) &&
+        (pattern == null || pattern == def.pattern)
+}
+
+internal fun setsCap(
+    original: GeneratedBlock,
+    constraints: SafetyConstraints,
+): Int? {
+    val sets = original.sets ?: return null
+    val factors =
+        original.items.mapNotNull { item ->
+            when (getExercise(item.exerciseCode).pattern) {
+                Pattern.VUCA -> constraints.phaseCaps.pullVolumeFactor
+                Pattern.POTISAK -> constraints.phaseCaps.pushVolumeFactor
+                else -> null
+            }
+        }
+    return factors.minOrNull()?.let { floor(sets * it).toInt().coerceAtLeast(0) }
+}
+
+internal fun maxReps(
+    item: GeneratedItem,
+    limits: ItemLimits,
+    totalRemaining: Int?,
+    block: GeneratedBlock,
+): Int? {
+    val counts = if (item.repsScheme != null) schemeMultiplier(block) * item.repsScheme.size else block.sets ?: 1
+    val caps =
+        listOfNotNull(
+            limits.repsPerSet,
+            limits.pct?.let { p -> item.baseValue?.let { floor(p * it).toInt().coerceAtLeast(0) } },
+            block.meta.descending?.capReps,
+            totalRemaining?.let { it.coerceAtLeast(0) / counts.coerceAtLeast(1) },
+        )
+    return caps.minOrNull()
+}
+
+/** Šema piramide se gradi iz manjeg vrha; poređenje sa starom šemom sprečava rast pojedinačnog stepenika. */
+internal fun roundedScheme(
+    item: GeneratedItem,
+    block: GeneratedBlock,
+    cap: Int,
+): List<Int> {
+    val original = item.repsScheme ?: return emptyList()
+    val shape =
+        when (block.kind) {
+            BlockKind.PIRAMIDA_SILAZNA -> PyramidKind.SILAZNA
+            BlockKind.PIRAMIDA_PUNA -> PyramidKind.PUNA
+            BlockKind.LESTVICA -> PyramidKind.LESTVICA
+            BlockKind.JR, BlockKind.LADDER -> block.meta.peak?.shape ?: PyramidKind.LESTVICA
+            else -> null
+        }
+    if (shape == null) {
+        val clamped =
+            original.map { it.coerceAtMost(cap) }.let {
+                if (block.kind == BlockKind.TOP_BACKOFF ||
+                    block.kind == BlockKind.EMOM
+                ) {
+                    it.take(block.sets ?: it.size)
+                } else {
+                    it
+                }
+            }
+        return if (block.kind in DESCENDING_KINDS) clamped.runningReduce(::minOf) else clamped
+    }
+    val oldPeak = original.maxOrNull() ?: return emptyList()
+    val step =
+        block.meta.peak
+            ?.step
+            ?.takeIf { it == 2 } ?: 1
+    var peak = cap.coerceAtMost(oldPeak) / step * step
+    while (peak > 0) {
+        val rebuilt = pyramidScheme(peak, shape, step, block.meta.peak?.repeatPeak == true)
+        if (block.kind !in SCHEME_AS_SETS || rebuilt.size <= (block.sets ?: rebuilt.size)) {
+            return rebuilt.zip(original) { new, old -> minOf(new, old) }
+        }
+        peak -= step
+    }
+    return emptyList()
+}
+
+internal val DESCENDING_KINDS = setOf(BlockKind.SILAZNE, BlockKind.TH_BH, BlockKind.PENALTY)
+internal val SCHEME_AS_SETS =
+    setOf(
+        BlockKind.TOP_BACKOFF,
+        BlockKind.PIRAMIDA_SILAZNA,
+        BlockKind.PIRAMIDA_PUNA,
+        BlockKind.LESTVICA,
+    )
+
+/** Kod ovih blokova sama šema predstavlja serije/krugove, a ne sadržaj jedne serije. */
+internal fun schemeMultiplier(block: GeneratedBlock): Int =
+    if (block.kind in SCHEME_AS_SETS ||
+        (block.kind == BlockKind.EMOM && block.items.any { it.repsScheme?.size == block.sets })
+    ) {
+        1
+    } else {
+        block.sets ?: 1
+    }
+
+internal fun itemTotal(
+    item: GeneratedItem,
+    block: GeneratedBlock,
+): Int {
+    val scheme = item.repsScheme
+    return when {
+        scheme != null -> scheme.sum() * schemeMultiplier(block)
+        item.reps != null -> item.reps * (block.sets ?: 1)
+        else -> 0
+    }
+}
+
+internal fun dosePositive(item: GeneratedItem): Boolean =
+    listOf(item.reps != null, item.repsScheme != null, item.durationSec != null).count { it } == 1 &&
+        (item.reps?.let { it > 0 } ?: true) &&
+        (item.repsScheme?.let { it.isNotEmpty() && it.all { n -> n > 0 } } ?: true) &&
+        (item.durationSec?.let { it > 0 } ?: true) &&
+        (item.loadG?.let { it >= 0 } ?: true) &&
+        (item.supportHeightCm?.let { it >= 0 } ?: true)

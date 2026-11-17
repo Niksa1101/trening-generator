@@ -1,0 +1,537 @@
+package dev.trening.engine.validation
+
+import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.injury.InjuryInput
+import dev.trening.engine.injury.PhaseCaps
+import dev.trening.engine.injury.Restriction
+import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.evaluateInjury
+import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.BodyRegion
+import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
+import dev.trening.engine.model.DraftDay
+import dev.trening.engine.model.ElbowPhase
+import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.GeneratedBlock
+import dev.trening.engine.model.GeneratedItem
+import dev.trening.engine.model.InjuryStatus
+import dev.trening.engine.model.MetaKeys
+import dev.trening.engine.model.PeakMeta
+import dev.trening.engine.model.PeakSource
+import dev.trening.engine.model.PlanDraft
+import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestKind
+import dev.trening.engine.model.RestrictionKind
+import dev.trening.engine.model.SetFormula
+import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.ToleratedVolume
+import dev.trening.engine.model.WeekKind
+import dev.trening.engine.model.metaOf
+import dev.trening.engine.model.peak
+import dev.trening.engine.model.setFormulas
+import dev.trening.engine.rules.RuleConfigs
+import dev.trening.engine.testing.Property
+import dev.trening.engine.testing.Slow
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import java.time.LocalDate
+import java.util.Random
+import kotlin.math.floor
+
+class ValidatePlanTest {
+    private val date = LocalDate.of(2026, 11, 17)
+    private val config = RuleConfigs.current
+
+    private fun draft(vararg blocks: GeneratedBlock) =
+        PlanDraft(
+            listOf(
+                DraftDay(
+                    date = date,
+                    weekIndex = 1,
+                    weekKind = WeekKind.TRENING,
+                    dayType = DayType.UPPER,
+                    blocks = blocks.toList(),
+                ),
+            ),
+        )
+
+    private fun block(
+        kind: BlockKind,
+        item: GeneratedItem,
+        sets: Int = 4,
+        position: Int = 0,
+    ) = GeneratedBlock(
+        position = position,
+        kind = kind,
+        sets = sets,
+        restKind = if (kind == BlockKind.EMOM) RestKind.EMOM else RestKind.FIKSNA,
+        restSec = if (kind == BlockKind.EMOM) null else 30,
+        emomIntervalSec = if (kind == BlockKind.EMOM) 45 else null,
+        items = listOf(item),
+    )
+
+    private fun pull(
+        base: Int,
+        reps: Int = base,
+        position: Int = 0,
+    ) = GeneratedItem(
+        position = position,
+        exerciseCode = ExerciseCode.AUSTRALIJSKI_ZGIB,
+        baseCode = TestCode.A,
+        baseValue = base,
+        pct = 0.9,
+        plannedPct = 0.9,
+        reps = reps,
+        perLeg = false,
+    )
+
+    @Test
+    fun `AT05 L0 strictest cap beats tolerated volume and zero is omitted`() {
+        val constraints =
+            SafetyConstraints(
+                elbowPhase = ElbowPhase.L0,
+                dipsPhase = DipsPhase.P0,
+                tolerated =
+                    listOf(
+                        ToleratedVolume(
+                            ExerciseCode.AUSTRALIJSKI_ZGIB,
+                            repsPerSet = 100,
+                            totalPerSession = 1000,
+                        ),
+                    ),
+                phaseCaps = PhaseCaps(pullPct = 0.25, pullVolumeFactor = 0.5),
+            )
+        val out = validatePlan(draft(block(BlockKind.RAVNE, pull(20))), constraints, config)
+        val result =
+            out.draft.days
+                .single()
+                .blocks
+                .single()
+        assertEquals(2, result.sets)
+        assertEquals(5, result.items.single().reps)
+        assertEquals(0.25, result.items.single().pct)
+        assertEquals(3, out.modifications.size)
+        val zero = validatePlan(draft(block(BlockKind.RAVNE, pull(1))), constraints, config)
+        assertTrue(
+            zero.draft.days
+                .single()
+                .blocks
+                .isEmpty(),
+        )
+        assertTrue(zero.modifications.any { it.reason == ReasonCode.DOSE_ZERO_OMITTED })
+    }
+
+    @Test
+    fun `AT19 floors fractional cap and removes zero`() {
+        val c = SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.3))
+        assertEquals(
+            1,
+            validatePlan(draft(block(BlockKind.RAVNE, pull(5))), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .single()
+                .items
+                .single()
+                .reps,
+        )
+        assertTrue(
+            validatePlan(draft(block(BlockKind.RAVNE, pull(2))), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun `P cap beats push cap and rest factor is not applied twice`() {
+        val dips =
+            GeneratedItem(
+                position = 0,
+                exerciseCode = ExerciseCode.PROPADANJE,
+                baseCode = TestCode.Ps,
+                baseValue = 20,
+                pct = 0.9,
+                reps = 18,
+                perLeg = false,
+            )
+        val c =
+            SafetyConstraints(
+                dipsPhase = DipsPhase.P4,
+                phaseCaps =
+                    PhaseCaps(
+                        pushPct = 0.5,
+                        dipsPct = 0.3,
+                        pushVolumeFactor = 0.75,
+                        restFactor = 1.5,
+                    ),
+            )
+        val out = validatePlan(draft(block(BlockKind.RAVNE, dips)), c, config)
+        val result =
+            out.draft.days
+                .single()
+                .blocks
+                .single()
+        assertEquals(3, result.sets)
+        assertEquals(45, result.restSec)
+        assertEquals(0.3, result.items.single().pct)
+        assertEquals(6, result.items.single().reps)
+    }
+
+    @Test
+    fun `AT28 catches forbidden movement in HIIT ABS active rest and superset`() {
+        val c =
+            SafetyConstraints(
+                restrictions =
+                    listOf(
+                        Restriction(
+                            RestrictionKind.FORBID_EXERCISE,
+                            exercise = ExerciseCode.AUSTRALIJSKI_ZGIB,
+                        ),
+                    ),
+            )
+        for (kind in listOf(BlockKind.HIIT, BlockKind.ABS, BlockKind.ACTIVE_REST, BlockKind.SUPERSET)) {
+            val out = validatePlan(draft(block(kind, pull(12))), c, config)
+            assertTrue(
+                out.draft.days
+                    .single()
+                    .blocks
+                    .isEmpty(),
+                kind.code,
+            )
+            assertTrue(out.modifications.any { it.reason == ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK }, kind.code)
+        }
+    }
+
+    @Test
+    fun `T038 constraints extend rest and forbid a hidden catalog movement`() {
+        val c =
+            evaluateInjury(
+                InjuryInput(
+                    region = BodyRegion.ELBOW,
+                    status = InjuryStatus.ACTIVE,
+                    elbowPhase = ElbowPhase.L0,
+                    dipsPhase = DipsPhase.P0,
+                    cycleStart = date.minusDays(16),
+                ),
+                config,
+                date,
+            ).constraints
+        assertTrue(c.forbids(ExerciseCode.CHIN_UP, BlockKind.HIIT))
+        val safe = block(BlockKind.EMOM, pull(20)).copy(emomIntervalSec = 30)
+        val forbidden = block(BlockKind.HIIT, pull(10).copy(exerciseCode = ExerciseCode.CHIN_UP), position = 1)
+        val out = validatePlan(draft(safe, forbidden), c, config)
+        assertEquals(
+            1,
+            out.draft.days
+                .single()
+                .blocks.size,
+        )
+        assertTrue(
+            out.draft.days
+                .single()
+                .blocks
+                .single()
+                .emomIntervalSec
+                ?.let { it >= 60 } == true,
+        )
+    }
+
+    @Test
+    fun `complex is dropped as a whole and total cap spans blocks`() {
+        val allowed = pull(50, 10)
+        val forbidden = allowed.copy(position = 1, exerciseCode = ExerciseCode.CHIN_UP)
+        val c =
+            SafetyConstraints(
+                restrictions =
+                    listOf(
+                        Restriction(RestrictionKind.FORBID_EXERCISE, exercise = ExerciseCode.CHIN_UP),
+                        Restriction(
+                            RestrictionKind.LIMIT_TOTAL_PER_SESSION,
+                            exercise = ExerciseCode.AUSTRALIJSKI_ZGIB,
+                            limit = 50,
+                        ),
+                    ),
+            )
+        val complex = block(BlockKind.KOMPLEKS, allowed).copy(items = listOf(allowed, forbidden))
+        val out =
+            validatePlan(
+                draft(
+                    complex,
+                    block(BlockKind.RAVNE, allowed, position = 1),
+                    block(BlockKind.RAVNE, allowed, position = 2),
+                ),
+                c,
+                config,
+            )
+        assertEquals(
+            listOf(1, 2),
+            out.draft.days
+                .single()
+                .blocks
+                .map { it.position },
+        )
+        assertTrue(
+            out.draft.days
+                .single()
+                .blocks
+                .sumOf { b -> b.items.sumOf { itemTotal(it, b) } } <= 50,
+        )
+    }
+
+    @Test
+    fun `third changing pass is assessment required and omitted`() {
+        val input = draft(block(BlockKind.RAVNE, pull(20)))
+        val out =
+            validateToFixedPoint(input, config) { current ->
+                val day = current.days.single()
+                val b = day.blocks.single()
+                val nextBlock = b.copy(restSec = checkNotNull(b.restSec) + 1)
+                ValidationPass(
+                    current.copy(
+                        days = listOf(day.copy(blocks = listOf(nextBlock))),
+                    ),
+                )
+            }
+        assertTrue(
+            out.draft.days
+                .single()
+                .blocks
+                .isEmpty(),
+        )
+        assertEquals(ValidatorVerdict.ASSESSMENT_REQUIRED, out.verdicts.single().verdict)
+        assertEquals(ReasonCode.VALIDATOR_NO_SAFE_SOLUTION, out.modifications.single().reason)
+    }
+
+    @Test
+    fun `pyramid rebuilt and descending stays nonincreasing`() {
+        val scheme = listOf(1, 2, 3, 4, 3, 2, 1)
+        val item = pull(20).copy(reps = null, repsScheme = scheme)
+        val c = SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.15))
+        val pyramid =
+            validatePlan(draft(block(BlockKind.PIRAMIDA_PUNA, item, sets = scheme.size)), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .single()
+        assertEquals(listOf(1, 2, 3, 2, 1), pyramid.items.single().repsScheme)
+        assertEquals(5, pyramid.sets)
+        val descendingItem =
+            validatePlan(draft(block(BlockKind.SILAZNE, item.copy(repsScheme = listOf(5, 4, 3, 2)))), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .single()
+                .items
+                .single()
+        val descending = checkNotNull(descendingItem.repsScheme)
+        assertEquals(descending.sortedDescending(), descending)
+        assertTrue(descending.all { it <= 3 })
+    }
+
+    @Test
+    fun `scheme metadata and EMOM offsets follow reduced sets`() {
+        val source = pull(20).copy(reps = null, repsScheme = listOf(1, 2, 3, 2, 1))
+        val peak = PeakMeta(value = 3, source = PeakSource.FIXED)
+        val formulas = mapOf("0" to List(5) { SetFormula(TestCode.A, 20, 0.9, 0.9) })
+        val serializer = MapSerializer(String.serializer(), ListSerializer(SetFormula.serializer()))
+        val meta =
+            metaOf(
+                MetaKeys.PEAK to EngineJson.encodeToJsonElement(PeakMeta.serializer(), peak),
+                MetaKeys.SET_FORMULAS to EngineJson.encodeToJsonElement(serializer, formulas),
+            )
+        val c = SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.1, pullVolumeFactor = 0.8))
+        val pyramid =
+            validatePlan(draft(block(BlockKind.PIRAMIDA_PUNA, source, sets = 5).copy(meta = meta)), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .single()
+        assertEquals(listOf(1, 2, 1), pyramid.items.single().repsScheme)
+        assertEquals(2, pyramid.meta.peak?.value)
+        assertEquals(
+            3,
+            pyramid.meta.setFormulas
+                ?.get("0")
+                ?.size,
+        )
+        assertTrue(
+            pyramid.meta.setFormulas
+                ?.get("0")
+                ?.first()
+                ?.pct
+                ?.let { it <= 0.05 } == true,
+        )
+
+        val offsets = metaOf(MetaKeys.ROUND_OFFSETS to JsonArray(List(5) { JsonPrimitive(it) }))
+        val emom =
+            validatePlan(draft(block(BlockKind.EMOM, source, sets = 5).copy(meta = offsets)), c, config)
+                .draft.days
+                .single()
+                .blocks
+                .single()
+        assertEquals(4, emom.sets)
+        assertEquals(4, (emom.meta[MetaKeys.ROUND_OFFSETS] as JsonArray).size)
+    }
+
+    @Test
+    fun `weekly pull-day cap and unknown base cannot leak a dose`() {
+        val b = block(BlockKind.RAVNE, pull(20))
+        val first = draft(b).days.single()
+        val week = PlanDraft(listOf(first, first.copy(date = date.plusDays(1))))
+        val capped = validatePlan(week, SafetyConstraints(phaseCaps = PhaseCaps(maxPullDays = 1)), config)
+        assertEquals(
+            1,
+            capped.draft.days
+                .first()
+                .blocks.size,
+        )
+        assertTrue(
+            capped.draft.days
+                .last()
+                .blocks
+                .isEmpty(),
+        )
+
+        val unknown = pull(20).copy(baseValue = null)
+        val out =
+            validatePlan(
+                draft(block(BlockKind.KOMPLEKS, unknown)),
+                SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.4)),
+                config,
+            )
+        assertTrue(
+            out.draft.days
+                .single()
+                .blocks
+                .isEmpty(),
+        )
+        assertEquals(ValidatorVerdict.ASSESSMENT_REQUIRED, out.verdicts.first().verdict)
+    }
+
+    @Property
+    @Test
+    fun `fixed seed 1000 cases over all phase combinations bases and block kinds`() = generatedCases(1_000)
+
+    @Property
+    @Slow
+    @Test
+    fun `fixed seed slow 10000 cases`() = generatedCases(10_000)
+
+    private fun generatedCases(count: Int) {
+        val random = Random(39_2026L)
+        val kinds = BlockKind.entries
+        val phases = ElbowPhase.entries.flatMap { l -> DipsPhase.entries.map { p -> l to p } }
+        val constraints =
+            phases.associateWith { (l, p) ->
+                evaluateInjury(
+                    InjuryInput(
+                        region = BodyRegion.ELBOW,
+                        status = InjuryStatus.ACTIVE,
+                        elbowPhase = l,
+                        dipsPhase = p,
+                        cycleStart = date.minusDays(16),
+                    ),
+                    config,
+                    date,
+                ).constraints
+            }
+        for (i in 0 until count) {
+            val pair = phases[i % phases.size]
+            val kind = kinds[(i / phases.size) % kinds.size]
+            val base = if (i % 2 == 0) random.nextInt(6) else random.nextInt(501)
+            val reps = maxOf(1, base)
+            val sourceItem = pull(base, reps)
+            val sourceScheme =
+                when (kind) {
+                    BlockKind.PIRAMIDA_PUNA, BlockKind.EMOM -> listOf(1, 2, 3, 2, 1)
+                    BlockKind.PIRAMIDA_SILAZNA -> listOf(3, 2, 1)
+                    BlockKind.LESTVICA, BlockKind.JR, BlockKind.LADDER -> listOf(1, 2, 3)
+                    BlockKind.SILAZNE, BlockKind.TH_BH -> listOf(5, 4, 3, 2, 1)
+                    BlockKind.TOP_BACKOFF -> listOf(5, 4, 4, 3, 3)
+                    else -> null
+                }
+            val source =
+                if (sourceScheme ==
+                    null
+                ) {
+                    sourceItem
+                } else {
+                    sourceItem.copy(reps = null, repsScheme = sourceScheme)
+                }
+            val sets = if (kind in SCHEME_AS_SETS || kind == BlockKind.EMOM) sourceScheme?.size ?: 5 else 3
+            val b = block(kind, source, sets)
+            val input = draft(if (kind == BlockKind.TEKST || kind == BlockKind.TEST) b.copy(items = emptyList()) else b)
+            val c =
+                constraints.getValue(pair).copy(
+                    tolerated =
+                        listOf(
+                            ToleratedVolume(
+                                ExerciseCode.AUSTRALIJSKI_ZGIB,
+                                repsPerSet = random.nextInt(11),
+                                totalPerSession = random.nextInt(201),
+                            ),
+                        ),
+                )
+            val out = validatePlan(input, c, config)
+            assertEquals(out, validatePlan(input, c, config), "determinism case $i")
+            assertEquals(
+                (1..out.modifications.size).toList(),
+                out.modifications.map { it.seq },
+                "sequence case $i",
+            )
+            for (result in out.draft.days
+                .single()
+                .blocks) {
+                assertTrue((result.sets ?: 1) > 0, "sets case $i")
+                assertTrue((result.restSec ?: 0) >= 0, "rest case $i")
+                assertTrue((result.emomIntervalSec ?: 0) >= 0, "EMOM case $i")
+                if (result.kind ==
+                    BlockKind.EMOM
+                ) {
+                    assertTrue((result.emomIntervalSec ?: 0) >= 60 || pair.first > ElbowPhase.L2)
+                }
+                for (item in result.items) {
+                    assertFalse(c.forbids(item.exerciseCode, result.kind), "forbidden case $i")
+                    assertTrue(dosePositive(item), "dose case $i")
+                    val limits = itemLimits(item, c)
+                    val cap = limits.pct?.let { floor(it * base).toInt() }
+                    if (cap != null) {
+                        assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= cap, "cap case $i")
+                    }
+                    limits.repsPerSet?.let { ceiling ->
+                        assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= ceiling, "per-set case $i")
+                    }
+                    limits.totalPerSession?.let { ceiling ->
+                        assertTrue(itemTotal(item, result) <= ceiling, "total case $i")
+                    }
+                    if (result.kind in SCHEME_AS_SETS) {
+                        assertEquals(result.sets, item.repsScheme?.size, "scheme structure case $i")
+                    }
+                    if (result.kind in DESCENDING_KINDS && item.repsScheme != null) {
+                        assertEquals(item.repsScheme.sortedDescending(), item.repsScheme, "descending case $i")
+                    }
+                    assertTrue((item.pct ?: 0.0) <= (source.pct ?: 0.0), "pct increase case $i")
+                    item.reps?.let { assertTrue(it <= (source.reps ?: it), "rep increase case $i") }
+                    item.repsScheme?.zip(source.repsScheme.orEmpty())?.forEach { (after, before) ->
+                        assertTrue(after <= before, "scheme increase case $i")
+                    }
+                }
+            }
+            if (i < phases.size * kinds.size) {
+                assertEquals(pair, phases[i % phases.size])
+                assertEquals(kind, kinds[(i / phases.size) % kinds.size])
+            }
+        }
+    }
+}

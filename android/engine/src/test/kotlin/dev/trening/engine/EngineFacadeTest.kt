@@ -29,7 +29,6 @@ class EngineFacadeTest {
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
             Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
             Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
-            Triple("validatePlan", "T039") { Engine.validatePlan(s.planDraft, s.safety, config) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
         )
@@ -67,6 +66,13 @@ class EngineFacadeTest {
     fun `transition je spojen na tabele stanja`() {
         val out = Engine.transition(Machine.CYCLE, State("testing"), Events.Cycle.BEGIN_TRAINING, s.guards)
         assertEquals(TransitionResult.Allowed(State("training")), out)
+    }
+
+    @Test
+    fun `validatePlan delegira na finalni validator`() {
+        val out = Engine.validatePlan(s.planDraft, s.safety, config)
+        assertEquals(s.planDraft.days, out.draft.days)
+        assertEquals(emptyList<Any>(), out.modifications)
     }
 
     @Test

@@ -1733,3 +1733,9 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Nazivi Android unit testova ne smeju da sadrže `:` ni `.` (D8 odbija ime metode), pa su u backtick imenima razdvojeni crticom.
 - **Razlog:** Jedan iscrpan `when` je najjača garancija da svaki razlog ima tekst; čist JVM kod drži testove brzim; tabele naziva izbegavaju razlike u lokalnim podacima.
 - **Fajlovi:** `android/app/src/main/kotlin/dev/trening/app/format/*`, `android/app/src/test/kotlin/dev/trening/app/format/*` (T036).
+## D??-engine: zavrsni validator cuva polaznu dozu i ceo blok (T039)
+
+- **Kontekst:** T038 daje gotove `SafetyConstraints` sa faznim plafonima, zabranama, faktorom pauze i najvecim brojem dana za vucu. Posle vise prolaza isti faktor volumena ili pauze ne sme ponovo da se primeni na vec smanjenu dozu; skracena sema mora da sacuva oblik i meta podatke.
+- **Odluka:** `validatePlan` koristi ulazni nacrt kao referencu za faktore serija i pauze u sva tri prolaza, a po dimenziji uzima najstrozi plafon. Procent i ponavljanja se beleze kao odvojene `Modification` promene. Piramide i lestvice se grade iz manjeg vrha, EMOM runde i formule u `meta` se skracuju uz blok, a dodatni dani vuce preko `maxPullDays` se uklanjaju redom iz nacrta. Ako je clan kompleksa zabranjen ili pada na nulu, ceo kompleks se izostavlja: nema odobrene zamene u ovom koraku; T058 ostaje vlasnik lakat zamena. Prazni tekst/test i ABS/HIIT placeholder blokovi ostaju informativni blokovi. Ako se blok i dalje menja u trecem prolazu, izostavlja se uz `assessment_required` i `validator_no_safe_solution`.
+- **Razlog:** Ovim se izbegava povecanje doze, duplo mnozenje faznih faktora i nevalidna struktura slozenog bloka bez izmisljenih zamena.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/validation/{ValidatePlan,Rounding,SafetyPass}.kt`, test `validation/ValidatePlanTest.kt`, `EngineFacadeTest.kt` (T039).
