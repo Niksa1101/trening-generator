@@ -2,6 +2,7 @@ package dev.trening.engine
 
 import dev.trening.engine.V2Samples.config
 import dev.trening.engine.V2Samples.on
+import dev.trening.engine.model.TestCode
 import dev.trening.engine.state.Events
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
@@ -25,7 +26,6 @@ class EngineFacadeTest {
     private val stubs: List<Triple<String, String, () -> Any>> =
         listOf(
             Triple("recommendNextCycle", "T042") { Engine.recommendNextCycle(s.nextCycleInput, config, on) },
-            Triple("resolveTests", "T028") { Engine.resolveTests(s.testResolutionInput, config, on) },
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
             Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
             Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
@@ -47,6 +47,13 @@ class EngineFacadeTest {
     fun `resolveNextAction delegira na today resolver`() {
         val out = Engine.resolveNextAction(s.todaySnapshot, on)
         assertEquals(NextActionKind.CONTINUE_SETUP, out.kind)
+    }
+
+    @Test
+    fun `resolveTests delegira na resolver testova`() {
+        val out = Engine.resolveTests(s.testResolutionInput, config, on)
+        assertTrue(out.tests.isNotEmpty())
+        assertEquals(10, out.trainingMaxes.first { it.baseCode == TestCode.Z }.trainingMax)
     }
 
     @Test
