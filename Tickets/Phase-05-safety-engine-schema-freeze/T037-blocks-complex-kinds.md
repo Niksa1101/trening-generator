@@ -1,7 +1,7 @@
 # T037 — Blocks II: complex kinds
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T020
@@ -31,4 +31,4 @@ The second half of the `blocks.ts` port: the complex kinds that T020 left as `TO
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T037-blocks-complex-kinds
