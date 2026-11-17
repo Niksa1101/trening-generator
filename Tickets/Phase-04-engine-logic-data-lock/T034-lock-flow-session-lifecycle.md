@@ -1,7 +1,7 @@
 # T034 — Lock flow & session lifecycle
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T016, T017, T019
@@ -38,4 +38,6 @@ The lock gate above the NavHost (the slot from T016). Nothing with data is compo
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-17, branch ticket/T034-lock-flow-session-lifecycle
+
 _(filled in by the agent when done)_
