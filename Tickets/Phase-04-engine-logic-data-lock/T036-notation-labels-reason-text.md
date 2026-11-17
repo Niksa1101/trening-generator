@@ -1,7 +1,7 @@
 # T036 — Notation, labels & reason text
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T016
@@ -30,4 +30,4 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T036-notation-labels-reason-text
