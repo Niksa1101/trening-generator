@@ -97,9 +97,17 @@ private val REQUIRED: List<TestCode> = listOf(TestCode.Z, TestCode.A, TestCode.P
 
 private const val MAX_RESULT = 500
 
-/** Baza je izvedena (nije izmerena): PRD F2.5. UI je mora oznaciti kao izvedenu. */
+/**
+ * Baza je izracunata iz druge baze (Sistem 2.4, npr. N = ceil 0,8 x Z), nije unet test: PRD F2.5. UI je mora
+ * oznaciti kao izvedenu. `RIR_KORIGOVANO` (unet test + korekcija lakat rezima) nije izvedena, a ni izmerena
+ * ([isMeasured]); `PRENET` je ranije izmerena vrednost.
+ */
 val EffectiveMax.isDerived: Boolean
     get() = source == MaxSource.IZVEDENO
+
+/** Baza je izmerena: unet test u ovoj bateriji (`TESTIRANO`) ili izmerena ranije i prenesena (`PRENET`). */
+val EffectiveMax.isMeasured: Boolean
+    get() = source == MaxSource.TESTIRANO || source == MaxSource.PRENET
 
 /** Redosled testova (Sistem 2.2): normalna i lakat varijanta (PRD F2.6). */
 fun testedCodes(
@@ -130,7 +138,7 @@ private fun assertValue(
     code: TestCode,
     v: Int,
 ) {
-    require(v in 0..MAX_RESULT) { "Rezultat ${code.code} mora biti ceo broj 0-$MAX_RESULT, dobijeno $v" }
+    require(v in 0..MAX_RESULT) { "Rezultat ${code.code} mora biti ceo broj 0–$MAX_RESULT, dobijeno $v" }
 }
 
 /** JS truthiness stringa: prazna guma = nema gume. */

@@ -17,13 +17,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.trening.designsystem.theme.TgIcon
 import dev.trening.designsystem.theme.TgTheme
 
@@ -35,8 +35,9 @@ private val TabMinHeight = 64.dp
 
 /**
  * Donja traka (TECH 5.5, PRD F22): četiri taba, svaki uvek sa ikonom **i** natpisom.
- * Natpis je u jednom redu i smanjuje se (auto-size) samo ako ne staje u širinu, pa ostaje ceo
- * vidljiv i na `fontScale` 2.0 i 360dp. Izabrani tab ima popunjenu ikonu, zelen tekst i
+ * Natpis je u jednom redu; širina taba je fiksna, pa natpis raste sa fontom do širine taba i
+ * smanjuje se (auto-size) samo ako ne staje, ali nikad ispod veličine koju ima na `fontScale` 1.0.
+ * Ostaje ceo vidljiv i na `fontScale` 2.0 i 360dp. Izabrani tab ima popunjenu ikonu, zelen tekst i
  * semantiku `selected` (ne samo boju).
  */
 @Composable
@@ -77,6 +78,11 @@ private fun BottomBarItem(
 ) {
     val color = if (isSelected) TgTheme.colors.primaryEmphasis else MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = MaterialTheme.typography.labelMedium
+    // Najmanje onoliko koliko bi natpis bio na fontScale 1.0 (12 dp preračunato u sp): nikad sitniji
+    // od normalnog, a raste sa fontom do širine taba.
+    val maxFontSize = labelStyle.fontSize
+    val normalFontSize = with(LocalDensity.current) { maxFontSize.value.dp.toSp() }
+    val minFontSize = if (normalFontSize > maxFontSize) maxFontSize else normalFontSize
     Column(
         modifier =
             modifier
@@ -102,7 +108,7 @@ private fun BottomBarItem(
                 ),
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = labelStyle.fontSize),
+            autoSize = TextAutoSize.StepBased(minFontSize = minFontSize, maxFontSize = maxFontSize),
         )
     }
 }

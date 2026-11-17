@@ -13,17 +13,25 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import dev.trening.designsystem.theme.TgTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = CORE_QUALIFIERS)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TgNumberStepperTest {
-    @get:Rule
+    // Sistemski font 2.0 se postavlja pre pravljenja Activity-ja (order = 0), pa stiže i u prozore
+    // dijaloga i sheet-a; posle testa se vraća na 1.0 (D136, T091 C8).
+    @get:Rule(order = 0)
+    val systemFont = SystemFontScaleRule(2f)
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     private val emitted = mutableListOf<Int>()
@@ -32,24 +40,19 @@ class TgNumberStepperTest {
         start: Int,
         range: IntRange,
         step: Int = 1,
-        fontScale: Float = 1f,
     ) {
-        composeRule.setContent {
+        composeRule.setCoreContent {
             var value by remember { mutableIntStateOf(start) }
-            TgTheme {
-                OverlaysFontScale(fontScale) {
-                    TgNumberStepper(
-                        value = value,
-                        onValueChange = {
-                            emitted += it
-                            value = it
-                        },
-                        label = "Ponavljanja",
-                        range = range,
-                        step = step,
-                    )
-                }
-            }
+            TgNumberStepper(
+                value = value,
+                onValueChange = {
+                    emitted += it
+                    value = it
+                },
+                label = "Ponavljanja",
+                range = range,
+                step = step,
+            )
         }
     }
 
@@ -99,8 +102,9 @@ class TgNumberStepperTest {
 
     @Test
     fun worksAtFontScaleTwo() {
-        show(start = 12, range = 0..60, fontScale = 2f)
+        show(start = 12, range = 0..60)
         composeRule.onNodeWithTag(TG_STEPPER_PLUS_TAG).performClick()
         composeRule.onNodeWithContentDescription("Ponavljanja: 13").assertExists()
+        composeRule.assertCoreNoClipping()
     }
 }

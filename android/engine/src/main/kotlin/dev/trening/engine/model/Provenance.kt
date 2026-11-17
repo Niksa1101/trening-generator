@@ -90,6 +90,8 @@ data class ItemRef(
     val weekIndex: Int? = null,
     val blockIndex: Int? = null,
     val itemIndex: Int? = null,
+    /** Indeks serije u stavci (null = cela stavka). */
+    val setIndex: Int? = null,
     val exercise: ExerciseCode? = null,
 )
 
@@ -106,7 +108,11 @@ data class Dose(
     val pct: Double? = null,
     val restSec: Int? = null,
     val rir: Int? = null,
-    val loadKg: Double? = null,
+    /** Spoljasnje opterecenje u gramima (DB `loadG`). */
+    val loadG: Int? = null,
+    /** Vezba na koju se doza odnosi (npr. kod zamene ili promene varijante). */
+    val exercise: ExerciseCode? = null,
+    val supportHeightCm: Int? = null,
 )
 
 /** Jedna izmena u pipeline-u (TECH 4.7). Redosled (`seq`) je deterministican (AT26). */
@@ -121,6 +127,10 @@ data class Modification(
     val after: Dose? = null,
     val scope: Scope,
     val requiresConfirmation: Boolean,
+    /** Vrsta izmene za `plan_adjustment.action` (DB). */
+    val action: AdjustmentAction,
+    /** Ko je napravio izmenu (`plan_adjustment.change_source`); pipeline je `engine`. */
+    val changeSource: ChangeSource = ChangeSource.ENGINE,
     /** Argumenti za srpski tekst u `:app` (`format/ReasonText.kt`). */
     val args: Map<String, String> = emptyMap(),
 )

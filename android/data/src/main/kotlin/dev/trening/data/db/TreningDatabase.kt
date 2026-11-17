@@ -137,7 +137,12 @@ abstract class TreningDatabase : RoomDatabase() {
 
         const val FILE_NAME = "trening.db"
 
-        /** Builder za fajl baze; T019 dodaje `openHelperFactory` (SQLCipher). Bez destruktivnog fallback-a. */
+        /**
+         * Builder za fajl baze; `DatabaseOpener` dodaje `openHelperFactory` (SQLCipher). Bez destruktivnog
+         * fallback-a. Za SQLCipher bazu pozivalac **mora** da postavi journal `TRUNCATE` i ne sme da koristi
+         * `setAutoCloseTimeout` ni WAL (D128): obrisan ključ ne može da otključa novu konekciju. Proverava
+         * `DataHygieneTest`.
+         */
         fun builder(
             context: Context,
             name: String = FILE_NAME,

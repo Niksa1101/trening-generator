@@ -127,6 +127,29 @@ class DatabaseOpenerTest {
     }
 
     @Test
+    fun izmenjenIdentityHashDajeSchemaMismatchIFajlOstaje() {
+        openOk(key(1))
+        closeAll()
+        val size = opener.databaseFile.length()
+        val original = identityHash()
+        setIdentityHash("0123456789abcdef0123456789abcdef")
+
+        val dbKey = key(1)
+        val result = opener.open(dbKey)
+
+        // Šema ne odgovara: ključ je ispravan, pa to nije WrongKey ni DatabaseCorrupt (nema "Počni od nule").
+        assertEquals(OpenResult.Failure(DbOpenFailure.SchemaMismatch), result)
+        assertFalse(DbOpenFailure.SchemaMismatch.needsRecovery)
+        assertTrue(dbKey.isWiped())
+        assertTrue("fajl baze se ne briše", opener.databaseFile.isFile)
+        assertEquals(size, opener.databaseFile.length())
+
+        // Vraćen hash: ista baza se otvara sa istim podacima.
+        setIdentityHash(original)
+        assertEquals(1L, openOk(key(1)).openHelper.writableDatabase.pragma("SELECT COUNT(*) FROM app_meta"))
+    }
+
+    @Test
     fun pragmeNaKonekcijiKojaPiseIKojaCita() {
         val db = openOk(key(1))
         val writer = db.openHelper.writableDatabase
@@ -203,6 +226,38 @@ class DatabaseOpenerTest {
             manager.deleteKek()
             manager.deleteKeyFile()
         }
+    }
+
+    private fun withRawDatabase(block: (SQLiteDatabase) -> Unit) {
+        val passphrase = SqlCipherKey.passphrase(key(1))
+        try {
+            SQLiteDatabase
+                .openDatabase(
+                    opener.databaseFile.path,
+                    passphrase,
+                    null,
+                    SQLiteDatabase.OPEN_READWRITE,
+                    null,
+                    SecurePragmasHook,
+                ).use(block)
+        } finally {
+            passphrase.wipe()
+        }
+    }
+
+    private fun identityHash(): String {
+        var hash = ""
+        withRawDatabase { raw ->
+            raw.rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", emptyArray<String>()).use {
+                assertTrue(it.moveToFirst())
+                hash = it.getString(0)
+            }
+        }
+        return hash
+    }
+
+    private fun setIdentityHash(hash: String) {
+        withRawDatabase { it.execSQL("UPDATE room_master_table SET identity_hash = '$hash' WHERE id = 42") }
     }
 
     private companion object {

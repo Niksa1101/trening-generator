@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.io.IOException
 
 class DbKeyFileTest {
     private val iv = ByteArray(DbKeyFile.IV_SIZE) { (it + 1).toByte() }
@@ -85,5 +86,31 @@ class DbKeyFileTest {
         val file = File(dir, "db_key.bin")
         file.writeBytes(ByteArray(10))
         assertThrows(DbKeyFileCorruptException::class.java) { DbKeyFileStore(file).read() }
+    }
+
+    @Test
+    fun `neuspeo upis ne ostavlja privremeni fajl ni menja postojeci`(
+        @TempDir dir: File,
+    ) {
+        // Cilj je neprazan folder: preimenovanje ne može da uspe (I/O greška), ali privremeni fajl nastaje.
+        val file = File(dir, "db_key.bin")
+        assertTrue(file.mkdir())
+        File(file, "stranac").writeBytes(ByteArray(1))
+
+        assertThrows(IOException::class.java) { DbKeyFileStore(file).write(DbKeyFile(iv, ciphertext)) }
+
+        assertFalse(File(dir, "db_key.bin.tmp").exists())
+        assertTrue(File(file, "stranac").exists())
+    }
+
+    @Test
+    fun `upis uspeva i kad se folder ne moze fsync-ovati`(
+        @TempDir dir: File,
+    ) {
+        // Na Windows JVM-u otvaranje foldera baca IOException; best-effort fsync ga mora ignorisati.
+        val store = DbKeyFileStore(File(dir, "db_key.bin"))
+        store.write(DbKeyFile(iv, ciphertext))
+        assertArrayEquals(ciphertext, store.read()?.ciphertext)
+        assertFalse(File(dir, "db_key.bin.tmp").exists())
     }
 }

@@ -1,5 +1,6 @@
 package dev.trening.app
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
@@ -21,6 +22,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        intent = withoutDeepLink(intent)
         if (BuildConfig.SECURE_SCREENS) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             setRecentsScreenshotEnabled(false)
@@ -34,8 +36,27 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        val sanitized = withoutDeepLink(intent)
+        super.onNewIntent(sanitized)
+        setIntent(sanitized)
+    }
+
     override fun setRecentsScreenshotEnabled(enabled: Boolean) {
         super.setRecentsScreenshotEnabled(enabled)
         recentsScreenshotEnabled = enabled
+    }
+
+    private companion object {
+        /**
+         * Kopija bez extras i data: `NavController` iz Intent-a čita `KEY_DEEP_LINK_IDS`/`data` i
+         * otvorio bi proizvoljnu rutu (npr. `KljucNevazi`) bez ikakve provere. Aplikacija nema deep
+         * link-ove; tap na notifikaciju koristi samo akciju sa bele liste (T084), nikad extras za rutu.
+         */
+        fun withoutDeepLink(source: Intent): Intent =
+            Intent(source).apply {
+                replaceExtras(null as Bundle?)
+                data = null
+            }
     }
 }

@@ -1,5 +1,6 @@
 package dev.trening.engine.rest
 
+import dev.trening.engine.canonical.jsNumberToString
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.formula.normalize
 import dev.trening.engine.model.BlockKind
@@ -150,7 +151,7 @@ fun applyRestFactor(
     rest: RestValue,
     factor: Double,
 ): RestValue {
-    require(factor > 0) { "Faktor pauze mora biti > 0, dobijeno $factor" }
+    require(factor > 0) { "Faktor pauze mora biti > 0, dobijeno ${jsNumberToString(factor)}" }
     if (factor == 1.0) return rest
     return rest.copy(
         sec = scaleSec(rest.sec, factor),

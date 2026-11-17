@@ -24,6 +24,7 @@
 - [ ] `inputsHash` equals TS for every case.
 - [ ] Recompute: no output before `fromDate`; the template index continues (tests).
 - [ ] Deterministic (two runs give an identical output and hash).
+- [ ] All 13 `cycleCalendar` vectors from `units.json` (`calendar`) pass through `buildCalendar`, and the filter that skips them in `CalendarTest` is removed (T010 left them here; review T091, D124).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

@@ -115,7 +115,11 @@ class RuleOverrides private constructor(
     /** `{ kod: broj }`, kljucevi sortirani po kodu. */
     fun toJson(): JsonObject = JsonObject(values.entries.associate { (k, v) -> k.code to JsonPrimitive(v) })
 
-    /** Spoj: vrednosti iz `other` pobedjuju po kljucu (npr. podrazumevano pa korisnik). Rezultat se ponovo proverava. */
+    /**
+     * Spoj: vrednosti iz `other` pobedjuju po kljucu (npr. podrazumevano pa korisnik). Rezultat se ponovo proverava.
+     * Radi nad razlikama od baze: kljuc koji je u `other` jednak baznoj vrednosti je vec izbacen u `of`, pa raniji
+     * sloj ostaje.
+     */
     fun merge(
         other: RuleOverrides,
         config: RuleConfig,
@@ -135,7 +139,11 @@ class RuleOverrides private constructor(
     companion object {
         val NONE: RuleOverrides = RuleOverrides(emptyMap())
 
-        /** Proverava i pravi pragove; greska je `EngineException("invalid_override")`. */
+        /**
+         * Proverava i pravi pragove; greska je `EngineException("invalid_override")`. Kljucevi cija je vrednost
+         * jednaka baznoj iz `config` se izbacuju (nisu izmena), pa je `between(config, of(p).applyTo(config)) == of(p)`
+         * i hes ulaza je isti pre i posle cuvanja.
+         */
         fun of(
             raw: Map<String, Double>,
             config: RuleConfig,
@@ -150,7 +158,7 @@ class RuleOverrides private constructor(
                     if (key.integer && floor(value) != value) invalid("Prag $code mora biti ceo broj")
                     key to value
                 }
-            val overrides = RuleOverrides(checked)
+            val overrides = RuleOverrides(checked.filter { (key, value) -> key.valueIn(config) != value })
             val effective = overrides.applyTo(config)
             requireOrdered(
                 effective.readiness.yellowMultiReductionMinFraction,

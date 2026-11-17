@@ -84,7 +84,7 @@ internal fun tabOf(destination: NavDestination): TopLevelTab? =
  * Feature-i registruju svoje destinacije kroz `<x>Destinations(context)`; ovde se menja samo
  * kad feature mora u drugi graf.
  */
-private fun buildAppGraph(
+internal fun buildAppGraph(
     navController: NavHostController,
     context: FeatureContext,
 ): NavGraph =

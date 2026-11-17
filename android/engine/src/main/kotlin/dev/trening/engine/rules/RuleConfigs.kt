@@ -70,6 +70,8 @@ object RuleConfigs {
                             restSecMax = 90,
                             exposuresPerWeek = 2,
                         ),
+                    progressionExposuresAtTop = 2,
+                    exposuresPerWeekMax = 3,
                 ),
             elbow =
                 ElbowRules(

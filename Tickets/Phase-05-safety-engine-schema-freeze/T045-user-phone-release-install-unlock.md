@@ -22,6 +22,7 @@ A manual check on your own phone that the signed release build installs and that
 - [ ] The recent-apps view shows no content, and screenshots are blocked.
 - [ ] No network permission: `adb shell dumpsys package dev.trening` lists no `android.permission.INTERNET`.
 - [ ] Adding a new fingerprint does **not** lock you out of the data.
+- [ ] On this phone (it has a PIN) run `./gradlew :data:connectedDebugAndroidTest --tests "*KeyManagerTest.produkcijskiKljucKeyInfo"`; the test must **pass**, not be skipped (the AVD has no screen lock, so T019 only skipped it; review T091).
 
 ## Completion notes
 _(the user, or an agent transcribing the user's report, writes results here; failures become new tickets)_

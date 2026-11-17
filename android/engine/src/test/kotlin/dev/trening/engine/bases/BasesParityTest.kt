@@ -61,11 +61,26 @@ class BasesParityTest {
                 if (case.containsKey("error")) {
                     val outcome = runCatching { block(input) }
                     val error = outcome.exceptionOrNull()
-                    // IllegalArgumentException (RangeError) ili tip koji ulaz iskljucuje (dekoder odbija 16.5).
-                    assertTrue(
-                        error is IllegalArgumentException || error is SerializationException,
-                        "Ocekivana greska za ${case.name()}, dobijeno $outcome",
-                    )
+                    if (case.name() == FRACTIONAL_VECTOR) {
+                        // Ulaz 16.5 iskljucuje tip (`TestInput.value` je `Int?`): odbija ga dekoder, bez TS poruke.
+                        assertTrue(
+                            error is SerializationException,
+                            "Ocekivan dekoder za ${case.name()}, dobijeno $outcome",
+                        )
+                    } else {
+                        // RangeError -> IllegalArgumentException, uz istu poruku kao u TS-u.
+                        assertTrue(
+                            error is IllegalArgumentException,
+                            "Ocekivana greska za ${case.name()}, dobijeno $outcome",
+                        )
+                        val expected =
+                            case
+                                .getValue("error")
+                                .jsonObject
+                                .getValue("message")
+                                .jsonPrimitive.content
+                        assertEquals(expected, error?.message, case.name())
+                    }
                 } else {
                     val diffs = JsonComparator.differences(case.getValue("output"), block(input))
                     assertTrue(diffs.isEmpty(), "${case.name()}: ${diffs.joinToString("; ")}")
@@ -151,4 +166,9 @@ class BasesParityTest {
             val list = testedCodes(i.bool("elbowMode"), i.bool("includeBurpi"))
             JsonArray(list.map { JsonPrimitive(it.code) })
         }
+
+    private companion object {
+        /** Vektor 16.5: TS ga odbija u `resolveMaxes`, a Kotlin tip (`Int?`) ga odbija u dekoderu. */
+        const val FRACTIONAL_VECTOR = "resolveMaxes: razlomljena vrednost"
+    }
 }

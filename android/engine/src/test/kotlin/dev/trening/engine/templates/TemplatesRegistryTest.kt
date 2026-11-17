@@ -95,7 +95,8 @@ class TemplatesRegistryTest {
             val weeks = EngineJson.decodeFromJsonElement<List<TemplateWeek>>(t.getValue("weeks"))
             val noAz = EngineJson.decodeFromJsonElement<List<TemplateWeek>>(t.getValue("weeksWithoutAZ"))
             assertEquals(noAz, withoutAZ(weeks), name)
-            // Letnji ima heavyGrip upisan rucno (ne preko templateDay), pa se izvedena vrednost poredi samo za ostale.
+            // Kod Letnjeg `heavyGrip` je "dan za slot 1" upisan rucno, kao u TS-u, a ne pravilo F3.4 (D137): izvedena
+            // vrednost (`hasHeavyGrip`) se zato poredi samo na varijanti bez AZ, gde se oba poklapaju.
             for (w in if (name == "letnji") noAz else weeks + noAz) {
                 for (day in w.days) {
                     assertEquals(

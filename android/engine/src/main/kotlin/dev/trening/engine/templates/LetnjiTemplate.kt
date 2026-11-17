@@ -553,9 +553,9 @@ object LetnjiTemplate : TemplateDefinition {
         return TemplateWeek(index = index, phase = phase(index), rounding = "ceil", days = days)
     }
 
-    /**
-     * Letnji, nedelje 2-7 (Sistem 7.1). Prioritet upper dana: D1, D3, D6 / D4 (PRD F3.4).
-     * Mora da bude poslednji u telu objekta: gradi se iz gornjih privatnih konstanti.
-     */
-    override val weeks: List<TemplateWeek> = (2..7).map(::week)
+    /** Letnji, nedelje 2-7 (Sistem 7.1). Prioritet upper dana: D1, D3, D6 / D4 (PRD F3.4). Gradi se pri prvom citanju (D133). */
+    override val weeks: List<TemplateWeek> by lazy { (2..7).map(::week) }
+
+    /** Letnji bez apsolutnog zgiba (PRD F2.5: AZ < 5, prazno ili lakat rezim). */
+    val weeksWithoutAZ: List<TemplateWeek> by lazy { withoutAZ(weeks) }
 }

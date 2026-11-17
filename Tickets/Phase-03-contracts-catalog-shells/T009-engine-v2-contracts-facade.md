@@ -43,7 +43,7 @@ Claimed 2026-11-16, branch ticket/T009-engine-v2-contracts-facade
 
 **Built (`android/engine/src/main/kotlin/dev/trening/engine/`):**
 - `model/DbCodes.kt`: all DB §2.2 enums plus the DB §2.1 enums without a TS twin (`PhaseKind`, `PhaseDecisionKind`, `PainMoment`, `Side`, `PainLocation`). `Codes.kt`: `WeekKind` + `taper/reaktivni_deload/bridge/pauza/kalibracija`, `TestProtocol` (DB `test_method`) + `submaks_rir/kalibracija`, after the TS values. DB `day_role` is `TrainingDayRole` (`DayRole` = TS upper/noge already exists). `WizardStep` follows D103.
-- `model/ReasonCode.kt` (76 codes: DB §2.3 + un-renamed TECH §4.7, D100). `model/Provenance.kt` (`Modification`, `PipelineStage`, `Scope`, `RuleRef`, `ItemRef`, `Dose`), `model/EngineStamp.kt`, `model/Drafts.kt` (`DraftDay`, `WeekDraft`, `PlanDraft`), `model/LocalDateIso.kt` (ISO `LocalDate` serializer for v2 models).
+- `model/ReasonCode.kt` (75 codes: DB §2.3 + un-renamed TECH §4.7, D100). `model/Provenance.kt` (`Modification`, `PipelineStage`, `Scope`, `RuleRef`, `ItemRef`, `Dose`), `model/EngineStamp.kt`, `model/Drafts.kt` (`DraftDay`, `WeekDraft`, `PlanDraft`), `model/LocalDateIso.kt` (ISO `LocalDate` serializer for v2 models).
 - `rules/`: `RuleConfig` (+ groups, units in names/KDoc), `RuleConfigs` (`V1` = `rules-2026.11-v1`, `byId`, `get`, `current`, `canonicalJson`, `hash`), `RuleOverrideKey` + `RuleOverrides` (`of`, `fromJson`, `merge`, `applyTo`, `between`, `toJson`).
 - `provenance/EngineStamps.kt`: v2 `inputsHash` (`inputsPreimage`/`inputsHash`), `overridesOf`, `create(input | serializer+input, config, on)`.
 - `templates/TemplateMeta.kt`: `TemplateMeta`, `TemplateMetas` (`all`, `forGoal`, `forTemplate`, `byVersion`), derived from the `Templates` registry without touching `weeks`.
@@ -59,6 +59,6 @@ Claimed 2026-11-16, branch ticket/T009-engine-v2-contracts-facade
 - `CodesTest` (T004) was changed to accept the v2 values after the TS prefix of `WEEK_KINDS` / `TEST_PROTOCOLS`.
 - Code vs. blocker notes: no differences found.
 
-**Follow-ups:** T036 needs Serbian text for all 76 `ReasonCode`s plus `NextActionKind`/`BannerKind`; T030–T033 replace `String` enum columns with these enums; `ExerciseCode` has no `odrucenje_bucicama` yet (T026).
+**Follow-ups:** T036 needs Serbian text for all 75 `ReasonCode`s plus `NextActionKind`/`BannerKind`; T030–T033 replace `String` enum columns with these enums; `ExerciseCode` has no `odrucenje_bucicama` yet (T026).
 
 **How to verify (from `android/`):** `./gradlew preCommit` (green; `:engine` line coverage 97%). Tests: `EngineFacadeTest`, `DbCodesTest`, `CodesTest`, `ReasonCodeTest`, `RuleConfigTest`, `RuleOverridesTest`, `EngineStampsTest`, `ContractsJsonTest`, `TemplateMetaTest`.

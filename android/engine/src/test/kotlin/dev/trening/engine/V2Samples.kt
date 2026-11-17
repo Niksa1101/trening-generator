@@ -9,6 +9,7 @@ import dev.trening.engine.injury.InjuryOutcome
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.AccessoryState
+import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.CycleInput
@@ -113,6 +114,7 @@ object V2Samples {
             after = Dose(sets = 3, reps = 10, pct = 0.7, restSec = 90),
             scope = Scope.SESSION,
             requiresConfirmation = false,
+            action = AdjustmentAction.REDUCE_SETS,
             args = mapOf("sets" to "1"),
         )
 

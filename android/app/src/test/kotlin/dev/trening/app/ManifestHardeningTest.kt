@@ -49,7 +49,19 @@ class ManifestHardeningTest {
                 "include" -> included += parser.getAttributeValue(null, "domain")
             }
         }
-        val all = setOf("root", "file", "database", "sharedpref", "external")
+        // device_* domeni (zaštićena memorija, API 34+) su zasebni od običnih (domain root/file/...)
+        val all =
+            setOf(
+                "root",
+                "file",
+                "database",
+                "sharedpref",
+                "external",
+                "device_root",
+                "device_file",
+                "device_database",
+                "device_sharedpref",
+            )
         assertEquals(mapOf("cloud-backup" to all, "device-transfer" to all), excluded)
         assertEquals(emptyList<String>(), included)
     }

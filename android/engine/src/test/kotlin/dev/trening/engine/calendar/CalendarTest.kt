@@ -53,7 +53,7 @@ class CalendarTest {
                 .jsonObject
                 .getValue("calendar")
                 .jsonArray
-                // `cycleCalendar` je deo legacy generatora (T011).
+                // `cycleCalendar` stize sa T068 (`buildCalendar`); do tada se vektori te funkcije preskacu.
                 .map { it.jsonObject }
                 .filter {
                     it

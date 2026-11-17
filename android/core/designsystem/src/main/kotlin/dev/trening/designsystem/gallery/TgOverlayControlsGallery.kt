@@ -28,6 +28,7 @@ import dev.trening.designsystem.component.TgSetSquareGroup
 import dev.trening.designsystem.component.TgSetState
 import dev.trening.designsystem.component.TgSheet
 import dev.trening.designsystem.component.TgTimerDisplay
+import dev.trening.designsystem.component.TgTimerEvent
 import dev.trening.designsystem.theme.TgTheme
 
 /** Test tag korena ove sekcije galerije. */
@@ -157,13 +158,11 @@ private fun ScaleDemo() {
 private fun SetSquareDemo() {
     val states = remember { mutableStateListOf(TgSetState.Active, *Array(DEMO_SETS - 1) { TgSetState.Pending }) }
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.lg)) {
-        TgSetSquareGroup(title = "Serije 3 × 12") {
-            TgSetSquare("12", TgSetState.Done, onClick = {}, setNumber = 1)
-            TgSetSquare("12", TgSetState.Active, onClick = {}, setNumber = 2)
-            TgSetSquare("12", TgSetState.Pending, onClick = {}, setNumber = 3)
-            TgSetSquare("12", TgSetState.Skipped, onClick = {}, setNumber = 4)
+        val sample = listOf(TgSetState.Done, TgSetState.Active, TgSetState.Pending, TgSetState.Skipped)
+        TgSetSquareGroup(title = "Serije 3 × 12", states = sample) {
+            sample.forEachIndexed { i, state -> TgSetSquare("12", state, onClick = {}, setNumber = i + 1) }
         }
-        TgSetSquareGroup(title = "JR 1–6") {
+        TgSetSquareGroup(title = "JR 1–6", states = states.toList()) {
             states.forEachIndexed { i, state ->
                 TgSetSquare(
                     label = (i + 1).toString(),
@@ -174,7 +173,7 @@ private fun SetSquareDemo() {
                 )
             }
         }
-        TgSetSquareGroup(title = "TH deo, 5s") {
+        TgSetSquareGroup(title = "TH deo, 5s", states = listOf(TgSetState.Done, TgSetState.Pending)) {
             TgSetSquare("5s", TgSetState.Done, onClick = {}, setNumber = 1, partNumber = 1)
             TgSetSquare("5s", TgSetState.Pending, onClick = {}, setNumber = 1, partNumber = 2)
         }
@@ -183,7 +182,11 @@ private fun SetSquareDemo() {
 
 @Composable
 private fun TimerDemo() {
-    TgTimerDisplay(time = "01:30", event = "Pauza traje do 01:30", timeDescription = "1 minut i 30 sekundi")
+    TgTimerDisplay(
+        time = "01:30",
+        event = TgTimerEvent("Pauza traje do 01:30", sequence = 1),
+        timeDescription = "1 minut i 30 sekundi",
+    )
 }
 
 private const val DEMO_SETS = 6

@@ -29,6 +29,7 @@ Receivers are `exported="false"`; `PendingIntent`s are immutable and explicit.
 - [ ] The receiver posts no health data (test on the notification text).
 - [ ] Reschedule receivers work for boot, time and time zone (Robolectric).
 - [ ] The denied-permission path shows in-app reminders only.
+- [ ] Reminder notifications use `privateWithPublicVersion("Podsetnik")` (T091, D131), and a tap uses only an action from a whitelist, never route extras: the activity strips intent extras and data (D139).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

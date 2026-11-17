@@ -49,6 +49,9 @@ class RuleConfigTest {
                 listOf(setsMin, setsMax, repsMin, repsMax, rirMin, rirMax, restSecMin, restSecMax, exposuresPerWeek),
             )
         }
+        // F20.3: skok opterecenja posle 2 izlozenosti na gornjoj granici; najvise 3 izlozenosti nedeljno (DB check 0-3)
+        assertEquals(2, v1.specialization.progressionExposuresAtTop)
+        assertEquals(3, v1.specialization.exposuresPerWeekMax)
         // F7.4, F7.8, F7.10
         assertEquals(0.15, v1.elbow.weeklyGrowthCapFraction)
         assertEquals(2, v1.elbow.minPhaseWeeks)
@@ -119,6 +122,6 @@ class RuleConfigTest {
 
     private companion object {
         /** Menja se samo kad tiket doda polje u v1 pre prvog release-a (D126-engine, T009); posle toga nov id. */
-        const val V1_HASH = "4ac9963915c890e6db12ab78e1696c0a8d565ff98bc631c4420e0ca327566beb"
+        const val V1_HASH = "da0f49844d0c5dd193d595a7c1903f1ab2a34a5ee78e621df046a290f81f7e81"
     }
 }

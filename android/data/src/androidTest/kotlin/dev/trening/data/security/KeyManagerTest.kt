@@ -72,6 +72,24 @@ class KeyManagerTest {
     }
 
     @Test
+    fun neuspeoUpisFajlaKljucaDajeKeyFileWriteFailedBezBrisanjaPostojecegFajla() {
+        manager.createKek().value()
+        // Cilj upisa je neprazan folder: preimenovanje ne može da uspe, a Keystore deo prolazi.
+        val target = File(dir, DbKeyFile.FILE_NAME)
+        assertTrue(target.mkdirs())
+        File(target, "stranac").writeBytes(ByteArray(1))
+        val broken = KeyManager(DbKeyFileStore(target), testPolicy)
+
+        val dbKey = broken.generateDbKey()
+        val result = broken.wrap(broken.encryptCipher().value(), dbKey)
+
+        assertEquals(OpenResult.Failure(DbOpenFailure.KeyFileWriteFailed), result)
+        assertFalse(DbOpenFailure.KeyFileWriteFailed.needsRecovery)
+        assertFalse(File(dir, DbKeyFile.FILE_NAME + ".tmp").exists())
+        assertTrue(File(target, "stranac").exists())
+    }
+
+    @Test
     fun obrisanAliasDajeKeyInvalidatedBezPada() {
         wrapNewKey()
         manager.deleteKek()

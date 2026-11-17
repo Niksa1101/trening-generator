@@ -1,5 +1,6 @@
 package dev.trening.app.nav
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -53,6 +54,7 @@ import dev.trening.app.ui.placeholderTag
 import dev.trening.designsystem.theme.TgTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -70,6 +72,10 @@ class AppNavigationTest {
     val composeRule = createComposeRule()
 
     private lateinit var navController: NavHostController
+
+    /** `labelMedium` (sp) iz teme: osnova za proveru veličine natpisa donje trake. */
+    private var labelFontSp = 0f
+    private var baseDensity = 1f
 
     private val day = LocalDate.of(2026, 11, 16)
 
@@ -117,8 +123,10 @@ class AppNavigationTest {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
         composeRule.setContent {
             val density = LocalDensity.current
+            baseDensity = density.density
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
                 TgTheme {
+                    labelFontSp = MaterialTheme.typography.labelMedium.fontSize.value
                     navController = rememberNavController()
                     AppShell(app = app, session = SessionContainer(), navController = navController)
                 }
@@ -187,6 +195,47 @@ class AppNavigationTest {
     }
 
     @Test
+    fun nazadNaPrvomEkranuVracaFalseIOstavljaDanas() {
+        setShell()
+        val navigator = AppNavigator(navController)
+        var result = true
+        composeRule.runOnUiThread { result = navigator.back() }
+        composeRule.waitForIdle()
+        assertFalse(result)
+        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+    }
+
+    @Test
+    fun nazadNaWizarduBezPrethodnogEkranaVracaFalse() {
+        setShell()
+        val navigator = AppNavigator(navController)
+        composeRule.runOnUiThread {
+            navController.navigate(Wizard(step = "goals")) {
+                popUpTo(DanasGraph) { inclusive = true }
+            }
+        }
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(placeholderTag("Wizard")).assertIsDisplayed()
+        var result = true
+        composeRule.runOnUiThread { result = navigator.back() }
+        composeRule.waitForIdle()
+        assertFalse(result)
+        composeRule.onNodeWithTag(placeholderTag("Wizard")).assertIsDisplayed()
+    }
+
+    @Test
+    fun nazadSaDubljegEkranaVracaTrueIPrethodniEkran() {
+        setShell()
+        val navigator = AppNavigator(navController)
+        navigate(Trening(day))
+        var result = false
+        composeRule.runOnUiThread { result = navigator.back() }
+        composeRule.waitForIdle()
+        assertTrue(result)
+        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+    }
+
+    @Test
     fun taboviOtvarajuSvojGrafIPamteIzbor() {
         setShell()
         val expected =
@@ -217,16 +266,16 @@ class AppNavigationTest {
     @Test
     fun natpisiDonjeTrakeSuCeliNaNormalnomFontu() {
         setShell()
-        assertLabelsFullyVisible()
+        assertLabelsFullyVisible(1f)
     }
 
     @Test
     fun natpisiDonjeTrakeSuCeliNaFontScale2() {
         setShell(fontScale = 2f)
-        assertLabelsFullyVisible()
+        assertLabelsFullyVisible(2f)
     }
 
-    private fun assertLabelsFullyVisible() {
+    private fun assertLabelsFullyVisible(fontScale: Float) {
         val labels =
             mapOf(
                 TopLevelTab.DANAS to "Danas",
@@ -234,6 +283,8 @@ class AppNavigationTest {
                 TopLevelTab.NAPREDAK to "Napredak",
                 TopLevelTab.PODESAVANJA to "Podešavanja",
             )
+        // veličina natpisa na fontScale 1.0 u pikselima: ispod toga natpis nikad ne sme da padne
+        val normalPx = labelFontSp * baseDensity
         labels.forEach { (tab, label) ->
             val node =
                 composeRule.onNode(
@@ -241,15 +292,30 @@ class AppNavigationTest {
                     useUnmergedTree = true,
                 )
             node.assertIsDisplayed()
+            val semantics = node.fetchSemanticsNode()
             val layouts = mutableListOf<TextLayoutResult>()
-            node
-                .fetchSemanticsNode()
-                .config[SemanticsActions.GetTextLayoutResult]
-                .action
-                ?.invoke(layouts)
+            semantics.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts)
             val layout = layouts.single()
-            assertFalse("natpis '$label' je odsecen", layout.hasVisualOverflow)
             assertEquals("natpis '$label' je u jednom redu", 1, layout.lineCount)
+            assertFalse("natpis '$label' prelazi visinu", layout.didOverflowHeight)
+            assertFalse("natpis '$label' prelazi širinu taba", layout.didOverflowWidth)
+            // stvarna veličina (posle auto-size): nikad sitnija od normalne, a raste sa fontom
+            val actualPx =
+                with(layout.layoutInput.density) {
+                    layout.layoutInput.style.fontSize
+                        .toPx()
+                }
+            assertTrue("natpis '$label' je sitniji od normalnog: $actualPx < $normalPx", actualPx >= normalPx - 0.5f)
+            if (fontScale == 1f) {
+                assertEquals("natpis '$label' na 1.0 je normalan", normalPx, actualPx, 0.5f)
+            }
+            // natpis stoji unutar taba i unutar širine ekrana
+            val tab = composeRule.onNodeWithTag(bottomBarTabTag(tab)).fetchSemanticsNode().boundsInRoot
+            val bounds = semantics.boundsInRoot
+            assertTrue(
+                "natpis '$label' izlazi iz taba: $bounds u $tab",
+                bounds.left >= tab.left - 1f && bounds.right <= tab.right + 1f,
+            )
         }
     }
 }

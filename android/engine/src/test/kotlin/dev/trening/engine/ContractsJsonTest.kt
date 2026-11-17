@@ -1,9 +1,18 @@
 package dev.trening.engine
 
+import dev.trening.engine.calendar.formatIsoDate
+import dev.trening.engine.calendar.parseIsoDate
+import dev.trening.engine.model.AdjustmentAction
+import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.Dose
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.LocalDateIso
+import dev.trening.engine.model.Modification
 import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
@@ -36,8 +45,13 @@ import dev.trening.engine.validation.ValidationOutcome
 import dev.trening.engine.validation.ValidatorVerdict
 import dev.trening.engine.week.WeekPlan
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -176,6 +190,110 @@ class ContractsJsonTest {
                 .jsonObject
                 .getValue("date")
                 .toString(),
+        )
+    }
+
+    @Test
+    fun `legacy stavka se serijalizuje bez v2 atributa`() {
+        val legacy = GeneratedItem(position = 0, exerciseCode = ExerciseCode.ZGIB, reps = 8, perLeg = false)
+        val json = EngineJson.encodeToJsonElement(legacy).jsonObject
+        val v2Keys =
+            setOf(
+                "variantCode",
+                "role",
+                "unilateral",
+                "loadG",
+                "supportHeightCm",
+                "tempo",
+                "targetRir",
+                "repRangeMin",
+                "repRangeMax",
+                "rehabSubstitution",
+            )
+        assertTrue(json.keys.none { it in v2Keys }, json.keys.toString())
+        assertEquals(legacy, EngineJson.decodeFromJsonElement<GeneratedItem>(json))
+    }
+
+    @Test
+    fun `stavka sa v2 atributima ide kroz round-trip`() {
+        val item =
+            GeneratedItem(
+                position = 1,
+                exerciseCode = ExerciseCode.DECLINE_SKLEK,
+                reps = 12,
+                perLeg = false,
+                variantCode = "decline_30",
+                role = ItemRole.ACCESSORY,
+                unilateral = false,
+                loadG = 7500,
+                supportHeightCm = 30,
+                tempo = "2-0-1",
+                targetRir = 3,
+                repRangeMin = 8,
+                repRangeMax = 15,
+                rehabSubstitution = true,
+            )
+        val json = EngineJson.encodeToJsonElement(item).jsonObject
+        assertEquals("accessory", json.getValue("role").jsonPrimitive.content)
+        assertEquals(30, json.getValue("supportHeightCm").jsonPrimitive.int)
+        assertEquals(item, EngineJson.decodeFromJsonElement<GeneratedItem>(json))
+    }
+
+    @Test
+    fun `Modification nosi akciju i izvor, doza grame i visinu oslonca`() {
+        val modification =
+            s.modification.copy(
+                action = AdjustmentAction.CHANGE_LOAD,
+                changeSource = ChangeSource.SAFETY,
+                target = s.modification.target.copy(setIndex = 2),
+                before = Dose(loadG = 7500, supportHeightCm = 30, exercise = ExerciseCode.DECLINE_SKLEK),
+                after = Dose(loadG = 8000, supportHeightCm = 25, exercise = ExerciseCode.DECLINE_SKLEK),
+            )
+        val json = EngineJson.encodeToJsonElement(modification).jsonObject
+        assertEquals("change_load", json.getValue("action").jsonPrimitive.content)
+        assertEquals("safety", json.getValue("changeSource").jsonPrimitive.content)
+        assertEquals(
+            2,
+            json
+                .getValue("target")
+                .jsonObject
+                .getValue("setIndex")
+                .jsonPrimitive.int,
+        )
+        assertEquals(
+            7500,
+            json
+                .getValue("before")
+                .jsonObject
+                .getValue("loadG")
+                .jsonPrimitive.int,
+        )
+        assertEquals(modification, EngineJson.decodeFromJsonElement<Modification>(json))
+        // Izvor je po podrazumevanoj vrednosti engine, a `action` je obavezan.
+        assertEquals(ChangeSource.ENGINE, s.modification.changeSource)
+        val noAction = JsonObject(json - "action")
+        assertThrows<SerializationException> { EngineJson.decodeFromJsonElement<Modification>(noAction) }
+    }
+
+    @Test
+    fun `kodek datuma je strog, godina ima 4 cifre i nule se dopunjavaju`() {
+        assertEquals("\"0999-01-01\"", EngineJson.encodeToString(LocalDateIso, LocalDate.of(999, 1, 1)))
+        assertEquals(LocalDate.of(999, 1, 1), EngineJson.decodeFromString(LocalDateIso, "\"0999-01-01\""))
+        for (bad in listOf("+10000-01-01", "-0001-01-01", "2026-1-1", "26-01-01", "abc")) {
+            val e = assertThrows<EngineException> { EngineJson.decodeFromString(LocalDateIso, "\"$bad\"") }
+            assertEquals("invalid_date", e.code, bad)
+        }
+        assertEquals("0999-01-01", formatIsoDate(LocalDate.of(999, 1, 1)))
+        assertEquals(LocalDate.of(999, 1, 1), parseIsoDate("0999-01-01"))
+        assertEquals(
+            "Datum mora biti YYYY-MM-DD: +10000-01-01",
+            assertThrows<EngineException> {
+                parseIsoDate("+10000-01-01")
+            }.message,
+        )
+        assertEquals(
+            "Nepostojeći datum: 2026-02-30",
+            assertThrows<EngineException> { parseIsoDate("2026-02-30") }.message,
         )
     }
 

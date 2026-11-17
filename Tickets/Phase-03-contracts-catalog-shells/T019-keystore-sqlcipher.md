@@ -51,7 +51,7 @@ Claimed 2026-11-16, branch ticket/T019-keystore-sqlcipher
 - T034 (lock flow): first start = `createKek()` → `encryptCipher()` → `BiometricPrompt(CryptoObject(cipher))` → `wrap(authCipher, dbKey)` → `DatabaseOpener.open(dbKey)`. Unlock = `decryptCipher()` → prompt → `unwrap(authCipher)` → `open(key)`. Check `KeyguardManager.isDeviceSecure` before `createKek()` (TECH 6.2). `NotAuthenticated` means "try again", not recovery.
 - T070 (`KljucNevazi`): show it for every `Failure` with `needsRecovery == true`. The DB file is never deleted by this code.
 - T053 (escrow): put `db_key_escrow.bin` next to `db_key.bin` (`KeyManager.keyFile(context).parentFile`). Use `useAndWipe` for keys.
-- T061 (restore): `DatabaseOpener.rekey(old, new)` on a closed DB, then `createKek()`/`encryptCipher()`/`wrap(new)`.
+- T061 (restore): crash-safe order (D127): wrap the new key into `db_key.bin.new` (`createKek()`/`encryptCipher()`/`wrap(new)`), then swap the DB or `DatabaseOpener.rekey(old, new)` on a closed DB, then atomically rename `.new` to `db_key.bin`.
 - T043: the SQLCipher JSON check can reuse `DatabaseOpener` with a test name and key.
 
 **Decisions:** `D127-security: db_key.bin, test alias i greške otvaranja (T019)` and `D128-data: SQLCipher sa jednom konekcijom, PRAGMA preko hook-a i rekey (T019)`.

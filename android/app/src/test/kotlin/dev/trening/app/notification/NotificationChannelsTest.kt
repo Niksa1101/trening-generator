@@ -3,8 +3,11 @@ package dev.trening.app.notification
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
+import androidx.core.app.NotificationCompat
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,12 +46,35 @@ class NotificationChannelsTest {
     }
 
     @Test
-    fun kanaliSuPrivatniNaZakljucanomEkranuAAlarmJeBezZvuka() {
+    fun alarmJeBezZvuka() {
         NotificationChannels(context).ensureCreated()
-        manager.notificationChannels.forEach {
-            assertEquals(it.id, Notification.VISIBILITY_PRIVATE, it.lockscreenVisibility)
-        }
         assertNull(manager.getNotificationChannel("timer_alert").sound)
+    }
+
+    @Test
+    fun privatnaNotifikacijaImaJavnuVerzijuBezZdravstvenihPodataka() {
+        val notification =
+            NotificationCompat
+                .Builder(context, "reminders")
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("Lakat: bol 6/10")
+                .privateWithPublicVersion(
+                    context,
+                    channelId = "reminders",
+                    smallIcon = android.R.drawable.ic_dialog_info,
+                    publicTitle = "Trening",
+                ).build()
+        assertEquals(Notification.VISIBILITY_PRIVATE, notification.visibility)
+        val public = notification.publicVersion
+        assertNotNull(public)
+        assertEquals("Trening", public.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("reminders", public.channelId)
+        // javna verzija ne nosi tekst privatne
+        assertNull(public.extras.getCharSequence(Notification.EXTRA_TEXT))
+        assertNotEquals(
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE),
+            public.extras.getCharSequence(Notification.EXTRA_TITLE),
+        )
     }
 
     @Test

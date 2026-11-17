@@ -15,6 +15,9 @@ import java.io.File
  * - Ključ je `x'<64 hex>'` ([SqlCipherKey]), bez PBKDF2, kroz `SupportOpenHelperFactory`.
  * - Baza ima **jednu** konekciju (journal `TRUNCATE`, bez WAL-a): SQLCipher čuva passphrase da bi ključao
  *   svaku novu konekciju, pa se ključ može obrisati odmah posle otvaranja samo ako nove konekcije nema.
+ *   Zato su u `:data` zabranjeni `setAutoCloseTimeout` (zatvara i ponovo otvara bazu, a ključ je već obrisan),
+ *   WAL i `enableWriteAheadLogging` (konekcije za čitanje); proverava `DataHygieneTest`. Svaka buduća potreba
+ *   za novom konekcijom traži novu odluku (ključ bi morao ponovo da se odmota uz potvrdu).
  * - `foreign_keys` i `secure_delete` se postavljaju na svakoj konekciji ([SecurePragmasHook],
  *   [CipherOpenHelperFactory]), a `TreningDatabaseCallback.onOpen` ih ponavlja.
  * - Greške su [DbOpenFailure]; fajl baze se nikad ne briše ovde.

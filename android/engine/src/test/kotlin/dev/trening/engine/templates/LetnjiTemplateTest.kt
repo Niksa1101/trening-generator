@@ -34,7 +34,9 @@ class LetnjiTemplateTest {
 
     @Test
     fun `varijanta bez apsolutnog zgiba je jednaka TS varijanti`() {
-        assertEquals(fixtureWeeks("weeksWithoutAZ"), withoutAZ(LetnjiTemplate.weeks))
+        assertEquals(fixtureWeeks("weeksWithoutAZ"), LetnjiTemplate.weeksWithoutAZ)
+        val actual = EngineJson.parseToJsonElement(EngineJson.encodeToString(LetnjiTemplate.weeksWithoutAZ))
+        assertNull(ModelFixtureSupport.firstDifference(fixture.getValue("weeksWithoutAZ"), actual))
     }
 
     @Test
@@ -51,6 +53,7 @@ class LetnjiTemplateTest {
     @Test
     fun `weeks se ne gradi iznova pri svakom pozivu`() {
         assertSame(LetnjiTemplate.weeks, LetnjiTemplate.weeks)
+        assertSame(LetnjiTemplate.weeksWithoutAZ, LetnjiTemplate.weeksWithoutAZ)
         assertSame(Templates.getTemplate(TemplateId.LETNJI), Templates.getTemplate(TemplateId.LETNJI))
     }
 

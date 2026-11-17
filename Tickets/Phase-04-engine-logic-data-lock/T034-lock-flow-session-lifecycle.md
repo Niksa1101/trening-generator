@@ -34,6 +34,7 @@ The lock gate above the NavHost (the slot from T016). Nothing with data is compo
 - [ ] Phone without a screen lock: instruction screen, no key created (test with a shadowed `KeyguardManager`).
 - [ ] Instrumented on the emulator: first start "Počni od nule" → biometric → empty app; relaunch → unlock works.
 - [ ] Locking destroys `SessionContainer` and clears ViewModels; `acquire()` delays the lock up to 60 s (test).
+- [ ] Every `DbOpenFailure` has its own handling (review T091, D127): `NotAuthenticated`, `KeystoreUnavailable` and `KeyFileReadFailed` → try again (after 3 failures in a row offer `KljucNevazi`); `SchemaMismatch` → the TECH §7.7 screen ("ažuriraj aplikaciju", offer a manual backup), never "Počni od nule"; `KeyFileWriteFailed` → a message about free space and try again. Only `needsRecovery == true` failures go to `KljucNevazi`. Tested with a fake opener.
 - [ ] Definition of done (README §4).
 
 ## Completion notes

@@ -1,19 +1,27 @@
 package dev.trening.data.security
 
+import android.database.SQLException
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteException
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.UserNotAuthenticatedException
 import net.zetetic.database.sqlcipher.SQLiteNotADatabaseException
+import java.security.UnrecoverableKeyException
 import javax.crypto.AEADBadTagException
 import javax.crypto.IllegalBlockSizeException
 
 /**
- * Zašto ključ ili baza ne mogu da se otvore (TECH 6.4). Nijedan slučaj nije pad aplikacije: T070
- * prikazuje `KljucNevazi` za sve osim [NotAuthenticated], koji samo traži ponovnu potvrdu (T034).
+ * Zašto ključ ili baza ne mogu da se otvore (TECH 6.4, 7.7). Nijedan slučaj nije pad aplikacije.
+ *
+ * Tri grupe, po [needsRecovery]:
+ * - `true`: T070 prikazuje `KljucNevazi` (otključaj backup lozinkom, vrati iz backupa, počni od nule);
+ * - `false` i prolazno ([NotAuthenticated], [KeystoreUnavailable], [KeyFileReadFailed], [KeyFileWriteFailed]):
+ *   ponuditi novi pokušaj, nikad brisanje podataka;
+ * - `false` i trajno do ažuriranja ([SchemaMismatch]): greška iz TECH 7.7 (ažuriraj APK, ponudi ručni backup),
+ *   nikad "Počni od nule".
  */
 sealed interface DbOpenFailure {
-    /** `true` kad app treba da ponudi oporavak (`KljucNevazi`), a ne samo novi pokušaj otključavanja. */
+    /** `true` kad app treba da ponudi oporavak (`KljucNevazi`), a ne samo novi pokušaj ili ažuriranje. */
     val needsRecovery: Boolean get() = true
 
     /** Keystore ključ je poništen ili nestao (uklonjeno zaključavanje ekrana, obrisan alias). */
@@ -33,6 +41,32 @@ sealed interface DbOpenFailure {
 
     /** Korisnik nije potvrdio identitet za ovu operaciju (otkazan ili istekao prompt); nije trajno. */
     data object NotAuthenticated : DbOpenFailure {
+        override val needsRecovery: Boolean get() = false
+    }
+
+    /**
+     * Keystore trenutno ne radi (sistemska greška, `KeyStoreException`, `ProviderException`): ključ nije
+     * poništen, pa "pokušaj ponovo". Nestao alias i `KeyPermanentlyInvalidatedException` su [KeyInvalidated].
+     */
+    data object KeystoreUnavailable : DbOpenFailure {
+        override val needsRecovery: Boolean get() = false
+    }
+
+    /** `db_key.bin` ne može da se upiše (I/O greška, pun disk); prethodni fajl ostaje. "Pokušaj ponovo". */
+    data object KeyFileWriteFailed : DbOpenFailure {
+        override val needsRecovery: Boolean get() = false
+    }
+
+    /** `db_key.bin` ne može da se pročita zbog I/O greške (ne zbog formata); fajl nije dokazano oštećen. */
+    data object KeyFileReadFailed : DbOpenFailure {
+        override val needsRecovery: Boolean get() = false
+    }
+
+    /**
+     * Room odbija šemu: migracija ne postoji ili identity hash ne odgovara, a nema SQL greške u lancu uzroka.
+     * Baza i ključ su ispravni; treba novija verzija APK-a (TECH 7.7), pa je oporavak brisanjem pogrešan.
+     */
+    data object SchemaMismatch : DbOpenFailure {
         override val needsRecovery: Boolean get() = false
     }
 }
@@ -62,18 +96,25 @@ object DbOpenFailures {
             error is AEADBadTagException -> DbOpenFailure.KeyFileCorrupt
             // Keystore bez potvrde za auth-bound ključ na `doFinal` baca IllegalBlockSizeException.
             error is IllegalBlockSizeException -> DbOpenFailure.NotAuthenticated
-            // UnrecoverableKeyException, KeyStoreException, InvalidKeyException, nestao alias i ostalo:
-            // ključ ne može da se upotrebi, pa ide oporavak.
-            else -> DbOpenFailure.KeyInvalidated
+            // Ključ je trajno neupotrebljiv (Keystore ga ne može povratiti); nestao alias vraća `KeyManager`.
+            error.hasCause<UnrecoverableKeyException>() -> DbOpenFailure.KeyInvalidated
+            // KeyStoreException, ProviderException, InvalidKeyException i ostalo: ključ nije dokazano izgubljen,
+            // pa "pokušaj ponovo", ne oporavak (brisanje podataka zbog prolazne greške je neprihvatljivo).
+            else -> DbOpenFailure.KeystoreUnavailable
         }
 
-    /** Greška pri otvaranju SQLCipher baze kroz Room. */
+    /**
+     * Greška pri otvaranju SQLCipher baze kroz Room. Room-ov `IllegalStateException` (nema migracije, identity
+     * hash) bez SQL greške u lancu uzroka je [DbOpenFailure.SchemaMismatch]; SQL greške su ključ ili oštećenje.
+     */
     fun fromDatabase(error: Throwable): DbOpenFailure =
         when {
             error.hasCause<SQLiteNotADatabaseException>() -> DbOpenFailure.WrongKey
             error.hasCause<SQLiteDatabaseCorruptException>() -> DbOpenFailure.DatabaseCorrupt
             error.causes().any { it is SQLiteException && it.message.orEmpty().contains(NOT_A_DATABASE) } ->
                 DbOpenFailure.WrongKey
+            error.hasCause<SQLException>() -> DbOpenFailure.DatabaseCorrupt
+            error.hasCause<IllegalStateException>() -> DbOpenFailure.SchemaMismatch
             else -> DbOpenFailure.DatabaseCorrupt
         }
 

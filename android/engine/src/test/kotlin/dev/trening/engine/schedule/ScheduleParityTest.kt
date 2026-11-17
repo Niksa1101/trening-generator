@@ -66,6 +66,12 @@ class ScheduleParityTest {
     private fun run(
         section: String,
         block: (JsonObject) -> JsonElement,
+    ): List<DynamicTest> = runNamed(section) { input, _ -> block(input) }
+
+    /** Kao [run], ali `block` dobija i ime vektora (za vektore ciji ulaz se ne moze zadati istim tipom). */
+    private fun runNamed(
+        section: String,
+        block: (JsonObject, String) -> JsonElement,
     ): List<DynamicTest> =
         cases(section).map { case ->
             DynamicTest.dynamicTest(case.name()) {
@@ -75,13 +81,13 @@ class ScheduleParityTest {
                     val thrown =
                         assertInstanceOf(
                             EngineException::class.java,
-                            runCatching { block(input) }.exceptionOrNull(),
+                            runCatching { block(input, case.name()) }.exceptionOrNull(),
                             case.name(),
                         )
                     assertEquals(expectedError.getValue("code").jsonPrimitive.content, thrown.code, case.name())
                     assertEquals(expectedError.getValue("message").jsonPrimitive.content, thrown.message, case.name())
                 } else {
-                    val diffs = JsonComparator.differences(case.getValue("output"), block(input))
+                    val diffs = JsonComparator.differences(case.getValue("output"), block(input, case.name()))
                     assertTrue(diffs.isEmpty(), "${case.name()}: ${diffs.joinToString("; ")}")
                 }
             }
@@ -150,11 +156,11 @@ class ScheduleParityTest {
 
     @TestFactory
     fun slotOrderVectors() =
-        run("slotOrder") { i ->
+        runNamed("slotOrder") { i, name ->
             val weekStart = checkNotNull(fromCode<ScheduleDay>(i.getValue("weekStart").jsonPrimitive.content))
             val recorded = scheduleOf(i.getValue("schedule"))
-            // Jedini vektor sa tacno jednim upper danom je "bez upper dana" (ostali rasporedi su ispravni).
-            val schedule = if (recorded.values.count { it == ScheduleSlot.UPPER } == 1) noUpperSchedule else recorded
+            // Vektor "bez upper dana" se prepoznaje po imenu; ostali rasporedi su ispravni.
+            val schedule = if (name == NO_UPPER_VECTOR) noUpperSchedule else recorded
             EngineJson.encodeToJsonElement(SlotOrder.serializer(), slotOrder(schedule, weekStart))
         }
 
@@ -278,4 +284,9 @@ class ScheduleParityTest {
 
     private fun decodeWeeks(e: JsonElement): List<TemplateWeek> =
         EngineJson.decodeFromJsonElement(ListSerializer(TemplateWeek.serializer()), e)
+
+    private companion object {
+        /** Vektor kome fixture belezi raspored `bad[2]`, a TS ga zove rasporedom bez upper dana. */
+        const val NO_UPPER_VECTOR = "slotOrder bez upper dana"
+    }
 }

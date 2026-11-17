@@ -35,6 +35,7 @@
   - the notification shows no health data.
 - [ ] JVM/Robolectric tests for `TimerController`: start, pause, +15 s, skip, stop after 15 min idle.
 - [ ] The merged manifest has exactly the permissions this needs, and passes Lint security checks.
+- [ ] The ongoing and alert notifications are built with `NotificationCompat.Builder.privateWithPublicVersion("Trening u toku")` (T091, D131; it needs a small icon, which T044 adds); a test checks the public version contains no health data.
 - [ ] Definition of done (README §4).
 
 ## Completion notes

@@ -152,4 +152,29 @@ class RuleOverridesTest {
         assertTrue(RuleOverrides.NONE.merge(RuleOverrides.NONE, v1).isEmpty())
         assertNotEquals(ab, Any())
     }
+
+    @Test
+    fun `prag jednak podrazumevanoj vrednosti nije izmena i izbacuje se`() {
+        val defaultDrop = RuleOverrideKey.TREND_PERFORMANCE_DROP.valueIn(v1)
+        val same = RuleOverrides.of(mapOf("trend.performance_drop" to defaultDrop), v1)
+        assertEquals(RuleOverrides.NONE, same)
+        assertTrue(same.isEmpty())
+        // Mesovito: samo stvarna izmena ostaje.
+        val mixed =
+            RuleOverrides.of(
+                mapOf("trend.performance_drop" to defaultDrop, "readiness.energy_yellow_at_most" to 3.0),
+                v1,
+            )
+        assertEquals(listOf("readiness.energy_yellow_at_most"), mixed.toJson().keys.toList())
+        // `between(base, of(p).applyTo(base)) == of(p)`, i za izbacene kljuceve.
+        for (o in listOf(same, mixed, RuleOverrides.NONE)) {
+            assertEquals(o, RuleOverrides.between(v1, o.applyTo(v1)))
+        }
+        // Vrednost van opsega se i dalje odbija, bez obzira na izbacivanje.
+        invalid { RuleOverrides.of(mapOf("trend.performance_drop" to 5.0), v1) }
+        // Kasniji sloj koji ne menja nista (vrednost jednaka baznoj) ne ponistava raniji: `merge` radi nad razlikama.
+        val a = RuleOverrides.of(mapOf("trend.performance_drop" to 0.15), v1)
+        val back = RuleOverrides.of(mapOf("trend.performance_drop" to defaultDrop), v1)
+        assertEquals(a, a.merge(back, v1))
+    }
 }

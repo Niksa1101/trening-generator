@@ -27,8 +27,10 @@ data class AccessoryProgress(
     val state: AccessoryState,
     val sets: Int? = null,
     val reps: Int? = null,
-    /** kg po bucici ili visina oslonca u cm, po vezbi. */
-    val load: Double? = null,
+    /** Opterecenje u gramima (DB `load_g`), samo za vezbe sa spoljasnjim teretom. */
+    val loadG: Int? = null,
+    /** Visina oslonca u cm (DB `support_height_cm`), samo za vezbe sa osloncem. */
+    val supportHeightCm: Int? = null,
 )
 
 @Serializable

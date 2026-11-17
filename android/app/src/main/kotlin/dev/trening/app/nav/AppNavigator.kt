@@ -19,8 +19,11 @@ class AppNavigator(
         navController.navigate(route)
     }
 
-    /** Nazad; vraća `false` ako nema kuda (prvi ekran). */
-    fun back(): Boolean = navController.popBackStack()
+    /**
+     * Nazad; vraća `false` ako nema kuda (prvi ekran) i tada ništa ne menja. Prazan stek bi
+     * ostavio crn ekran, pa se `popBackStack` zove samo kad postoji prethodni ekran.
+     */
+    fun back(): Boolean = navController.previousBackStackEntry != null && navController.popBackStack()
 
     /**
      * Prelaz na tab donje trake: čuva stanje taba koji se napušta i vraća stanje cilja,

@@ -20,7 +20,7 @@ import java.time.LocalDate
 
 // Ugovor `resolveTests` (PRD F19). Stub (T009); T028 ga implementira i sme da doda polja.
 
-/** Zakljucan test zapis (`test_observation`). Beep je nivo (`beepLevel`), ne ponavljanja. */
+/** Zakljucan test zapis (`test_observation`). Beep je nivo (`observedLevel`, ceo broj), ne ponavljanja. */
 @Serializable
 data class TestRecord(
     val testCode: TestCode,
@@ -29,7 +29,7 @@ data class TestRecord(
     val date: LocalDate,
     val observedReps: Int? = null,
     val reportedRir: Int? = null,
-    val beepLevel: Double? = null,
+    val observedLevel: Int? = null,
     /** Kljuc uporedivosti: pokret, hvat, tehnika, tempo, guma, visina oslonca, protokol (F19.1). */
     val conditionsKey: String? = null,
 )

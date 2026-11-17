@@ -652,6 +652,6 @@ object ZimskiTemplate : TemplateDefinition {
         )
     }
 
-    /** Varijanta bez apsolutnog zgiba (PRD F2.5; TS `ZIMSKI_WEEKS_BEZ_AZ`): Zimski nema AZ, pa je jednaka `weeks`. */
+    /** Varijanta bez apsolutnog zgiba (PRD F2.5), `withoutAZ(ZIMSKI_WEEKS)` u TS-u: Zimski nema AZ, pa je jednaka `weeks`. */
     val weeksWithoutAZ: List<TemplateWeek> by lazy { withoutAZ(weeks) }
 }

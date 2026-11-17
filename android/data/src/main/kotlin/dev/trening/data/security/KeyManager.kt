@@ -106,7 +106,7 @@ class KeyManager(
             try {
                 keyFileStore.write(keyFile)
             } catch (_: IOException) {
-                return OpenResult.Failure(DbOpenFailure.KeyFileCorrupt)
+                return OpenResult.Failure(DbOpenFailure.KeyFileWriteFailed)
             }
         }
     }
@@ -166,7 +166,8 @@ class KeyManager(
         } catch (_: DbKeyFileCorruptException) {
             OpenResult.Failure(DbOpenFailure.KeyFileCorrupt)
         } catch (_: IOException) {
-            OpenResult.Failure(DbOpenFailure.KeyFileCorrupt)
+            // I/O greška pri čitanju, ne format: fajl nije dokazano oštećen, pa nema ponude brisanja.
+            OpenResult.Failure(DbOpenFailure.KeyFileReadFailed)
         }
 
     private inline fun <T> keystoreCall(block: () -> T): OpenResult<T> =

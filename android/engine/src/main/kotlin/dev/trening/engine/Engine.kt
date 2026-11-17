@@ -1,5 +1,6 @@
 package dev.trening.engine
 
+import dev.trening.engine.calendar.formatIsoDate
 import dev.trening.engine.elbow.PainLogEntry
 import dev.trening.engine.elbow.PhaseProposal
 import dev.trening.engine.elbow.ProposeOptions
@@ -136,7 +137,7 @@ object Engine {
         history: List<PhaseHistoryEntry>,
         on: LocalDate,
         options: ProposeOptions,
-    ): List<PhaseProposal> = proposePhaseImpl(painLogs, history, on.toString(), options)
+    ): List<PhaseProposal> = proposePhaseImpl(painLogs, history, formatIsoDate(on), options)
 
     fun transition(
         machine: Machine,

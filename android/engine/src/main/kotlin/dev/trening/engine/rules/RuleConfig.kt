@@ -96,6 +96,10 @@ data class SpecializationRules(
     val decline: AccessoryRange,
     /** Odrucenje bucicama: 1-2 serije, 12-20 ponavljanja, 3-4 RIR, 60-90 s, 2 puta nedeljno. */
     val lateralRaise: AccessoryRange,
+    /** Double progression: skok opterecenja tek kad su sve serije na gornjoj granici u ovoliko uporedivih izlozenosti (PRD F20.3). */
+    val progressionExposuresAtTop: Int,
+    /** Najvise izlozenosti nedeljno po dodatnoj vezbi (PRD F20.3: treca tek pri dobroj toleranciji; DB check 0-3). */
+    val exposuresPerWeekMax: Int,
 )
 
 /** Lakat rezim (PRD F7.4, F7.8, F7.10, D6). */

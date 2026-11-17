@@ -34,11 +34,11 @@ Claimed 2026-11-16, branch ticket/T010-exercise-catalog-calendar-rest
 - `calendar/Calendar.kt`: `parseIsoDate`, `formatIsoDate`, `toDayNumber`, `dateOfDayNumber`, `fromDayNumber`, `addDays`, `diffDays`, `weekdayIndex`, `weekdayOf`; each has a `LocalDate` and an ISO-string overload (model fields such as `startDate` are `String`). Weeks start on Monday; the day number is an `Int` (`toEpochDay`).
 - `rest/Rest.kt`: the whole of `rest.ts`: `RestValue`, `RestQuery`, `defaultRest`, `resolveRest`, `roundRestSec`, `scaleSec`, `applyRestFactor`, `formatRest` (the factor functions are what the elbow modifiers T022/T058 import).
 
-**Extension points:** T026 adds v2 fields to `Exercise` with defaults; the `ExercisesTest` parity check against `catalog.json` then needs either a v2 export or an entry in `parity-exceptions.json` (with a D reference). T011/T015/T020/T022 import `getExercise`, `defaultRest`/`resolveRest` and the calendar functions as they are; `cycleCalendar` (T011) should use the `LocalDate` overloads.
+**Extension points:** T026 adds v2 fields to `Exercise` with defaults; the `ExercisesTest` parity check against `catalog.json` then needs either a v2 export or an entry in `parity-exceptions.json` (with a D reference). T011/T015/T020/T022 import `getExercise`, `defaultRest`/`resolveRest` and the calendar functions as they are; `cycleCalendar` (T068, `buildCalendar`) should use the `LocalDate` overloads.
 
 **Decisions:** D124 (engine: katalog vezbi, kalendar i pauze).
 
-**Deviations:** none from the ticket. T004's code matched its completion notes (`RestSpec`, `RestKind`, `ScheduleDay`, `EngineException`, `normalize`). The 13 `cycleCalendar` vectors in `units.json` -> `calendar` are left to T011 (they belong to `buildCalendar`).
+**Deviations:** none from the ticket. T004's code matched its completion notes (`RestSpec`, `RestKind`, `ScheduleDay`, `EngineException`, `normalize`). The 13 `cycleCalendar` vectors in `units.json` -> `calendar` are left to T068 (they belong to `buildCalendar`; T068 has the criterion, the filter in `CalendarTest` goes away there).
 
 **Follow-ups:** none blocking. `RestQuery` is `@Serializable` only so the parity test can decode the vector inputs.
 

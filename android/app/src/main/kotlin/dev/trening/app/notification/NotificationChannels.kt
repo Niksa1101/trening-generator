@@ -1,6 +1,5 @@
 package dev.trening.app.notification
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -8,7 +7,9 @@ import androidx.annotation.StringRes
 import dev.trening.app.R
 
 /**
- * Registar kanala notifikacija (TECH 8.5). Kanali se prave pri svakom startu procesa;
+ * Registar kanala notifikacija (TECH 8.5). Vidljivost na zaključanom ekranu se ne postavlja na
+ * kanalu (sistem to ignoriše, odluka je korisnikova); zato svaka notifikacija sama postavlja
+ * [privateWithPublicVersion]. Kanali se prave pri svakom startu procesa;
  * `createNotificationChannel` je idempotentan (postojeći kanal zadržava korisnikova podešavanja,
  * menja se samo ime i opis).
  */
@@ -54,7 +55,6 @@ class NotificationChannels(
             Channel.entries.map { channel ->
                 NotificationChannel(channel.id, context.getString(channel.nameRes), channel.importance).apply {
                     description = context.getString(channel.descriptionRes)
-                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                     if (channel == Channel.TIMER_ALERT) setSound(null, null)
                 }
             }

@@ -1,5 +1,6 @@
 package dev.trening.engine.bases
 
+import dev.trening.engine.model.EffectiveMax
 import dev.trening.engine.model.MaxSource
 import dev.trening.engine.model.TemplateId
 import dev.trening.engine.model.TestCode
@@ -275,6 +276,23 @@ class BasesTest {
         assertEquals(MaxSource.IZVEDENO, r.values[Zs]?.source)
         assertNull(r.values[AZ])
         assertTrue(r.bezAZ)
+    }
+
+    @Test
+    fun `RIR korigovano nije ni izmereno ni izvedeno, prenet je izmeren`() {
+        val r = resolve(t(Z to 10, A to 20, P to 18, S to 40, B to 25), TemplateId.LETNJI, elbow = true)
+        val p = checkNotNull(r.values[P])
+        assertEquals(MaxSource.RIR_KORIGOVANO, p.source)
+        assertFalse(p.isDerived)
+        assertFalse(p.isMeasured)
+        assertTrue(checkNotNull(r.values[S]).isMeasured)
+        assertFalse(checkNotNull(r.values[S]).isDerived)
+        val derived = checkNotNull(r.values[Ps])
+        assertTrue(derived.isDerived)
+        assertFalse(derived.isMeasured)
+        val carried = EffectiveMax(code = Z, value = 12, source = MaxSource.PRENET, raw = 12)
+        assertTrue(carried.isMeasured)
+        assertFalse(carried.isDerived)
     }
 
     @Test

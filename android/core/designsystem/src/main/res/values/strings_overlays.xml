@@ -22,4 +22,9 @@
     <string name="tg_set_state_active">aktivna</string>
     <string name="tg_set_state_done">urađeno</string>
     <string name="tg_set_state_skipped">preskočeno</string>
+
+    <!-- Rečenica stanja grupe kvadratića (delovi se spajaju sa " · ") -->
+    <string name="tg_set_group_done">Urađeno %1$d od %2$d</string>
+    <string name="tg_set_group_skipped">preskočeno %1$d</string>
+    <string name="tg_set_group_active">sada serija %1$d</string>
 </resources>

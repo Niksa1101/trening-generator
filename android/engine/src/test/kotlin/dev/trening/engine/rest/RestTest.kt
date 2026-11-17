@@ -120,9 +120,20 @@ class RestTest {
                             .jsonPrimitive.content,
                     )
                     val input = c.getValue("input").jsonObject
-                    assertThrows(IllegalArgumentException::class.java) {
-                        applyRestFactor(value(input.getValue("rest")), input.getValue("factor").jsonPrimitive.double)
-                    }
+                    val thrown =
+                        assertThrows(IllegalArgumentException::class.java) {
+                            applyRestFactor(
+                                value(input.getValue("rest")),
+                                input.getValue("factor").jsonPrimitive.double,
+                            )
+                        }
+                    val message =
+                        c
+                            .getValue("error")
+                            .jsonObject
+                            .getValue("message")
+                            .jsonPrimitive.content
+                    assertEquals(message, thrown.message)
                 }
             }
 

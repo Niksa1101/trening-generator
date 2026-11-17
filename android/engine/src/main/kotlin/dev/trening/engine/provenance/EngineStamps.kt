@@ -2,6 +2,7 @@ package dev.trening.engine.provenance
 
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.LEGACY_RULES_VERSION
+import dev.trening.engine.calendar.formatIsoDate
 import dev.trening.engine.canonical.Canonical
 import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.EngineStamp
@@ -32,7 +33,7 @@ object EngineStamps {
                 "input" to input,
                 "ruleConfigId" to JsonPrimitive(ruleConfigId),
                 "overrides" to overrides.toJson(),
-                "on" to JsonPrimitive(on.toString()),
+                "on" to JsonPrimitive(formatIsoDate(on)),
             ),
         )
 

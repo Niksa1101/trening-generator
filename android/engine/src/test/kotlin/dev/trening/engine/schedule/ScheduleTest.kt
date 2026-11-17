@@ -240,7 +240,7 @@ class ScheduleTest {
     @Test
     fun `4 upper slota nema izostavljenih`() {
         val m = mapWeek(week("letnji", 2), fourUpper, 1)
-        assertEquals(emptyList<Any>(), m.omitted)
+        assertTrue(m.omitted.isEmpty())
         assertEquals(6, m.trainingDays.size)
         assertEquals(listOf(1, 3, 6, 4), m.order.upper.map { m.day(it).tday().day })
     }
@@ -310,6 +310,19 @@ class ScheduleTest {
                     .any(::isNearFailureBlock),
             ) // slot 1 zadrzava lestvicu do otkaza
         }
+    }
+
+    @Test
+    fun `Beast ned 4+, Dan 6 (AZ 40 posto) na slotu 3 ostaje submaksimalan, bez MAX`() {
+        val m = mapWeek(week("beast", 4), default, 4)
+        val sat = m.day(SUB)
+        assertEquals(6, sat.tday().day)
+        // `expandDay` (T020) nije tu: na nivou specifikacije AZ je prva stavka bloka sablona sa 40% (TS: pct i plannedPct 0.4).
+        val first = sat.tday().blocks[0] as BlockSpec.Superset
+        assertEquals(ExerciseCode.APSOLUTNI_ZGIB, first.items[0].exercise)
+        assertEquals(0.4, first.items[0].pct)
+        assertNull(first.items[0].max)
+        assertFalse(sat.tday().blocks.any(::isNearFailureBlock))
     }
 
     @Test

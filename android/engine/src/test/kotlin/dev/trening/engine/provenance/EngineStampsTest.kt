@@ -6,6 +6,7 @@ import dev.trening.engine.V2Samples
 import dev.trening.engine.canonical.Canonical
 import dev.trening.engine.periodization.MacrocycleInput
 import dev.trening.engine.rules.RuleConfigs
+import dev.trening.engine.rules.RuleOverrideKey
 import dev.trening.engine.rules.RuleOverrides
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -74,5 +75,25 @@ class EngineStampsTest {
         // Konfiguracija van registra (npr. u testu) nema izvedenih pragova.
         assertEquals(RuleOverrides.NONE, EngineStamps.overridesOf(v1.copy(id = "test-only")))
         assertEquals(JsonObject(emptyMap()), RuleOverrides.NONE.toJson())
+    }
+
+    @Test
+    fun `hes pecata je isti posle cuvanja i citanja pragova, i za prag jednak podrazumevanom`() {
+        val raw = JsonPrimitive("x")
+        val defaultDrop = RuleOverrideKey.TREND_PERFORMANCE_DROP.valueIn(v1)
+        for (p in listOf(
+            emptyMap(),
+            mapOf("trend.performance_drop" to defaultDrop),
+            mapOf("trend.performance_drop" to 0.15, "readiness.energy_yellow_at_most" to 3.0),
+        )) {
+            val overrides = RuleOverrides.of(p, v1)
+            val stored = overrides.toJson()
+            val effective = overrides.applyTo(v1)
+            assertEquals(
+                EngineStamps.create(raw, effective, on).inputsHash,
+                EngineStamps.inputsHash(raw, v1.id, RuleOverrides.fromJson(stored, v1), on),
+                p.toString(),
+            )
+        }
     }
 }
