@@ -32,7 +32,6 @@ class EngineFacadeTest {
             Triple("validatePlan", "T039") { Engine.validatePlan(s.planDraft, s.safety, config) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
-            Triple("proposePhase", "T022") { Engine.proposePhase(listOf(s.painLog), s.history, on, s.proposeOptions) },
             Triple("transition", "T023") {
                 Engine.transition(Machine.CYCLE, State("testing"), Event("lock_tests"), s.guards)
             },

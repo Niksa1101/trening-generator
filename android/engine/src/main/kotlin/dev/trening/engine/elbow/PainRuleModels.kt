@@ -1,5 +1,6 @@
 package dev.trening.engine.elbow
 
+import dev.trening.engine.model.ElbowPhases
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
@@ -8,8 +9,8 @@ import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.Side
 import kotlinx.serialization.Serializable
 
-// Ugovor `proposePhase` (Sistem 13.4, TS elbow/pain-rule.ts). Stub (T009); T022 ga portuje i sme da doda polja.
-// Datumi su ISO stringovi kao u ostalim legacy modelima (T004).
+// Ugovor `proposePhase` (Sistem 13.4, TS elbow/pain-rule.ts; T009, T022). Datumi su ISO stringovi kao u ostalim legacy
+// modelima (T004). TS obrazlozenje (`reason`, srpski tekst) nije deo modela: tekst gradi `:app` iz ovih polja (D143).
 
 /** Jedan `pain_log` unos + datum treninga na koji se odnosi (TS `PainLogEntry`). */
 @Serializable
@@ -33,6 +34,8 @@ data class PainLogEntry(
 data class ProposeOptions(
     /** Prvi dan ciklusa: od njega se broji prozor ako nema potvrdjene promene. */
     val startDate: String,
+    /** Pocetne faze ciklusa (podrazumevano L0/P0, PRD D5). */
+    val startPhases: ElbowPhases? = null,
 )
 
 /** Najgori trening u prozoru (TS `worst`). */

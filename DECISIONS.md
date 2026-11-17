@@ -976,7 +976,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - "Blocked by" znači da je blokirajući tiket `done` i mergovan u `main`. Faze služe za orijentaciju; početak određuje frontier.
   - `Run: ALONE` ima samo T088. Ostali tiketi su paralelni jer prefactor tiketi (T001, T004, T006, T009, T016) unapred prave zajednička mesta (D105).
   - Tok rada: claim na `main` (commit samo svog tiket fajla) → worktree na grani `ticket/TNNN-<slug>` → rad → `Status: done` i completion notes → rebase na `main` i `preCommit` → `git merge --ff-only` u lokalni `main`. Push radi samo glavni agent ili korisnik (CLAUDE.md).
-  - Odluke tiket upisuje kao `D??`; pravi broj (sledeći slobodan) dodeljuje se pri merge-u, posle rebase-a.
+  - Odluke tiket upisuje kao `D143`; pravi broj (sledeći slobodan) dodeljuje se pri merge-u, posle rebase-a.
   - Emulator koristi jedan agent u isto vreme (lock fajl). Istovremeno radi najviše 4 tiketa, zbog memorije Gradle daemon-a.
   - Ručni tiketi (`Owner: user`) ne blokiraju agentske tikete.
 - **Razlog:** Paralelan rad bez konflikata i bez dve različite odluke o istom pitanju.
@@ -1498,3 +1498,16 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** (1) `legacy/TestWeekBlocks.kt` ima `internal expandTestWeekBlock(s)` sa tačno dve grane iz TS `expandBlock` (`test`: bez stavki, sve u `meta`, beep traži `intervalSec`; `tekst`), drugi blok je `invalid_spec`. T068 koristi `testWeekDays` iz `legacy/TestWeekGenerator.kt` i može da pređe na dispečer iz T020 bez promene ponašanja. (2) `TestWeekPlan.engineVersion` je `ENGINE_VERSION` (2.0.0, verzija ovog engine-a); `inputsHash` ostaje legacy ovojnica sa `LEGACY_RULES_VERSION` (1.1.0), kao u TS-u. (3) `TestWeekTemplate` gradi četiri normalne nedelje (test/retest x burpi) jednom (`by lazy`), jer ne zavise od rasporeda; lakat nedelja zavisi od rasporeda i gradi se po pozivu. (4) `buildCalendar` / `CalendarWeek` / `ELBOW_DELOAD_EVERY` su u `legacy/LegacyCalendar.kt` da ih T068 koristi (`cycleCalendar` i njegovi vektori ostaju za T068, vidi D124). Zbog (1) su `EngineFacadeTest` (red `generateTestWeek`) i test placeholdera u `TemplatesRegistryTest` zamenjeni stvarnim ponašanjem.
 - **Razlog:** T021 mora da bude samostalan od T020, a jedna implementacija po grani izbegava dupliranje semantike; keš poštuje zahtev iz tiketa da šablon ne bude getter koji se gradi pri svakom pozivu.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/{templates/TestWeekTemplate,legacy/TestWeekGenerator,legacy/TestWeekBlocks,legacy/LegacyCalendar}.kt`, testovi `TestWeekParityTest`, `TestWeekGeneratorTest`, `LegacyCalendarTest`, `TestWeekTemplateTest` (T021).
+## D143-engine: tabele lakta, projekcija i pravilo bola bez teksta obrazloženja (T022)
+
+- **Kontekst:** TS `elbow/{phases,projection,pain-rule}.ts` i `phasesAt` iz `elbow-policy.ts` se portuju u `:engine` (`elbow/`). TS `PhaseProposal` nosi i `reason` (srpski tekst), a `PainMoment` u Kotlinu ima i v2 vrednosti `pre_treninga` i `posle`, koje TS 1.1.0 ne poznaje. Tiket traži da EMOM interval u L0-L2 bude ≥ 60 s, a TS tabela ima faktor pauze 1.25 u L2.
+- **Odluka:**
+  - `PhaseProposal` ostaje strukturan (bez `reason`): tekst obrazloženja gradi `:app` (`format/`, T036) iz `kind/from/to/decision/worst/windowStart/trainings`. Parity vektori `proposePhase` preskaču samo putanju `$[*].reason`, sve ostalo se poredi.
+  - `ProposeOptions` dobija `startPhases` (TS ga ima, T009 stub ga je izostavio).
+  - Pravilo bola (legacy) broji samo `tokom` i `sutradan`. `pre_treninga` i `posle` se preskaču (score se i dalje proverava); v2 pravila (D11, jutarnji log) su u T038/T039. Strana ruke i mesto bola (`Side`, `PainLocation`) se ne razlikuju: gori lakat i gora strana su maksimum svih unosa treninga.
+  - Skor je `Int`, pa razlomljen skor iz TS vektora odbija dekoder (kao `resolveMaxes` u T006); skor van 0-10 je `EngineException("invalid_input")` sa istom porukom kao u TS-u.
+  - Tabele su `@Serializable` modeli (`ElbowPhaseParams`, `DipsPhaseParams`, `StandaloneDose` sa `kind` oznakom), pa se parity tabela poredi sa `elbow.json` direktno; `top` je enum `TopBan` (`sve`, `od90`).
+  - "EMOM interval ≥ 60 s u L0-L2" je ostvaren kao u TS-u: faktor 1.5 u L0-L1 daje 60 s za interval od 40 s i `emomUnder60` je zabrana. U L2 (faktor 1.25) interval od 40 s daje 50 s; slot 3 u L0-L2 je zato EMOM sa donjom granicom `ELBOW_MIN_EMOM_SEC` = 60 iz rasporeda (T015, Sistem 13.7). Faktor L2 se ne menja (paritet).
+  - `phasesAt` je u `PhasesAt.kt` (ne u fajlu politike), da T058 slobodno gradi `ElbowPolicy` bez konflikta.
+- **Razlog:** Paritet sa TS 1.1.0 uz najmanju promenu modela; tekst je prezentacija, a v2 trenuci bola nemaju značenje u legacy pravilu.
+- **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/elbow/{ElbowPhaseTables,PhasesAt,Projection,PainRule,PainRuleModels}.kt`, testovi `elbow/{ElbowVectors,ElbowPhaseTablesTest,ProjectionTest,PainRuleTest}.kt` (T022).
