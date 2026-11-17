@@ -70,12 +70,10 @@ class TemplatesRegistryTest {
     }
 
     @Test
-    fun `placeholder nedelje testa baca NotImplementedError sa tiketom koji ga popunjava`() {
-        val e =
-            assertThrows(NotImplementedError::class.java) {
-                Templates.getTestWeek(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX))
-            }
-        assertTrue(e.message.orEmpty().contains("T021"))
+    fun `registar vraca test nedelju iz TestWeekTemplate`() {
+        val week = Templates.getTestWeek(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX))
+        assertEquals(7, week.size)
+        assertSame(week, TestWeekTemplate.days(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX)))
     }
 
     @Test
