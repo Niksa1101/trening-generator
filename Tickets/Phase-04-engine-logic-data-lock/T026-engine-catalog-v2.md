@@ -1,7 +1,7 @@
 # T026 — Engine catalog v2: muscle tags, equipment, tissue & accessory exercises
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T010
@@ -31,4 +31,6 @@ The v2 fields of the exercise catalog:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-17, branch ticket/T026-engine-catalog-v2
+
 _(filled in by the agent when done)_
