@@ -1,6 +1,6 @@
 # Phases
 
-**12 phases, 90 tickets** (86 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
+**12 phases, 91 tickets** (87 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
 
 ## How the order works
 
@@ -16,7 +16,7 @@
 |---:|---|---:|---|---|
 | 1 | Kickoff | 3 | T001–T003 | A0, A1 |
 | 2 | Foundations | 6 | T004–T008, T090 | A0, A1, A2 |
-| 3 | Contracts, catalog & shells | 11 | T009–T019 | A0, A1, S0 |
+| 3 | Contracts, catalog & shells | 12 | T009–T019, T091 | A0, A1, S0 |
 | 4 | Engine logic, data areas & lock | 17 | T020–T036 | A0, A1, A2, S0, S1 |
 | 5 | Safety engine & schema freeze | 9 | T037–T045 | A1, A2, S0, S1 |
 | 6 | Adaptation engine & app plumbing | 12 | T046–T057 | A1, A2, S1, S2, S3 |
@@ -26,7 +26,7 @@
 | 10 | Plan generation & injury flows | 4 | T078–T081 | A2, S0, S1 |
 | 11 | Test week, training max, reminders, accessories | 4 | T082–T085 | A2, S2, S3 |
 | 12 | Cycle closure & release | 4 | T086–T089 | S1, S2, release |
-| | **Total** | **90** | | |
+| | **Total** | **91** | | |
 
 ## Phase by phase
 
@@ -37,8 +37,8 @@ All three are independent; start them together.
 ### Phase 2: Foundations (6)
 T004 Engine core model, block contracts & formula · T005 Canonical JSON, SHA-256 & parity harness · T006 Data skeleton · T007 Design system theme · T008 Backup container & crypto · T090 Review fixes for phases 1–2.
 
-### Phase 3: Contracts, catalog & shells (11)
-T009 Engine v2 contracts & facade stubs · T010 Exercise catalog, calendar & rest · T011 Bases · T012 Templates Letnji & deload · T013 Template Beast · T014 Template Zimski MAXXING · T015 Legacy schedule mapping · T016 App shell & navigation extension points · T017 Design system components I · T018 Design system components II · T019 Keystore key manager & SQLCipher opening.
+### Phase 3: Contracts, catalog & shells (12)
+T009 Engine v2 contracts & facade stubs · T010 Exercise catalog, calendar & rest · T011 Bases · T012 Templates Letnji & deload · T013 Template Beast · T014 Template Zimski MAXXING · T015 Legacy schedule mapping · T016 App shell & navigation extension points · T017 Design system components I · T018 Design system components II · T019 Keystore key manager & SQLCipher opening · T091 Review fixes for phase 3.
 
 ### Phase 4: Engine logic, data areas & lock (17)
 T020 Blocks I · T021 Legacy test week generation · T022 Elbow tables, projection & pain rule · T023 State machines & guards · T024 Today resolver · T025 Session set count & day status · T026 Engine catalog v2 · T027 Priorities & macrocycle builder · T028 Test resolution & training max · T029 Slot mapper v2 · T030–T033 Data areas (profile/audit, macrocycle/cycle/tests, plan/session, injury/recovery/specialization) · T034 Lock flow & session lifecycle · T035 Timer logic port · T036 Notation, labels & reason text.
