@@ -4,7 +4,6 @@ import dev.trening.data.db.entity.AccessoryProgressEntity
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
-import dev.trening.data.db.entity.PlanVersionEntity
 import dev.trening.data.db.entity.RecoveryPhaseEntity
 import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.SafetyEventEntity
@@ -57,7 +56,7 @@ object InjuryTestFixtures {
             val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macrocycle, revision))
             val planVersion =
                 db.planDao().insertPlanVersion(
-                    PlanVersionEntity(cycleId = cycle, revisionNo = 1, ruleConfigId = ruleConfig),
+                    PlanFixtures.newVersion(PlanFixtures.Cycle(ruleConfig, macrocycle, cycle)),
                 )
             Parents(ruleConfig, cycle, planVersion)
         }

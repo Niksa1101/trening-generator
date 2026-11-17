@@ -3,11 +3,6 @@ package dev.trening.data.db
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.trening.data.db.constraint.DbConstraints
-import dev.trening.data.db.entity.PlanBlockEntity
-import dev.trening.data.db.entity.PlanDayEntity
-import dev.trening.data.db.entity.PlanItemEntity
-import dev.trening.data.db.entity.PlanVersionEntity
-import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.TrainingProfileEntity
 import dev.trening.engine.model.MacrocycleStatus
@@ -20,7 +15,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class TreningDatabaseTest {
@@ -147,26 +141,13 @@ class TreningDatabaseTest {
             val revision =
                 db.macrocycleDao().insertMacrocycleRevision(MacrocycleFixtures.revision(macrocycle, ruleConfig))
             val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macrocycle, revision))
-            val planVersion =
-                db.planDao().insertPlanVersion(
-                    PlanVersionEntity(cycleId = cycle, revisionNo = 1, ruleConfigId = ruleConfig),
-                )
-            val week =
-                db.planDao().insertPlanWeek(
-                    PlanWeekEntity(planVersionId = planVersion, cycleId = cycle, weekIndex = 0),
-                )
-            val day =
-                db.planDao().insertPlanDay(
-                    PlanDayEntity(
-                        cycleId = cycle,
-                        planVersionId = planVersion,
-                        planWeekId = week,
-                        date = LocalDate.parse("2026-11-16"),
-                        currentMarker = 1,
-                    ),
-                )
-            val block = db.planDao().insertPlanBlock(PlanBlockEntity(planDayId = day, position = 0))
-            db.planDao().insertPlanItem(PlanItemEntity(planBlockId = block, position = 0))
+            val plan = db.planDao()
+            val base = PlanFixtures.Cycle(ruleConfig, macrocycle, cycle)
+            val planVersion = plan.insertPlanVersion(PlanFixtures.newVersion(base))
+            val week = plan.insertPlanWeek(PlanFixtures.newWeek(planVersion, cycle))
+            val day = plan.insertPlanDay(PlanFixtures.newDay(planVersion, week, cycle, marker = 1))
+            val block = plan.insertPlanBlock(PlanFixtures.newBlock(day))
+            plan.insertPlanItem(PlanFixtures.newItem(block))
             Chain(ruleConfig, macrocycle, cycle, planVersion)
         }
 

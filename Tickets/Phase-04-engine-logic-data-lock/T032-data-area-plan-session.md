@@ -1,7 +1,7 @@
 # T032 — Data area: plan & session
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T006, T009
@@ -30,13 +30,25 @@ The complete data area for these DB §3.5–3.6 tables, on T006's skeleton files
 - Edit only T032-owned files; don't commit `schemas/` (D106).
 
 ## Acceptance criteria
-- [ ] Every column and `check:` in DB §3.5–3.6 exists.
-- [ ] The set upsert is idempotent (the same `plan_item_id` + `set_index` twice gives one row).
-- [ ] Editing a started snapshot aborts, except the safety cancel columns.
-- [ ] The CASCADE composition works; `current_marker` is unique per cycle + date; `session.local_date` is unique.
-- [ ] A day from a parity `GeneratedPlan` round-trips through the mappers unchanged.
-- [ ] Snapshots (`plan_item` / session snapshot JSON) are read with `EngineStorageJson`, not the strict `EngineJson` (D121).
-- [ ] Definition of done (README §4).
+- [x] Every column and `check:` in DB §3.5–3.6 exists.
+- [x] The set upsert is idempotent (the same `plan_item_id` + `set_index` twice gives one row).
+- [x] Editing a started snapshot aborts, except the safety cancel columns.
+- [x] The CASCADE composition works; `current_marker` is unique per cycle + date; `session.local_date` is unique.
+- [x] A day from a parity `GeneratedPlan` round-trips through the mappers unchanged.
+- [x] Snapshots (`plan_item` / session snapshot JSON) are read with `EngineStorageJson`, not the strict `EngineJson` (D121).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-17, branch ticket/T032-data-plan-session
+
+**Built (`android/data/.../db/`):** `entity/PlanEntities.kt`, `SessionEntities.kt` (sve kolone DB 3.5-3.6), `converter/PlanConverters.kt` (+ `PlanCodecs`), `constraint/PlanConstraints.kt` (chk/imm), `dao/PlanDao.kt`, `dao/SessionDao.kt`, `relation/PlanRelations.kt`, `mapper/{Basis,PlanJson,PlanMappers}.kt`. Pogledaj D158.
+
+**Extension points:** `PlanDao.insertGeneratedPlan` / `insertDayTree` (plan i snapshot sloj, `DayPlacement`), `SessionDao.upsertSetLog`, `Modification.toAdjustment`, `PlanJson`, `fallbackDayRole`. Komande (potvrda revizije, start/kraj sesije, guard-ovi, audit) sklapa T034 nad `confirmPlanVersion` / `supersedeCurrentDays` / `activateDaysOfVersion`.
+
+**Decisions:** D158.
+
+**Deviations:** `imm_*_session_started_delete` (brisanje započetog snapshot-a) dodato iznad DB; `plan_version.scope` ograničen na week/cycle/macrocycle. `DecisionStatus`/`ElbowPhase`/`DipsPhase` ostaju u `InjuryConverters` (T033). Test `TreningDatabaseTest` i `InjuryTestFixtures` prebačeni na `PlanFixtures`. Schema JSON nije commitovan (D106).
+
+**Follow-ups:** T034: guard-ovi seta (opseg, `cancelled_from_set`, zatvorena sesija), komanda potvrde revizije. T043: SQLCipher test da se JSON provere izvršavaju. T026: `ExerciseCode` nema `odrucenje_bucicama`; mapper bi bacio izuzetak na njemu.
+
+**How to verify:** `./gradlew :data:testDebugUnitTest` (`PlanSchemaTest`, `PlanConstraintsTest`, `PlanImmutabilityTest`, `PlanDaoTest`, `SessionDaoTest`, `PlanMappersTest`, `PlanRoundTripTest`), `./gradlew preCommit`.
