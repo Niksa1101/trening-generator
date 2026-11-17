@@ -1,7 +1,7 @@
 # T024 — Today resolver (resolveNextAction)
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009
@@ -28,4 +28,6 @@ It also returns a banner list that never replaces the main action:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-17, branch ticket/T024-today-resolver
+
 _(filled in by the agent when done)_
