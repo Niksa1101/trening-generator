@@ -2,11 +2,146 @@ package dev.trening.data.db.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Query
 import dev.trening.data.db.entity.CycleEntity
+import dev.trening.data.db.entity.TestObservationEntity
+import dev.trening.engine.model.CycleStatus
+import kotlinx.coroutines.flow.Flow
+import java.time.Instant
+import java.time.LocalDate
 
-// T031 (DB 3.3): minimalan DAO; tiket T031 dodaje upite i upise. Dodaje se samo na kraj (README 5).
+/**
+ * DAO za DB 3.3 (ciklus). Dodaje se samo na kraj (README 5).
+ *
+ * Izmene su optimistične (DB 1.9): `... WHERE id = :id AND version = :version` vraća 0 kad je `version`
+ * zastareo. Markeri (`active_marker`, `plan_marker`) se prosleđuju izračunati iz statusa (`EntityMarkers`).
+ */
 @Dao
 interface CycleDao {
     @Insert
     suspend fun insertCycle(entity: CycleEntity): Long
+
+    @Query("SELECT * FROM cycle WHERE id = :id")
+    suspend fun cycle(id: Long): CycleEntity?
+
+    /** Jedini aktivan ciklus (status od `testing` do `assessment_required`), ako postoji. */
+    @Query("SELECT * FROM cycle WHERE active_marker = 1")
+    suspend fun activeCycle(): CycleEntity?
+
+    @Query("SELECT * FROM cycle WHERE active_marker = 1")
+    fun observeActiveCycle(): Flow<CycleEntity?>
+
+    /** Svi ciklusi makrociklusa po rednom broju, i odbačeni. */
+    @Query("SELECT * FROM cycle WHERE macrocycle_id = :macrocycleId ORDER BY sequence_no, id")
+    suspend fun cyclesOf(macrocycleId: Long): List<CycleEntity>
+
+    /** Neodbačeni ciklusi (`plan_marker = 1`) po rednom broju: važeći okvirni plan makrociklusa. */
+    @Query("SELECT * FROM cycle WHERE macrocycle_id = :macrocycleId AND plan_marker = 1 ORDER BY sequence_no")
+    suspend fun plannedCyclesOf(macrocycleId: Long): List<CycleEntity>
+
+    @Query("SELECT * FROM cycle WHERE macrocycle_id = :macrocycleId AND plan_marker = 1 ORDER BY sequence_no")
+    fun observePlannedCyclesOf(macrocycleId: Long): Flow<List<CycleEntity>>
+
+    /** Sledeći neodbačen ciklus posle zadatog rednog broja (kandidat za početnu bateriju iz retesta). */
+    @Query(
+        "SELECT * FROM cycle WHERE macrocycle_id = :macrocycleId AND plan_marker = 1 AND sequence_no > :sequenceNo " +
+            "ORDER BY sequence_no LIMIT 1",
+    )
+    suspend fun nextPlannedCycle(
+        macrocycleId: Long,
+        sequenceNo: Int,
+    ): CycleEntity?
+
+    @Query("SELECT COUNT(*) FROM cycle WHERE macrocycle_id = :macrocycleId AND status = :status")
+    suspend fun countByStatus(
+        macrocycleId: Long,
+        status: CycleStatus,
+    ): Int
+
+    /**
+     * Prelaz stanja ciklusa (DB 5.9). `null` datumi i trenuci ostavljaju postojeću vrednost; kursor šablona se
+     * čuva tokom `bridge`/`paused`. Vraća 0 kad je `version` zastareo.
+     */
+    @Query(
+        "UPDATE cycle SET status = :status, active_marker = :activeMarker, plan_marker = :planMarker, " +
+            "start_date = COALESCE(:startDate, start_date), end_date = COALESCE(:endDate, end_date), " +
+            "template_week_cursor = COALESCE(:templateWeekCursor, template_week_cursor), " +
+            "activated_at = COALESCE(:activatedAt, activated_at), " +
+            "completed_at = COALESCE(:completedAt, completed_at), version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun updateCycleState(
+        id: Long,
+        version: Int,
+        status: CycleStatus,
+        activeMarker: Int?,
+        planMarker: Int?,
+        startDate: LocalDate? = null,
+        endDate: LocalDate? = null,
+        templateWeekCursor: Int? = null,
+        activatedAt: Instant? = null,
+        completedAt: Instant? = null,
+    ): Int
+
+    /** Početna baterija ciklusa; za ciklus N+1 to je retest baterija ciklusa N (DB 5.6, bez kopije). */
+    @Query(
+        "UPDATE cycle SET initial_battery_id = :batteryId, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun setInitialBattery(
+        id: Long,
+        version: Int,
+        batteryId: Long?,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET retest_battery_id = :batteryId, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun setRetestBattery(
+        id: Long,
+        version: Int,
+        batteryId: Long?,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET current_plan_version_id = :planVersionId, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun setCurrentPlanVersion(
+        id: Long,
+        version: Int,
+        planVersionId: Long?,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET evaluation_json = :evaluationJson, evaluated_at = :evaluatedAt, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun saveEvaluation(
+        id: Long,
+        version: Int,
+        evaluationJson: String,
+        evaluatedAt: Instant,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET schedule_snapshot_json = :json, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun saveScheduleSnapshot(
+        id: Long,
+        version: Int,
+        json: String,
+    ): Int
+
+    /**
+     * DB 5.6: posmatranja početne baterije ciklusa; za sledeći ciklus to su rezultati retesta prethodnog
+     * (isti redovi, bez kopije).
+     */
+    @Query(
+        "SELECT o.* FROM cycle c JOIN test_observation o ON o.battery_id = c.initial_battery_id " +
+            "WHERE c.id = :cycleId ORDER BY o.id",
+    )
+    suspend fun initialObservations(cycleId: Long): List<TestObservationEntity>
 }

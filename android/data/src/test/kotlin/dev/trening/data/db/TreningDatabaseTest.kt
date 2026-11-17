@@ -3,9 +3,6 @@ package dev.trening.data.db
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.trening.data.db.constraint.DbConstraints
-import dev.trening.data.db.entity.CycleEntity
-import dev.trening.data.db.entity.MacrocycleEntity
-import dev.trening.data.db.entity.MacrocycleRevisionEntity
 import dev.trening.data.db.entity.PlanBlockEntity
 import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.PlanItemEntity
@@ -13,6 +10,7 @@ import dev.trening.data.db.entity.PlanVersionEntity
 import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.TrainingProfileEntity
+import dev.trening.engine.model.MacrocycleStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -125,11 +123,11 @@ class TreningDatabaseTest {
     @Test
     fun `marker kolona dozvoljava samo jedan aktivan makrociklus`() {
         runBlocking {
-            db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now))
+            db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle())
             assertThrows(SQLiteConstraintException::class.java) {
-                runBlocking { db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now)) }
+                runBlocking { db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle()) }
             }
-            db.macrocycleDao().insertMacrocycle(MacrocycleEntity(activeMarker = null, createdAt = now))
+            db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle(MacrocycleStatus.COMPLETED))
         }
         assertEquals(2L, queryLong("SELECT COUNT(*) FROM macrocycle"))
     }
@@ -145,20 +143,10 @@ class TreningDatabaseTest {
     private fun insertChain(): Chain =
         runBlocking {
             val ruleConfig = db.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "hash-1", createdAt = now))
-            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now))
+            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle())
             val revision =
-                db.macrocycleDao().insertMacrocycleRevision(
-                    MacrocycleRevisionEntity(macrocycleId = macrocycle, revisionNo = 1, ruleConfigId = ruleConfig),
-                )
-            val cycle =
-                db.cycleDao().insertCycle(
-                    CycleEntity(
-                        macrocycleId = macrocycle,
-                        macrocycleRevisionId = revision,
-                        sequenceNo = 1,
-                        createdAt = now,
-                    ),
-                )
+                db.macrocycleDao().insertMacrocycleRevision(MacrocycleFixtures.revision(macrocycle, ruleConfig))
+            val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macrocycle, revision))
             val planVersion =
                 db.planDao().insertPlanVersion(
                     PlanVersionEntity(cycleId = cycle, revisionNo = 1, ruleConfigId = ruleConfig),

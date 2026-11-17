@@ -1,10 +1,7 @@
 package dev.trening.data.db
 
 import dev.trening.data.db.entity.AccessoryProgressEntity
-import dev.trening.data.db.entity.CycleEntity
 import dev.trening.data.db.entity.InjuryStateEntity
-import dev.trening.data.db.entity.MacrocycleEntity
-import dev.trening.data.db.entity.MacrocycleRevisionEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
 import dev.trening.data.db.entity.PlanVersionEntity
@@ -54,20 +51,10 @@ object InjuryTestFixtures {
     fun insertParents(db: TreningDatabase): Parents =
         runBlocking {
             val ruleConfig = db.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "hash-1", createdAt = NOW))
-            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = NOW))
+            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle())
             val revision =
-                db.macrocycleDao().insertMacrocycleRevision(
-                    MacrocycleRevisionEntity(macrocycleId = macrocycle, revisionNo = 1, ruleConfigId = ruleConfig),
-                )
-            val cycle =
-                db.cycleDao().insertCycle(
-                    CycleEntity(
-                        macrocycleId = macrocycle,
-                        macrocycleRevisionId = revision,
-                        sequenceNo = 1,
-                        createdAt = NOW,
-                    ),
-                )
+                db.macrocycleDao().insertMacrocycleRevision(MacrocycleFixtures.revision(macrocycle, ruleConfig))
+            val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macrocycle, revision))
             val planVersion =
                 db.planDao().insertPlanVersion(
                     PlanVersionEntity(cycleId = cycle, revisionNo = 1, ruleConfigId = ruleConfig),

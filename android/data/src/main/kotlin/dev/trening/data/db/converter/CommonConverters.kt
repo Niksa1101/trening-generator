@@ -6,6 +6,7 @@ import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.DataSource
 import dev.trening.engine.model.Goal
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.TestCode
 import java.time.Instant
 import java.time.LocalDate
 
@@ -22,6 +23,9 @@ object CommonCodecs {
 
     /** Otvoren katalog (DB 2.3): u bazi je TEXT, a app odbija kod koji nije u [ReasonCode]. */
     val reasonCode = enumCodec<ReasonCode> { it.code }
+
+    /** `test_code`: baza TM-a, test posmatranja, izvedena baza (T031, T032). */
+    val testCode = enumCodec<TestCode> { it.code }
 }
 
 /**
@@ -71,4 +75,10 @@ class CommonConverters {
 
     @TypeConverter
     fun textToReasonCode(value: String?): ReasonCode? = CommonCodecs.reasonCode.decodeNullable(value)
+
+    @TypeConverter
+    fun testCodeToText(value: TestCode?): String? = CommonCodecs.testCode.encodeNullable(value)
+
+    @TypeConverter
+    fun textToTestCode(value: String?): TestCode? = CommonCodecs.testCode.decodeNullable(value)
 }
