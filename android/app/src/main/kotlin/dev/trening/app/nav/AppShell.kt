@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.navigation.FloatingWindow
 import androidx.navigation.NavDestination
@@ -51,10 +53,20 @@ fun AppShell(
     session: SessionContainer,
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
+    /** Ruta koja se otvara odmah posle prvog prikaza (npr. restore posle "Imam backup", T034). */
+    startRoute: AppRoute? = null,
+    onConsumeStartRoute: () -> Unit = {},
 ) {
     val navigator = remember(navController) { AppNavigator(navController) }
     val context = remember(app, session, navigator) { FeatureContext(app, session, navigator) }
     val graph = remember(navController, context) { buildAppGraph(navController, context) }
+    val consumeStartRoute by rememberUpdatedState(onConsumeStartRoute)
+    LaunchedEffect(startRoute) {
+        if (startRoute != null) {
+            navigator.navigate(startRoute)
+            consumeStartRoute()
+        }
+    }
 
     // Dijalog/sheet (CheckIn, PostWorkout) ne skriva traku: gleda se poslednji ekran ispod njega.
     val visibleEntries by navController.visibleEntries.collectAsState()

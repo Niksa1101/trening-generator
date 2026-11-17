@@ -1,12 +1,67 @@
 package dev.trening.app.di
 
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.dao.AuditDao
+import dev.trening.data.db.dao.BackupDao
+import dev.trening.data.db.dao.CycleDao
+import dev.trening.data.db.dao.InjuryDao
+import dev.trening.data.db.dao.MacrocycleDao
+import dev.trening.data.db.dao.PlanDao
+import dev.trening.data.db.dao.ProfileDao
+import dev.trening.data.db.dao.SessionDao
+import dev.trening.data.db.dao.TestDao
+
 /**
  * Zavisnosti koje postoje samo dok je app otključana (TECH 5.2): otvorena baza, DAO-i,
- * repozitorijumi, use case-ovi. Pravi ga `SessionManager` posle otključavanja, uništava se pri
- * zaključavanju.
+ * repozitorijumi, use case-ovi. Pravi ga `SessionManager` posle otključavanja, a uništava ga pri
+ * zaključavanju ([destroyViewModels] odmah, [closeDatabase] kad nema pozajmica, D159).
  *
- * Za sada je prazan placeholder (T016); T034 dodaje bazu, DAO-e i repozitorijume, T043 sve DAO-e.
- * Deljeni fajl, **samo dodavanje** (README §5). Feature-i ne čitaju polja odavde direktno u
- * ekranima, nego kroz svoju fabriku zavisnosti (`feature/<x>/<X>Dependencies`).
+ * Isto je i [ViewModelStoreOwner] sesije: `LockGate` ga postavlja kao `LocalViewModelStoreOwner`
+ * ispod kapije, pa svi ViewModel-i (i NavController) žive tačno koliko sesija, preživljavaju rotaciju,
+ * a zaključavanje ih sve briše pre zatvaranja baze.
+ *
+ * [database] je `null` samo u UI testovima (`SessionContainer()`); pristup DAO-u tada baca
+ * [IllegalStateException]. Deljeni fajl, **samo dodavanje** (README §5): T043 dopunjuje DAO-e,
+ * repozitorijume dodaju tiketi oblasti. Feature-i ne čitaju polja odavde direktno u ekranima, nego kroz
+ * svoju fabriku zavisnosti (`feature/<x>/<X>Dependencies`).
  */
-class SessionContainer
+class SessionContainer(
+    private val database: TreningDatabase? = null,
+) : ViewModelStoreOwner {
+    override val viewModelStore: ViewModelStore = ViewModelStore()
+
+    @Volatile
+    private var closed = false
+
+    val isClosed: Boolean get() = closed
+
+    // region DAO-i (DB 3); T043 proverava da je lista potpuna
+    val profileDao: ProfileDao get() = requireDatabase().profileDao()
+    val macrocycleDao: MacrocycleDao get() = requireDatabase().macrocycleDao()
+    val cycleDao: CycleDao get() = requireDatabase().cycleDao()
+    val testDao: TestDao get() = requireDatabase().testDao()
+    val planDao: PlanDao get() = requireDatabase().planDao()
+    val sessionDao: SessionDao get() = requireDatabase().sessionDao()
+    val injuryDao: InjuryDao get() = requireDatabase().injuryDao()
+    val auditDao: AuditDao get() = requireDatabase().auditDao()
+    val backupDao: BackupDao get() = requireDatabase().backupDao()
+    // endregion
+
+    /** Briše sve ViewModel-e sesije (zaključavanje); idempotentno. */
+    fun destroyViewModels() {
+        viewModelStore.clear()
+    }
+
+    /** Zatvara bazu (briše se i SQLCipher kontekst); idempotentno. Zove ga `SessionManager`, nikad ekran. */
+    fun closeDatabase() {
+        closed = true
+        database?.close()
+    }
+
+    private fun requireDatabase(): TreningDatabase {
+        check(!closed) { "Sesija je zatvorena (app je zaključana)" }
+        return checkNotNull(database) { "SessionContainer bez baze (samo za UI testove)" }
+    }
+}

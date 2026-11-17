@@ -1,7 +1,7 @@
 # T034 — Lock flow & session lifecycle
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T016, T017, T019
@@ -29,15 +29,30 @@ The lock gate above the NavHost (the slot from T016). Nothing with data is compo
 - No data or health text in the lock UI.
 
 ## Acceptance criteria
-- [ ] AT31: after more time in the background than the timeout, the lock screen shows and no data composable exists (Robolectric with the fake clock, plus an instrumented check).
-- [ ] The "immediately" option locks on every return; changing the timeout takes effect right away.
-- [ ] Phone without a screen lock: instruction screen, no key created (test with a shadowed `KeyguardManager`).
-- [ ] Instrumented on the emulator: first start "Počni od nule" → biometric → empty app; relaunch → unlock works.
-- [ ] Locking destroys `SessionContainer` and clears ViewModels; `acquire()` delays the lock up to 60 s (test).
-- [ ] Every `DbOpenFailure` has its own handling (review T091, D127): `NotAuthenticated`, `KeystoreUnavailable` and `KeyFileReadFailed` → try again (after 3 failures in a row offer `KljucNevazi`); `SchemaMismatch` → the TECH §7.7 screen ("ažuriraj aplikaciju", offer a manual backup), never "Počni od nule"; `KeyFileWriteFailed` → a message about free space and try again. Only `needsRecovery == true` failures go to `KljucNevazi`. Tested with a fake opener.
-- [ ] Definition of done (README §4).
+- [x] AT31: after more time in the background than the timeout, the lock screen shows and no data composable exists (Robolectric with the fake clock, plus an instrumented check).
+- [x] The "immediately" option locks on every return; changing the timeout takes effect right away.
+- [x] Phone without a screen lock: instruction screen, no key created (test with a shadowed `KeyguardManager`).
+- [ ] (NOT verified: emulator has no screen lock, see notes) Instrumented on the emulator: first start "Počni od nule" → biometric → empty app; relaunch → unlock works.
+- [x] Locking destroys `SessionContainer` and clears ViewModels; `acquire()` delays the lock up to 60 s (test).
+- [x] Every `DbOpenFailure` has its own handling (review T091, D127): `NotAuthenticated`, `KeystoreUnavailable` and `KeyFileReadFailed` → try again (after 3 failures in a row offer `KljucNevazi`); `SchemaMismatch` → the TECH §7.7 screen ("ažuriraj aplikaciju", offer a manual backup), never "Počni od nule"; `KeyFileWriteFailed` → a message about free space and try again. Only `needsRecovery == true` failures go to `KljucNevazi`. Tested with a fake opener.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-17, branch ticket/T034-lock-flow-session-lifecycle
 
-_(filled in by the agent when done)_
+**Built (`android/app`, package `dev.trening.app`):**
+- `lock/`: `LockState` + `LockPolicy` (pure rules: auto-lock decision, failure to state, exhaustive `when`), `SessionManager` (state/busy flows, `unlock`/`startFresh`/`startFromBackup`, `lock()`, `acquire()`/`release()`/`withSession {}` with 60 s wait then cancel, `addLockListener`, `setLockDeferral`/`onDeferralEnded`, `onProcessStopped`/`onProcessStarted`, `refresh`, `openRecovery`/`backToLock`, `consumeRestoreHandoff`), `SessionOpener` + `KeystoreSessionOpener` (KeyManager T019 + DatabaseOpener), `BiometricAuthenticator`, `AutoLockObserver` (registered in `TreningApp.onCreate`), `ScreenLockCheck`/`ElapsedTime`, `LockGate` + `LockScreens` (NoScreenLock, FirstStart, Locked, SchemaMismatch; Recovery shows the `KljucNevazi` placeholder), `strings_lock.xml`.
+- `SessionContainer` is now a `ViewModelStoreOwner` with the 9 existing DAOs; `AppContainer` has `keyManager` and `sessionManager` (optional `sessionManagerFactory` for tests); `AppShell` takes `startRoute`/`onConsumeStartRoute`; `LockGate` content gets a `GateSession`.
+- Extension points: T043 completes DAO list in `SessionContainer`; T056 calls `app.sessionManager.lock()` and `preferences.setLockTimeout`; T062/T044 call `sessionManager.setLockDeferral(...)` and `onDeferralEnded()`; T053/T084 use `acquire()`/`withSession` and `addLockListener`; T070 replaces the Recovery placeholder in `LockGate` (no session available there) and may pass `onManualBackup`; T061 consumes the `Restore` start route.
+
+**Decisions:** D159-security (all of the above, incl. interpretation of "acquire delays the lock": screen locks at once, only DB close waits up to 60 s).
+
+**Deviations / not verified:**
+- Emulator `Pixel_9_Pro_XL` has no screen lock (D127) and I did not change its security settings, so the real first-start flow with `BiometricPrompt` ("Počni od nule" -> prompt -> empty app; relaunch -> unlock) is NOT verified; the box is not ticked. `RealFirstStartInstrumentedTest` is written but skipped there (needs PIN + fingerprint, `adb -e emu finger touch 1`). T045 (real phone) should cover it, as should `KeyManagerTest.produkcijskiKljucKeyInfo`.
+- Instrumented on the emulator and passing: AT31 with real `ProcessLifecycleOwner` and a fake session (`AutoLockInstrumentedTest`, 2), no-screen-lock instructions without key creation (`NoScreenLockInstrumentedTest`), `MainActivityTest`; 5 passed, 1 skipped.
+- Manual backup button on the schema-mismatch screen is hidden until a backup without an open session exists (T053/T061).
+- Added `implementation(libs.room.runtime)` to `:app` (catalog entry already existed).
+
+**Follow-ups:** no background timer locks the DB while the app sits in the background (only at next start/stop or deferral end); T053/T061 should provide backup export without a session for the TECH 7.7 screen; T070 builds the session-less recovery screen.
+
+**How to verify (from `android/`):** `./gradlew preCommit`; `./gradlew :app:testDebugUnitTest --tests "dev.trening.app.lock.*"` (LockPolicyTest 7, SessionManagerTest 16, LockGateTest 12); with the emulator lock: `./gradlew :app:connectedDebugAndroidTest`.

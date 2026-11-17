@@ -15,6 +15,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.kljuc.KljucNevazi
+import dev.trening.app.lock.UnlockedAppRule
 import dev.trening.app.nav.AppNavigator
 import dev.trening.app.nav.FeatureContext
 import dev.trening.app.nav.buildAppGraph
@@ -35,7 +36,10 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class MainActivityDeepLinkTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val unlocked = UnlockedAppRule()
+
+    @get:Rule(order = 1)
     val composeRule = createEmptyComposeRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()

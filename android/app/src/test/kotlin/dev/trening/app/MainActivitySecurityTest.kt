@@ -3,6 +3,7 @@ package dev.trening.app
 import android.view.WindowManager
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import dev.trening.app.lock.UnlockedAppRule
 import dev.trening.app.nav.TopLevelTab
 import dev.trening.app.nav.bottomBarTabTag
 import dev.trening.app.ui.placeholderTag
@@ -20,7 +21,10 @@ import org.robolectric.RobolectricTestRunner
  */
 @RunWith(RobolectricTestRunner::class)
 class MainActivitySecurityTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val unlocked = UnlockedAppRule()
+
+    @get:Rule(order = 1)
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test

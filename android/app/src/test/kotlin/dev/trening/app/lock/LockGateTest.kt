@@ -1,0 +1,248 @@
+package dev.trening.app.lock
+
+import android.content.Context
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.test.core.app.ApplicationProvider
+import dev.trening.app.R
+import dev.trening.app.di.AppContainer
+import dev.trening.app.feature.backup.Restore
+import dev.trening.app.nav.AppRoute
+import dev.trening.app.time.FakeAppClock
+import dev.trening.app.ui.placeholderTag
+import dev.trening.data.prefs.LockTimeout
+import dev.trening.data.security.DbOpenFailure
+import dev.trening.designsystem.theme.TgTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Kapija zaključavanja: ekrani, AT31 (nema composable-a sa podacima pre otključavanja) i ViewModel-i sesije. */
+@RunWith(RobolectricTestRunner::class)
+class LockGateTest {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private var startRoute: AppRoute? = null
+    private var vm: GateViewModel? = null
+
+    class GateViewModel : ViewModel() {
+        var cleared = false
+
+        public override fun onCleared() {
+            cleared = true
+        }
+    }
+
+    private fun fixture(
+        stored: Boolean = true,
+        secure: Boolean = true,
+        timeout: LockTimeout = LockTimeout.FIVE_MINUTES,
+    ) = LockFixture(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), stored, secure, timeout)
+
+    private fun show(fixture: LockFixture) {
+        val app = AppContainer(context, FakeAppClock(), sessionManagerFactory = { fixture.manager })
+        composeRule.setContent {
+            TgTheme {
+                LockGate(app, authenticator = fixture.authenticator, autoPrompt = false) { entry ->
+                    startRoute = entry.startRoute
+                    vm = viewModel<GateViewModel> { GateViewModel() }
+                    Box(Modifier.testTag(DATA_TAG)) { Text("DATA") }
+                }
+            }
+        }
+    }
+
+    private fun text(
+        @StringRes id: Int,
+    ): String = context.getString(id)
+
+    private fun click(
+        @StringRes id: Int,
+    ) {
+        composeRule.onNodeWithText(text(id)).performClick()
+        composeRule.waitForIdle()
+    }
+
+    private fun assertScreen(name: String) {
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(lockScreenTag(name)).assertIsDisplayed()
+        assertNoData()
+    }
+
+    private fun assertNoData() {
+        assertEquals(0, composeRule.onAllNodes(hasTestTag(DATA_TAG)).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(hasText("DATA")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun telefonBezZakljucavanjaPrikazujeUputstvoBezKljuca() {
+        val f = fixture(stored = false, secure = false)
+        show(f)
+        assertScreen("NoScreenLock")
+        composeRule.onNodeWithText(text(R.string.lock_noscreen_step2)).assertIsDisplayed()
+        assertEquals(0, f.opener.createCalls)
+        assertEquals(0, f.authenticator.calls)
+
+        // Posle postavljanja zakljucavanja "Proveri ponovo" vodi na prvi start.
+        f.screenLock.secure = true
+        click(R.string.lock_noscreen_recheck)
+        assertScreen("FirstStart")
+        assertEquals(0, f.opener.createCalls)
+    }
+
+    @Test
+    fun pocniOdNuleOtvaraAplikaciju() {
+        val f = fixture(stored = false)
+        show(f)
+        assertScreen("FirstStart")
+        click(R.string.lock_first_fresh)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        assertEquals(1, f.opener.createCalls)
+        assertNull(startRoute)
+    }
+
+    @Test
+    fun imamBackupOtvaraRestoreKaoPocetnuRutu() {
+        val f = fixture(stored = false)
+        show(f)
+        click(R.string.lock_first_backup)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        assertEquals(Restore, startRoute)
+    }
+
+    @Test
+    fun otkljucavanjeOtvaraAplikaciju() {
+        val f = fixture(stored = true)
+        show(f)
+        assertScreen("Locked")
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        assertEquals(1, f.opener.unlockCalls)
+    }
+
+    @Test
+    fun at31PosleVisePozadineNemaNijednogComposableaSaPodacima() {
+        val f = fixture(stored = true)
+        show(f)
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+
+        f.manager.onProcessStopped()
+        f.elapsed.advanceMinutes(6)
+        f.manager.onProcessStarted()
+        assertScreen("Locked")
+    }
+
+    @Test
+    fun krajeOdOpcijeOstavljaAplikacijuOtvorenom() {
+        val f = fixture(stored = true)
+        show(f)
+        click(R.string.lock_unlock)
+        f.manager.onProcessStopped()
+        f.elapsed.advanceMinutes(4)
+        f.manager.onProcessStarted()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun opcijaOdmahZakljucavaPriSvakomPovratku() {
+        val f = fixture(stored = true, timeout = LockTimeout.IMMEDIATELY)
+        show(f)
+        click(R.string.lock_unlock)
+        f.manager.onProcessStopped()
+        f.manager.onProcessStarted()
+        assertScreen("Locked")
+    }
+
+    @Test
+    fun zakljucavanjeBriseViewModelSesije() {
+        val f = fixture(stored = true)
+        show(f)
+        click(R.string.lock_unlock)
+        val first = vm
+        assertTrue(first != null && !first.cleared)
+        f.manager.lock()
+        assertScreen("Locked")
+        assertTrue(first?.cleared == true)
+        // Novo otkljucavanje pravi novu sesiju i nove ViewModel-e.
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        assertTrue(vm !== first)
+    }
+
+    @Test
+    fun posleTriNeuspehaNudiSeKljucNevazi() {
+        val f = fixture(stored = true)
+        repeat(3) { f.opener.unlockFailures += DbOpenFailure.KeystoreUnavailable }
+        show(f)
+        click(R.string.lock_unlock)
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithText(text(R.string.lock_error_keystore)).assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodes(hasText(text(R.string.lock_recovery_open))).fetchSemanticsNodes().size)
+        click(R.string.lock_unlock)
+        click(R.string.lock_recovery_open)
+        composeRule.onNodeWithTag(placeholderTag("KljucNevazi")).assertIsDisplayed()
+        assertNoData()
+    }
+
+    @Test
+    fun kvarKljucaOdmahVodiNaKljucNevazi() {
+        val f = fixture(stored = true)
+        f.opener.unlockFailures += DbOpenFailure.KeyInvalidated
+        show(f)
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithTag(placeholderTag("KljucNevazi")).assertIsDisplayed()
+    }
+
+    @Test
+    fun schemaMismatchNudiAzuriranjeAFirstStartNeVidi() {
+        val f = fixture(stored = true)
+        f.opener.unlockFailures += DbOpenFailure.SchemaMismatch
+        show(f)
+        click(R.string.lock_unlock)
+        assertScreen("SchemaMismatch")
+        composeRule.onNodeWithText(text(R.string.lock_schema_title)).assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodes(hasText(text(R.string.lock_first_fresh))).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(hasTestTag(placeholderTag("KljucNevazi"))).fetchSemanticsNodes().size)
+        click(R.string.lock_schema_retry)
+        assertScreen("Locked")
+    }
+
+    @Test
+    fun keyFileWriteFailedPrikazujePorukuOSlobodnomProstoru() {
+        val f = fixture(stored = false)
+        f.opener.createFailures += DbOpenFailure.KeyFileWriteFailed
+        show(f)
+        click(R.string.lock_first_fresh)
+        assertScreen("FirstStart")
+        composeRule.onNodeWithText(text(R.string.lock_error_write)).assertIsDisplayed()
+        click(R.string.lock_first_fresh)
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+    }
+
+    private companion object {
+        const val DATA_TAG = "podaci"
+    }
+}

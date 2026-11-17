@@ -31,7 +31,14 @@ class MainActivity : FragmentActivity() {
         val app = (application as TreningApp).container
         setContent {
             TgTheme {
-                LockGate(app) { session -> AppShell(app = app, session = session) }
+                LockGate(app) { entry ->
+                    AppShell(
+                        app = app,
+                        session = entry.session,
+                        startRoute = entry.startRoute,
+                        onConsumeStartRoute = entry.onConsumeStartRoute,
+                    )
+                }
             }
         }
     }

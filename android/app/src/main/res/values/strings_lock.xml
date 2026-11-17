@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kapija zaključavanja (T034). Bez zdravstvenih podataka: ovaj tekst se vidi i pre otključavanja. -->
+<resources>
+    <string name="lock_title">Aplikacija je zaključana</string>
+    <string name="lock_body">Otključaj prstom, licem ili PIN-om telefona.</string>
+    <string name="lock_unlock">Otključaj</string>
+    <string name="lock_busy">Provera u toku…</string>
+    <string name="lock_prompt_title">Otključaj aplikaciju</string>
+    <string name="lock_prompt_title_new">Zaštiti podatke</string>
+    <string name="lock_prompt_subtitle">Potvrdi prstom, licem ili PIN-om telefona</string>
+
+    <string name="lock_first_title">Dobro došao</string>
+    <string name="lock_first_body">Svi podaci ostaju samo na ovom telefonu. Zaštićeni su zaključavanjem ekrana: otključavaš ih prstom, licem ili PIN-om telefona.</string>
+    <string name="lock_first_fresh">Počni od nule</string>
+    <string name="lock_first_backup">Imam backup</string>
+
+    <string name="lock_noscreen_title">Postavi zaključavanje ekrana</string>
+    <string name="lock_noscreen_body">Aplikacija čuva podatke zaštićene zaključavanjem ekrana, a ovaj telefon ga nema. Dok ga ne postaviš, podaci se ne otvaraju.</string>
+    <string name="lock_noscreen_step1">1. Otvori Podešavanja telefona.</string>
+    <string name="lock_noscreen_step2">2. Izaberi Bezbednost, pa Zaključavanje ekrana.</string>
+    <string name="lock_noscreen_step3">3. Postavi PIN, šablon ili lozinku, pa se vrati u aplikaciju.</string>
+    <string name="lock_noscreen_open">Otvori podešavanja</string>
+    <string name="lock_noscreen_recheck">Proveri ponovo</string>
+
+    <string name="lock_error_auth">Potvrda nije uspela. Pokušaj ponovo.</string>
+    <string name="lock_error_keystore">Zaštita ključeva na telefonu trenutno ne radi. Pokušaj ponovo.</string>
+    <string name="lock_error_read">Ključ nije mogao da se pročita. Pokušaj ponovo.</string>
+    <string name="lock_error_write">Ključ nije mogao da se sačuva. Proveri da li telefon ima slobodnog prostora, pa pokušaj ponovo.</string>
+    <string name="lock_error_other">Otključavanje nije uspelo. Pokušaj ponovo.</string>
+
+    <string name="lock_recovery_title">Otključavanje ne uspeva?</string>
+    <string name="lock_recovery_body">Ako se ovo ponavlja, otvori oporavak pristupa. Ništa se ne briše dok sam ne potvrdiš.</string>
+    <string name="lock_recovery_open">Oporavak pristupa</string>
+
+    <string name="lock_schema_title">Potrebno je ažuriranje aplikacije</string>
+    <string name="lock_schema_body">Podaci na telefonu nisu oštećeni, ali ih ova verzija aplikacije ne može da otvori. Ažuriraj aplikaciju na noviju verziju. Do tada ništa ne briši.</string>
+    <string name="lock_schema_backup">Napravi ručni backup</string>
+    <string name="lock_schema_retry">Pokušaj ponovo</string>
+</resources>
