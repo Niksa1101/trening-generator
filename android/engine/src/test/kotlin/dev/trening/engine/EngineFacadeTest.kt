@@ -24,7 +24,6 @@ class EngineFacadeTest {
 
     private val stubs: List<Triple<String, String, () -> Any>> =
         listOf(
-            Triple("buildMacrocycle", "T027") { Engine.buildMacrocycle(s.macrocycleInput, config, on) },
             Triple("recommendNextCycle", "T042") { Engine.recommendNextCycle(s.nextCycleInput, config, on) },
             Triple("resolveTests", "T028") { Engine.resolveTests(s.testResolutionInput, config, on) },
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
