@@ -1,7 +1,7 @@
 # T035 — Timer logic port
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004, T016
@@ -28,4 +28,4 @@ Pure Kotlin in `:app` `timer/logic/`, ported from `web/src/components/timer/{clo
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T035-timer-logic-port
