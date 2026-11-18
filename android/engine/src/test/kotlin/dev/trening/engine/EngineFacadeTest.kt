@@ -25,7 +25,6 @@ class EngineFacadeTest {
 
     private val stubs: List<Triple<String, String, () -> Any>> =
         listOf(
-            Triple("recommendNextCycle", "T042") { Engine.recommendNextCycle(s.nextCycleInput, config, on) },
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
             Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
             Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
@@ -53,6 +52,13 @@ class EngineFacadeTest {
         val out = Engine.resolveTests(s.testResolutionInput, config, on)
         assertTrue(out.tests.isNotEmpty())
         assertEquals(10, out.trainingMaxes.first { it.baseCode == TestCode.Z }.trainingMax)
+    }
+
+    @Test
+    fun `recommendNextCycle delegira na periodizaciju`() {
+        val out = Engine.recommendNextCycle(s.nextCycleInput, config, on)
+        assertTrue(out.recommended != null)
+        assertTrue(out.candidates.isNotEmpty())
     }
 
     @Test

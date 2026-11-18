@@ -10,6 +10,8 @@ import dev.trening.engine.model.Goal
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.Schedule
+import dev.trening.engine.model.ToleratedVolume
+import dev.trening.engine.model.WeekKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
@@ -32,7 +34,41 @@ data class NextCycleInput(
     val dipsPhase: DipsPhase? = null,
     /** Okvirni kraj makrociklusa ili ciljni datum testa. */
     val targetDate: LocalDate? = null,
+    val targetGoal: Goal? = null,
+    /** Stvarno izvedene nedelje; samo razvojni rad ulazi u deficit. */
+    val completedWeeks: List<CompletedCycleWeek> = emptyList(),
+    /** Referentna doza za bezbedan stimulans u aktivnom lakat rezimu. */
+    val tolerated: List<ToleratedVolume> = emptyList(),
+    val evidence: Map<Goal, GoalEvidence> = emptyMap(),
+    val recoverySafe: Boolean = true,
+    val transitionWeeks: Int = 2,
 )
+
+@Serializable
+data class CompletedCycleWeek(
+    val goal: Goal,
+    val kind: WeekKind,
+    val completed: Boolean = true,
+)
+
+@Serializable
+data class GoalEvidence(
+    val improving: Boolean = false,
+    val stagnating: Boolean = false,
+    val measurementReliable: Boolean = false,
+    val recoveryGood: Boolean = true,
+    val adherenceGood: Boolean = true,
+)
+
+@Serializable
+enum class MaintenanceFocus {
+    SUBMAX_VOLUME,
+    CONTROLLED_DENSITY,
+    ACCESSORY,
+    RESTED_SPECIFIC,
+    SPECIFIC_SETS,
+    TOLERATED_TIMED_WORK,
+}
 
 /** Kandidat za sledeci ciklus sa deficitom i razlozima (ako nije dozvoljen). */
 @Serializable
@@ -45,6 +81,8 @@ data class CycleCandidate(
     val blockedBy: List<ReasonCode> = emptyList(),
     /** Realan kraj ako kandidat ne staje u preostalo vreme. */
     val expectedEnd: LocalDate? = null,
+    val maintenance: List<MaintenanceFocus> = emptyList(),
+    val score: Double = 0.0,
 )
 
 @Serializable
@@ -53,7 +91,12 @@ data class CycleRecommendation(
     val recommended: CycleCandidate? = null,
     val bridge: Boolean = false,
     val alternatives: List<CycleCandidate> = emptyList(),
+    /** Svi razmotreni sabloni, ukljucujuci neizvodljive sa realnim datumom. */
+    val candidates: List<CycleCandidate> = emptyList(),
     /** Obrazlozenje kao kodovi (tekst u `:app`). */
     val reasons: List<ReasonCode> = emptyList(),
+    /** Bridge je kontrolisan rad 1-2 nedelje, bez maksimalnog testa. */
+    val bridgeWeeks: Int? = null,
+    val maintenance: List<MaintenanceFocus> = emptyList(),
     val stamp: EngineStamp,
 )
