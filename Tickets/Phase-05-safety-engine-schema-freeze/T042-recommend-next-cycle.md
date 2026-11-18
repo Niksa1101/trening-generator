@@ -1,7 +1,7 @@
 # T042 — Recommend next cycle
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T027
@@ -32,4 +32,4 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-18, branch ticket/T042-recommend-next-cycle
