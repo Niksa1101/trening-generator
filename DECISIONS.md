@@ -1748,7 +1748,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Stvarna tolerancija je merilo oporavka, a ne prvobitna aspiracija plana; granice razlicitih izvora moraju biti monotone i auditable bez duplog rasterecenja ili podizanja L0 na L1.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/recovery/*`, test `recovery/RecoveryTest.kt` (T040).
 
-## D??-engine: odvojene dimenzije budzeta i konzervativna progresija (T041)
+## D163-engine: odvojene dimenzije budzeta i konzervativna progresija (T041)
 
 - **Kontekst:** F15.2 trazi zbir po danu i nedelji, ali ne daje pretvaranje izometrije, tegova i vremena u ponavljanja; D97 ne cuva istoriju budzeta u bazi. T074 tek poziva korak 8 pipeline-a.
 - **Odluka:** `countBudget` racuna odvojene serije, ponavljanja, izometrijske sekunde, rad, pauzu, intenzivne serije, RIR, opterecenje i varijante po vezbi i obrascu, kao i grubu procenu direktnih/indirektnih zahtevnih serija iz T026 tagova. Samo stavke sa unetom dozom ulaze u zbir; tekstualni rehab i prazni ABS/HIIT blokovi ne dobijaju izmisljenu dozu. `limitBudget` koristi stvarno tolerisanu prethodnu nedelju kao granicu, racuna plafon po danu i nedelji, ogranicava rast po vezbi u lakat rezimu na 15%, vraca vise istovremenih dimenzija napretka na tolerisane vrednosti i ne nadoknadjuje propustenu nedelju. Bez pouzdane baze dozvoljava najvise pet ponavljanja ili 30 sekundi po vezbi i ne dodaje teg/varijantu. Pauza se ne skracuje ispod stvarno tolerisane. `Modification` nosi `budget_cap`, `weekly_growth_cap` ili `progression_one_dimension`; finalni validator T039 ostaje poslednji sigurnosni korak.
