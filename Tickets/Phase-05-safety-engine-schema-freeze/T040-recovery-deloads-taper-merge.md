@@ -1,7 +1,7 @@
 # T040 — Recovery: deloads, taper & merge
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T022
@@ -23,12 +23,17 @@
 - When a reactive deload starts is decided by readiness trends (T047) and the app (T076). This ticket only shapes the week.
 
 ## Acceptance criteria
-- [ ] AT06: L0 + planned elbow deload never applies the L1 dose.
-- [ ] AT20: an extra deload overlapping the final deload → one merged restrictive phase, no doubling.
-- [ ] A merged or deload phase never raises the load (property test).
-- [ ] Template index pause and resume are correct; no make-up after a pause.
-- [ ] Deterministic; Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT06: L0 + planned elbow deload never applies the L1 dose.
+- [x] AT20: an extra deload overlapping the final deload → one merged restrictive phase, no doubling.
+- [x] A merged or deload phase never raises the load (property test).
+- [x] Template index pause and resume are correct; no make-up after a pause.
+- [x] Deterministic; Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-17, branch ticket/T040-recovery-deloads-taper-merge
+
+- Izgradjeno u `:engine` `recovery/{RecoveryModels,RecoveryPhases,ShapeRecoveryWeek}.kt`: nezavisni plafoni i spajanje faza, kursorski pause/resume bez preskakanja, oblikovanje prelazne nedelje iz poslednje reprezentativne stvarno tolerisane nedelje. Doze po vezbi i jedinici se smanjuju u okviru budzeta; penaltiji, myo, top-backoff, agresivne piramide i lestvice se uklanjaju. Taper izostavlja HIIT. Poznati metapodaci seme i EMOM krugova ostaju uskladjeni. Sve izmene nose `Modification` sa korakom `RECOVERY`.
+- U lakat deloadu se spajaju trenutni L/P plafoni iz T038, stvarna tolerisana doza i L1 plafon iz T022; stvarne faze na danu ostaju iste. T027 vec rasporedjuje dodatne nedelje posle tri razvojne i ne dodaje duplikat uz zavrsni deload; ovaj paket oblikuje i spaja ogranicenja, bez ponovnog rasporedjivanja. T074 poziva korak 7 pre T039 validatora. T047/T076 odlucuju kada pocinje reaktivni deload, a app/data integracija cuva `merged_into_id` i jednu `plan_version` (DB 5.7).
+- Odluka `D??-engine` (broj dodeliti posle rebase-a). Kada nema pouzdanog stvarnog oslonca, ili taper nije bezbedan, `RecoveryOutcome.week` je `null` uz jasan status; pozivalac ne objavljuje nedelju. Za planirani deload cilj je 40% manje, a celobrojna doza ili strozi plafon mogu smanjiti vise od 50%, nikad povecati. Jedinice ponavljanja i sekundi se ne sabiraju.
+- Provera iz `android/`: `./gradlew :engine:test --tests dev.trening.engine.recovery.RecoveryTest` (12/12), `./gradlew :engine:koverVerify :engine:ktlintCheck`, `./gradlew preCommit` (zeleno u worktree-u); recovery linije 398/429 = 92.77%. Koordinator ponavlja `preCommit` posle rebase-a. Property test je Kotest `checkAll`, fiksni seed 40_2026, 1.000 slucajeva preko svih vrsta bloka.
