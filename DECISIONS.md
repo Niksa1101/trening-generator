@@ -1740,7 +1740,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Ovim se izbegava povecanje doze, duplo mnozenje faznih faktora i nevalidna struktura slozenog bloka bez izmisljenih zamena.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/validation/{ValidatePlan,Rounding,SafetyPass}.kt`, test `validation/ValidatePlanTest.kt`, `EngineFacadeTest.kt` (T039).
 
-## D??-engine: oporavak iz stvarne tolerisane nedelje i strozi spoj faza (T040)
+## D162-engine: oporavak iz stvarne tolerisane nedelje i strozi spoj faza (T040)
 
 - **Kontekst:** T027 vec ubacuje lakat deload posle tri razvojne nedelje i ne dodaje duplikat uz zavrsni deload; T040 treba da oblikuje dozu i spoji ogranicenja te nedelje. PRD F18.1 zabranjuje da ekstreman neizveden plan bude osnova za 30-50% smanjenje, a DB 5.7 trazi jedan najstrozi plafon po dimenziji.
 - **Odluka:** `recovery/shapeRecoveryWeek` bira poslednju raniju nedelju eksplicitno oznacenu kao zavrsena, reprezentativna i tolerisana, pa po vezbi i jedinici (ponavljanja ili sekunde) racuna budzet. Bez takvog oslonca nema nacrta za objavu (`NEEDS_TOLERATED_WEEK`); pri hard stop-u ili nesigurnom taperu vraca `POSTPONED`. Planirani deload cilja 40% manji volumen (sredina konfigurisanog raspona 30-50%), reaktivni/povredni 50%, taper 20%; celobrojno zaokruzivanje i strozi bezbednosni plafon mogu spustiti dozu jos vise, nikad je ne povecavaju. Blokovi sa penalty/myo/top-backoff/agresivnom piramidom/lestvicom se izostavljaju, HIIT i u taperu; RIR je najmanje 2, pauze i EMOM interval ne postaju kraci od stvarno izvedenog oslonca. Sema i poznati metapodaci se skracuju zajedno; sve promene imaju `Modification` u koraku 7.
