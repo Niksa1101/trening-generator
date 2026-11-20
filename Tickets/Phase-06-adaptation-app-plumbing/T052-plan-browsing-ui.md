@@ -33,5 +33,5 @@ The Plan screens, filling T016's placeholders:
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T052-plan-browsing-ui
 - PlanCycle, PlanWeek and PlanDay read cycle, week and day snapshots through PlanRepository. Baseline, adjusted and actual doses have separate sections. The item sheet shows notation, TM, band, substitutions and adjustment reasons.
-- PlanBrowseTest exercises persisted MAXXING formulas, an invalid engine template version, a 360dp layout at fontScale 2, and accessible status semantics. AppNavigationTest checks route integration. The suite checks that stored versions and sessions are untouched and the read path has no engine dependency (D??).
+- PlanBrowseTest exercises persisted MAXXING formulas, an invalid engine template version, a 360dp layout at fontScale 2, and accessible status semantics. AppNavigationTest checks route integration. The suite checks that stored versions and sessions are untouched and the read path has no engine dependency (D174).
 - The macrocycle timeline remains the T067 entry point.

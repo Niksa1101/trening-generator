@@ -1819,3 +1819,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Smanjenje:** jedan žuti signal ne menja dozu. Više signala ili potvrđen pad smanjuje serije i ponavljanja za sredinu raspona 15–25% (`floor`), izbacuje HIIT/TEST/PENALTY/MYO, accessory/optional blokove i setove do otkaza; odmor i gustina se ne dira. Rezultat ide kroz `validatePlan`; relativni plafoni se kombinuju sa faznim samo ako je to dozvoljeno `RuleConfig`-om (inače važi najstroži faktor).
 - **Trend (samo predlozi):** reaktivno rasterećenje kad su ≥ 2 od poslednje 3 uporedive sesije loše podnete ili 3 uzastopna dana teškog umora; revizija TM samo kad je pad ≥ 10% uz lošiji RIR u istim uslovima. Jutarnji puls ulazi tek uz dovoljno pouzdanih merenja iz lične baze (prvih 14 dana, `personalBaselineMinDays`).
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/readiness/{EvaluateReadiness,ReadinessEvidence,ReduceReadinessDay,ReadinessModels}.kt`, `validation/ValidatePlan.kt` (preopterećenje sa referentnim planom), test `readiness/ReadinessTest.kt`.
+
+## D174-ui: Pregled tri sačuvana nivoa plana (T052)
+
+- **Kontekst:** Sačuvani početni plan, važeća revizija i snapshot sesije mogu imati različitu dozu istog datuma. Revizija od sredine nedelje daje više redova za isti indeks nedelje.
+- **Odluka:** Plan tab prikazuje aktivan ciklus. Nedelja grupiše važeće dane po `week_index`, a ruta dana prenosi identitet ciklusa kad se otvara iz nedelje. `PlanRepository` čita dosledan Room snapshot bez zavisnosti od engine fasade. Ekran dana uzima početni plan iz prve revizije, prilagođeni iz snapshot-a sesije kad postoji ili inače iz odobrenog dana, a izvedeno iz `set_log`. Oznaka TM dolazi iz veze ka reviziji TM-a na stavci ili iz baza vezanih za verziju plana.
+- **Razlog:** Čitanje je bez ponovnog generisanja i zadržava plan koji je korisnik imao pri izvođenju. Robolectric test koristi sačuvani šablon `fixture_v1` koji engine ne poznaje i proverava da pregled ostavlja iste verzije i sesije.
+- **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/repo/PlanRepository.kt`, `android/app/src/main/kotlin/dev/trening/app/feature/plan/` (T052).
