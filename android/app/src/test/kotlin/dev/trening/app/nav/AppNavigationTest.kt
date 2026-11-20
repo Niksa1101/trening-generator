@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
@@ -35,6 +36,7 @@ import dev.trening.app.feature.plan.Plan
 import dev.trening.app.feature.plan.PlanCycle
 import dev.trening.app.feature.plan.PlanDay
 import dev.trening.app.feature.plan.PlanWeek
+import dev.trening.app.feature.plan.planScreenTag
 import dev.trening.app.feature.podesavanja.Bezbednost
 import dev.trening.app.feature.podesavanja.MisicneGrupe
 import dev.trening.app.feature.podesavanja.Napredno
@@ -51,7 +53,9 @@ import dev.trening.app.feature.trening.Trening
 import dev.trening.app.feature.wizard.Wizard
 import dev.trening.app.time.FakeAppClock
 import dev.trening.app.ui.placeholderTag
+import dev.trening.data.db.TreningDatabase
 import dev.trening.designsystem.theme.TgTheme
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -72,6 +76,12 @@ class AppNavigationTest {
     val composeRule = createComposeRule()
 
     private lateinit var navController: NavHostController
+    private var database: TreningDatabase? = null
+
+    @After
+    fun closeDatabase() {
+        database?.close()
+    }
 
     /** `labelMedium` (sp) iz teme: osnova za proveru veličine natpisa donje trake. */
     private var labelFontSp = 0f
@@ -121,6 +131,9 @@ class AppNavigationTest {
 
     private fun setShell(fontScale: Float = 1f) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        val db = TreningDatabase.inMemoryBuilder(app.appContext).build()
+        database = db
+        val session = SessionContainer(db)
         composeRule.setContent {
             val density = LocalDensity.current
             baseDensity = density.density
@@ -128,7 +141,7 @@ class AppNavigationTest {
                 TgTheme {
                     labelFontSp = MaterialTheme.typography.labelMedium.fontSize.value
                     navController = rememberNavController()
-                    AppShell(app = app, session = SessionContainer(), navController = navController)
+                    AppShell(app = app, session = session, navController = navController)
                 }
             }
         }
@@ -138,6 +151,12 @@ class AppNavigationTest {
         composeRule.runOnUiThread { navController.navigate(route) }
         composeRule.waitForIdle()
     }
+
+    private fun screenTag(name: String): String =
+        when (name) {
+            "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
+            else -> placeholderTag(name)
+        }
 
     private fun bottomBarShown(): Boolean =
         composeRule.onAllNodes(hasTestTag(bottomBarTabTag(TopLevelTab.DANAS))).fetchSemanticsNodes().isNotEmpty()
@@ -150,11 +169,11 @@ class AppNavigationTest {
     }
 
     @Test
-    fun svakaRutaImaPlaceholder() {
+    fun svakaRutaImaEkran() {
         setShell()
         cases.forEach { case ->
             navigate(case.route)
-            composeRule.onNodeWithTag(placeholderTag(case.name)).assertExists()
+            composeRule.onNodeWithTag(screenTag(case.name)).assertExists()
             if (case.bottomBar != null) {
                 assertEquals("donja traka na ${case.name}", case.bottomBar, bottomBarShown())
             }
@@ -165,9 +184,9 @@ class AppNavigationTest {
     fun argumentiRuteStizuDoEkrana() {
         setShell()
         navigate(PlanWeek(cycleId = 7, index = 2))
-        composeRule.onNodeWithText("cycleId: 7, index: 2").assertExists()
+        assertEquals(PlanWeek(cycleId = 7, index = 2), navController.currentBackStackEntry?.toRoute<PlanWeek>())
         navigate(PlanDay(day))
-        composeRule.onNodeWithText("date: 2026-11-16").assertExists()
+        assertEquals(PlanDay(day), navController.currentBackStackEntry?.toRoute<PlanDay>())
         assertEquals(day, PlanDay(day).localDate)
         navigate(Evaluacija(cycleId = 42))
         composeRule.onNodeWithText("cycleId: 42").assertExists()
@@ -248,7 +267,7 @@ class AppNavigationTest {
         expected.forEach { (tab, placeholder) ->
             composeRule.onNodeWithTag(bottomBarTabTag(tab)).performClick()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag(placeholderTag(placeholder)).assertIsDisplayed()
+            composeRule.onNodeWithTag(screenTag(placeholder)).assertIsDisplayed()
             composeRule.onNodeWithTag(bottomBarTabTag(tab)).assertIsSelected()
             TopLevelTab.entries.filter { it != tab }.forEach {
                 composeRule.onNodeWithTag(bottomBarTabTag(it)).assertIsNotSelected()
@@ -260,7 +279,7 @@ class AppNavigationTest {
         composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.DANAS)).performClick()
         composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.PLAN)).performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(placeholderTag("PlanCycle")).assertIsDisplayed()
+        composeRule.onNodeWithTag(planScreenTag("PlanCycle")).assertIsDisplayed()
     }
 
     @Test

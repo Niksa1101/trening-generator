@@ -13,6 +13,7 @@ import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
+import dev.trening.data.repo.PlanRepository
 import dev.trening.data.tx.TransitionRunner
 
 /**
@@ -65,6 +66,8 @@ class SessionContainer(
         closed = true
         database?.close()
     }
+
+    val planRepository: PlanRepository get() = PlanRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

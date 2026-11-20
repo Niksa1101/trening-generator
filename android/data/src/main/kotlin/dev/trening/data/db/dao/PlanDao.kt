@@ -249,4 +249,21 @@ interface PlanDao {
             insertDayTree(day, DayPlacement(cycleId, planVersionId, weekId), roles[day.date], modifications)
         }
     }
+
+    /** Jedan red za svaku nedelju koja ima važeće dane, uključujući reviziju od sredine nedelje. */
+    @Query(
+        "SELECT w.* FROM plan_week w WHERE w.cycle_id = :cycleId AND w.id = (" +
+            "SELECT d.plan_week_id FROM plan_day d JOIN plan_version v ON v.id = d.plan_version_id " +
+            "WHERE d.cycle_id = :cycleId AND d.week_index = w.week_index AND d.layer = 'plan' " +
+            "AND d.current_marker = 1 ORDER BY v.revision_no DESC LIMIT 1) ORDER BY w.week_index",
+    )
+    suspend fun currentPlanWeeks(cycleId: Long): List<PlanWeekEntity>
+
+    /** Sačuvani dan iz konkretne revizije, uključujući baseline koji više ne važi. */
+    @Transaction
+    @Query("SELECT * FROM plan_day WHERE plan_version_id = :versionId AND date = :date AND layer = 'plan'")
+    suspend fun planDayTreeOfVersion(
+        versionId: Long,
+        date: LocalDate,
+    ): PlanDayWithBlocks?
 }

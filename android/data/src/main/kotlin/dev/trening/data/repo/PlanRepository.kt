@@ -1,0 +1,181 @@
+package dev.trening.data.repo
+
+import androidx.room.withTransaction
+import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.CycleEntity
+import dev.trening.data.db.entity.PlanAdjustmentEntity
+import dev.trening.data.db.entity.PlanDayEntity
+import dev.trening.data.db.entity.PlanWeekEntity
+import dev.trening.data.db.entity.SetLogEntity
+import dev.trening.data.db.relation.PlanDayWithBlocks
+import dev.trening.engine.model.SessionStatus
+import dev.trening.engine.model.TestCode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+
+data class StoredPlanCycle(
+    val cycle: CycleEntity,
+    val weeks: List<PlanWeekEntity>,
+    val completedSessions: Int,
+)
+
+data class StoredPlanWeek(
+    val week: PlanWeekEntity,
+    val days: List<StoredPlanDaySummary>,
+)
+
+data class StoredPlanDaySummary(
+    val day: PlanDayEntity,
+    val status: SessionStatus,
+)
+
+data class StoredPlanDose(
+    val tree: PlanDayWithBlocks,
+    val trainingMaxBases: Set<TestCode>,
+    val adjustments: List<PlanAdjustmentEntity>,
+    val sourceTree: PlanDayWithBlocks? = null,
+)
+
+data class StoredPlanDay(
+    val summary: StoredPlanDaySummary,
+    val baseline: StoredPlanDose?,
+    val adjusted: StoredPlanDose,
+    val actual: List<SetLogEntity>,
+)
+
+/** Prikaz samo čita sačuvane podatke. Svi nivoi jednog prikaza dolaze iz iste transakcije. */
+class PlanRepository(
+    private val database: TreningDatabase,
+) {
+    private val cycles = database.cycleDao()
+    private val plan = database.planDao()
+    private val sessions = database.sessionDao()
+
+    fun observeCycle(cycleId: Long? = null): Flow<StoredPlanCycle?> =
+        observe("cycle", "plan_week", "plan_day", "plan_version", "session") {
+            val cycle = if (cycleId == null) cycles.activeCycle() else cycles.cycle(cycleId)
+            if (cycle == null) return@observe null
+            val weeks = plan.currentPlanWeeks(cycle.id)
+            val completed =
+                if (weeks.isEmpty()) {
+                    0
+                } else {
+                    sessions
+                        .sessionsInRange(cycle.id, weeks.first().startDate, weeks.last().endDate)
+                        .count { it.status == SessionStatus.COMPLETED }
+                }
+            StoredPlanCycle(cycle, weeks, completed)
+        }
+
+    fun observeWeek(
+        cycleId: Long,
+        index: Int,
+    ): Flow<StoredPlanWeek?> =
+        observe("plan_day", "plan_week", "plan_version", "session") {
+            val week = plan.currentPlanWeek(cycleId, index) ?: return@observe null
+            val baselineId = plan.baseline(cycleId)?.id
+            val sessionsByDate =
+                sessions
+                    .sessionsInRange(
+                        cycleId,
+                        week.startDate,
+                        week.endDate,
+                    ).associateBy { it.localDate }
+            val days =
+                plan.currentWeekDays(cycleId, index).map { day ->
+                    val status = sessionsByDate[day.date]?.status
+                    StoredPlanDaySummary(day, displayStatus(day, baselineId, status))
+                }
+            StoredPlanWeek(week, days)
+        }
+
+    fun observeDay(
+        date: LocalDate,
+        cycleId: Long? = null,
+    ): Flow<StoredPlanDay?> =
+        observe(
+            "cycle",
+            "plan_version",
+            "plan_version_training_max",
+            "plan_day",
+            "plan_block",
+            "plan_item",
+            "session",
+            "set_log",
+            "plan_adjustment",
+        ) {
+            val id = cycleId ?: cycles.activeCycle()?.id ?: return@observe null
+            val current = plan.currentPlanDayTree(id, date) ?: return@observe null
+            val baselineVersion = plan.baseline(id)?.id
+            val baseline =
+                baselineVersion?.let {
+                    if (current.day.planVersionId == it) current else plan.planDayTreeOfVersion(it, date)
+                }
+            val session = sessions.sessionOn(date)?.takeIf { it.cycleId == id }
+            val snapshot = session?.let { sessions.snapshotOfSession(it.id) }
+            val source =
+                snapshot
+                    ?.day
+                    ?.sourcePlanDayId
+                    ?.takeIf { it != current.day.id }
+                    ?.let { plan.planDayTree(it) } ?: current
+            val adjusted = if (snapshot == null) storedDose(current) else storedDose(snapshot, source)
+            StoredPlanDay(
+                summary =
+                    StoredPlanDaySummary(
+                        adjusted.tree.day,
+                        displayStatus(source.day, baselineVersion, session?.status),
+                    ),
+                baseline = baseline?.let { storedDose(it) },
+                adjusted = adjusted,
+                actual = session?.let { sessions.setLogsOfSession(it.id) }.orEmpty(),
+            )
+        }
+
+    private suspend fun storedDose(
+        tree: PlanDayWithBlocks,
+        source: PlanDayWithBlocks? = null,
+    ): StoredPlanDose =
+        StoredPlanDose(
+            tree,
+            plan.trainingMaxesOfVersion(tree.day.planVersionId).map { it.baseCode }.toSet(),
+            buildList {
+                val versionAdjustments = sessions.adjustmentsOfVersion(tree.day.planVersionId)
+                addAll(
+                    versionAdjustments.filter {
+                        it.planDayId == null && it.planBlockId == null &&
+                            it.planItemId == null
+                    },
+                )
+                if (source != null) addAll(sessions.adjustmentsOfDay(source.day.id))
+                addAll(sessions.adjustmentsOfDay(tree.day.id))
+            },
+            source,
+        )
+
+    private fun displayStatus(
+        day: PlanDayEntity,
+        baselineVersion: Long?,
+        status: SessionStatus?,
+    ): SessionStatus =
+        when (status) {
+            null, SessionStatus.PLANNED, SessionStatus.READY ->
+                if (baselineVersion != null && day.planVersionId != baselineVersion) {
+                    SessionStatus.ADJUSTED
+                } else {
+                    SessionStatus.PLANNED
+                }
+            else -> status
+        }
+
+    private fun <T> observe(
+        vararg tables: String,
+        read: suspend () -> T,
+    ): Flow<T> =
+        database.invalidationTracker
+            .createFlow(*tables)
+            .map { database.withTransaction { read() } }
+            .distinctUntilChanged()
+}

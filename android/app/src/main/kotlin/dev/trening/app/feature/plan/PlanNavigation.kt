@@ -31,6 +31,7 @@ data class PlanWeek(
 @Serializable
 data class PlanDay(
     val date: String,
+    val cycleId: Long = 0,
 ) : AppRoute {
     constructor(date: LocalDate) : this(date.toString())
 
@@ -38,40 +39,45 @@ data class PlanDay(
     val localDate: LocalDate get() = LocalDate.parse(date)
 }
 
-/**
- * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T052, T067)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
- * `buildAppGraph` samo ako mora u drugi graf).
- */
+/** Registruje pregled sačuvanog plana u tabu Plan. */
 fun NavGraphBuilder.planDestinations(context: FeatureContext) {
-    val dependencies = PlanDependencies(context.app, context.session)
+    val dependencies = PlanDependencies(context.session)
+    val onWeek: (Long, Int) -> Unit = { cycleId, index -> context.navigator.navigate(PlanWeek(cycleId, index)) }
     composable<Plan> {
-        PlanScreen(
-            dependencies = dependencies,
+        PlanCycleScreen(
             title = stringResource(R.string.plan_title),
+            state = planContent("activePlan", source = { dependencies.repository.observeCycle() }),
+            onWeek = onWeek,
+            routeName = "Plan",
         )
     }
     composable<PlanCycle> { entry ->
+        val route = entry.toRoute<PlanCycle>()
         PlanCycleScreen(
-            route = entry.toRoute<PlanCycle>(),
-            dependencies = dependencies,
             title = stringResource(R.string.plan_cycle_title),
+            state = planContent("planCycle:${route.id}", source = { dependencies.repository.observeCycle(route.id) }),
+            onWeek = onWeek,
             onBack = { context.navigator.back() },
         )
     }
     composable<PlanWeek> { entry ->
+        val route = entry.toRoute<PlanWeek>()
         PlanWeekScreen(
-            route = entry.toRoute<PlanWeek>(),
-            dependencies = dependencies,
-            title = stringResource(R.string.plan_week_title),
+            state =
+                planContent("planWeek:${route.cycleId}:${route.index}", source = {
+                    dependencies.repository.observeWeek(route.cycleId, route.index)
+                }),
+            onDay = { context.navigator.navigate(it) },
             onBack = { context.navigator.back() },
         )
     }
     composable<PlanDay> { entry ->
+        val route = entry.toRoute<PlanDay>()
         PlanDayScreen(
-            route = entry.toRoute<PlanDay>(),
-            dependencies = dependencies,
-            title = stringResource(R.string.plan_day_title),
+            state =
+                planContent("planDay:${route.cycleId}:${route.date}", source = {
+                    dependencies.repository.observeDay(route.localDate, route.cycleId.takeIf { it > 0 })
+                }),
             onBack = { context.navigator.back() },
         )
     }

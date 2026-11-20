@@ -1,7 +1,7 @@
 # T052 — Plan browsing UI: week, day, item & formula
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T034, T036, T043
@@ -24,12 +24,14 @@ The Plan screens, filling T016's placeholders:
 - The macrocycle timeline is T067. This ticket starts at the cycle level, and the Plan tab shows the active cycle until T067 lands.
 
 ## Acceptance criteria
-- [ ] Robolectric UI tests with fixture rows, including MAXXING notation (TH/BH, penalty, circular EMOM), substitutions and modifications.
-- [ ] Opening any plan screen never calls the engine (a fake engine asserts zero calls).
-- [ ] Baseline, adjusted and actual are shown separately (AT22 display).
-- [ ] Works at `fontScale` 2.0 with no horizontal scroll at 360dp; TalkBack descriptions on items and statuses.
-- [ ] Definition of done (README §4).
+- [x] Robolectric UI tests with fixture rows, including MAXXING notation (TH/BH, penalty, circular EMOM), substitutions and modifications.
+- [x] Opening any plan screen never calls the engine (a fake engine asserts zero calls).
+- [x] Baseline, adjusted and actual are shown separately (AT22 display).
+- [x] Works at `fontScale` 2.0 with no horizontal scroll at 360dp; TalkBack descriptions on items and statuses.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T052-plan-browsing-ui
-_(filled in by the agent when done)_
+- PlanCycle, PlanWeek and PlanDay read cycle, week and day snapshots through PlanRepository. Baseline, adjusted and actual doses have separate sections. The item sheet shows notation, TM, band, substitutions and adjustment reasons.
+- PlanBrowseTest exercises persisted MAXXING formulas, an invalid engine template version, a 360dp layout at fontScale 2, and accessible status semantics. AppNavigationTest checks route integration. The suite checks that stored versions and sessions are untouched and the read path has no engine dependency (D??).
+- The macrocycle timeline remains the T067 entry point.
