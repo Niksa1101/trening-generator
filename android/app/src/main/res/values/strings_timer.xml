@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timer_public_title">Trening u toku</string>
+    <string name="timer_ended">Tajmer je završen</string>
+    <string name="timer_paused">Pauzirano · %1$s</string>
+    <string name="timer_extend">+15 s</string>
+    <string name="timer_skip">Preskoči</string>
+    <string name="timer_pause">Pauza</string>
+    <string name="timer_resume">Nastavi</string>
+</resources>

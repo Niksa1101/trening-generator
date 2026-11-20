@@ -63,8 +63,8 @@ sealed interface DbOpenFailure {
     }
 
     /**
-     * Room odbija šemu: migracija ne postoji ili identity hash ne odgovara, a nema SQL greške u lancu uzroka.
-     * Baza i ključ su ispravni; treba novija verzija APK-a (TECH 7.7), pa je oporavak brisanjem pogrešan.
+     * Baza ne može da pređe na šemu ove verzije (TECH 7.7). Obuhvata neuspelu migraciju, bezbednosnu kopiju
+     * pre migracije i nepodudaranje Room identity hash-a. Ekran nudi ažuriranje i ručni backup.
      */
     data object SchemaMismatch : DbOpenFailure {
         override val needsRecovery: Boolean get() = false

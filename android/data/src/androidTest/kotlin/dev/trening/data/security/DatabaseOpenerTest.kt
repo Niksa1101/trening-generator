@@ -1,14 +1,20 @@
 package dev.trening.data.security
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.trening.data.backup.BackupTableOrder
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.constraint.Constraint
+import dev.trening.data.db.constraint.DbConstraints
+import dev.trening.engine.model.SafetySymptom
 import net.zetetic.database.sqlcipher.SQLiteDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -73,6 +79,47 @@ class DatabaseOpenerTest {
 
         // Ponovo otvaranje istim ključem vidi iste podatke.
         assertEquals(1L, openOk(key(1)).openHelper.writableDatabase.pragma("SELECT COUNT(*) FROM app_meta"))
+    }
+
+    @Test
+    fun zamrznutaSemaIJsonProvereNaSqlCipheru() {
+        val sql = openOk(key(1)).openHelper.writableDatabase
+        val tables =
+            sql.query("SELECT name FROM sqlite_master WHERE type = 'table'").use { cursor ->
+                buildSet {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
+        val internal = setOf("android_metadata", "room_master_table", "sqlite_sequence")
+        assertEquals(BackupTableOrder.export.toSet() + "app_meta", tables - internal)
+        val expectedTriggers = DbConstraints.all.flatMap(Constraint::triggerNames).toSet()
+        assertEquals(expectedTriggers, DbConstraints.installedTriggerNames(sql))
+        sql.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+        sql.query("PRAGMA integrity_check").use {
+            assertTrue(it.moveToFirst())
+            assertEquals("ok", it.getString(0))
+            assertFalse(it.moveToNext())
+        }
+
+        assertEquals(1L, sql.pragma("SELECT json_valid('{}')"))
+        assertEquals(0L, sql.pragma("SELECT json_valid('{')"))
+        sql.execSQL("INSERT INTO training_profile (id, created_at, updated_at) VALUES (1, 0, 0)")
+        val badProfile =
+            assertThrows(SQLiteConstraintException::class.java) {
+                sql.execSQL("UPDATE training_profile SET rule_overrides_json = '{' WHERE id = 1")
+            }
+        assertTrue(badProfile.message.orEmpty().contains("chk_training_profile_rule_overrides_json"))
+
+        val insert =
+            "INSERT INTO safety_event (occurred_at, local_date, symptoms_json, action, advice_code) " +
+                "VALUES (0, '2026-11-20', ?, 'stop_session', 'test')"
+        val symptom = SafetySymptom.entries.first().code
+        sql.execSQL(insert, arrayOf<Any>("[\"$symptom\"]"))
+        for (invalid in listOf("{", "[]", "[null]", "[1]", "[\"unknown\"]")) {
+            val badSymptoms =
+                assertThrows(SQLiteConstraintException::class.java) { sql.execSQL(insert, arrayOf<Any>(invalid)) }
+            assertTrue(badSymptoms.message.orEmpty().contains("chk_safety_event_symptoms"))
+        }
     }
 
     @Test

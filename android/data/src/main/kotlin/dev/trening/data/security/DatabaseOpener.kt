@@ -1,6 +1,7 @@
 package dev.trening.data.security
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.trening.data.db.TreningDatabase
@@ -38,6 +39,7 @@ class DatabaseOpener(
      * kao i passphrase koji je dobio SQLCipher. Uspeh znači da je ključ prihvaćen, šema proverena
      * (Room identity) i `quick_check` prošao.
      */
+    @Synchronized
     fun open(dbKey: ByteArray): OpenResult<TreningDatabase> {
         loadSqlCipher()
         val passphrase =
@@ -46,25 +48,25 @@ class DatabaseOpener(
             } finally {
                 dbKey.wipe()
             }
-        val database =
-            TreningDatabase
-                .builder(appContext, name, callback)
-                .openHelperFactory(
-                    CipherOpenHelperFactory(SupportOpenHelperFactory(passphrase, SecurePragmasHook, false)),
-                ).setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
-                .build()
+        val migrationBackup = MigrationBackup(databaseFile)
+        var database: TreningDatabase? = null
         return try {
-            val db = database.openHelper.writableDatabase
-            if (!quickCheckOk(db)) {
-                database.close()
-                OpenResult.Failure(DbOpenFailure.DatabaseCorrupt)
-            } else {
-                OpenResult.Success(database)
+            migrationBackup.open(closeDatabase = { database?.close() }) {
+                val room =
+                    TreningDatabase
+                        .builder(appContext, name, callback)
+                        .openHelperFactory(
+                            CipherOpenHelperFactory(
+                                SupportOpenHelperFactory(passphrase, SecurePragmasHook, false),
+                                migrationBackup::beforeUpgrade,
+                            ),
+                        ).setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+                        .build()
+                database = room
+                val db = room.openHelper.writableDatabase
+                if (!quickCheckOk(db)) throw SQLiteDatabaseCorruptException("Database quick check failed")
+                room
             }
-        } catch (e: RuntimeException) {
-            // SQLCipher (SQLException) ili Room (šema ne odgovara, nema migracije): nikad pad (AT32).
-            database.close()
-            OpenResult.Failure(DbOpenFailures.fromDatabase(e))
         } finally {
             passphrase.wipe()
         }
@@ -74,6 +76,7 @@ class DatabaseOpener(
      * Menja ključ zatvorene baze (`PRAGMA rekey`, TECH 6.3; npr. posle restore-a, T061). Briše [oldKey];
      * [newKey] ostaje pozivaocu, jer ga posle treba umotati ([KeyManager.wrap]).
      */
+    @Synchronized
     fun rekey(
         oldKey: ByteArray,
         newKey: ByteArray,

@@ -21,6 +21,7 @@ class DataHygieneTest {
                 ),
             // Room AUTOMATIC bira WAL na većini uređaja.
             "journal AUTOMATIC (može biti WAL)" to Regex("""JournalMode\.AUTOMATIC"""),
+            "destruktivna migracija (briše korisničke podatke)" to Regex("""fallbackToDestructiveMigration"""),
         )
 
     private val blockComment = Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL)
@@ -39,7 +40,7 @@ class DataHygieneTest {
             .toList()
 
     @Test
-    fun `main izvori data modula ne otvaraju nove konekcije`() {
+    fun `main izvori data modula čuvaju jednu konekciju i podatke pri migraciji`() {
         val sources = mainSources()
         assertTrue(sources.size > 10, "Nema izvora u ${File("src/main/kotlin").absolutePath}")
         val offenders =

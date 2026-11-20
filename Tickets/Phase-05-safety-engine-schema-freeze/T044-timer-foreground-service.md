@@ -1,7 +1,7 @@
 # T044 — Timer foreground service & notifications
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T034, T035
@@ -28,15 +28,21 @@
 - Permissions per TECH §8.7: `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS`, `WAKE_LOCK`, `USE_EXACT_ALARM`. The service and receivers are `exported="false"`; `PendingIntent`s are `FLAG_IMMUTABLE` and explicit.
 
 ## Acceptance criteria
-- [ ] Instrumented on the emulator (emulator lock):
+- [x] Instrumented on the emulator (emulator lock):
   - the service keeps counting with the screen locked;
   - `ACTION_FIRE` fires once per `eventId`;
   - state is restored after `am kill`;
   - the notification shows no health data.
-- [ ] JVM/Robolectric tests for `TimerController`: start, pause, +15 s, skip, stop after 15 min idle.
-- [ ] The merged manifest has exactly the permissions this needs, and passes Lint security checks.
-- [ ] The ongoing and alert notifications are built with `NotificationCompat.Builder.privateWithPublicVersion("Trening u toku")` (T091, D131; it needs a small icon, which T044 adds); a test checks the public version contains no health data.
-- [ ] Definition of done (README §4).
+- [x] JVM/Robolectric tests for `TimerController`: start, pause, +15 s, skip, stop after 15 min idle.
+- [x] The merged manifest has exactly the permissions this needs, and passes Lint security checks.
+- [x] The ongoing and alert notifications are built with `NotificationCompat.Builder.privateWithPublicVersion("Trening u toku")` (T091, D131; it needs a small icon, which T044 adds); a test checks the public version contains no health data.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+`AppContainer.timerController` exposes timer state and the foreground-session API. T062 connects that API to the training lifecycle. T055 provides sound and vibration and T075 requests notification permission. The service keeps state in DataStore, uses an exact elapsed-time alarm as a fallback, and consumes an event in persistent storage before raising the end alert. See D168.
+
+`TimerControllerTest`, `TimerAlarmPersistenceTest`, and `TimerNotificationsTest` cover controls, the idle timeout, persistence, event deduplication, and notification privacy. `TimerServiceInstrumentedTest` checks the merged manifest and confirms that the countdown runs with the screen off and dispatches the end event only once.
+
+The separate two-part process-death check passed on `Pixel_9_Pro_XL`. `am kill` left the active foreground service running. A signal to the debug app's PID exercised real process death. The verification started in a new PID and restored the original monotonic deadline from DataStore.
+
+Verification from `android/`: `.\gradlew.bat preCommit :app:connectedDebugAndroidTest`. The process-death test uses the `timerDeathPhase` instrumentation argument and runs separately from that suite.

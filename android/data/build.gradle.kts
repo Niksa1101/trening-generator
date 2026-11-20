@@ -32,11 +32,47 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+
+    sourceSets.getByName("test").assets.srcDir("schemas")
 }
 
-// Sema se commituje tek od T043 (D106): do tada `schemas/` ostaje prazan i ne postoji.
 room {
     schemaDirectory("$projectDir/schemas")
+}
+
+abstract class PackageRoomSchemas : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val schemaDirectory: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @get:Inject
+    abstract val fileSystemOperations: FileSystemOperations
+
+    @TaskAction
+    fun copySchemas() {
+        fileSystemOperations.sync {
+            from(schemaDirectory) {
+                include("*.json")
+                into("schemas")
+            }
+            into(outputDirectory)
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val name = variant.name.replaceFirstChar { it.uppercaseChar() }
+    val packageSchemas =
+        tasks.register<PackageRoomSchemas>("package${name}RoomSchemas") {
+            schemaDirectory.set(layout.projectDirectory.dir("schemas/dev.trening.data.db.TreningDatabase"))
+            outputDirectory.set(layout.buildDirectory.dir("generated/roomAssets/${variant.name}"))
+            // Room merges the KSP export back into schemas/ before packaging the asset.
+            dependsOn("ksp${name}Kotlin", "copyRoomSchemas")
+        }
+    variant.sources.assets?.addGeneratedSourceDirectory(packageSchemas, PackageRoomSchemas::outputDirectory)
 }
 
 dependencies {

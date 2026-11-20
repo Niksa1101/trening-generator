@@ -1,7 +1,7 @@
 # T043 — Freeze Room schema v1 & migration safety
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T019, T030, T031, T032, T033
@@ -23,15 +23,21 @@ Schema v1 becomes final, and the migration machinery exists before any real data
 - The four area tickets are the input. If they disagree with DB.md, record the gap and fix it here, in favour of DB.md unless a decision says otherwise.
 
 ## Acceptance criteria
-- [ ] `1.json` and the asset are committed and identical.
-- [ ] The constraint completeness test passes.
-- [ ] The `MigrationTestHelper` baseline test passes.
-- [ ] Pre-migration copy and restore-on-failure are tested (simulated failing migration).
-- [ ] The table-order constant matches DB §7.2 and covers all tables minus exclusions.
-- [ ] Instrumented SQLCipher smoke test passes (emulator lock, README §7).
-- [ ] `android/data/schemas/` is removed from `.gitignore` and `1.json` is committed (it was ignored until now, D106, T090).
-- [ ] The instrumented test from T019 (`foreign_keys` and `secure_delete` on the writing and the reading connection) is part of the frozen suite, next to the SQLCipher `json_valid` check (review T090).
-- [ ] Definition of done (README §4).
+- [x] `1.json` and the asset are committed and identical.
+- [x] The constraint completeness test passes.
+- [x] The `MigrationTestHelper` baseline test passes.
+- [x] Pre-migration copy and restore-on-failure are tested (simulated failing migration).
+- [x] The table-order constant matches DB §7.2 and covers all tables minus exclusions.
+- [x] Instrumented SQLCipher smoke test passes (emulator lock, README §7).
+- [x] `android/data/schemas/` is removed from `.gitignore` and `1.json` is committed (it was ignored until now, D106, T090).
+- [x] The instrumented test from T019 (`foreign_keys` and `secure_delete` on the writing and the reading connection) is part of the frozen suite, next to the SQLCipher `json_valid` check (review T090).
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+`android/data/schemas/dev.trening.data.db.TreningDatabase/1.json` is the Room export. Gradle packages the same bytes at `assets/schemas/1.json`. `BackupTableOrder.restore` supplies the DB §7.2 insertion sequence and both `plan_day` layers. `BackupTableOrder.export` supplies the unique table keys. `SessionContainerTest` checks that the session exposes every Room DAO.
+
+Before SQLCipher starts writing a migration, `DatabaseOpener` creates an encrypted copy named with the source schema version. A migration or post-migration open failure closes SQLCipher and restores the copy. The existing schema-error screen is the hook for manual backup. T053 supplies the backup action and removes the retained migration copy after the first successful export. See D167.
+
+`SchemaBaselineTest` validates and opens the Room v1 export with representative rows. `SchemaConstraintsTest` checks DB §3 against the trigger declarations. `DatabaseOpenerTest` checks the packaged asset, SQLCipher JSON checks, triggers, integrity, and reading and writing PRAGMAs. `MigrationBackupTest` exercises both transaction failure and failure after the migration committed.
+
+Verification from `android/`: `.\gradlew.bat preCommit :data:connectedDebugAndroidTest`. The `KeyManagerTest.produkcijskiKljucKeyInfo` case requires a phone PIN and is part of T045.

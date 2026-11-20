@@ -182,7 +182,7 @@ object InjuryConstraints {
                 "CASE WHEN json_valid(NEW.symptoms_json) = 0 THEN 1 " +
                     "WHEN json_type(NEW.symptoms_json) <> 'array' THEN 1 " +
                     "WHEN json_array_length(NEW.symptoms_json) = 0 THEN 1 " +
-                    "WHEN EXISTS (SELECT 1 FROM json_each(NEW.symptoms_json) WHERE value NOT IN " +
+                    "WHEN EXISTS (SELECT 1 FROM json_each(NEW.symptoms_json) WHERE type <> 'text' OR value NOT IN " +
                     "(${quoted(symptomCodes)})) THEN 1 ELSE 0 END = 1",
                 columns = listOf("symptoms_json"),
             ),

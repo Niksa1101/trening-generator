@@ -1761,3 +1761,14 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** `NextCycleInput` dobija opciona polja sa podrazumevanim vrednostima. Ako je prosledjena lista zavrsenih nedelja, deficit broji samo stvarno zavrsene `trening` nedelje; inace koristi vec agregiranu mapu. Kandidat mora imati dovoljno upper/noge termina, izvodljiv osnovni vucni i potisni stimulans sa raspolozivom opremom, dozvolu L/P faza i u lakat rezimu bar jednu pozitivnu dimenziju tolerisane doze po relevantnom pokretu. Nedostatak sigurnog kandidata daje 2 nedelje `bridge` bez maksimalnog testa. Datum kandidata sadrzi razvoj, lakat deload, prelaz i retest, bez skracivanja oporavka; prekoracenje ciljnog datuma je izvodljiv predlog sa `macrocycle_extend`, a ne bezbednosna zabrana. Rang prvo bira kandidate koji staju, zatim deficit uz oznacene signale trenda/pouzdanosti/oporavka i blizinu ciljnog datuma, potom prioritet, deficit i stabilan redosled `Goal`; dobar Max sme da se ponovi. Izlaz cuva sve kandidate, dozvoljene alternative, njihove datume i odrzavanje; aplikacija prikazuje tekst iz kodova.
 - **Razlog:** Bezbednost i stvarni razvoj imaju prednost nad fiksnim redosledom ciljeva, a nepotpun podatak o toleranciji u lakat rezimu ne sme otvoriti challenge. Opcionim poljima stari serijalizovani ulazi ostaju citljivi.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/periodization/{RecommendNextCycle,NextCycleModels}.kt`, testovi `periodization/RecommendNextCycleTest.kt` i `EngineFacadeTest.kt` (T042).
+
+## D167-data: zamrznuta Room šema v1 i kopija pre migracije (T043)
+
+- Room JSON u `android/data/schemas` je jedini izvor za `assets/schemas/1.json`. Gradle generiše asset iz istog izvoza. Redosled iz DB §7.2 je u `BackupTableOrder`; `plan_day` se pri obnovi umeće u dva sloja, a pri izvozu ima jedan ključ.
+- `DatabaseOpener` pravi atomsku kopiju šifrovanog fajla pre prvog upisa migracije. Sufiks `pre-v<n>` označava izvornu verziju. Ako otvaranje zatim padne, po zatvaranju SQLCipher-a vraća se kopija. Greška ide na postojeći ekran za ažuriranje sa tačkom za ručni backup (T053). Čuva se poslednja kopija prema TECH §7.7. T053 preuzima njeno uklanjanje nakon prvog uspešnog izvoza.
+- Provera kompletnosti povezuje DB §3 sa deklaracijama triggera. `safety_event.symptoms_json` odbija elemente koji nisu stringovi, a `plan_version.scope` izvodi kodove dozvoljenih vrednosti iz Kotlin enum-a.
+
+## D168-app: životni ciklus servisa i privatnost tajmera (T044)
+
+- `AppContainer.timerController` pokreće i završava servis. T062 povezuje te pozive sa pravim treningom i odlaganjem zaključavanja. T055 implementira `TimerSound` i `TimerVibration`, a T075 traži dozvolu za notifikacije.
+- DataStore čuva oba sata i stanje tajmera, uključujući potrošeni `eventId`. Naziv iz plana se uklanja iz zapisa, a obe verzije notifikacije koriste opšte poruke. Akcije notifikacije i alarm vezani su za konkretnu instancu tajmera.

@@ -27,13 +27,14 @@ object SecurePragmasHook : SQLiteDatabaseHook {
  */
 class CipherOpenHelperFactory(
     private val delegate: SupportSQLiteOpenHelper.Factory,
+    private val beforeUpgrade: (Int) -> Unit = {},
 ) : SupportSQLiteOpenHelper.Factory {
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper =
         delegate.create(
             SupportSQLiteOpenHelper.Configuration
                 .builder(configuration.context)
                 .name(configuration.name)
-                .callback(ConfiguringCallback(configuration.callback))
+                .callback(ConfiguringCallback(configuration.callback, beforeUpgrade))
                 .noBackupDirectory(configuration.useNoBackupDirectory)
                 .allowDataLossOnRecovery(configuration.allowDataLossOnRecovery)
                 .build(),
@@ -41,6 +42,7 @@ class CipherOpenHelperFactory(
 
     private class ConfiguringCallback(
         private val delegate: SupportSQLiteOpenHelper.Callback,
+        private val beforeUpgrade: (Int) -> Unit,
     ) : SupportSQLiteOpenHelper.Callback(delegate.version) {
         override fun onConfigure(db: SupportSQLiteDatabase) {
             db.setForeignKeyConstraintsEnabled(true)
@@ -53,7 +55,10 @@ class CipherOpenHelperFactory(
             db: SupportSQLiteDatabase,
             oldVersion: Int,
             newVersion: Int,
-        ) = delegate.onUpgrade(db, oldVersion, newVersion)
+        ) {
+            beforeUpgrade(oldVersion)
+            delegate.onUpgrade(db, oldVersion, newVersion)
+        }
 
         override fun onDowngrade(
             db: SupportSQLiteDatabase,

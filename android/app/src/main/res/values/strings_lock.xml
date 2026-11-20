@@ -33,7 +33,7 @@
     <string name="lock_recovery_open">Oporavak pristupa</string>
 
     <string name="lock_schema_title">Potrebno je ažuriranje aplikacije</string>
-    <string name="lock_schema_body">Podaci na telefonu nisu oštećeni, ali ih ova verzija aplikacije ne može da otvori. Ažuriraj aplikaciju na noviju verziju. Do tada ništa ne briši.</string>
+    <string name="lock_schema_body">Ova verzija aplikacije ne može da otvori bazu podataka. Ažuriraj aplikaciju na noviju verziju. Do tada ništa ne briši.</string>
     <string name="lock_schema_backup">Napravi ručni backup</string>
     <string name="lock_schema_retry">Pokušaj ponovo</string>
 </resources>

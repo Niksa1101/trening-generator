@@ -1,6 +1,9 @@
 package dev.trening.app.di
 
 import android.content.Context
+import android.content.Intent
+import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
@@ -8,6 +11,11 @@ import dev.trening.app.lock.SessionManager
 import dev.trening.app.notification.NotificationChannels
 import dev.trening.app.time.AppClock
 import dev.trening.app.time.SystemAppClock
+import dev.trening.app.timer.logic.Moment
+import dev.trening.app.timer.service.TimerController
+import dev.trening.app.timer.service.TimerService
+import dev.trening.app.timer.service.TimerSound
+import dev.trening.app.timer.service.TimerVibration
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.KeyManager
@@ -29,6 +37,8 @@ class AppContainer(
     preferencesFactory: (Context) -> AppPreferences = AppPreferences::from,
     /** Testovi prosleđuju `SessionManager` sa lažnim opener-om (Keystore ne postoji u JVM testovima). */
     sessionManagerFactory: ((AppContainer) -> SessionManager)? = null,
+    val timerSound: TimerSound = TimerSound {},
+    val timerVibration: TimerVibration = TimerVibration {},
 ) {
     val appContext: Context = context.applicationContext
 
@@ -52,8 +62,15 @@ class AppContainer(
         )
     }
 
+    /** Tajmer radi i kad je baza zaključana. Pokretanje treninga dolazi iz prvog plana (T062). */
+    val timerController: TimerController by lazy {
+        TimerController(preferences, { Moment(SystemClock.elapsedRealtime(), clock.now().toEpochMilli()) }) {
+            val intent = Intent(appContext, TimerService::class.java).setAction(TimerService.ACTION_START_SESSION)
+            ContextCompat.startForegroundService(appContext, intent)
+        }
+    }
+
     // region Slotovi za kasnije tikete (D105). Tip pripada tiketu u zagradi; ovde se dodaje jedno polje.
-    // T044: `val timerController: TimerController` (stanje tajmera kao Flow)
     // T084: `val alarmScheduler: AlarmScheduler` (podsetnici)
     // endregion
 }

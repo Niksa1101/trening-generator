@@ -3,6 +3,7 @@ package dev.trening.data.db.constraint
 import dev.trening.data.db.converter.CommonCodecs
 import dev.trening.data.db.converter.InjuryCodecs
 import dev.trening.data.db.converter.PlanCodecs
+import dev.trening.engine.model.AdjustmentScope
 
 // T032: provere za DB 3.5-3.6 (plan, sesija). Svaki `check:` iz DB je `chk_<tabela>_<kolona>` trigger (vrednosti iz
 // Kotlin enum-a), a nepromenljivost (`imm_*`) čuva potvrđene revizije i započete snapshot-e sesija (D91).
@@ -120,7 +121,11 @@ object PlanConstraints {
             ),
             enum("plan_version", "status", InjuryCodecs.decisionStatus.codes),
             // DB 3.5: revizija plana važi za nedelju, ciklus ili makrociklus (ostale vrednosti enum-a su za izmene).
-            enum("plan_version", "scope", listOf("week", "cycle", "macrocycle")),
+            enum(
+                "plan_version",
+                "scope",
+                listOf(AdjustmentScope.WEEK, AdjustmentScope.CYCLE, AdjustmentScope.MACROCYCLE).map { it.code },
+            ),
             date("plan_version", "effective_from"),
             date("plan_version", "effective_to"),
             code("plan_version", "reason_code"),
