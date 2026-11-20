@@ -1,3 +1,5 @@
+@file:UseSerializers(LocalDateIso::class)
+
 package dev.trening.engine.specialization
 
 import dev.trening.engine.injury.SafetyConstraints
@@ -5,11 +7,14 @@ import dev.trening.engine.model.AccessoryState
 import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.SpecPriority
 import dev.trening.engine.model.WeekDraft
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import java.time.LocalDate
 
 // Ugovor `applySpecialization` (PRD F20). T049/T050 ga implementiraju i smeju da dodaju polja.
 
@@ -41,6 +46,8 @@ data class SpecializationInput(
     val accessories: List<AccessoryProgress> = emptyList(),
     val elbowMode: Boolean = false,
     val safety: SafetyConstraints? = null,
+    /** Optional secondary days with enough recovery after their scheduled work. */
+    val extraRecoveryDays: List<LocalDate> = emptyList(),
 )
 
 /** Izmenjen nacrt; izostavljene vezbe imaju svoju `Modification` sa razlogom (npr. `spec_no_budget`). */

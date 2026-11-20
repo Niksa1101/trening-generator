@@ -1,7 +1,7 @@
 # T049 — Specialization: incline/decline rebalance
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T026, T039, T041
@@ -33,13 +33,16 @@
 - The lateral raise is T050 (same package, separate files).
 
 ## Acceptance criteria
-- [ ] AT15: Letnji's decline is counted and nothing is duplicated.
-- [ ] AT16: an incline that is a P0 substitution stays, with its protection.
-- [ ] AT18: no equipment or no budget → dropped with a reason; no invented load.
-- [ ] Property test: total push demand never rises compared to the input.
-- [ ] Deterministic; Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT15: Letnji's decline is counted and nothing is duplicated.
+- [x] AT16: an incline that is a P0 substitution stays, with its protection.
+- [x] AT18: no equipment or no budget → dropped with a reason; no invented load.
+- [x] Property test: total push demand never rises compared to the input.
+- [x] Deterministic; Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T049-specialization-incline-decline
-_(filled in by the agent when done)_
+- The step-6 specialization function measures auxiliary incline work, preserves protected work, and uses the freed dose as the limit for separate decline blocks.
+- Added optional recovery eligibility for a Saturday slot. Normal modes can use the Thursday slot and a Monday fallback. Elbow modes also require applicable safety caps and a tolerated height.
+- Tests cover Letnji, a P0 rehabilitation substitution, missing equipment and budget, complex recalculation, and the property that total push demand cannot grow. The engine coverage gate passes.
+- Decision D?? records the legacy-role and budget assumptions.
