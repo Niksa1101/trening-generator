@@ -1,7 +1,7 @@
 # T046 — ABS/HIIT library
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T037
@@ -23,11 +23,14 @@
 - ABS/HIIT counts toward the budget (T041) and goes through the validator (T039). That integration happens in T074.
 
 ## Acceptance criteria
-- [ ] Every `parity/abs-hiit.json` vector passes; the ported `abs-hiit.test.ts` passes.
-- [ ] Elbow rule tests: no hanging exercise before L3; half burpee in L0–L1.
-- [ ] Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] Every `parity/abs-hiit.json` vector passes; the ported `abs-hiit.test.ts` passes.
+- [x] Elbow rule tests: no hanging exercise before L3; half burpee in L0–L1.
+- [x] Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T046-abs-hiit-library
-_(filled in by the agent when done)_
+- Ported the fixed ABS and HIIT levels, progression, deload variants, Zimski combined circuits and elbow-aware substitutions to :engine abshiit.
+- Use fillAbsHiit for the fixed block specification and expandAbsHiit for the generated block. T068 and T074 wire these into their pipelines. The existing templates already specify placement.
+- Verified by AbsHiitParityTest and AbsHiitTest (1,827 vectors plus fixed-library and placement checks). The abshiit package has 99.0% line coverage.
+- Decision D?? records the Kotlin API and parity boundary.
