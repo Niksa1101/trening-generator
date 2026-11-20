@@ -1,7 +1,7 @@
 # T051 — Transition runner, idempotency & audit
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T023, T043
@@ -34,4 +34,5 @@ Also:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-20, branch ticket/T051-transition-runner-idempotency-audit
 _(filled in by the agent when done)_
