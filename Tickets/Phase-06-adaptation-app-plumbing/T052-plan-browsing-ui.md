@@ -1,7 +1,7 @@
 # T052 — Plan browsing UI: week, day, item & formula
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T034, T036, T043
@@ -31,4 +31,5 @@ The Plan screens, filling T016's placeholders:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-20, branch ticket/T052-plan-browsing-ui
 _(filled in by the agent when done)_
