@@ -26,7 +26,7 @@ Verzije su polazne (stabilne, poznate u trenutku pisanja). U A0 (§12) se fiksir
 | Anotacije | **KSP** | 2.2.20-2.0.3 | Samo Room |
 | UI | **Jetpack Compose** (BOM) + **Material 3** kao osnova | BOM 2025.09.01 (M3 1.4.x) | Stil po shadcn tokenima (§9), dynamic color isključen |
 | Navigacija | **Navigation Compose**, type-safe rute (`@Serializable`) | 2.9.5 | Jedna Activity |
-| Lifecycle / VM | `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`, `lifecycle-process` | 2.9.4 | `ProcessLifecycleOwner` za auto-lock |
+| Lifecycle / VM | `lifecycle-viewmodel-compose`, `lifecycle-runtime-compose`, `lifecycle-process` | 2.9.4 | Sesijski ViewModel-i i praćenje životnog ciklusa |
 | DI | **Ručni DI** (`AppContainer` + `SessionContainer`) | — | Vidi §5.2; bez Hilt-a |
 | Baza | **Room** + KSP, exportovane šeme | 2.8.1 | `openHelperFactory` = SQLCipher |
 | Šifrovanje baze | **SQLCipher** `net.zetetic:sqlcipher-android` + `androidx.sqlite` | 4.10.0 / 2.6.1 | Raw 256-bit ključ (§6.3) |
@@ -427,7 +427,7 @@ Jedan korisnik, jedan telefon. Štiti se od: krađe/gubitka telefona, izvlačenj
 ### 6.2 Tok zaključavanja
 1. **Prvi start:** ako `KeyguardManager.isDeviceSecure == false`, app traži da se postavi zaključavanje ekrana i ne pravi ključ. Inače nudi dva puta: **"Počni od nule"** (generiše ključ baze, `BiometricPrompt` (`BIOMETRIC_STRONG or DEVICE_CREDENTIAL`) sa `CryptoObject` (šifrovanje), umotava ključ i otvara praznu bazu) ili **"Imam backup"** (isto pravljenje ključa, zatim restore §7.6 pre onboarding-a; PRD F12.7).
 2. **Otključavanje:** `BiometricPrompt` + `CryptoObject` (dešifrovanje) → ključ → otvaranje SQLCipher baze → `SessionContainer`.
-3. **Auto-lock:** `ProcessLifecycleOwner` `ON_STOP` pamti `SystemClock.elapsedRealtime()`; `ON_START` posle više od podešenog vremena (podrazumevano 5 min, opcije 1/5/15/30 min) zaključava. Zaključavanje = zatvaranje baze, uništavanje `SessionContainer`-a i ViewModel stanja, prikaz lock ekrana. **Izuzetak:** dok radi tajmer servis aktivnog treninga (§8), zaključavanje se odlaže do kraja sesije, najviše 3 h (telefon ima svoj zaključan ekran, a servis mora da upisuje serije iz notifikacije).
+3. **Auto-lock:** `onStop` poslednje aktivnosti pamti `SystemClock.elapsedRealtime()`, a `onStart` prve aktivnosti zaključava posle više od podešenog vremena (odmah, 1, 5 ili 15 min, podrazumevano 5 min). Rotacija ekrana čuva sesiju. Zaključavanje = zatvaranje baze, uništavanje `SessionContainer`-a i ViewModel stanja, prikaz lock ekrana. **Izuzetak:** dok radi tajmer servis aktivnog treninga (§8), zaključavanje se odlaže do kraja sesije, najviše 3 h (telefon ima svoj zaključan ekran, a servis mora da upisuje serije iz notifikacije).
 4. Ručno "Zaključaj" u Podešavanjima.
 
 ### 6.3 Ključ baze (životni ciklus)

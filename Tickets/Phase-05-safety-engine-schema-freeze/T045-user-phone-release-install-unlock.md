@@ -1,7 +1,7 @@
 # T045 — Phone: signed release install & unlock (manual)
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-user
+**Status:** done
 **Run:** PARALLEL
 **Owner:** user
 **Blocked by:** T034
@@ -21,16 +21,21 @@ A manual check on your own phone that the signed release build installs and that
    ```
 
 ## Checks
-- [ ] On a fresh install, "Počni od nule" requires a strong biometric or the phone PIN before opening the empty app. On subsequent locked launches, the app requires authentication before showing training content.
-- [ ] After more than the lock timeout in the background (default 5 min), it asks to unlock again (AT31).
-- [ ] The recent-apps view shows no content, and screenshots are blocked.
-- [ ] `adb shell dumpsys package dev.trening | Select-String -SimpleMatch 'android.permission.INTERNET'` produces no output.
-- [ ] Add another fingerprint in system settings while keeping the existing PIN. Return to the app, unlock it, and verify it opens the existing data.
-- [ ] On this phone with the PIN set, run the Android instrumentation test from `android/`. Confirm that one test passed with zero skipped in `data/build/reports/androidTests/connected/debug/index.html`.
+- [x] On a fresh install, "Počni od nule" requires a strong biometric or the phone PIN before opening the empty app. On subsequent locked launches, the app requires authentication before showing training content.
+- [x] After more than the lock timeout in the background (default 5 min), it asks to unlock again (AT31).
+- [x] The recent-apps view shows no content, and screenshots are blocked.
+- [x] `adb shell dumpsys package dev.trening | Select-String -SimpleMatch 'android.permission.INTERNET'` produces no output.
+- [x] Add another fingerprint in system settings while keeping the existing PIN. Return to the app, unlock it, and verify it opens the existing data.
+- [x] On this phone with the PIN set, run the Android instrumentation test from `android/`. Confirm that one test passed with zero skipped in `data/build/reports/androidTests/connected/debug/index.html`.
 
   ```powershell
   .\gradlew.bat :data:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=dev.trening.data.security.KeyManagerTest#produkcijskiKljucKeyInfo'
   ```
 
 ## Completion notes
-_(the user, or an agent transcribing the user's report, writes results here; failures become new tickets)_
+- 2026-11-20: Ran `KeyManagerTest#produkcijskiKljucKeyInfo` on the connected Samsung (Android API 37) with `AndroidJUnitRunner` over ADB. The result was `OK (1 test)`, with zero skipped.
+- 2026-11-20: Verified the release APK signature with `apksigner`, installed and launched `dev.trening` on the Samsung, and checked that the installed package requests no `android.permission.INTERNET`.
+- 2026-11-20: The user confirmed that first start prompted for device authentication before opening Danas, the recent-apps card hid the app's content, and the system blocked screenshots.
+- 2026-11-20: The first timeout check returned to Danas after 5 min 32 s in the same process, with no app prompt. After a separate cold restart, the newly enrolled fingerprint unlocked the existing app and database.
+- 2026-11-20: The updated signed release uses the activity lifecycle for auto-lock (D169). `preCommit` passed. Both `AutoLockInstrumentedTest` cases passed on the Samsung, covering return before and after the timeout.
+- 2026-11-20: Repeated AT31 on the updated signed release. After 5 min 31 s in the background, the same process returned to an app authentication prompt. The user authenticated and confirmed that Danas opened. The updated installed package again requested no `android.permission.INTERNET`.

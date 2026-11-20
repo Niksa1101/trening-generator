@@ -258,12 +258,12 @@ class SessionManager(
 
     // region auto-lock
 
-    /** `ProcessLifecycleOwner` `ON_STOP` (TECH 6.2): pamti monotoni sat. */
+    /** Poslednja aktivnost odlazi u pozadinu (TECH 6.2): pamti monotoni sat. */
     fun onProcessStopped() {
         backgroundedAtMs = elapsedTime.nowMs()
     }
 
-    /** `ProcessLifecycleOwner` `ON_START`: zaključava ako je odsustvo duže od opcije (AT31). */
+    /** Prva aktivnost se vraća: zaključava ako je odsustvo duže od opcije (AT31). */
     fun onProcessStarted() {
         val stoppedAt = backgroundedAtMs
         backgroundedAtMs = null

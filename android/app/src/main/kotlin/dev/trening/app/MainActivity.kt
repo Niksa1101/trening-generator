@@ -49,6 +49,16 @@ class MainActivity : FragmentActivity() {
         setIntent(sanitized)
     }
 
+    override fun onStart() {
+        super.onStart()
+        (application as TreningApp).autoLockObserver.onStart()
+    }
+
+    override fun onStop() {
+        (application as TreningApp).autoLockObserver.onStop(isChangingConfigurations)
+        super.onStop()
+    }
+
     override fun setRecentsScreenshotEnabled(enabled: Boolean) {
         super.setRecentsScreenshotEnabled(enabled)
         recentsScreenshotEnabled = enabled

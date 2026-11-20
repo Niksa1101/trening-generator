@@ -25,7 +25,7 @@ private val context get() = InstrumentationRegistry.getInstrumentation().targetC
 private fun dataComposablesCount(rule: androidx.compose.ui.test.junit4.ComposeTestRule): Int =
     rule.onAllNodes(hasTestTag(placeholderTag("Danas"))).fetchSemanticsNodes().size
 
-/** AT31 na emulatoru: pravi `ProcessLifecycleOwner` i prava `Activity`, lažna sesija i monotoni sat. */
+/** AT31 sa pravom `Activity`, lažnom sesijom i monotonim satom. */
 class AutoLockInstrumentedTest {
     private val unlocked = UnlockedContainerRule()
     private val composeRule = createAndroidComposeRule<MainActivity>()
@@ -36,8 +36,6 @@ class AutoLockInstrumentedTest {
     private fun background(awayMinutes: Long) {
         val scenario = composeRule.activityRule.scenario
         scenario.moveToState(Lifecycle.State.CREATED)
-        // ProcessLifecycleOwner javlja ON_STOP tek 700 ms posle poslednjeg stop-a Activity-ja.
-        Thread.sleep(PROCESS_STOP_DELAY_MS)
         unlocked.elapsed.advanceMinutes(awayMinutes)
         scenario.moveToState(Lifecycle.State.RESUMED)
         composeRule.waitForIdle()
@@ -55,10 +53,6 @@ class AutoLockInstrumentedTest {
     fun povratakPreIstekaOpcijeOstavljaAplikacijuOtvorenom() {
         background(awayMinutes = 4)
         composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
-    }
-
-    private companion object {
-        const val PROCESS_STOP_DELAY_MS = 1_200L
     }
 }
 

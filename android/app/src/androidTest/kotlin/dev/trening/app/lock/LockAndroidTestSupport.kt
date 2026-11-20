@@ -43,7 +43,7 @@ class TestElapsedTime : ElapsedTime {
 
 /**
  * Zamenjuje `AppContainer` aplikacije kontejnerom sa otključanom lažnom sesijom, pre nego što se pokrene
- * `MainActivity`. Pravi `ProcessLifecycleOwner` i prava `Activity` ostaju, pa se auto-lock proverava stvarno.
+ * `MainActivity`. Auto-lock se proverava pomoću stvarnih događaja životnog ciklusa aktivnosti.
  */
 class UnlockedContainerRule(
     private val timeout: LockTimeout = LockTimeout.FIVE_MINUTES,

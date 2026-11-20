@@ -1,20 +1,21 @@
 package dev.trening.app.lock
 
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
-
 /**
- * Veza `ProcessLifecycleOwner` -> [SessionManager] (TECH 6.2): `ON_STOP` pamti vreme odlaska u pozadinu,
- * `ON_START` zaključava posle isteka. [manager] se čita pri svakom događaju (kontejner se može zameniti u testu).
+ * Prati vidljivost aplikacije na glavnoj niti. Poslednji `onStop` odmah beleži odlazak u pozadinu,
+ * a prvi `onStart` proverava istek pre prikaza sadržaja. Rotacija zadržava otvorenu sesiju.
  */
-class AutoLockObserver(
+internal class AutoLockObserver(
     private val manager: () -> SessionManager,
-) : DefaultLifecycleObserver {
-    override fun onStart(owner: LifecycleOwner) {
-        manager().onProcessStarted()
+) {
+    private var startedActivities = 0
+
+    fun onStart() {
+        startedActivities += 1
+        if (startedActivities == 1) manager().onProcessStarted()
     }
 
-    override fun onStop(owner: LifecycleOwner) {
-        manager().onProcessStopped()
+    fun onStop(changingConfigurations: Boolean) {
+        startedActivities -= 1
+        if (startedActivities == 0 && !changingConfigurations) manager().onProcessStopped()
     }
 }

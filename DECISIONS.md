@@ -1772,3 +1772,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 
 - `AppContainer.timerController` pokreće i završava servis. T062 povezuje te pozive sa pravim treningom i odlaganjem zaključavanja. T055 implementira `TimerSound` i `TimerVibration`, a T075 traži dozvolu za notifikacije.
 - DataStore čuva oba sata i stanje tajmera, uključujući potrošeni `eventId`. Naziv iz plana se uklanja iz zapisa, a obe verzije notifikacije koriste opšte poruke. Akcije notifikacije i alarm vezani su za konkretnu instancu tajmera.
+
+## D169-security: auto-lock meri odsustvo od zaustavljanja aktivnosti (T045)
+
+- Potpisani release na Samsungu vratio se na „Danas” bez ponovne potvrde posle 5 min 32 s, u istom procesu. `ProcessLifecycleOwner` odlaže `ON_STOP`, pa se za vreme zaključavanja telefona taj događaj može zabeležiti tek nakon buđenja.
+- `MainActivity` sada prijavljuje `onStart` i `onStop` direktno. `AutoLockObserver` beleži odlazak poslednje aktivnosti i proverava istek pri povratku prve. Promena konfiguracije zadržava sesiju. Pravilo isteka, monotoni sat i odlaganje za aktivan trening ostaju u `SessionManager`-u.
+- `AutoLockInstrumentedTest` pomera lažni sat odmah posle zaustavljanja aktivnosti, bez prethodnog čekanja na odloženi `ON_STOP`.
+- Ponovljena provera potpisanog APK-a na istom Samsungu je prošla. Posle 5 min 31 s u pozadini, isti proces je tražio potvrdu pre prikaza „Danas”.
