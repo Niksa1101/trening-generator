@@ -7,8 +7,9 @@ import dev.trening.engine.model.TemplateWeek
 import dev.trening.engine.model.TestDaySpec
 
 /**
- * Jedan sablon u registru (`Templates`). Podaci su u zasebnom fajlu po sablonu (`Letnji.kt`, `Beast.kt`,
- * `Zimski.kt`), koji tiket sablona (T012-T014) popunjava bez izmene registra (D105).
+ * Jedan sablon u registru (`Templates`). Podaci su u zasebnom fajlu po sablonu
+ * (`LetnjiTemplate.kt`, `BeastTemplate.kt`, `ZimskiTemplate.kt`),
+ * koji tiket sablona (T012-T014) popunjava bez izmene registra (D105).
  */
 interface TemplateDefinition {
     val id: TemplateId

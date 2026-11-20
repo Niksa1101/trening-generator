@@ -74,12 +74,15 @@ object BackupContainer {
         val key =
             try {
                 BackupCrypto.deriveKey(passwordBytes, salt, header.kdf.params)
+            } catch (_: OutOfMemoryError) {
+                // Uređaj ne može da izdvoji memoriju koju fajl traži (D114): isto kao oštećen fajl.
+                throw BackupException.WrongPasswordOrCorrupt()
             } finally {
                 passwordBytes.fill(0)
             }
         val compressed =
             try {
-                BackupCrypto.decrypt(key, nonce, aad, bytes.copyOfRange(parsed.bodyOffset, bytes.size))
+                BackupCrypto.decrypt(key, nonce, aad, bytes, parsed.bodyOffset, bytes.size - parsed.bodyOffset)
             } finally {
                 key.fill(0)
             }

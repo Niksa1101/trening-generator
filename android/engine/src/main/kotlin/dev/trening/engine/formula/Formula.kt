@@ -1,5 +1,6 @@
 package dev.trening.engine.formula
 
+import dev.trening.engine.canonical.jsNumberToString
 import dev.trening.engine.model.Pct
 import dev.trening.engine.model.PyramidKind
 import kotlin.math.abs
@@ -13,15 +14,12 @@ private fun assertPct(
     p: Double,
     name: String = "p",
 ) {
-    require(p.isFinite() && p >= 0) { "$name mora biti broj >= 0, dobijeno ${jsNumber(p)}" }
+    require(p.isFinite() && p >= 0) { "$name mora biti broj ≥ 0, dobijeno ${jsNumberToString(p)}" }
 }
 
 private fun assertMax(max: Int) {
-    require(max >= 0) { "MAX mora biti ceo broj >= 0, dobijeno $max" }
+    require(max >= 0) { "MAX mora biti ceo broj ≥ 0, dobijeno $max" }
 }
-
-/** Broj kako ga JS ispisuje u porukama (ceo broj bez ".0"). */
-private fun jsNumber(x: Double): String = if (x == jsRound(x) && abs(x) < 1e15) x.toLong().toString() else x.toString()
 
 /** Da li je procenat u koraku od 5% (Sistem 0). */
 fun isPctStep(p: Pct): Boolean {
@@ -46,7 +44,7 @@ fun descendingCount(
     step: Pct,
 ): Int {
     require(step > 0) { "Korak mora biti > 0" }
-    require(pTop >= pBottom) { "pTop mora biti >= pBottom" }
+    require(pTop >= pBottom) { "pTop mora biti ≥ pBottom" }
     return jsRoundInt(normalize((pTop - pBottom) / step)) + 1
 }
 
@@ -63,7 +61,7 @@ fun descendingFromBottom(
     sets: Int? = null,
 ): List<Int> {
     val count = sets ?: descendingCount(pBottom, pTop, step)
-    require(count >= 1) { "Broj serija mora biti >= 1, dobijeno $count" }
+    require(count >= 1) { "Broj serija mora biti ≥ 1, dobijeno $count" }
     val bottom = reps(pBottom, max)
     val stepReps = reps(step, max)
     return List(count) { i -> bottom + (count - 1 - i) * stepReps }
@@ -81,7 +79,7 @@ fun pyramidScheme(
     repeatPeak: Boolean = false,
 ): List<Int> {
     require(step == 1 || step == 2) { "Korak mora biti 1 ili 2, dobijeno $step" }
-    require(peak >= 0) { "Vrh mora biti ceo broj >= 0, dobijeno $peak" }
+    require(peak >= 0) { "Vrh mora biti ceo broj ≥ 0, dobijeno $peak" }
     require(peak % step == 0) { "Vrh $peak nije deljiv korakom $step" }
     val up = (step..peak step step).toList()
     return when (kind) {
@@ -119,7 +117,7 @@ fun pyramidPeakByVolume(
     repeatPeak: Boolean = false,
 ): Int {
     require(targetVolume.isFinite() && targetVolume >= 0) {
-        "Ciljni volumen mora biti >= 0, dobijeno ${jsNumber(targetVolume)}"
+        "Ciljni volumen mora biti ≥ 0, dobijeno ${jsNumberToString(targetVolume)}"
     }
     val target = normalize(targetVolume)
     var best = 0

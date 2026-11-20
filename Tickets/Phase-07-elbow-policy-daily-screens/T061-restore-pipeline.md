@@ -18,9 +18,11 @@
    - `DbConstraints.reinstall`, then `foreign_key_check` and `integrity_check`;
    - Room migrations up to the current version.
 5. **Preview:** backup date, schema version, number of cycles, last training. The user confirms.
-6. **Swap:**
-   - close the session and swap the files atomically, keeping `.pre-restore` until the new DB opens;
-   - wrap the new key and create a new escrow;
+6. **Swap** (crash-safe order, review T091, D127):
+   1. wrap the new key into `db_key.bin.new` (`createKek()` → `encryptCipher()` → `wrap`);
+   2. close the session and swap the DB files atomically (keeping `.pre-restore`) or `DatabaseOpener.rekey`;
+   3. atomically rename `db_key.bin.new` to `db_key.bin`;
+   4. create a new escrow;
    - `app_meta.restored_*`, audit `backup_restored` (`source = 'restore'`);
    - apply `preferences`;
    - the backup folder must be chosen again (SAF permission doesn't carry over).
@@ -36,6 +38,9 @@
 - [ ] An exception during import leaves no partial data; leftover temp files are removed on the next start.
 - [ ] A newer format or schema is rejected before decryption.
 - [ ] Instrumented swap test on the emulator (emulator lock).
+- [ ] The restore reads the file as a stream and does not copy the whole body several times in memory (review T090, D114).
+- [ ] Snapshots and the restored payload are read with `EngineStorageJson` (D121).
+- [ ] Crash resilience: at the next start, `db_key.bin.new` together with `.pre-restore` means an unfinished restore: try the new DB with the `.new` key; if it does not open, restore `.pre-restore`. Test a crash after each of the steps 1–3.
 - [ ] Definition of done (README §4).
 
 ## Completion notes

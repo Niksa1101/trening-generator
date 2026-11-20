@@ -1,0 +1,5484 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "2abf9ee0f9486f8f2aafb266473cecc2",
+    "entities": [
+      {
+        "tableName": "app_meta",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `installation_id` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `created_schema_version` INTEGER NOT NULL, `restored_at` INTEGER, `restored_from_schema_version` INTEGER, `restored_backup_created_at` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "installationId",
+            "columnName": "installation_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdSchemaVersion",
+            "columnName": "created_schema_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "restoredAt",
+            "columnName": "restored_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "restoredFromSchemaVersion",
+            "columnName": "restored_from_schema_version",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "restoredBackupCreatedAt",
+            "columnName": "restored_backup_created_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "training_profile",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `schedule_json` TEXT NOT NULL DEFAULT '{\"pon\":\"upper\",\"uto\":\"noge\",\"sre\":\"odmor\",\"cet\":\"upper\",\"pet\":\"noge\",\"sub\":\"upper\",\"ned\":\"odmor\"}', `session_minutes_target` INTEGER, `default_horizon_weeks` INTEGER NOT NULL DEFAULT 26, `goal_answer_max` INTEGER NOT NULL DEFAULT 0, `goal_answer_izdrzljivost` INTEGER NOT NULL DEFAULT 0, `goal_answer_izgled` INTEGER NOT NULL DEFAULT 0, `priority_max_pct` INTEGER NOT NULL DEFAULT 34, `priority_izdrzljivost_pct` INTEGER NOT NULL DEFAULT 33, `priority_izgled_pct` INTEGER NOT NULL DEFAULT 33, `priority_tiebreak_goal` TEXT, `hashimoto` INTEGER NOT NULL DEFAULT 0, `thyroid_status` TEXT, `medical_training_restriction` INTEGER NOT NULL DEFAULT 0, `rehab_enabled` INTEGER NOT NULL DEFAULT 1, `rehab_text` TEXT NOT NULL DEFAULT 'Rehab podlaktice', `prehab_enabled` INTEGER NOT NULL DEFAULT 1, `prehab_text` TEXT NOT NULL DEFAULT 'Prehab ramena', `rule_overrides_json` TEXT NOT NULL DEFAULT '{}', `timezone` TEXT NOT NULL DEFAULT 'Europe/Belgrade', `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scheduleJson",
+            "columnName": "schedule_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{\"pon\":\"upper\",\"uto\":\"noge\",\"sre\":\"odmor\",\"cet\":\"upper\",\"pet\":\"noge\",\"sub\":\"upper\",\"ned\":\"odmor\"}'"
+          },
+          {
+            "fieldPath": "sessionMinutesTarget",
+            "columnName": "session_minutes_target",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "defaultHorizonWeeks",
+            "columnName": "default_horizon_weeks",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "26"
+          },
+          {
+            "fieldPath": "goalAnswerMax",
+            "columnName": "goal_answer_max",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "goalAnswerIzdrzljivost",
+            "columnName": "goal_answer_izdrzljivost",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "goalAnswerIzgled",
+            "columnName": "goal_answer_izgled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "priorityMaxPct",
+            "columnName": "priority_max_pct",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "34"
+          },
+          {
+            "fieldPath": "priorityIzdrzljivostPct",
+            "columnName": "priority_izdrzljivost_pct",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "33"
+          },
+          {
+            "fieldPath": "priorityIzgledPct",
+            "columnName": "priority_izgled_pct",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "33"
+          },
+          {
+            "fieldPath": "priorityTiebreakGoal",
+            "columnName": "priority_tiebreak_goal",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "hashimoto",
+            "columnName": "hashimoto",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "thyroidStatus",
+            "columnName": "thyroid_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "medicalTrainingRestriction",
+            "columnName": "medical_training_restriction",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "rehabEnabled",
+            "columnName": "rehab_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "rehabText",
+            "columnName": "rehab_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Rehab podlaktice'"
+          },
+          {
+            "fieldPath": "prehabEnabled",
+            "columnName": "prehab_enabled",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "prehabText",
+            "columnName": "prehab_text",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Prehab ramena'"
+          },
+          {
+            "fieldPath": "ruleOverridesJson",
+            "columnName": "rule_overrides_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "timezone",
+            "columnName": "timezone",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'Europe/Belgrade'"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "equipment_item",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `label` TEXT, `load_g` INTEGER, `quantity` INTEGER NOT NULL DEFAULT 1, `height_cm` INTEGER, `resistance_rank` INTEGER, `available` INTEGER NOT NULL DEFAULT 1, `added_at` INTEGER NOT NULL, `retired_at` INTEGER)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loadG",
+            "columnName": "load_g",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "heightCm",
+            "columnName": "height_cm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "resistanceRank",
+            "columnName": "resistance_rank",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "available",
+            "columnName": "available",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "addedAt",
+            "columnName": "added_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "retiredAt",
+            "columnName": "retired_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_equipment_item_kind_available",
+            "unique": false,
+            "columnNames": [
+              "kind",
+              "available"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_equipment_item_kind_available` ON `${TABLE_NAME}` (`kind`, `available`)"
+          }
+        ]
+      },
+      {
+        "tableName": "user_restriction",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `target_code` TEXT, `limit_value` INTEGER, `region` TEXT, `injury_state_id` INTEGER, `active_from` TEXT NOT NULL, `active_to` TEXT, `note` TEXT, `created_at` INTEGER NOT NULL, FOREIGN KEY(`injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCode",
+            "columnName": "target_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "limitValue",
+            "columnName": "limit_value",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "region",
+            "columnName": "region",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "injuryStateId",
+            "columnName": "injury_state_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "activeFrom",
+            "columnName": "active_from",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeTo",
+            "columnName": "active_to",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_user_restriction_active_to",
+            "unique": false,
+            "columnNames": [
+              "active_to"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_restriction_active_to` ON `${TABLE_NAME}` (`active_to`)"
+          },
+          {
+            "name": "index_user_restriction_injury_state_id",
+            "unique": false,
+            "columnNames": [
+              "injury_state_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_user_restriction_injury_state_id` ON `${TABLE_NAME}` (`injury_state_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "injury_state",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "tolerated_reference",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exercise_code` TEXT NOT NULL, `variant_code` TEXT NOT NULL DEFAULT 'std', `reps_per_set` INTEGER, `total_per_session` INTEGER, `source` TEXT NOT NULL, `source_session_id` INTEGER, `injury_state_id` INTEGER, `observed_on` TEXT NOT NULL, `context_note` TEXT, `current_marker` INTEGER DEFAULT 1, `superseded_at` INTEGER, `created_at` INTEGER NOT NULL, FOREIGN KEY(`source_session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exerciseCode",
+            "columnName": "exercise_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variantCode",
+            "columnName": "variant_code",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'std'"
+          },
+          {
+            "fieldPath": "repsPerSet",
+            "columnName": "reps_per_set",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "totalPerSession",
+            "columnName": "total_per_session",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceSessionId",
+            "columnName": "source_session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "injuryStateId",
+            "columnName": "injury_state_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "observedOn",
+            "columnName": "observed_on",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "contextNote",
+            "columnName": "context_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currentMarker",
+            "columnName": "current_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "supersededAt",
+            "columnName": "superseded_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_tolerated_reference_exercise_code_variant_code_current_marker",
+            "unique": true,
+            "columnNames": [
+              "exercise_code",
+              "variant_code",
+              "current_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_tolerated_reference_exercise_code_variant_code_current_marker` ON `${TABLE_NAME}` (`exercise_code`, `variant_code`, `current_marker`)"
+          },
+          {
+            "name": "index_tolerated_reference_source_session_id",
+            "unique": false,
+            "columnNames": [
+              "source_session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tolerated_reference_source_session_id` ON `${TABLE_NAME}` (`source_session_id`)"
+          },
+          {
+            "name": "index_tolerated_reference_injury_state_id",
+            "unique": false,
+            "columnNames": [
+              "injury_state_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_tolerated_reference_injury_state_id` ON `${TABLE_NAME}` (`injury_state_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "session",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "injury_state",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "wizard_draft",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `step` TEXT NOT NULL DEFAULT 'goals', `payload_json` TEXT NOT NULL DEFAULT '{}', `macrocycle_id` INTEGER, `completion_key` TEXT NOT NULL, `started_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`), FOREIGN KEY(`macrocycle_id`) REFERENCES `macrocycle`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "step",
+            "columnName": "step",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'goals'"
+          },
+          {
+            "fieldPath": "payloadJson",
+            "columnName": "payload_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "macrocycleId",
+            "columnName": "macrocycle_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "completionKey",
+            "columnName": "completion_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAt",
+            "columnName": "started_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_wizard_draft_macrocycle_id",
+            "unique": false,
+            "columnNames": [
+              "macrocycle_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_wizard_draft_macrocycle_id` ON `${TABLE_NAME}` (`macrocycle_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "macrocycle",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "macrocycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "body_metric",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `local_date` TEXT NOT NULL, `mass_g` INTEGER NOT NULL, `source` TEXT NOT NULL DEFAULT 'manual', `created_at` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "massG",
+            "columnName": "mass_g",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'manual'"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_body_metric_local_date",
+            "unique": true,
+            "columnNames": [
+              "local_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_body_metric_local_date` ON `${TABLE_NAME}` (`local_date`)"
+          }
+        ]
+      },
+      {
+        "tableName": "rule_config",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `config_hash` TEXT NOT NULL, `engine_version` TEXT NOT NULL, `rule_config_version` TEXT NOT NULL, `overrides_json` TEXT NOT NULL DEFAULT '{}', `effective_json` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "configHash",
+            "columnName": "config_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigVersion",
+            "columnName": "rule_config_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "overridesJson",
+            "columnName": "overrides_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "effectiveJson",
+            "columnName": "effective_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rule_config_config_hash",
+            "unique": true,
+            "columnNames": [
+              "config_hash"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rule_config_config_hash` ON `${TABLE_NAME}` (`config_hash`)"
+          }
+        ]
+      },
+      {
+        "tableName": "state_transition",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `idempotency_key` TEXT NOT NULL, `command` TEXT NOT NULL, `status` TEXT NOT NULL, `entity_type` TEXT NOT NULL, `entity_id` INTEGER NOT NULL, `from_state` TEXT, `to_state` TEXT, `reason_code` TEXT, `source` TEXT NOT NULL, `result_json` TEXT NOT NULL DEFAULT '{}', `occurred_at` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "idempotencyKey",
+            "columnName": "idempotency_key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "command",
+            "columnName": "command",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromState",
+            "columnName": "from_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "toState",
+            "columnName": "to_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resultJson",
+            "columnName": "result_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "occurredAt",
+            "columnName": "occurred_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_state_transition_idempotency_key",
+            "unique": true,
+            "columnNames": [
+              "idempotency_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_state_transition_idempotency_key` ON `${TABLE_NAME}` (`idempotency_key`)"
+          },
+          {
+            "name": "index_state_transition_entity_type_entity_id_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id",
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_state_transition_entity_type_entity_id_occurred_at` ON `${TABLE_NAME}` (`entity_type`, `entity_id`, `occurred_at`)"
+          },
+          {
+            "name": "index_state_transition_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_state_transition_occurred_at` ON `${TABLE_NAME}` (`occurred_at`)"
+          }
+        ]
+      },
+      {
+        "tableName": "audit_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `state_transition_id` INTEGER, `entity_type` TEXT NOT NULL, `entity_id` INTEGER NOT NULL, `event` TEXT NOT NULL, `from_state` TEXT, `to_state` TEXT, `reason_code` TEXT, `source` TEXT NOT NULL, `details_json` TEXT NOT NULL DEFAULT '{}', `engine_version` TEXT, `occurred_at` INTEGER NOT NULL, `local_date` TEXT NOT NULL, FOREIGN KEY(`state_transition_id`) REFERENCES `state_transition`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "stateTransitionId",
+            "columnName": "state_transition_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "entityType",
+            "columnName": "entity_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entityId",
+            "columnName": "entity_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "event",
+            "columnName": "event",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromState",
+            "columnName": "from_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "toState",
+            "columnName": "to_state",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "detailsJson",
+            "columnName": "details_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "occurredAt",
+            "columnName": "occurred_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_audit_log_entity_type_entity_id_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "entity_type",
+              "entity_id",
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_log_entity_type_entity_id_occurred_at` ON `${TABLE_NAME}` (`entity_type`, `entity_id`, `occurred_at`)"
+          },
+          {
+            "name": "index_audit_log_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_log_occurred_at` ON `${TABLE_NAME}` (`occurred_at`)"
+          },
+          {
+            "name": "index_audit_log_state_transition_id",
+            "unique": false,
+            "columnNames": [
+              "state_transition_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_audit_log_state_transition_id` ON `${TABLE_NAME}` (`state_transition_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "state_transition",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "state_transition_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "macrocycle",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `status` TEXT NOT NULL DEFAULT 'draft', `horizon_weeks` INTEGER NOT NULL, `start_date` TEXT NOT NULL, `target_end_date` TEXT NOT NULL, `planned_end_date` TEXT, `actual_end_date` TEXT, `current_revision_id` INTEGER, `previous_macrocycle_id` INTEGER, `active_marker` INTEGER DEFAULT 1, `created_at` INTEGER NOT NULL, `activated_at` INTEGER, `completed_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`current_revision_id`) REFERENCES `macrocycle_revision`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`previous_macrocycle_id`) REFERENCES `macrocycle`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'draft'"
+          },
+          {
+            "fieldPath": "horizonWeeks",
+            "columnName": "horizon_weeks",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "start_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetEndDate",
+            "columnName": "target_end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedEndDate",
+            "columnName": "planned_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actualEndDate",
+            "columnName": "actual_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currentRevisionId",
+            "columnName": "current_revision_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "previousMacrocycleId",
+            "columnName": "previous_macrocycle_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "activeMarker",
+            "columnName": "active_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activatedAt",
+            "columnName": "activated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "completedAt",
+            "columnName": "completed_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_macrocycle_active_marker",
+            "unique": true,
+            "columnNames": [
+              "active_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_macrocycle_active_marker` ON `${TABLE_NAME}` (`active_marker`)"
+          },
+          {
+            "name": "index_macrocycle_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_macrocycle_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_macrocycle_current_revision_id",
+            "unique": false,
+            "columnNames": [
+              "current_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_macrocycle_current_revision_id` ON `${TABLE_NAME}` (`current_revision_id`)"
+          },
+          {
+            "name": "index_macrocycle_previous_macrocycle_id",
+            "unique": false,
+            "columnNames": [
+              "previous_macrocycle_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_macrocycle_previous_macrocycle_id` ON `${TABLE_NAME}` (`previous_macrocycle_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "macrocycle_revision",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "current_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "macrocycle",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "previous_macrocycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "macrocycle_revision",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `macrocycle_id` INTEGER NOT NULL, `revision_no` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'proposed', `reason_code` TEXT NOT NULL, `source` TEXT NOT NULL, `priority_max_pct` INTEGER NOT NULL, `priority_izdrzljivost_pct` INTEGER NOT NULL, `priority_izgled_pct` INTEGER NOT NULL, `horizon_weeks` INTEGER NOT NULL, `planned_end_date` TEXT NOT NULL, `planned_cycles_json` TEXT NOT NULL, `deficit_json` TEXT NOT NULL DEFAULT '{}', `explanation` TEXT NOT NULL, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `inputs_json` TEXT NOT NULL, `inputs_hash` TEXT NOT NULL, `based_on_version` INTEGER NOT NULL, `open_marker` INTEGER DEFAULT 1, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`macrocycle_id`) REFERENCES `macrocycle`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "macrocycleId",
+            "columnName": "macrocycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionNo",
+            "columnName": "revision_no",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priorityMaxPct",
+            "columnName": "priority_max_pct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priorityIzdrzljivostPct",
+            "columnName": "priority_izdrzljivost_pct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priorityIzgledPct",
+            "columnName": "priority_izgled_pct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "horizonWeeks",
+            "columnName": "horizon_weeks",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedEndDate",
+            "columnName": "planned_end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedCyclesJson",
+            "columnName": "planned_cycles_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deficitJson",
+            "columnName": "deficit_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inputsJson",
+            "columnName": "inputs_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inputsHash",
+            "columnName": "inputs_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basedOnVersion",
+            "columnName": "based_on_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_macrocycle_revision_macrocycle_id_revision_no",
+            "unique": true,
+            "columnNames": [
+              "macrocycle_id",
+              "revision_no"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_macrocycle_revision_macrocycle_id_revision_no` ON `${TABLE_NAME}` (`macrocycle_id`, `revision_no`)"
+          },
+          {
+            "name": "index_macrocycle_revision_macrocycle_id_open_marker",
+            "unique": true,
+            "columnNames": [
+              "macrocycle_id",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_macrocycle_revision_macrocycle_id_open_marker` ON `${TABLE_NAME}` (`macrocycle_id`, `open_marker`)"
+          },
+          {
+            "name": "index_macrocycle_revision_macrocycle_id_status",
+            "unique": false,
+            "columnNames": [
+              "macrocycle_id",
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_macrocycle_revision_macrocycle_id_status` ON `${TABLE_NAME}` (`macrocycle_id`, `status`)"
+          },
+          {
+            "name": "index_macrocycle_revision_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_macrocycle_revision_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "macrocycle",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "macrocycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "cycle",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `macrocycle_id` INTEGER NOT NULL, `macrocycle_revision_id` INTEGER NOT NULL, `sequence_no` INTEGER NOT NULL, `goal` TEXT NOT NULL, `template_id` TEXT NOT NULL, `template_version` TEXT NOT NULL, `status` TEXT NOT NULL DEFAULT 'proposed', `development_weeks` INTEGER NOT NULL, `template_week_cursor` INTEGER, `planned_start_date` TEXT NOT NULL, `planned_end_date` TEXT NOT NULL, `start_date` TEXT, `end_date` TEXT, `schedule_snapshot_json` TEXT, `plan_marker` INTEGER DEFAULT 1, `active_marker` INTEGER, `initial_battery_id` INTEGER, `retest_battery_id` INTEGER, `current_plan_version_id` INTEGER, `previous_cycle_id` INTEGER, `engine_version` TEXT, `evaluation_json` TEXT, `evaluated_at` INTEGER, `created_at` INTEGER NOT NULL, `activated_at` INTEGER, `completed_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`macrocycle_id`) REFERENCES `macrocycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`macrocycle_revision_id`) REFERENCES `macrocycle_revision`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`initial_battery_id`) REFERENCES `test_battery`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`retest_battery_id`) REFERENCES `test_battery`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`current_plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`previous_cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "macrocycleId",
+            "columnName": "macrocycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "macrocycleRevisionId",
+            "columnName": "macrocycle_revision_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sequenceNo",
+            "columnName": "sequence_no",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "goal",
+            "columnName": "goal",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateId",
+            "columnName": "template_id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateVersion",
+            "columnName": "template_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "developmentWeeks",
+            "columnName": "development_weeks",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateWeekCursor",
+            "columnName": "template_week_cursor",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "plannedStartDate",
+            "columnName": "planned_start_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedEndDate",
+            "columnName": "planned_end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "start_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "endDate",
+            "columnName": "end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "scheduleSnapshotJson",
+            "columnName": "schedule_snapshot_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "planMarker",
+            "columnName": "plan_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "activeMarker",
+            "columnName": "active_marker",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "initialBatteryId",
+            "columnName": "initial_battery_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "retestBatteryId",
+            "columnName": "retest_battery_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "currentPlanVersionId",
+            "columnName": "current_plan_version_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "previousCycleId",
+            "columnName": "previous_cycle_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "evaluationJson",
+            "columnName": "evaluation_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "evaluatedAt",
+            "columnName": "evaluated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activatedAt",
+            "columnName": "activated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "completedAt",
+            "columnName": "completed_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_cycle_macrocycle_id_sequence_no_plan_marker",
+            "unique": true,
+            "columnNames": [
+              "macrocycle_id",
+              "sequence_no",
+              "plan_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_cycle_macrocycle_id_sequence_no_plan_marker` ON `${TABLE_NAME}` (`macrocycle_id`, `sequence_no`, `plan_marker`)"
+          },
+          {
+            "name": "index_cycle_active_marker",
+            "unique": true,
+            "columnNames": [
+              "active_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_cycle_active_marker` ON `${TABLE_NAME}` (`active_marker`)"
+          },
+          {
+            "name": "index_cycle_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_cycle_macrocycle_revision_id",
+            "unique": false,
+            "columnNames": [
+              "macrocycle_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_macrocycle_revision_id` ON `${TABLE_NAME}` (`macrocycle_revision_id`)"
+          },
+          {
+            "name": "index_cycle_initial_battery_id",
+            "unique": false,
+            "columnNames": [
+              "initial_battery_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_initial_battery_id` ON `${TABLE_NAME}` (`initial_battery_id`)"
+          },
+          {
+            "name": "index_cycle_retest_battery_id",
+            "unique": false,
+            "columnNames": [
+              "retest_battery_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_retest_battery_id` ON `${TABLE_NAME}` (`retest_battery_id`)"
+          },
+          {
+            "name": "index_cycle_current_plan_version_id",
+            "unique": false,
+            "columnNames": [
+              "current_plan_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_current_plan_version_id` ON `${TABLE_NAME}` (`current_plan_version_id`)"
+          },
+          {
+            "name": "index_cycle_previous_cycle_id",
+            "unique": false,
+            "columnNames": [
+              "previous_cycle_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_cycle_previous_cycle_id` ON `${TABLE_NAME}` (`previous_cycle_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "macrocycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "macrocycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "macrocycle_revision",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "macrocycle_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "test_battery",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "initial_battery_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "test_battery",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "retest_battery_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "current_plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "cycle",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "previous_cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "test_battery",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycle_id` INTEGER NOT NULL, `kind` TEXT NOT NULL, `status` TEXT NOT NULL DEFAULT 'planned', `start_date` TEXT NOT NULL, `end_date` TEXT NOT NULL, `readiness_outcome` TEXT, `readiness_evaluated_at` INTEGER, `required_codes_json` TEXT NOT NULL DEFAULT '[]', `locked_at` INTEGER, `created_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'planned'"
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "start_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endDate",
+            "columnName": "end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "readinessOutcome",
+            "columnName": "readiness_outcome",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "readinessEvaluatedAt",
+            "columnName": "readiness_evaluated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "requiredCodesJson",
+            "columnName": "required_codes_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "lockedAt",
+            "columnName": "locked_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_test_battery_cycle_id_kind",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "kind"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_battery_cycle_id_kind` ON `${TABLE_NAME}` (`cycle_id`, `kind`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "test_observation",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `battery_id` INTEGER NOT NULL, `session_id` INTEGER, `plan_block_id` INTEGER, `reference_observation_id` INTEGER, `test_code` TEXT NOT NULL, `protocol_code` TEXT NOT NULL, `protocol_version` INTEGER NOT NULL, `exercise_code` TEXT NOT NULL, `method` TEXT NOT NULL, `result_status` TEXT NOT NULL, `observed_reps` INTEGER, `observed_level` INTEGER, `reported_rir` INTEGER, `estimated_max` INTEGER, `band_label` TEXT, `support_height_cm` INTEGER, `tempo` TEXT, `body_mass_g` INTEGER, `conditions_hash` TEXT NOT NULL, `comparability` TEXT NOT NULL DEFAULT 'unknown', `deferred_reason_code` TEXT, `note` TEXT, `observed_at` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`battery_id`) REFERENCES `test_battery`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`plan_block_id`) REFERENCES `plan_block`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`reference_observation_id`) REFERENCES `test_observation`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batteryId",
+            "columnName": "battery_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "planBlockId",
+            "columnName": "plan_block_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "referenceObservationId",
+            "columnName": "reference_observation_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "testCode",
+            "columnName": "test_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "protocolCode",
+            "columnName": "protocol_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "protocolVersion",
+            "columnName": "protocol_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exerciseCode",
+            "columnName": "exercise_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "method",
+            "columnName": "method",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resultStatus",
+            "columnName": "result_status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "observedReps",
+            "columnName": "observed_reps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "observedLevel",
+            "columnName": "observed_level",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reportedRir",
+            "columnName": "reported_rir",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "estimatedMax",
+            "columnName": "estimated_max",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bandLabel",
+            "columnName": "band_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "supportHeightCm",
+            "columnName": "support_height_cm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tempo",
+            "columnName": "tempo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "bodyMassG",
+            "columnName": "body_mass_g",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conditionsHash",
+            "columnName": "conditions_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comparability",
+            "columnName": "comparability",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'unknown'"
+          },
+          {
+            "fieldPath": "deferredReasonCode",
+            "columnName": "deferred_reason_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "observedAt",
+            "columnName": "observed_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_test_observation_battery_id_test_code",
+            "unique": true,
+            "columnNames": [
+              "battery_id",
+              "test_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_test_observation_battery_id_test_code` ON `${TABLE_NAME}` (`battery_id`, `test_code`)"
+          },
+          {
+            "name": "index_test_observation_test_code_observed_at",
+            "unique": false,
+            "columnNames": [
+              "test_code",
+              "observed_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_observation_test_code_observed_at` ON `${TABLE_NAME}` (`test_code`, `observed_at`)"
+          },
+          {
+            "name": "index_test_observation_conditions_hash",
+            "unique": false,
+            "columnNames": [
+              "conditions_hash"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_observation_conditions_hash` ON `${TABLE_NAME}` (`conditions_hash`)"
+          },
+          {
+            "name": "index_test_observation_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_observation_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_test_observation_plan_block_id",
+            "unique": false,
+            "columnNames": [
+              "plan_block_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_observation_plan_block_id` ON `${TABLE_NAME}` (`plan_block_id`)"
+          },
+          {
+            "name": "index_test_observation_reference_observation_id",
+            "unique": false,
+            "columnNames": [
+              "reference_observation_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_test_observation_reference_observation_id` ON `${TABLE_NAME}` (`reference_observation_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "test_battery",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "battery_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "session",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_block",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_block_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "test_observation",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "reference_observation_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "training_max_revision",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `base_code` TEXT NOT NULL, `value` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'proposed', `reason` TEXT NOT NULL, `source` TEXT NOT NULL, `source_observation_id` INTEGER, `derived_from_code` TEXT, `factor_bp` INTEGER, `conservative_factor_bp` INTEGER, `band_label` TEXT, `previous_revision_id` INTEGER, `cycle_id` INTEGER, `effective_from` TEXT NOT NULL, `explanation` TEXT, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `open_marker` INTEGER DEFAULT 1, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`source_observation_id`) REFERENCES `test_observation`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`previous_revision_id`) REFERENCES `training_max_revision`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseCode",
+            "columnName": "base_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "reason",
+            "columnName": "reason",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceObservationId",
+            "columnName": "source_observation_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "derivedFromCode",
+            "columnName": "derived_from_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "factorBp",
+            "columnName": "factor_bp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "conservativeFactorBp",
+            "columnName": "conservative_factor_bp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bandLabel",
+            "columnName": "band_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "previousRevisionId",
+            "columnName": "previous_revision_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_training_max_revision_base_code_open_marker",
+            "unique": true,
+            "columnNames": [
+              "base_code",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_training_max_revision_base_code_open_marker` ON `${TABLE_NAME}` (`base_code`, `open_marker`)"
+          },
+          {
+            "name": "index_training_max_revision_base_code_status_effective_from",
+            "unique": false,
+            "columnNames": [
+              "base_code",
+              "status",
+              "effective_from"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_training_max_revision_base_code_status_effective_from` ON `${TABLE_NAME}` (`base_code`, `status`, `effective_from`)"
+          },
+          {
+            "name": "index_training_max_revision_source_observation_id",
+            "unique": false,
+            "columnNames": [
+              "source_observation_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_training_max_revision_source_observation_id` ON `${TABLE_NAME}` (`source_observation_id`)"
+          },
+          {
+            "name": "index_training_max_revision_previous_revision_id",
+            "unique": false,
+            "columnNames": [
+              "previous_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_training_max_revision_previous_revision_id` ON `${TABLE_NAME}` (`previous_revision_id`)"
+          },
+          {
+            "name": "index_training_max_revision_cycle_id",
+            "unique": false,
+            "columnNames": [
+              "cycle_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_training_max_revision_cycle_id` ON `${TABLE_NAME}` (`cycle_id`)"
+          },
+          {
+            "name": "index_training_max_revision_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_training_max_revision_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "test_observation",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_observation_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "training_max_revision",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "previous_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "cycle",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_version",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycle_id` INTEGER NOT NULL, `revision_no` INTEGER NOT NULL, `kind` TEXT NOT NULL, `status` TEXT NOT NULL DEFAULT 'proposed', `scope` TEXT NOT NULL DEFAULT 'cycle', `parent_version_id` INTEGER, `effective_from` TEXT NOT NULL, `effective_to` TEXT, `reason_code` TEXT NOT NULL, `source` TEXT NOT NULL, `explanation` TEXT, `diff_summary_json` TEXT NOT NULL DEFAULT '{}', `engine_version` TEXT NOT NULL, `template_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `inputs_json` TEXT NOT NULL, `inputs_hash` TEXT NOT NULL, `output_hash` TEXT NOT NULL, `based_on_version` INTEGER NOT NULL, `open_marker` INTEGER DEFAULT 1, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `decided_by` TEXT, `pruned_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`parent_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "revisionNo",
+            "columnName": "revision_no",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "scope",
+            "columnName": "scope",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'cycle'"
+          },
+          {
+            "fieldPath": "parentVersionId",
+            "columnName": "parent_version_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "effectiveTo",
+            "columnName": "effective_to",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "diffSummaryJson",
+            "columnName": "diff_summary_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateVersion",
+            "columnName": "template_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inputsJson",
+            "columnName": "inputs_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inputsHash",
+            "columnName": "inputs_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "outputHash",
+            "columnName": "output_hash",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basedOnVersion",
+            "columnName": "based_on_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "decidedBy",
+            "columnName": "decided_by",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "prunedAt",
+            "columnName": "pruned_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_version_cycle_id_revision_no",
+            "unique": true,
+            "columnNames": [
+              "cycle_id",
+              "revision_no"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_version_cycle_id_revision_no` ON `${TABLE_NAME}` (`cycle_id`, `revision_no`)"
+          },
+          {
+            "name": "index_plan_version_cycle_id_open_marker",
+            "unique": true,
+            "columnNames": [
+              "cycle_id",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_version_cycle_id_open_marker` ON `${TABLE_NAME}` (`cycle_id`, `open_marker`)"
+          },
+          {
+            "name": "index_plan_version_cycle_id_status",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_version_cycle_id_status` ON `${TABLE_NAME}` (`cycle_id`, `status`)"
+          },
+          {
+            "name": "index_plan_version_parent_version_id",
+            "unique": false,
+            "columnNames": [
+              "parent_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_version_parent_version_id` ON `${TABLE_NAME}` (`parent_version_id`)"
+          },
+          {
+            "name": "index_plan_version_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_version_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "parent_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_version_training_max",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`plan_version_id` INTEGER NOT NULL, `base_code` TEXT NOT NULL, `training_max_revision_id` INTEGER NOT NULL, PRIMARY KEY(`plan_version_id`, `base_code`), FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`training_max_revision_id`) REFERENCES `training_max_revision`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseCode",
+            "columnName": "base_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trainingMaxRevisionId",
+            "columnName": "training_max_revision_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "plan_version_id",
+            "base_code"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_version_training_max_training_max_revision_id",
+            "unique": false,
+            "columnNames": [
+              "training_max_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_version_training_max_training_max_revision_id` ON `${TABLE_NAME}` (`training_max_revision_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plan_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "training_max_revision",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "training_max_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_week",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_version_id` INTEGER NOT NULL, `cycle_id` INTEGER NOT NULL, `week_index` INTEGER NOT NULL, `week_kind` TEXT NOT NULL, `template_week` INTEGER, `start_date` TEXT NOT NULL, `end_date` TEXT NOT NULL, `recovery_phase_id` INTEGER, `omitted_json` TEXT NOT NULL DEFAULT '[]', FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`recovery_phase_id`) REFERENCES `recovery_phase`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weekIndex",
+            "columnName": "week_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weekKind",
+            "columnName": "week_kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateWeek",
+            "columnName": "template_week",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startDate",
+            "columnName": "start_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "endDate",
+            "columnName": "end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "recoveryPhaseId",
+            "columnName": "recovery_phase_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "omittedJson",
+            "columnName": "omitted_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_week_plan_version_id_week_index",
+            "unique": true,
+            "columnNames": [
+              "plan_version_id",
+              "week_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_week_plan_version_id_week_index` ON `${TABLE_NAME}` (`plan_version_id`, `week_index`)"
+          },
+          {
+            "name": "index_plan_week_cycle_id_week_index",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "week_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_week_cycle_id_week_index` ON `${TABLE_NAME}` (`cycle_id`, `week_index`)"
+          },
+          {
+            "name": "index_plan_week_recovery_phase_id",
+            "unique": false,
+            "columnNames": [
+              "recovery_phase_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_week_recovery_phase_id` ON `${TABLE_NAME}` (`recovery_phase_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plan_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "recovery_phase",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "recovery_phase_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_day",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycle_id` INTEGER NOT NULL, `plan_version_id` INTEGER NOT NULL, `plan_week_id` INTEGER NOT NULL, `layer` TEXT NOT NULL DEFAULT 'plan', `session_id` INTEGER, `source_plan_day_id` INTEGER, `date` TEXT NOT NULL, `week_index` INTEGER NOT NULL, `day_type` TEXT NOT NULL, `day_role` TEXT NOT NULL, `title` TEXT NOT NULL, `template_week` INTEGER, `template_day` INTEGER, `elbow_phase` TEXT, `dips_phase` TEXT, `notes` TEXT, `provenance_json` TEXT NOT NULL DEFAULT '[]', `current_marker` INTEGER, `superseded_at` INTEGER, `superseded_by_version_id` INTEGER, FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plan_week_id`) REFERENCES `plan_week`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`source_plan_day_id`) REFERENCES `plan_day`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`superseded_by_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planWeekId",
+            "columnName": "plan_week_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "layer",
+            "columnName": "layer",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'plan'"
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sourcePlanDayId",
+            "columnName": "source_plan_day_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "weekIndex",
+            "columnName": "week_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayType",
+            "columnName": "day_type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dayRole",
+            "columnName": "day_role",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "templateWeek",
+            "columnName": "template_week",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "templateDay",
+            "columnName": "template_day",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "elbowPhase",
+            "columnName": "elbow_phase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "dipsPhase",
+            "columnName": "dips_phase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenanceJson",
+            "columnName": "provenance_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "currentMarker",
+            "columnName": "current_marker",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "supersededAt",
+            "columnName": "superseded_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "supersededByVersionId",
+            "columnName": "superseded_by_version_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_day_cycle_id_date_current_marker",
+            "unique": true,
+            "columnNames": [
+              "cycle_id",
+              "date",
+              "current_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_day_cycle_id_date_current_marker` ON `${TABLE_NAME}` (`cycle_id`, `date`, `current_marker`)"
+          },
+          {
+            "name": "index_plan_day_session_id",
+            "unique": true,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_day_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_plan_day_cycle_id_date",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_day_cycle_id_date` ON `${TABLE_NAME}` (`cycle_id`, `date`)"
+          },
+          {
+            "name": "index_plan_day_plan_version_id",
+            "unique": false,
+            "columnNames": [
+              "plan_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_day_plan_version_id` ON `${TABLE_NAME}` (`plan_version_id`)"
+          },
+          {
+            "name": "index_plan_day_plan_week_id",
+            "unique": false,
+            "columnNames": [
+              "plan_week_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_day_plan_week_id` ON `${TABLE_NAME}` (`plan_week_id`)"
+          },
+          {
+            "name": "index_plan_day_source_plan_day_id",
+            "unique": false,
+            "columnNames": [
+              "source_plan_day_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_day_source_plan_day_id` ON `${TABLE_NAME}` (`source_plan_day_id`)"
+          },
+          {
+            "name": "index_plan_day_superseded_by_version_id",
+            "unique": false,
+            "columnNames": [
+              "superseded_by_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_day_superseded_by_version_id` ON `${TABLE_NAME}` (`superseded_by_version_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_week",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_week_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "session",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_day",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_plan_day_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "superseded_by_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_block",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_day_id` INTEGER NOT NULL, `position` INTEGER NOT NULL, `kind` TEXT NOT NULL, `label` TEXT, `sets` INTEGER, `rest_kind` TEXT NOT NULL, `rest_sec` INTEGER, `rest_per_rep_sec` INTEGER, `emom_interval_sec` INTEGER, `text` TEXT, `meta_json` TEXT NOT NULL DEFAULT '{}', `provenance_json` TEXT NOT NULL DEFAULT '[]', `source_block_id` INTEGER, FOREIGN KEY(`plan_day_id`) REFERENCES `plan_day`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`source_block_id`) REFERENCES `plan_block`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planDayId",
+            "columnName": "plan_day_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sets",
+            "columnName": "sets",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "restKind",
+            "columnName": "rest_kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "restSec",
+            "columnName": "rest_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "restPerRepSec",
+            "columnName": "rest_per_rep_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "emomIntervalSec",
+            "columnName": "emom_interval_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "metaJson",
+            "columnName": "meta_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "provenanceJson",
+            "columnName": "provenance_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sourceBlockId",
+            "columnName": "source_block_id",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_block_plan_day_id_position",
+            "unique": true,
+            "columnNames": [
+              "plan_day_id",
+              "position"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_block_plan_day_id_position` ON `${TABLE_NAME}` (`plan_day_id`, `position`)"
+          },
+          {
+            "name": "index_plan_block_source_block_id",
+            "unique": false,
+            "columnNames": [
+              "source_block_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_block_source_block_id` ON `${TABLE_NAME}` (`source_block_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plan_day",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_day_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_block",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_block_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_item",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_block_id` INTEGER NOT NULL, `position` INTEGER NOT NULL, `exercise_code` TEXT NOT NULL, `variant_code` TEXT NOT NULL DEFAULT 'std', `role` TEXT NOT NULL DEFAULT 'main', `base_code` TEXT, `base_value` INTEGER, `training_max_revision_id` INTEGER, `pct_bp` INTEGER, `planned_pct_bp` INTEGER, `reps` INTEGER, `reps_scheme_json` TEXT, `duration_sec` INTEGER, `per_leg` INTEGER NOT NULL DEFAULT 0, `unilateral` INTEGER NOT NULL DEFAULT 0, `band_label` TEXT, `load_g` INTEGER, `support_height_cm` INTEGER, `tempo` TEXT, `target_rir` INTEGER, `rep_range_min` INTEGER, `rep_range_max` INTEGER, `substituted_from` TEXT, `rehab_substitution` INTEGER NOT NULL DEFAULT 0, `note` TEXT, `provenance_json` TEXT NOT NULL DEFAULT '[]', `source_item_id` INTEGER, `cancelled_from_set` INTEGER, `cancel_reason_code` TEXT, FOREIGN KEY(`plan_block_id`) REFERENCES `plan_block`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`training_max_revision_id`) REFERENCES `training_max_revision`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`source_item_id`) REFERENCES `plan_item`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planBlockId",
+            "columnName": "plan_block_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exerciseCode",
+            "columnName": "exercise_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variantCode",
+            "columnName": "variant_code",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'std'"
+          },
+          {
+            "fieldPath": "role",
+            "columnName": "role",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'main'"
+          },
+          {
+            "fieldPath": "baseCode",
+            "columnName": "base_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "baseValue",
+            "columnName": "base_value",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "trainingMaxRevisionId",
+            "columnName": "training_max_revision_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "pctBp",
+            "columnName": "pct_bp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "plannedPctBp",
+            "columnName": "planned_pct_bp",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reps",
+            "columnName": "reps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "repsSchemeJson",
+            "columnName": "reps_scheme_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "durationSec",
+            "columnName": "duration_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "perLeg",
+            "columnName": "per_leg",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "unilateral",
+            "columnName": "unilateral",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "bandLabel",
+            "columnName": "band_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loadG",
+            "columnName": "load_g",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "supportHeightCm",
+            "columnName": "support_height_cm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tempo",
+            "columnName": "tempo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetRir",
+            "columnName": "target_rir",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "repRangeMin",
+            "columnName": "rep_range_min",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "repRangeMax",
+            "columnName": "rep_range_max",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "substitutedFrom",
+            "columnName": "substituted_from",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rehabSubstitution",
+            "columnName": "rehab_substitution",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "provenanceJson",
+            "columnName": "provenance_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "sourceItemId",
+            "columnName": "source_item_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cancelledFromSet",
+            "columnName": "cancelled_from_set",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cancelReasonCode",
+            "columnName": "cancel_reason_code",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_item_plan_block_id_position",
+            "unique": true,
+            "columnNames": [
+              "plan_block_id",
+              "position"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_plan_item_plan_block_id_position` ON `${TABLE_NAME}` (`plan_block_id`, `position`)"
+          },
+          {
+            "name": "index_plan_item_exercise_code",
+            "unique": false,
+            "columnNames": [
+              "exercise_code"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_item_exercise_code` ON `${TABLE_NAME}` (`exercise_code`)"
+          },
+          {
+            "name": "index_plan_item_training_max_revision_id",
+            "unique": false,
+            "columnNames": [
+              "training_max_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_item_training_max_revision_id` ON `${TABLE_NAME}` (`training_max_revision_id`)"
+          },
+          {
+            "name": "index_plan_item_source_item_id",
+            "unique": false,
+            "columnNames": [
+              "source_item_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_item_source_item_id` ON `${TABLE_NAME}` (`source_item_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plan_block",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_block_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "training_max_revision",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "training_max_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_item",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_item_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "session",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycle_id` INTEGER NOT NULL, `local_date` TEXT NOT NULL, `plan_day_id` INTEGER NOT NULL, `status` TEXT NOT NULL DEFAULT 'planned', `readiness_log_id` INTEGER, `readiness_status` TEXT, `readiness_reasons_json` TEXT NOT NULL DEFAULT '[]', `engine_version` TEXT, `rule_config_id` INTEGER, `started_at` INTEGER, `ended_at` INTEGER, `duration_min` INTEGER, `session_rpe` INTEGER, `end_reason` TEXT, `skip_reason` TEXT, `note` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`plan_day_id`) REFERENCES `plan_day`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`readiness_log_id`) REFERENCES `readiness_log`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planDayId",
+            "columnName": "plan_day_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'planned'"
+          },
+          {
+            "fieldPath": "readinessLogId",
+            "columnName": "readiness_log_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "readinessStatus",
+            "columnName": "readiness_status",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "readinessReasonsJson",
+            "columnName": "readiness_reasons_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "startedAt",
+            "columnName": "started_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "endedAt",
+            "columnName": "ended_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "durationMin",
+            "columnName": "duration_min",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sessionRpe",
+            "columnName": "session_rpe",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "endReason",
+            "columnName": "end_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "skipReason",
+            "columnName": "skip_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_session_local_date",
+            "unique": true,
+            "columnNames": [
+              "local_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_session_local_date` ON `${TABLE_NAME}` (`local_date`)"
+          },
+          {
+            "name": "index_session_cycle_id_local_date",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "local_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_cycle_id_local_date` ON `${TABLE_NAME}` (`cycle_id`, `local_date`)"
+          },
+          {
+            "name": "index_session_plan_day_id",
+            "unique": false,
+            "columnNames": [
+              "plan_day_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_plan_day_id` ON `${TABLE_NAME}` (`plan_day_id`)"
+          },
+          {
+            "name": "index_session_status",
+            "unique": false,
+            "columnNames": [
+              "status"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_status` ON `${TABLE_NAME}` (`status`)"
+          },
+          {
+            "name": "index_session_readiness_log_id",
+            "unique": false,
+            "columnNames": [
+              "readiness_log_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_readiness_log_id` ON `${TABLE_NAME}` (`readiness_log_id`)"
+          },
+          {
+            "name": "index_session_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_session_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_day",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_day_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "readiness_log",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "readiness_log_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "set_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `plan_item_id` INTEGER NOT NULL, `session_id` INTEGER NOT NULL, `set_index` INTEGER NOT NULL, `target_reps` INTEGER, `target_duration_sec` INTEGER, `actual_reps` INTEGER, `actual_duration_sec` INTEGER, `done` INTEGER NOT NULL DEFAULT 1, `skip_reason` TEXT, `rir` INTEGER, `is_rir_reference` INTEGER NOT NULL DEFAULT 0, `technique_ok` INTEGER, `load_g` INTEGER, `support_height_cm` INTEGER, `band_label` TEXT, `logged_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`plan_item_id`) REFERENCES `plan_item`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planItemId",
+            "columnName": "plan_item_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "setIndex",
+            "columnName": "set_index",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetReps",
+            "columnName": "target_reps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "targetDurationSec",
+            "columnName": "target_duration_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "actualReps",
+            "columnName": "actual_reps",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "actualDurationSec",
+            "columnName": "actual_duration_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "done",
+            "columnName": "done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "skipReason",
+            "columnName": "skip_reason",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rir",
+            "columnName": "rir",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "isRirReference",
+            "columnName": "is_rir_reference",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "techniqueOk",
+            "columnName": "technique_ok",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "loadG",
+            "columnName": "load_g",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "supportHeightCm",
+            "columnName": "support_height_cm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bandLabel",
+            "columnName": "band_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loggedAt",
+            "columnName": "logged_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_set_log_plan_item_id_set_index",
+            "unique": true,
+            "columnNames": [
+              "plan_item_id",
+              "set_index"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_set_log_plan_item_id_set_index` ON `${TABLE_NAME}` (`plan_item_id`, `set_index`)"
+          },
+          {
+            "name": "index_set_log_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_set_log_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "plan_item",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_item_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "session",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "plan_adjustment",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `session_id` INTEGER, `plan_version_id` INTEGER, `scope` TEXT NOT NULL, `action` TEXT NOT NULL, `plan_day_id` INTEGER, `plan_block_id` INTEGER, `plan_item_id` INTEGER, `set_index` INTEGER, `reason_code` TEXT NOT NULL, `source` TEXT NOT NULL, `before_json` TEXT, `after_json` TEXT, `explanation` TEXT, `created_at` INTEGER NOT NULL, FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plan_day_id`) REFERENCES `plan_day`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plan_block_id`) REFERENCES `plan_block`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`plan_item_id`) REFERENCES `plan_item`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "scope",
+            "columnName": "scope",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "planDayId",
+            "columnName": "plan_day_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "planBlockId",
+            "columnName": "plan_block_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "planItemId",
+            "columnName": "plan_item_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "setIndex",
+            "columnName": "set_index",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "beforeJson",
+            "columnName": "before_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "afterJson",
+            "columnName": "after_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_plan_adjustment_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_adjustment_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_plan_adjustment_plan_version_id",
+            "unique": false,
+            "columnNames": [
+              "plan_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_adjustment_plan_version_id` ON `${TABLE_NAME}` (`plan_version_id`)"
+          },
+          {
+            "name": "index_plan_adjustment_plan_day_id",
+            "unique": false,
+            "columnNames": [
+              "plan_day_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_adjustment_plan_day_id` ON `${TABLE_NAME}` (`plan_day_id`)"
+          },
+          {
+            "name": "index_plan_adjustment_plan_block_id",
+            "unique": false,
+            "columnNames": [
+              "plan_block_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_adjustment_plan_block_id` ON `${TABLE_NAME}` (`plan_block_id`)"
+          },
+          {
+            "name": "index_plan_adjustment_plan_item_id",
+            "unique": false,
+            "columnNames": [
+              "plan_item_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_plan_adjustment_plan_item_id` ON `${TABLE_NAME}` (`plan_item_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "session",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_day",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_day_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_block",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_block_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_item",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_item_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "readiness_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `local_date` TEXT NOT NULL, `sleep_min` INTEGER, `sleep_quality` INTEGER, `sleep_source` TEXT NOT NULL DEFAULT 'manual', `energy` INTEGER, `fatigue` INTEGER, `stress` INTEGER, `new_symptoms` INTEGER, `symptoms_note` TEXT, `morning_hr_bpm` INTEGER, `hr_source` TEXT, `extended_json` TEXT, `status` TEXT NOT NULL, `status_reasons_json` TEXT NOT NULL DEFAULT '[]', `input_completeness_pct` INTEGER NOT NULL, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sleepMin",
+            "columnName": "sleep_min",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sleepQuality",
+            "columnName": "sleep_quality",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "sleepSource",
+            "columnName": "sleep_source",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'manual'"
+          },
+          {
+            "fieldPath": "energy",
+            "columnName": "energy",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "fatigue",
+            "columnName": "fatigue",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "stress",
+            "columnName": "stress",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "newSymptoms",
+            "columnName": "new_symptoms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "symptomsNote",
+            "columnName": "symptoms_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "morningHrBpm",
+            "columnName": "morning_hr_bpm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hrSource",
+            "columnName": "hr_source",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "extendedJson",
+            "columnName": "extended_json",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "statusReasonsJson",
+            "columnName": "status_reasons_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "inputCompletenessPct",
+            "columnName": "input_completeness_pct",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_readiness_log_local_date",
+            "unique": true,
+            "columnNames": [
+              "local_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_readiness_log_local_date` ON `${TABLE_NAME}` (`local_date`)"
+          },
+          {
+            "name": "index_readiness_log_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_readiness_log_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "rehab_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `local_date` TEXT NOT NULL, `kind` TEXT NOT NULL, `done` INTEGER NOT NULL DEFAULT 1, `minutes` INTEGER, `dose_note` TEXT, `created_at` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "kind",
+            "columnName": "kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "done",
+            "columnName": "done",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "minutes",
+            "columnName": "minutes",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "doseNote",
+            "columnName": "dose_note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_rehab_log_local_date_kind",
+            "unique": true,
+            "columnNames": [
+              "local_date",
+              "kind"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_rehab_log_local_date_kind` ON `${TABLE_NAME}` (`local_date`, `kind`)"
+          }
+        ]
+      },
+      {
+        "tableName": "injury_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `region` TEXT NOT NULL DEFAULT 'elbow', `status` TEXT NOT NULL DEFAULT 'active', `activation_source` TEXT NOT NULL, `previous_injury_state_id` INTEGER, `safety_event_id` INTEGER, `activated_on` TEXT NOT NULL, `activated_at` INTEGER NOT NULL, `resolved_on` TEXT, `resolved_at` INTEGER, `current_l_phase` TEXT, `current_p_phase` TEXT, `l_phase_since` TEXT, `p_phase_since` TEXT, `active_marker` INTEGER DEFAULT 1, `note` TEXT, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`previous_injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`safety_event_id`) REFERENCES `safety_event`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "region",
+            "columnName": "region",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'elbow'"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'active'"
+          },
+          {
+            "fieldPath": "activationSource",
+            "columnName": "activation_source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "previousInjuryStateId",
+            "columnName": "previous_injury_state_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "safetyEventId",
+            "columnName": "safety_event_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "activatedOn",
+            "columnName": "activated_on",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activatedAt",
+            "columnName": "activated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "resolvedOn",
+            "columnName": "resolved_on",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "resolvedAt",
+            "columnName": "resolved_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "currentLPhase",
+            "columnName": "current_l_phase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "currentPPhase",
+            "columnName": "current_p_phase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "lPhaseSince",
+            "columnName": "l_phase_since",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pPhaseSince",
+            "columnName": "p_phase_since",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "activeMarker",
+            "columnName": "active_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "createdAt",
+            "columnName": "created_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_injury_state_region_active_marker",
+            "unique": true,
+            "columnNames": [
+              "region",
+              "active_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_injury_state_region_active_marker` ON `${TABLE_NAME}` (`region`, `active_marker`)"
+          },
+          {
+            "name": "index_injury_state_previous_injury_state_id",
+            "unique": false,
+            "columnNames": [
+              "previous_injury_state_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_injury_state_previous_injury_state_id` ON `${TABLE_NAME}` (`previous_injury_state_id`)"
+          },
+          {
+            "name": "index_injury_state_safety_event_id",
+            "unique": false,
+            "columnNames": [
+              "safety_event_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_injury_state_safety_event_id` ON `${TABLE_NAME}` (`safety_event_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "injury_state",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "previous_injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "safety_event",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "safety_event_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "phase_decision",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `injury_state_id` INTEGER NOT NULL, `phase_kind` TEXT NOT NULL, `from_phase` TEXT, `to_phase` TEXT NOT NULL, `decision` TEXT NOT NULL, `trigger` TEXT NOT NULL, `status` TEXT NOT NULL DEFAULT 'proposed', `evidence_json` TEXT NOT NULL DEFAULT '{}', `explanation` TEXT, `effective_from` TEXT, `plan_version_id` INTEGER, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `based_on_version` INTEGER NOT NULL, `open_marker` INTEGER DEFAULT 1, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `decided_by` TEXT, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "injuryStateId",
+            "columnName": "injury_state_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "phaseKind",
+            "columnName": "phase_kind",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fromPhase",
+            "columnName": "from_phase",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "toPhase",
+            "columnName": "to_phase",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decision",
+            "columnName": "decision",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trigger",
+            "columnName": "trigger",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "evidenceJson",
+            "columnName": "evidence_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basedOnVersion",
+            "columnName": "based_on_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "decidedBy",
+            "columnName": "decided_by",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_phase_decision_injury_state_id_phase_kind_open_marker",
+            "unique": true,
+            "columnNames": [
+              "injury_state_id",
+              "phase_kind",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_phase_decision_injury_state_id_phase_kind_open_marker` ON `${TABLE_NAME}` (`injury_state_id`, `phase_kind`, `open_marker`)"
+          },
+          {
+            "name": "index_phase_decision_injury_state_id_phase_kind_status_decided_at",
+            "unique": false,
+            "columnNames": [
+              "injury_state_id",
+              "phase_kind",
+              "status",
+              "decided_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_phase_decision_injury_state_id_phase_kind_status_decided_at` ON `${TABLE_NAME}` (`injury_state_id`, `phase_kind`, `status`, `decided_at`)"
+          },
+          {
+            "name": "index_phase_decision_plan_version_id",
+            "unique": false,
+            "columnNames": [
+              "plan_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_phase_decision_plan_version_id` ON `${TABLE_NAME}` (`plan_version_id`)"
+          },
+          {
+            "name": "index_phase_decision_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_phase_decision_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "injury_state",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "pain_log",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `reference_date` TEXT NOT NULL, `moment` TEXT NOT NULL, `region` TEXT NOT NULL, `side` TEXT NOT NULL, `location` TEXT NOT NULL DEFAULT 'opste', `score` INTEGER NOT NULL, `rom` TEXT, `function_loss` TEXT, `session_id` INTEGER, `readiness_log_id` INTEGER, `injury_state_id` INTEGER, `exercise_code` TEXT, `note` TEXT, `logged_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`readiness_log_id`) REFERENCES `readiness_log`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "referenceDate",
+            "columnName": "reference_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "moment",
+            "columnName": "moment",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "region",
+            "columnName": "region",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "side",
+            "columnName": "side",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "location",
+            "columnName": "location",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'opste'"
+          },
+          {
+            "fieldPath": "score",
+            "columnName": "score",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rom",
+            "columnName": "rom",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "functionLoss",
+            "columnName": "function_loss",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "readinessLogId",
+            "columnName": "readiness_log_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "injuryStateId",
+            "columnName": "injury_state_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "exerciseCode",
+            "columnName": "exercise_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "loggedAt",
+            "columnName": "logged_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_pain_log_reference_date_moment_region_side_location",
+            "unique": true,
+            "columnNames": [
+              "reference_date",
+              "moment",
+              "region",
+              "side",
+              "location"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_pain_log_reference_date_moment_region_side_location` ON `${TABLE_NAME}` (`reference_date`, `moment`, `region`, `side`, `location`)"
+          },
+          {
+            "name": "index_pain_log_injury_state_id_reference_date",
+            "unique": false,
+            "columnNames": [
+              "injury_state_id",
+              "reference_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pain_log_injury_state_id_reference_date` ON `${TABLE_NAME}` (`injury_state_id`, `reference_date`)"
+          },
+          {
+            "name": "index_pain_log_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pain_log_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_pain_log_readiness_log_id",
+            "unique": false,
+            "columnNames": [
+              "readiness_log_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_pain_log_readiness_log_id` ON `${TABLE_NAME}` (`readiness_log_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "session",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "readiness_log",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "readiness_log_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "injury_state",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "safety_event",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `occurred_at` INTEGER NOT NULL, `local_date` TEXT NOT NULL, `session_id` INTEGER, `symptoms_json` TEXT NOT NULL, `region` TEXT, `side` TEXT, `action` TEXT NOT NULL, `advice_code` TEXT NOT NULL, `injury_state_id` INTEGER, `acknowledged_at` INTEGER, `resolved_at` INTEGER, `note` TEXT, FOREIGN KEY(`session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`injury_state_id`) REFERENCES `injury_state`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "occurredAt",
+            "columnName": "occurred_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localDate",
+            "columnName": "local_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sessionId",
+            "columnName": "session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "symptomsJson",
+            "columnName": "symptoms_json",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "region",
+            "columnName": "region",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "side",
+            "columnName": "side",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "action",
+            "columnName": "action",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "adviceCode",
+            "columnName": "advice_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "injuryStateId",
+            "columnName": "injury_state_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "acknowledgedAt",
+            "columnName": "acknowledged_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "resolvedAt",
+            "columnName": "resolved_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_safety_event_local_date",
+            "unique": false,
+            "columnNames": [
+              "local_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_safety_event_local_date` ON `${TABLE_NAME}` (`local_date`)"
+          },
+          {
+            "name": "index_safety_event_resolved_at",
+            "unique": false,
+            "columnNames": [
+              "resolved_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_safety_event_resolved_at` ON `${TABLE_NAME}` (`resolved_at`)"
+          },
+          {
+            "name": "index_safety_event_session_id",
+            "unique": false,
+            "columnNames": [
+              "session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_safety_event_session_id` ON `${TABLE_NAME}` (`session_id`)"
+          },
+          {
+            "name": "index_safety_event_injury_state_id",
+            "unique": false,
+            "columnNames": [
+              "injury_state_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_safety_event_injury_state_id` ON `${TABLE_NAME}` (`injury_state_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "session",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "injury_state",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "injury_state_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "recovery_phase",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `cycle_id` INTEGER NOT NULL, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `planned_start_date` TEXT NOT NULL, `planned_end_date` TEXT NOT NULL, `actual_start_date` TEXT, `actual_end_date` TEXT, `paused_template_week` INTEGER, `resume_template_week` INTEGER, `merged_into_id` INTEGER, `constraints_json` TEXT NOT NULL DEFAULT '{}', `reasons_json` TEXT NOT NULL DEFAULT '[]', `readiness_outcome` TEXT, `plan_version_id` INTEGER, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `based_on_version` INTEGER NOT NULL, `open_marker` INTEGER, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `decided_by` TEXT, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`cycle_id`) REFERENCES `cycle`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`merged_into_id`) REFERENCES `recovery_phase`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`plan_version_id`) REFERENCES `plan_version`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "cycleId",
+            "columnName": "cycle_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedStartDate",
+            "columnName": "planned_start_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedEndDate",
+            "columnName": "planned_end_date",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "actualStartDate",
+            "columnName": "actual_start_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "actualEndDate",
+            "columnName": "actual_end_date",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "pausedTemplateWeek",
+            "columnName": "paused_template_week",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "resumeTemplateWeek",
+            "columnName": "resume_template_week",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "mergedIntoId",
+            "columnName": "merged_into_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "constraintsJson",
+            "columnName": "constraints_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'{}'"
+          },
+          {
+            "fieldPath": "reasonsJson",
+            "columnName": "reasons_json",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'[]'"
+          },
+          {
+            "fieldPath": "readinessOutcome",
+            "columnName": "readiness_outcome",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "planVersionId",
+            "columnName": "plan_version_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "basedOnVersion",
+            "columnName": "based_on_version",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "decidedBy",
+            "columnName": "decided_by",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_recovery_phase_cycle_id_open_marker",
+            "unique": true,
+            "columnNames": [
+              "cycle_id",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_recovery_phase_cycle_id_open_marker` ON `${TABLE_NAME}` (`cycle_id`, `open_marker`)"
+          },
+          {
+            "name": "index_recovery_phase_cycle_id_planned_start_date",
+            "unique": false,
+            "columnNames": [
+              "cycle_id",
+              "planned_start_date"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_recovery_phase_cycle_id_planned_start_date` ON `${TABLE_NAME}` (`cycle_id`, `planned_start_date`)"
+          },
+          {
+            "name": "index_recovery_phase_merged_into_id",
+            "unique": false,
+            "columnNames": [
+              "merged_into_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_recovery_phase_merged_into_id` ON `${TABLE_NAME}` (`merged_into_id`)"
+          },
+          {
+            "name": "index_recovery_phase_plan_version_id",
+            "unique": false,
+            "columnNames": [
+              "plan_version_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_recovery_phase_plan_version_id` ON `${TABLE_NAME}` (`plan_version_id`)"
+          },
+          {
+            "name": "index_recovery_phase_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_recovery_phase_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "cycle",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "cycle_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "recovery_phase",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "merged_into_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "plan_version",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "plan_version_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "specialization_target",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `muscle_group` TEXT NOT NULL, `priority` TEXT NOT NULL, `source` TEXT NOT NULL, `active_marker` INTEGER DEFAULT 1, `activated_at` INTEGER NOT NULL, `deactivated_at` INTEGER, `note` TEXT, `version` INTEGER NOT NULL DEFAULT 1)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "muscleGroup",
+            "columnName": "muscle_group",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "priority",
+            "columnName": "priority",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeMarker",
+            "columnName": "active_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "activatedAt",
+            "columnName": "activated_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deactivatedAt",
+            "columnName": "deactivated_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "note",
+            "columnName": "note",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_specialization_target_muscle_group_active_marker",
+            "unique": true,
+            "columnNames": [
+              "muscle_group",
+              "active_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_specialization_target_muscle_group_active_marker` ON `${TABLE_NAME}` (`muscle_group`, `active_marker`)"
+          }
+        ]
+      },
+      {
+        "tableName": "accessory_progress",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `exercise_code` TEXT NOT NULL, `variant_code` TEXT NOT NULL DEFAULT 'std', `status` TEXT NOT NULL DEFAULT 'proposed', `state` TEXT NOT NULL, `load_g` INTEGER, `support_height_cm` INTEGER, `band_label` TEXT, `unilateral` INTEGER NOT NULL DEFAULT 0, `sets` INTEGER NOT NULL, `rep_min` INTEGER NOT NULL, `rep_max` INTEGER NOT NULL, `target_rir_min` INTEGER NOT NULL, `target_rir_max` INTEGER NOT NULL, `rest_sec` INTEGER, `tempo` TEXT, `exposures_per_week` INTEGER NOT NULL, `reason_code` TEXT NOT NULL, `source` TEXT NOT NULL, `source_session_id` INTEGER, `previous_revision_id` INTEGER, `effective_from` TEXT NOT NULL, `explanation` TEXT, `engine_version` TEXT NOT NULL, `rule_config_id` INTEGER NOT NULL, `open_marker` INTEGER DEFAULT 1, `proposed_at` INTEGER NOT NULL, `decided_at` INTEGER, `version` INTEGER NOT NULL DEFAULT 1, FOREIGN KEY(`source_session_id`) REFERENCES `session`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`previous_revision_id`) REFERENCES `accessory_progress`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT , FOREIGN KEY(`rule_config_id`) REFERENCES `rule_config`(`id`) ON UPDATE NO ACTION ON DELETE RESTRICT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "exerciseCode",
+            "columnName": "exercise_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "variantCode",
+            "columnName": "variant_code",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'std'"
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'proposed'"
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "loadG",
+            "columnName": "load_g",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "supportHeightCm",
+            "columnName": "support_height_cm",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "bandLabel",
+            "columnName": "band_label",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "unilateral",
+            "columnName": "unilateral",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "sets",
+            "columnName": "sets",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repMin",
+            "columnName": "rep_min",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "repMax",
+            "columnName": "rep_max",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetRirMin",
+            "columnName": "target_rir_min",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetRirMax",
+            "columnName": "target_rir_max",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "restSec",
+            "columnName": "rest_sec",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "tempo",
+            "columnName": "tempo",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "exposuresPerWeek",
+            "columnName": "exposures_per_week",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "reasonCode",
+            "columnName": "reason_code",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "source",
+            "columnName": "source",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceSessionId",
+            "columnName": "source_session_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "previousRevisionId",
+            "columnName": "previous_revision_id",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "effectiveFrom",
+            "columnName": "effective_from",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "explanation",
+            "columnName": "explanation",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "engineVersion",
+            "columnName": "engine_version",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ruleConfigId",
+            "columnName": "rule_config_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openMarker",
+            "columnName": "open_marker",
+            "affinity": "INTEGER",
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "proposedAt",
+            "columnName": "proposed_at",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "decidedAt",
+            "columnName": "decided_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "version",
+            "columnName": "version",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_accessory_progress_exercise_code_variant_code_open_marker",
+            "unique": true,
+            "columnNames": [
+              "exercise_code",
+              "variant_code",
+              "open_marker"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_accessory_progress_exercise_code_variant_code_open_marker` ON `${TABLE_NAME}` (`exercise_code`, `variant_code`, `open_marker`)"
+          },
+          {
+            "name": "index_accessory_progress_exercise_code_variant_code_status_effective_from",
+            "unique": false,
+            "columnNames": [
+              "exercise_code",
+              "variant_code",
+              "status",
+              "effective_from"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_accessory_progress_exercise_code_variant_code_status_effective_from` ON `${TABLE_NAME}` (`exercise_code`, `variant_code`, `status`, `effective_from`)"
+          },
+          {
+            "name": "index_accessory_progress_source_session_id",
+            "unique": false,
+            "columnNames": [
+              "source_session_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_accessory_progress_source_session_id` ON `${TABLE_NAME}` (`source_session_id`)"
+          },
+          {
+            "name": "index_accessory_progress_previous_revision_id",
+            "unique": false,
+            "columnNames": [
+              "previous_revision_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_accessory_progress_previous_revision_id` ON `${TABLE_NAME}` (`previous_revision_id`)"
+          },
+          {
+            "name": "index_accessory_progress_rule_config_id",
+            "unique": false,
+            "columnNames": [
+              "rule_config_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_accessory_progress_rule_config_id` ON `${TABLE_NAME}` (`rule_config_id`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "session",
+            "onDelete": "SET NULL",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "source_session_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "accessory_progress",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "previous_revision_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          },
+          {
+            "table": "rule_config",
+            "onDelete": "RESTRICT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "rule_config_id"
+            ],
+            "referencedColumns": [
+              "id"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2abf9ee0f9486f8f2aafb266473cecc2')"
+    ]
+  }
+}

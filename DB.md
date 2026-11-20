@@ -112,7 +112,7 @@ Pravilo imena: **enum-i preneti iz v1 zadržavaju srpske vrednosti** (isti kodov
 | Enum | Vrednosti | Promena u v2 |
 |---|---|---|
 | `goal` | `max`, `izdrzljivost`, `izgled` | — |
-| `template_id` | `zimski`, `beast`, `letnji` | + `template_version` (otvoren TEXT, registar engine-a: `zimski_design_v1`, `zimski_maxxing_v2`, `beast_v1`, `letnji_v1`, `letnji_hipertrofija_v1`…), provera `GLOB '[a-z]*_v[0-9]*'` |
+| `template_id` | `zimski`, `beast`, `letnji` | + `template_version` (otvoren TEXT, registar engine-a: `zimski_maxxing_v2`, `beast_v1`, `letnji_v1`, `letnji_hipertrofija_v1`…), provera `GLOB '[a-z]*_v[0-9]*'` |
 | `test_code` | `AZ`, `Z`, `Zs`, `N`, `Ns`, `A`, `P`, `Ps`, `S`, `B`, `BUR`, `BEEP_Z`, `BEEP_S`, `BEEP_P`, `P_GUMA` | — (baza za `training_max_revision.base_code`) |
 | `test_method` (v1 `TEST_PROTOCOLS`) | `max`, `max_60s`, `beep`, **`submaks_rir`**, **`kalibracija`** | + submaksimalni test sa RIR-om (F17, F19.2) i kalibracija (Izgled, accessories) |
 | `week_kind` | `test`, `trening`, `lakat_deload`, `deload`, `retest`, **`taper`**, **`reaktivni_deload`**, **`bridge`**, **`pauza`**, **`kalibracija`** | + prelazne faze F18 |
@@ -393,7 +393,7 @@ Indeks `(macrocycle_id, status)`. Potvrđena revizija je nepromenljiva (`imm_mac
 | `plan_marker` | INTEGER | da | 1 | unique `(macrocycle_id, sequence_no, plan_marker)`; NULL ⇔ `discarded` |
 | `goal` | TEXT | ne | | `goal` |
 | `template_id` | TEXT | ne | | `template_id` |
-| `template_version` | TEXT | ne | | registar engine-a (npr. `zimski_maxxing_v2` ili fallback `zimski_design_v1`) |
+| `template_version` | TEXT | ne | | registar engine-a (npr. `zimski_maxxing_v2`) |
 | `status` | TEXT | ne | `'proposed'` | `cycle_status` |
 | `development_weeks` | INTEGER | ne | | 6 / 7 / 6, check 1–12 |
 | `template_week_cursor` | INTEGER | da | | indeks šablona; čuva se tokom `bridge`/`paused` (F21.2) |
@@ -700,7 +700,7 @@ Indeksi: `(session_id)`, `(plan_item_id)`. Upis je upsert po `(plan_item_id, set
 | `set_index` | INTEGER | da | | |
 | `reason_code` | TEXT | ne | | §2.3 |
 | `source` | TEXT | ne | | `change_source` |
-| `before_json` / `after_json` | TEXT | da | | prethodna i nova doza (`{sets, reps, repsScheme, durationSec, pctBp, restSec, loadG, exercise}`); `after_json` null = uklonjeno |
+| `before_json` / `after_json` | TEXT | da | | prethodna i nova doza (`{sets, reps, repsScheme, durationSec, pctBp, restSec, loadG, exercise, supportHeightCm}`); `after_json` null = uklonjeno |
 | `explanation` | TEXT | da | | "2 serije manje zbog umora" |
 | `created_at` | INTEGER | ne | | |
 

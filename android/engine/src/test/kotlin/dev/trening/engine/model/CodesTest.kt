@@ -23,9 +23,13 @@ class CodesTest {
 
     private fun tsCodes(name: String): List<String> = enums.getValue(name).jsonArray.map { it.jsonPrimitive.content }
 
-    private inline fun <reified E> check(tsName: String) where E : Enum<E>, E : Coded {
+    /** `v2Extra`: vrednosti koje v2 (DB 2.1, T009) dodaje posle TS kodova. */
+    private inline fun <reified E> check(
+        tsName: String,
+        v2Extra: List<String> = emptyList(),
+    ) where E : Enum<E>, E : Coded {
         val codes = enumValues<E>().map { it.code }
-        assertEquals(tsCodes(tsName), codes, tsName)
+        assertEquals(tsCodes(tsName) + v2Extra, codes, tsName)
         assertEquals(codes.size, codes.toSet().size, "$tsName: kodovi su jedinstveni")
         // @SerialName svake vrednosti je njen code.
         val descriptor = serializer<E>().descriptor
@@ -49,15 +53,15 @@ class CodesTest {
         check<DipsPhase>("DIPS_PHASES")
         check<BlockKind>("BLOCK_KINDS")
         check<RestKind>("REST_KINDS")
-        check<WeekKind>("WEEK_KINDS")
+        check<WeekKind>("WEEK_KINDS", listOf("taper", "reaktivni_deload", "bridge", "pauza", "kalibracija"))
         check<DayType>("DAY_TYPES")
         check<DayRole>("DAY_ROLES")
         check<Pattern>("PATTERNS")
         check<ScheduleDay>("SCHEDULE_DAYS")
         check<ScheduleSlot>("SCHEDULE_SLOTS")
-        check<TestProtocol>("TEST_PROTOCOLS")
-        check<ExerciseCode>("EXERCISE_CODES")
-        check<ExerciseFamily>("EXERCISE_FAMILIES")
+        check<TestProtocol>("TEST_PROTOCOLS", listOf("submaks_rir", "kalibracija"))
+        check<ExerciseCode>("EXERCISE_CODES", listOf("odrucenje_bucicama"))
+        check<ExerciseFamily>("EXERCISE_FAMILIES", listOf("akcesorija"))
         check<Grip>("GRIPS")
     }
 
@@ -79,7 +83,10 @@ class CodesTest {
         )
         assertEquals(listOf("max", "izdrzljivost", "izgled"), Goal.entries.map { it.code })
         assertEquals(listOf("zimski", "beast", "letnji"), TemplateId.entries.map { it.code })
-        assertEquals(listOf("test", "trening", "lakat_deload", "deload", "retest"), WeekKind.entries.map { it.code })
+        assertEquals(
+            listOf("test", "trening", "lakat_deload", "deload", "retest"),
+            WeekKind.entries.take(5).map { it.code },
+        )
         assertEquals(listOf("upper", "noge", "odmor", "test"), DayType.entries.map { it.code })
         assertEquals(listOf("L0", "L1", "L2", "L3", "L4"), ElbowPhase.entries.map { it.code })
         assertEquals(listOf("P0", "P1", "P2", "P3", "P4"), DipsPhase.entries.map { it.code })

@@ -1,7 +1,7 @@
 # T038 — Injury engine: evaluateInjury & hard stop
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T022
@@ -48,13 +48,18 @@ It outputs a `safety_action`. There is **no override** (AT11).
 - Hashimoto is context only: it never lowers the load automatically (F13.3).
 
 ## Acceptance criteria
-- [ ] AT11: good readiness plus tingling → hard stop; the output has no override path.
-- [ ] AT12: no morning log → no forward proposal, and the missing input is reported.
-- [ ] AT04 engine part: constraints apply to the remaining sets of the current day.
-- [ ] One pain ≤ 3 alone doesn't move a phase forward; P never goes automatically to P0 from P2–P4; L and P decide independently.
-- [ ] Carry-over only when safe, otherwise L0/P0 (tests).
-- [ ] Deterministic; Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT11: good readiness plus tingling → hard stop; the output has no override path.
+- [x] AT12: no morning log → no forward proposal, and the missing input is reported.
+- [x] AT04 engine part: constraints apply to the remaining sets of the current day.
+- [x] One pain ≤ 3 alone doesn't move a phase forward; P never goes automatically to P0 from P2–P4; L and P decide independently.
+- [x] Carry-over only when safe, otherwise L0/P0 (tests).
+- [x] Deterministic; Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T038-injury-engine-hard-stop
+
+- Implementirano u `android/engine/src/main/kotlin/dev/trening/engine/injury/`: `evaluateInjury` zamenjuje T009 stub. `InjuryPolicy` izdvaja neoborive sigurnosne akcije, L/P predloge i potpuno proverene uslove za napred; `InjuryConstraints` izvodi fazne plafone i zabrane iz T022 tabela i kataloga. `EngineFacadeTest` sada proverava stvarnu fasadu.
+- Proširenja za sledeće tikete: T039 koristi `SafetyConstraints.phaseCaps`, `restrictions`, `forbiddenBlockKinds`, `forbids(exercise, blockKind)` i `tolerated` kao referencu koja sme da padne na nulu. `phaseCaps.restFactor` je stroži (veći) L/P faktor, uključujući P3 x1.25 uz L3/L4. T047 može da čita iste constraints. T079 primenjuje `modifications` (`STOP_REMAINING`/`SKIP_SESSION`, bez potvrde) na preostale serije i prikazuje procenu/urgent care. T058 radi detaljne lakat zamene; ovde nisu implementirane.
+- D148-engine beleži tipizovane dokaze i plafone, neoboriv hard stop, bezbedan prenos i kriterijume faznog napredovanja. Odstupanje: DB kod `palpitations` nema zasebnu oznaku pratećih simptoma, pa se konzervativno tretira kao hitan signal. Nema drugih odstupanja ili poznatih follow-up poslova van navedenih tiketa.
+- Provera iz `android/`: `./gradlew :engine:test --tests 'dev.trening.engine.injury.*' --tests 'dev.trening.engine.EngineFacadeTest'` (15 injury testova), zatim `./gradlew preCommit` (uspešno, 215 zadataka). `./gradlew :engine:koverXmlReport`: paket `dev/trening/engine/injury` 335 pokrivenih i 7 nepokrivenih linija, 98,0%. Nema instrumented testova imenovanih u ovom tiketu. Završni `preCommit` posle rebase-a i ff-only merge radi koordinator.

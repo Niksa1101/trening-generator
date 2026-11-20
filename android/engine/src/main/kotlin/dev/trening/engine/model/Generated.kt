@@ -15,6 +15,11 @@ data class SetFormula(
     val plannedPct: Pct,
 )
 
+/**
+ * Stavka dana (`plan_item`). Polja posle `note` su v2 atributi (DB 3.5); `null` znaci legacy podrazumevanu
+ * vrednost: `variantCode` = `std`, `role` = `main`, `unilateral` = `false`, `rehabSubstitution` = `false`,
+ * a ostalo "nije zadato". Legacy izlaz ih ne upisuje (`explicitNulls = false`), pa parity ostaje isti.
+ */
 @Serializable
 data class GeneratedItem(
     val position: Int,
@@ -33,6 +38,17 @@ data class GeneratedItem(
     val band: String? = null,
     val substitutedFrom: ExerciseCode? = null,
     val note: String? = null,
+    val variantCode: String? = null,
+    val role: ItemRole? = null,
+    val unilateral: Boolean? = null,
+    /** Spoljasnje opterecenje u gramima. */
+    val loadG: Int? = null,
+    val supportHeightCm: Int? = null,
+    val tempo: String? = null,
+    val targetRir: Int? = null,
+    val repRangeMin: Int? = null,
+    val repRangeMax: Int? = null,
+    val rehabSubstitution: Boolean? = null,
 )
 
 /**

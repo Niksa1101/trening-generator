@@ -77,8 +77,17 @@ class FormulaUnitsTest {
                     )
                     // IllegalArgumentException ili necelobrojni argument koji tip ne dozvoljava.
                     val outcome = runCatching { block(input) }
-                    val rejected = outcome.exceptionOrNull() is IllegalArgumentException
-                    assertTrue(rejected || outcome.getOrNull() === UNREPRESENTABLE, "Ocekivana greska: $outcome")
+                    val thrown = outcome.exceptionOrNull()
+                    if (thrown == null) {
+                        assertTrue(outcome.getOrNull() === UNREPRESENTABLE, "Ocekivana greska: $outcome")
+                    } else {
+                        assertTrue(thrown is IllegalArgumentException, "Ocekivana greska: $outcome")
+                        val message =
+                            error.jsonObject
+                                .getValue("message")
+                                .jsonPrimitive.content
+                        assertEquals(message, thrown.message, case.getValue("name").toString())
+                    }
                 } else {
                     val expected = case.getValue("output")
                     assertEquals(expectedValue(expected), block(input), case.getValue("name").toString())

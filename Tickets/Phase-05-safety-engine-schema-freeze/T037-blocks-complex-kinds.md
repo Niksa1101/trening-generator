@@ -1,7 +1,7 @@
 # T037 — Blocks II: complex kinds
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T020
@@ -24,11 +24,23 @@ The second half of the `blocks.ts` port: the complex kinds that T020 left as `TO
 - Elbow restrictions on these kinds (no penalty or BH in L0/L1, EMOM interval) are T058; v2 caps are T039.
 
 ## Acceptance criteria
-- [ ] Every `parity/blocks.json` vector for these kinds passes, with and without modifiers.
-- [ ] No `TODO("T037")` remains; `expandBlock` covers every `BlockKind` (test).
-- [ ] The rest of `blocks.test.ts` is ported and passes.
-- [ ] Kover ≥ 90% for `blocks/`.
-- [ ] Definition of done (README §4).
+- [x] Every `parity/blocks.json` vector for these kinds passes, with and without modifiers.
+- [x] No `TODO("T037")` remains; `expandBlock` covers every `BlockKind` (test).
+- [x] The rest of `blocks.test.ts` is ported and passes.
+- [x] Kover ≥ 90% for `blocks/`.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T037-blocks-complex-kinds
+
+**Built (`android/engine/src/main/kotlin/dev/trening/engine/blocks/`):** Filled all nine `kinds/` stubs: superset, kompleks, emom (including `roundOffsets` and per-round formulas), kruzni, active_rest, th_bh, penalty, abs and hiit. Superset/kompleks reuse T020 `expandStraightSets`; TH/BH and penalty reuse `descendingItem`. `Kruzni.kt` has the internal `expandCircuit` shared by kruzni/ABS/HIIT. ABS/HIIT empty placeholders remain the T046 library hook. The dispatcher had already been exhaustive; it now has no stub branches.
+
+**Tests:** `BlocksParityTest.PENDING_KINDS` and `BlocksDispatcherTest.pending` are empty. `BlocksDispatcherTest` checks every `BlockKind` returns its kind. New `BlocksComplexTest` ports the remaining complex-kind cases from `web/tests/engine/blocks.test.ts`: labels and dosing, EMOM with and without offsets/modifiers, circular MAXXING EMOM, ABS/HIIT and placeholders, active rest, TH/BH and penalty, and invalid inputs. The existing `BlocksTest` covers shared helpers.
+
+**Decision:** D147 (shared circuit expansion and the existing D69 representation of circular EMOM).
+
+**Deviations:** None from TS 1.1.0 for the supported modifiers. As T020/D145 specifies, parity vectors requiring `elbowBlockModifiers` are still skipped until T058; T037 does not implement elbow policy or v2 caps (T039). `BlocksParityTest` ran 1,212 cases: 608 passed and 604 skipped for T058, with no failures.
+
+**Follow-ups:** T046 expands ABS/HIIT library placeholders; T058 connects `ElbowModifiersSupport.elbowModifiers` and reruns the skipped parity vectors. T039 handles v2 final caps and rounding.
+
+**Verification (from `android/`):** `./gradlew :engine:test --tests 'dev.trening.engine.blocks.*'`, `./gradlew :engine:koverVerify :engine:koverXmlReport`, and `./gradlew preCommit` passed in the isolated worktree. Kover line coverage: `blocks` 281/282 (99.6%), `blocks.kinds` 284/285 (99.6%). No instrumented test is named in this ticket. The coordinator reruns `preCommit` after rebasing on the latest `main` and performs the ff-only merge.

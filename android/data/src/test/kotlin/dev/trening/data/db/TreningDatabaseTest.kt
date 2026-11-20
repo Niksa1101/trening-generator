@@ -3,16 +3,9 @@ package dev.trening.data.db
 import android.database.sqlite.SQLiteConstraintException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dev.trening.data.db.constraint.DbConstraints
-import dev.trening.data.db.entity.CycleEntity
-import dev.trening.data.db.entity.MacrocycleEntity
-import dev.trening.data.db.entity.MacrocycleRevisionEntity
-import dev.trening.data.db.entity.PlanBlockEntity
-import dev.trening.data.db.entity.PlanDayEntity
-import dev.trening.data.db.entity.PlanItemEntity
-import dev.trening.data.db.entity.PlanVersionEntity
-import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.TrainingProfileEntity
+import dev.trening.engine.model.MacrocycleStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -22,7 +15,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 class TreningDatabaseTest {
@@ -72,7 +64,8 @@ class TreningDatabaseTest {
 
     @Test
     fun `triggeri iz koda su instalirani posle onCreate`() {
-        val expected = DbConstraints.all.flatMap { it.triggerNames() }.toSet()
+        // Robolectric SQLite nema JSON funkcije (D117), pa su provere sa `json_valid` izostavljene.
+        val expected = DbConstraints.withoutJson.flatMap { it.triggerNames() }.toSet()
         assertTrue(expected.isNotEmpty())
         assertEquals(expected, DbConstraints.installedTriggerNames(sql))
     }
@@ -124,11 +117,11 @@ class TreningDatabaseTest {
     @Test
     fun `marker kolona dozvoljava samo jedan aktivan makrociklus`() {
         runBlocking {
-            db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now))
+            db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle())
             assertThrows(SQLiteConstraintException::class.java) {
-                runBlocking { db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now)) }
+                runBlocking { db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle()) }
             }
-            db.macrocycleDao().insertMacrocycle(MacrocycleEntity(activeMarker = null, createdAt = now))
+            db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle(MacrocycleStatus.COMPLETED))
         }
         assertEquals(2L, queryLong("SELECT COUNT(*) FROM macrocycle"))
     }
@@ -144,40 +137,17 @@ class TreningDatabaseTest {
     private fun insertChain(): Chain =
         runBlocking {
             val ruleConfig = db.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "hash-1", createdAt = now))
-            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleEntity(createdAt = now))
+            val macrocycle = db.macrocycleDao().insertMacrocycle(MacrocycleFixtures.macrocycle())
             val revision =
-                db.macrocycleDao().insertMacrocycleRevision(
-                    MacrocycleRevisionEntity(macrocycleId = macrocycle, revisionNo = 1, ruleConfigId = ruleConfig),
-                )
-            val cycle =
-                db.cycleDao().insertCycle(
-                    CycleEntity(
-                        macrocycleId = macrocycle,
-                        macrocycleRevisionId = revision,
-                        sequenceNo = 1,
-                        createdAt = now,
-                    ),
-                )
-            val planVersion =
-                db.planDao().insertPlanVersion(
-                    PlanVersionEntity(cycleId = cycle, revisionNo = 1, ruleConfigId = ruleConfig),
-                )
-            val week =
-                db.planDao().insertPlanWeek(
-                    PlanWeekEntity(planVersionId = planVersion, cycleId = cycle, weekIndex = 0),
-                )
-            val day =
-                db.planDao().insertPlanDay(
-                    PlanDayEntity(
-                        cycleId = cycle,
-                        planVersionId = planVersion,
-                        planWeekId = week,
-                        date = LocalDate.parse("2026-11-16"),
-                        currentMarker = 1,
-                    ),
-                )
-            val block = db.planDao().insertPlanBlock(PlanBlockEntity(planDayId = day, position = 0))
-            db.planDao().insertPlanItem(PlanItemEntity(planBlockId = block, position = 0))
+                db.macrocycleDao().insertMacrocycleRevision(MacrocycleFixtures.revision(macrocycle, ruleConfig))
+            val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macrocycle, revision))
+            val plan = db.planDao()
+            val base = PlanFixtures.Cycle(ruleConfig, macrocycle, cycle)
+            val planVersion = plan.insertPlanVersion(PlanFixtures.newVersion(base))
+            val week = plan.insertPlanWeek(PlanFixtures.newWeek(planVersion, cycle))
+            val day = plan.insertPlanDay(PlanFixtures.newDay(planVersion, week, cycle, marker = 1))
+            val block = plan.insertPlanBlock(PlanFixtures.newBlock(day))
+            plan.insertPlanItem(PlanFixtures.newItem(block))
             Chain(ruleConfig, macrocycle, cycle, planVersion)
         }
 

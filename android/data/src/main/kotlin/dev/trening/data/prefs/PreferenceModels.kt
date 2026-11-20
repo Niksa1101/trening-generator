@@ -100,4 +100,8 @@ data class TimerState(
     val pausedSinceElapsedMs: Long? = null,
     val intervalMs: Long? = null,
     val rounds: Int? = null,
+    val activeTimerJson: String? = null,
+    val idleSinceElapsedMs: Long? = null,
+    val idleSinceWallMs: Long? = null,
+    val finished: Boolean = false,
 )

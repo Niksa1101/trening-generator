@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Lakat i PrijaviProblem (T079, T080). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="lakat_title">Lakat</string>
+    <string name="lakat_prijavi_problem_title">Prijavi problem</string>
+</resources>

@@ -1,7 +1,7 @@
 # T042 — Recommend next cycle
 
 **Phase:** 05 — Safety engine & schema freeze
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T027
@@ -24,12 +24,16 @@
 - The explanation is codes and arguments; text is in T036.
 
 ## Acceptance criteria
-- [ ] AT03: high Max priority with good progress → Max can repeat; three consecutive Max cycles are allowed.
-- [ ] Deficit math tests, including test/deload weeks excluded.
-- [ ] Tie-break tests; deterministic order for identical inputs.
-- [ ] No safe template → a bridge recommendation.
-- [ ] Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT03: high Max priority with good progress → Max can repeat; three consecutive Max cycles are allowed.
+- [x] Deficit math tests, including test/deload weeks excluded.
+- [x] Tie-break tests; deterministic order for identical inputs.
+- [x] No safe template → a bridge recommendation.
+- [x] Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-18, branch ticket/T042-recommend-next-cycle
+
+- Implementirano `:engine` `periodization/RecommendNextCycle.kt` i prosiren `NextCycleModels.kt`: filter opreme, rasporeda, L/P faza, tolerisane doze i oporavka; deficit iz stvarnih razvojnih nedelja; rang uz trend, pouzdanost i ciljni datum; stabilan tie-break; bezbedan `bridge` kada nema kandidata. Max moze da se ponavlja bez fiksnog redosleda. Izlaz nosi sve kandidate, dozvoljene alternative, realne datume, strukturu odrzavanja i reason kodove za tekst u aplikaciji.
+- T027 `Priorities`, `TemplateMeta` i `CycleDurations` su ponovo upotrebljeni. Odluka `D164-engine`. Opcionim ulaznim poljima stari ugovor ostaje kompatibilan. Za sigurni osnovni stimulans traze se vuca i potisak; pojedinacne zamene detaljnije radi T058. Maintenance je predlog strukture, a T041/T074 proveravaju budzet pre dodavanja doze.
+- Provera iz `android/`: `./gradlew :engine:test --tests dev.trening.engine.periodization.RecommendNextCycleTest`, `./gradlew preCommit`, `./gradlew :engine:koverXmlReport` (zeleno); `RecommendNextCycle.kt` pokriven 101/103 linija (98,06%). Testovi pokrivaju AT03, deficit bez test/deload nedelja, tie-break, bridge, L/P, datum, deterministickost. Koordinator ponavlja `preCommit` posle rebase-a.

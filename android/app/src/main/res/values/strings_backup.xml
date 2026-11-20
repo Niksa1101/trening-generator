@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Backup i Restore (T053, T061, T069). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="backup_title">Backup</string>
+    <string name="backup_restore_title">Vraćanje iz backupa</string>
+</resources>

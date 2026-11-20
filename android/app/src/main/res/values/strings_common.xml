@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zajednički tekstovi (deljeni fajl, samo dodavanje; README §5). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="common_back">Nazad</string>
+    <string name="common_placeholder_body">Ovaj ekran još nije gotov.</string>
+    <string name="common_nav_danas">Danas</string>
+    <string name="common_nav_plan">Plan</string>
+    <string name="common_nav_napredak">Napredak</string>
+    <string name="common_nav_podesavanja">Podešavanja</string>
+    <string name="common_channel_timer_ongoing_name">Trening u toku</string>
+    <string name="common_channel_timer_ongoing_description">Tajmer pauze i intervala tokom treninga</string>
+    <string name="common_channel_timer_alert_name">Kraj pauze</string>
+    <string name="common_channel_timer_alert_description">Obaveštenje kad pauza istekne a ekran je isključen</string>
+    <string name="common_channel_reminders_name">Podsetnici</string>
+    <string name="common_channel_reminders_description">Check-in, jutarnji unos i backup</string>
+</resources>

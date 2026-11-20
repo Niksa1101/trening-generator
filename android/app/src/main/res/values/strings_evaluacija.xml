@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Evaluacija (T087). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="evaluacija_title">Evaluacija ciklusa</string>
+</resources>

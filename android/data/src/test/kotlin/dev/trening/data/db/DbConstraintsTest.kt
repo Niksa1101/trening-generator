@@ -89,9 +89,21 @@ class DbConstraintsTest {
         assertAborts("chk_sample_status") { sql.execSQL("INSERT INTO sample_t (id, status) VALUES (2, 'x')") }
         assertAborts("chk_sample_score") { sql.execSQL("INSERT INTO sample_t (id, score) VALUES (2, 11)") }
         assertAborts("chk_sample_day") { sql.execSQL("INSERT INTO sample_t (id, day) VALUES (2, '15.11.2026')") }
+        assertAborts("chk_sample_day") { sql.execSQL("INSERT INTO sample_t (id, day) VALUES (2, '2026-02-31')") }
+        assertAborts("chk_sample_day") { sql.execSQL("INSERT INTO sample_t (id, day) VALUES (2, '2026-13-01')") }
         assertAborts("chk_sample_marker") { sql.execSQL("INSERT INTO sample_t (id, marker) VALUES (2, 2)") }
         assertAborts("chk_sample_score") { sql.execSQL("UPDATE sample_t SET score = -1 WHERE id = 1") }
         assertEquals(1L, count("SELECT COUNT(*) FROM sample_t"))
+    }
+
+    @Test
+    fun `datum proverava postojanje dana, prestupnu godinu i NULL`() {
+        DbConstraints.reinstall(sql, sample)
+        sql.execSQL("INSERT INTO sample_t (id, day) VALUES (1, '2024-02-29')")
+        sql.execSQL("INSERT INTO sample_t (id, day) VALUES (2, NULL)")
+        assertAborts("chk_sample_day") { sql.execSQL("INSERT INTO sample_t (id, day) VALUES (3, '2026-02-29')") }
+        assertAborts("chk_sample_day") { sql.execSQL("UPDATE sample_t SET day = '2026-04-31' WHERE id = 1") }
+        assertEquals(2L, count("SELECT COUNT(*) FROM sample_t"))
     }
 
     @Test

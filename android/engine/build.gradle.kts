@@ -42,6 +42,11 @@ kover {
                 // Linijska pokrivenost :engine >= 90% (TECH 2.4)
                 minBound(90)
             }
+            rule("Pokrivenost po paketu") {
+                // T091: i svaki paket >= 90% (nema stub-ova koji bi ga spustili; vidi T073)
+                groupBy = kotlinx.kover.gradle.plugin.dsl.GroupingEntityType.PACKAGE
+                minBound(90)
+            }
         }
     }
 }

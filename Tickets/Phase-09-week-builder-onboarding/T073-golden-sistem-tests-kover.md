@@ -40,6 +40,7 @@ The full golden and Sistem test suite on the legacy generator, plus the coverage
 - [ ] Every golden, Sistem, mapping, elbow and pain-rule test passes; exceptions are only those listed in the fixture.
 - [ ] AT25: MAXXING D36–49 passes, with no invented % rules and no Intenzitet phase.
 - [ ] `./gradlew :engine:koverVerify` ≥ 90% lines.
+- [ ] The per-package Kover rule (`groupBy = PACKAGE`, ≥ 90%, added by T091, D141) stays green after T020–T073 replace the stubs; if a package with generated serializers or thin data classes falls below, fix it with tests, never by lowering the bound.
 - [ ] Tests are tagged (`golden`, `parity`, `property`, `slow`).
 - [ ] Definition of done (README §4).
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Plan (T052, T067). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="plan_title">Plan</string>
+    <string name="plan_cycle_title">Ciklus</string>
+    <string name="plan_week_title">Nedelja</string>
+    <string name="plan_day_title">Dan</string>
+</resources>

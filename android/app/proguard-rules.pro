@@ -7,3 +7,10 @@
     public static int d(...);
     public static int i(...);
 }
+
+# Logx omotac (T016): i njegovi v/d/i pozivi nestaju u release-u, zajedno sa argumentima
+-assumenosideeffects class dev.trening.app.log.Logx {
+    public void v(...);
+    public void d(...);
+    public void i(...);
+}

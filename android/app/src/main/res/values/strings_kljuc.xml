@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature KljucNevazi (T070). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="kljuc_nevazi_title">Pristup podacima</string>
+</resources>

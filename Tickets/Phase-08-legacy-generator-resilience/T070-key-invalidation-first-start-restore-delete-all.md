@@ -31,6 +31,7 @@ The next start is a clean first start.
 - [ ] Escrow unlock with the correct password restores access to the same data; a wrong password changes nothing.
 - [ ] The DB file is never deleted without option (c) or a successful restore (tests).
 - [ ] Delete-all leaves a clean first start; the dialog text mentions the Drive files.
+- [ ] `KljucNevazi` opens only when `DbOpenFailure.needsRecovery == true`; `NotAuthenticated`, `KeystoreUnavailable`, `SchemaMismatch` and `KeyFileWriteFailed` never offer "Počni od nule" (T034 handles them; test).
 - [ ] Definition of done (README §4).
 
 ## Completion notes

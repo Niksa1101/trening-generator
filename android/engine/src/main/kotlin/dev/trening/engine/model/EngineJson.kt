@@ -18,3 +18,14 @@ val EngineJson: Json =
         ignoreUnknownKeys = false
         prettyPrint = false
     }
+
+/**
+ * Blaga varijanta za čitanje onoga što je aplikacija ranije sačuvala (snapshot-i u bazi, restore backupa, D121):
+ * ista konfiguracija, ali nepoznata polja se preskaču, pa novija verzija modela (ili stariji backup sa
+ * viškom polja) ne ruši otvaranje podataka. Pisanje je identično [EngineJson]. Engine izlaz i parity testovi
+ * ostaju na strogom [EngineJson].
+ */
+val EngineStorageJson: Json =
+    Json(EngineJson) {
+        ignoreUnknownKeys = true
+    }

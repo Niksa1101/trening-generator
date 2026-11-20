@@ -122,4 +122,31 @@ class CanonicalTest {
             }
         }
     }
+
+    /** Značajne cifre zapisa: bez znaka, tačke, eksponenta, vodećih i krajnjih nula. */
+    private fun significantDigits(text: String): String =
+        text
+            .trimStart('-')
+            .substringBefore('e')
+            .substringBefore('E')
+            .replace(".", "")
+            .trimStart('0')
+            .trimEnd('0')
+
+    @Test
+    @Property
+    fun `cifre formatNumber su cifre Double toString na JDK 21`() {
+        // JDK 19+ (Raffaello Giulietti) piše najkraći zapis koji se vraća na isti Double, kao ECMAScript.
+        // Izuzetak je jednocifren zapis: JDK piše bar dve cifre ("4.9E-324" za 5e-324), pa se tada ne poredi.
+        runBlocking {
+            checkAll(2000, Arb.double(), Arb.long()) { d, bits ->
+                for (value in listOf(d, java.lang.Double.longBitsToDouble(bits))) {
+                    if (!value.isFinite() || value == 0.0) continue
+                    val ours = significantDigits(num(value))
+                    if (ours.length < 2) continue
+                    assertEquals(significantDigits(value.toString()), ours, "cifre za $value (${num(value)})")
+                }
+            }
+        }
+    }
 }

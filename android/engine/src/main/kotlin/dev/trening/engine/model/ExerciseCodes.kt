@@ -174,6 +174,10 @@ enum class ExerciseCode(
 
     @SerialName("mobilnost")
     MOBILNOST("mobilnost"),
+
+    // v2 (T026, D95): accessory za srednji deltoid; nema u TS katalogu, pa je posle TS kodova.
+    @SerialName("odrucenje_bucicama")
+    ODRUCENJE_BUCICAMA("odrucenje_bucicama"),
 }
 
 /** Porodica vezbi: grupe na koje deluju zamene (Sistem 13.5, 13.6). */
@@ -210,6 +214,10 @@ enum class ExerciseFamily(
 
     @SerialName("tekst")
     TEKST("tekst"),
+
+    // v2 (T026): accessory vezbe bez %-od-maxa baze (odrucenje bucicama); posle TS vrednosti.
+    @SerialName("akcesorija")
+    AKCESORIJA("akcesorija"),
 }
 
 /** Hvat (Sistem 13.5). */

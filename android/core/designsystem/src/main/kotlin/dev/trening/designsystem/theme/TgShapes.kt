@@ -22,3 +22,6 @@ internal fun tgShapes(): Shapes =
         large = RoundedCornerShape(TgRadius.xl),
         extraLarge = RoundedCornerShape(TgRadius.xxl),
     )
+
+/** Jedna instanca za celu temu (vidi [TgDarkColorScheme]). */
+internal val TgShapesDefault: Shapes = tgShapes()

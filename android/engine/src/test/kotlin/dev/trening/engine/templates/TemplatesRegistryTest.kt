@@ -70,26 +70,10 @@ class TemplatesRegistryTest {
     }
 
     @Test
-    fun `placeholderi bacaju NotImplementedError sa tiketom koji ih popunjava`() {
-        val expected =
-            mapOf(
-                TemplateId.LETNJI to "T012",
-                TemplateId.BEAST to "T013",
-                TemplateId.ZIMSKI to "T014",
-            )
-        for ((id, ticket) in expected) {
-            val e = assertThrows(NotImplementedError::class.java) { Templates.getTemplate(id) }
-            assertTrue(e.message.orEmpty().contains(ticket), e.message)
-        }
-        for (id in TemplateId.entries) {
-            val e = assertThrows(NotImplementedError::class.java) { Templates.getDeload(id) }
-            assertTrue(e.message.orEmpty().contains("T012"))
-        }
-        val e =
-            assertThrows(NotImplementedError::class.java) {
-                Templates.getTestWeek(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX))
-            }
-        assertTrue(e.message.orEmpty().contains("T021"))
+    fun `registar vraca test nedelju iz TestWeekTemplate`() {
+        val week = Templates.getTestWeek(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX))
+        assertEquals(7, week.size)
+        assertSame(week, TestWeekTemplate.days(TestWeekOptions(TestWeekKind.TEST, goal = Goal.MAX)))
     }
 
     @Test
@@ -109,7 +93,8 @@ class TemplatesRegistryTest {
             val weeks = EngineJson.decodeFromJsonElement<List<TemplateWeek>>(t.getValue("weeks"))
             val noAz = EngineJson.decodeFromJsonElement<List<TemplateWeek>>(t.getValue("weeksWithoutAZ"))
             assertEquals(noAz, withoutAZ(weeks), name)
-            // Letnji ima heavyGrip upisan rucno (ne preko templateDay), pa se izvedena vrednost poredi samo za ostale.
+            // Kod Letnjeg `heavyGrip` je "dan za slot 1" upisan rucno, kao u TS-u, a ne pravilo F3.4 (D137): izvedena
+            // vrednost (`hasHeavyGrip`) se zato poredi samo na varijanti bez AZ, gde se oba poklapaju.
             for (w in if (name == "letnji") noAz else weeks + noAz) {
                 for (day in w.days) {
                     assertEquals(

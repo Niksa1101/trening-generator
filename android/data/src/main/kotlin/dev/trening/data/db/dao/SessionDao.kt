@@ -2,13 +2,23 @@ package dev.trening.data.db.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
 import dev.trening.data.db.entity.PlanAdjustmentEntity
+import dev.trening.data.db.entity.PlanDayEntity
+import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.ReadinessLogEntity
 import dev.trening.data.db.entity.RehabLogEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
+import dev.trening.data.db.relation.PlanDayWithBlocks
+import dev.trening.engine.model.RehabKind
+import dev.trening.engine.model.SkipReason
+import java.time.Instant
+import java.time.LocalDate
 
-// T032 (DB 3.6): minimalan DAO; tiket T032 dodaje upite i upise. Dodaje se samo na kraj (README 5).
+// T032 (DB 3.6): sesija, serije, izmene, check-in i rehab. Dodaje se samo na kraj (README 5).
 @Dao
 interface SessionDao {
     @Insert
@@ -25,4 +35,194 @@ interface SessionDao {
 
     @Insert
     suspend fun insertRehabLog(entity: RehabLogEntity): Long
+
+    // --- sesija ---
+
+    @Query("SELECT * FROM session WHERE id = :id")
+    suspend fun session(id: Long): SessionEntity?
+
+    /** Sesija za lokalni dan (unique `local_date`); `null` = dan je `planned` bez reda. */
+    @Query("SELECT * FROM session WHERE local_date = :date")
+    suspend fun sessionOn(date: LocalDate): SessionEntity?
+
+    @Query("SELECT * FROM session WHERE cycle_id = :cycleId AND local_date BETWEEN :from AND :to ORDER BY local_date")
+    suspend fun sessionsInRange(
+        cycleId: Long,
+        from: LocalDate,
+        to: LocalDate,
+    ): List<SessionEntity>
+
+    /** Opšti upis (celog reda); prelaze stanja i `version` proverava komanda (T034). Vraća broj izmenjenih redova. */
+    @Update
+    suspend fun updateSession(entity: SessionEntity): Int
+
+    // --- snapshot sesije (kopija dana sa `layer = session`, D91) ---
+
+    @Query("SELECT * FROM plan_day WHERE session_id = :sessionId AND layer = 'session'")
+    suspend fun snapshotDay(sessionId: Long): PlanDayEntity?
+
+    /** Snapshot sa blokovima i stavkama (čita se preko `toGeneratedDay`, `EngineStorageJson`, D121). */
+    @Transaction
+    @Query("SELECT * FROM plan_day WHERE session_id = :sessionId AND layer = 'session'")
+    suspend fun snapshotOfSession(sessionId: Long): PlanDayWithBlocks?
+
+    /** Stavke snapshot-a, po bloku pa po poziciji (cilj za `set_log`). */
+    @Query(
+        "SELECT i.* FROM plan_day d JOIN plan_block b ON b.plan_day_id = d.id " +
+            "JOIN plan_item i ON i.plan_block_id = b.id " +
+            "WHERE d.session_id = :sessionId AND d.layer = 'session' ORDER BY b.position, i.position",
+    )
+    suspend fun snapshotItems(sessionId: Long): List<PlanItemEntity>
+
+    /**
+     * Regeneracija neodrađenog snapshot-a (DB 5.2): briše dan (kaskadno blokovi, stavke i njihove izmene). Za
+     * započet snapshot trigger prekida. Izmene na nivou sesije briše [deleteAdjustmentsOfSession].
+     */
+    @Query("DELETE FROM plan_day WHERE session_id = :sessionId AND layer = 'session'")
+    suspend fun deleteSnapshot(sessionId: Long): Int
+
+    // --- serije ---
+
+    /**
+     * Upis serije (DB 5.3): upsert po `(plan_item_id, set_index)`, pa dupli tap daje isti red. `logged_at` i cilj
+     * ostaju od prvog upisa. Guard (stavka iz otvorene sesije, opseg `set_index`, `cancelled_from_set`) proverava
+     * komanda u istoj transakciji (T034).
+     */
+    @Query(
+        "INSERT INTO set_log (plan_item_id, session_id, set_index, target_reps, target_duration_sec, " +
+            "actual_reps, actual_duration_sec, done, skip_reason, rir, is_rir_reference, technique_ok, load_g, " +
+            "support_height_cm, band_label, logged_at, updated_at) " +
+            "VALUES (:planItemId, :sessionId, :setIndex, :targetReps, :targetDurationSec, :actualReps, " +
+            ":actualDurationSec, :done, :skipReason, :rir, :isRirReference, :techniqueOk, :loadG, " +
+            ":supportHeightCm, :bandLabel, :loggedAt, :updatedAt) " +
+            "ON CONFLICT (plan_item_id, set_index) DO UPDATE SET " +
+            "actual_reps = excluded.actual_reps, actual_duration_sec = excluded.actual_duration_sec, " +
+            "done = excluded.done, skip_reason = excluded.skip_reason, rir = excluded.rir, " +
+            "is_rir_reference = excluded.is_rir_reference, technique_ok = excluded.technique_ok, " +
+            "load_g = excluded.load_g, support_height_cm = excluded.support_height_cm, " +
+            "band_label = excluded.band_label, updated_at = excluded.updated_at",
+    )
+    suspend fun upsertSetLogRow(
+        planItemId: Long,
+        sessionId: Long,
+        setIndex: Int,
+        targetReps: Int?,
+        targetDurationSec: Int?,
+        actualReps: Int?,
+        actualDurationSec: Int?,
+        done: Boolean,
+        skipReason: SkipReason?,
+        rir: Int?,
+        isRirReference: Boolean,
+        techniqueOk: Boolean?,
+        loadG: Int?,
+        supportHeightCm: Int?,
+        bandLabel: String?,
+        loggedAt: Instant,
+        updatedAt: Instant,
+    )
+
+    /** Upsert iz entiteta (vidi [upsertSetLogRow]); `id` se ignoriše. */
+    suspend fun upsertSetLog(entity: SetLogEntity) =
+        upsertSetLogRow(
+            planItemId = entity.planItemId,
+            sessionId = entity.sessionId,
+            setIndex = entity.setIndex,
+            targetReps = entity.targetReps,
+            targetDurationSec = entity.targetDurationSec,
+            actualReps = entity.actualReps,
+            actualDurationSec = entity.actualDurationSec,
+            done = entity.done,
+            skipReason = entity.skipReason,
+            rir = entity.rir,
+            isRirReference = entity.isRirReference,
+            techniqueOk = entity.techniqueOk,
+            loadG = entity.loadG,
+            supportHeightCm = entity.supportHeightCm,
+            bandLabel = entity.bandLabel,
+            loggedAt = entity.loggedAt,
+            updatedAt = entity.updatedAt,
+        )
+
+    @Query("SELECT * FROM set_log WHERE plan_item_id = :planItemId AND set_index = :setIndex")
+    suspend fun setLog(
+        planItemId: Long,
+        setIndex: Int,
+    ): SetLogEntity?
+
+    @Query("SELECT * FROM set_log WHERE plan_item_id = :planItemId ORDER BY set_index")
+    suspend fun setLogsOfItem(planItemId: Long): List<SetLogEntity>
+
+    @Query("SELECT * FROM set_log WHERE session_id = :sessionId ORDER BY plan_item_id, set_index")
+    suspend fun setLogsOfSession(sessionId: Long): List<SetLogEntity>
+
+    // --- izmene doze (plan_adjustment) ---
+
+    @Insert
+    suspend fun insertPlanAdjustments(entities: List<PlanAdjustmentEntity>): List<Long>
+
+    @Query("SELECT * FROM plan_adjustment WHERE session_id = :sessionId ORDER BY id")
+    suspend fun adjustmentsOfSession(sessionId: Long): List<PlanAdjustmentEntity>
+
+    @Query("SELECT * FROM plan_adjustment WHERE plan_version_id = :planVersionId ORDER BY id")
+    suspend fun adjustmentsOfVersion(planVersionId: Long): List<PlanAdjustmentEntity>
+
+    /**
+     * Izmene jednog dana: one koje ciljaju sam dan, njegove blokove ili stavke, i (za snapshot) izmene na nivou
+     * sesije kojoj dan pripada.
+     */
+    @Query(
+        "SELECT a.* FROM plan_adjustment a " +
+            "LEFT JOIN plan_block ab ON ab.id = a.plan_block_id " +
+            "LEFT JOIN plan_item ai ON ai.id = a.plan_item_id " +
+            "LEFT JOIN plan_block aib ON aib.id = ai.plan_block_id " +
+            "WHERE a.plan_day_id = :planDayId OR ab.plan_day_id = :planDayId OR aib.plan_day_id = :planDayId " +
+            "OR a.session_id = (SELECT d.session_id FROM plan_day d WHERE d.id = :planDayId) " +
+            "ORDER BY a.id",
+    )
+    suspend fun adjustmentsOfDay(planDayId: Long): List<PlanAdjustmentEntity>
+
+    @Query("DELETE FROM plan_adjustment WHERE session_id = :sessionId")
+    suspend fun deleteAdjustmentsOfSession(sessionId: Long): Int
+
+    // --- check-in ---
+
+    @Update
+    suspend fun updateReadinessLog(entity: ReadinessLogEntity): Int
+
+    @Query("SELECT * FROM readiness_log WHERE local_date = :date")
+    suspend fun readinessOn(date: LocalDate): ReadinessLogEntity?
+
+    /**
+     * Check-in je jedan po danu: ispravka menja isti red (`id` i `created_at` ostaju). Vraća id reda. Pozivalac
+     * (komanda) odbija ispravku kad je sesija već započeta.
+     */
+    @Transaction
+    suspend fun upsertReadinessLog(entity: ReadinessLogEntity): Long {
+        val existing = readinessOn(entity.localDate) ?: return insertReadinessLog(entity)
+        updateReadinessLog(entity.copy(id = existing.id, createdAt = existing.createdAt))
+        return existing.id
+    }
+
+    // --- rehab / prehab ---
+
+    @Update
+    suspend fun updateRehabLog(entity: RehabLogEntity): Int
+
+    @Query("SELECT * FROM rehab_log WHERE local_date = :date ORDER BY kind")
+    suspend fun rehabLogsOn(date: LocalDate): List<RehabLogEntity>
+
+    @Query("SELECT * FROM rehab_log WHERE local_date = :date AND kind = :kind")
+    suspend fun rehabLog(
+        date: LocalDate,
+        kind: RehabKind,
+    ): RehabLogEntity?
+
+    /** Jedan red po `(local_date, kind)`; ispravka menja isti red. Vraća id reda. */
+    @Transaction
+    suspend fun upsertRehabLog(entity: RehabLogEntity): Long {
+        val existing = rehabLog(entity.localDate, entity.kind) ?: return insertRehabLog(entity)
+        updateRehabLog(entity.copy(id = existing.id, createdAt = existing.createdAt))
+        return existing.id
+    }
 }

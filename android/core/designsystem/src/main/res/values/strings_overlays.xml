@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sheet, dijalog, potvrda (T018) -->
+    <string name="tg_sheet_close">Zatvori</string>
+    <string name="tg_dialog_cancel">Odustani</string>
+    <string name="tg_confirm_type_prompt">Ukucaj %1$s da potvrdiš</string>
+
+    <!-- Stepper -->
+    <string name="tg_stepper_decrease">Smanji: %1$s</string>
+    <string name="tg_stepper_increase">Povećaj: %1$s</string>
+    <string name="tg_stepper_value">%1$s: %2$d</string>
+
+    <!-- Skala -->
+    <string name="tg_scale_value_label">%1$d, %2$s</string>
+    <string name="tg_scale_selected">Izabrano: %1$d</string>
+    <string name="tg_scale_selected_label">Izabrano: %1$d – %2$s</string>
+
+    <!-- Kvadratić serije -->
+    <string name="tg_set_square_set">Serija %1$d</string>
+    <string name="tg_set_square_part">deo %1$d</string>
+    <string name="tg_set_state_pending">nije urađeno</string>
+    <string name="tg_set_state_active">aktivna</string>
+    <string name="tg_set_state_done">urađeno</string>
+    <string name="tg_set_state_skipped">preskočeno</string>
+
+    <!-- Rečenica stanja grupe kvadratića (delovi se spajaju sa " · ") -->
+    <string name="tg_set_group_done">Urađeno %1$d od %2$d</string>
+    <string name="tg_set_group_skipped">preskočeno %1$d</string>
+    <string name="tg_set_group_active">sada serija %1$d</string>
+</resources>

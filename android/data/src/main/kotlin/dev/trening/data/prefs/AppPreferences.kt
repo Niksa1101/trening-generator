@@ -2,20 +2,27 @@ package dev.trening.data.prefs
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import java.io.IOException
 
 private const val STORE_NAME = "trening_prefs"
 
-private val Context.treningDataStore: DataStore<Preferences> by preferencesDataStore(name = STORE_NAME)
+private val Context.treningDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = STORE_NAME,
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 /**
  * Tipizovan pristup uređajskim podešavanjima i stanjima (DB 1.10, D96). Nema zdravstvenih podataka.
@@ -24,8 +31,12 @@ private val Context.treningDataStore: DataStore<Preferences> by preferencesDataS
 class AppPreferences(
     private val store: DataStore<Preferences>,
 ) {
+    /** Greška čitanja (`IOException`) daje prazna podešavanja, tj. podrazumevane vrednosti; ostalo se propagira. */
+    private val data: Flow<Preferences> =
+        store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+
     val lockTimeout: Flow<LockTimeout> =
-        store.data
+        data
             .map { LockTimeout.fromMinutes(it[PreferenceKeys.LOCK_TIMEOUT_MIN] ?: LockTimeout.DEFAULT.minutes) }
             .distinctUntilChanged()
 
@@ -36,20 +47,20 @@ class AppPreferences(
     val keepScreenOn: Flow<Boolean> = bool(PreferenceKeys.KEEP_SCREEN_ON, DEFAULT_KEEP_SCREEN_ON)
 
     val reminderPlan: Flow<ReminderPlan> =
-        store.data
+        data
             .map { decode(it[PreferenceKeys.REMINDER_PLAN], ReminderPlan.serializer()) ?: ReminderPlan() }
             .distinctUntilChanged()
 
     /** Persistable SAF URI foldera za backup (kao tekst); null dok nije izabran. */
-    val backupFolderUri: Flow<String?> = store.data.map { it[PreferenceKeys.BACKUP_FOLDER_URI] }.distinctUntilChanged()
+    val backupFolderUri: Flow<String?> = data.map { it[PreferenceKeys.BACKUP_FOLDER_URI] }.distinctUntilChanged()
 
     val backupMode: Flow<BackupMode> =
-        store.data.map { BackupMode.fromCode(it[PreferenceKeys.BACKUP_MODE]) }.distinctUntilChanged()
+        data.map { BackupMode.fromCode(it[PreferenceKeys.BACKUP_MODE]) }.distinctUntilChanged()
 
     val backupDue: Flow<Boolean> = bool(PreferenceKeys.BACKUP_DUE, DEFAULT_BACKUP_DUE)
 
     val lastBackupSuccess: Flow<LastBackupSuccess?> =
-        store.data
+        data
             .map { prefs ->
                 val at = prefs[PreferenceKeys.LAST_BACKUP_SUCCESS_AT]
                 val file = prefs[PreferenceKeys.LAST_BACKUP_SUCCESS_FILE]
@@ -57,7 +68,7 @@ class AppPreferences(
             }.distinctUntilChanged()
 
     val lastBackupAttempt: Flow<LastBackupAttempt?> =
-        store.data
+        data
             .map { prefs ->
                 val at = prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_AT]
                 val outcome = BackupOutcome.fromCode(prefs[PreferenceKeys.LAST_BACKUP_ATTEMPT_OUTCOME])
@@ -75,7 +86,7 @@ class AppPreferences(
 
     /** Stanje aktivnog tajmera; null kad tajmer ne radi. */
     val timerState: Flow<TimerState?> =
-        store.data.map { decode(it[PreferenceKeys.TIMER_STATE], TimerState.serializer()) }.distinctUntilChanged()
+        data.map { decode(it[PreferenceKeys.TIMER_STATE], TimerState.serializer()) }.distinctUntilChanged()
 
     suspend fun setLockTimeout(value: LockTimeout) {
         store.edit { it[PreferenceKeys.LOCK_TIMEOUT_MIN] = value.minutes }
@@ -99,15 +110,7 @@ class AppPreferences(
 
     /** `null` briše izabrani folder (npr. posle opozvane dozvole). */
     suspend fun setBackupFolderUri(value: String?) {
-        store.edit {
-            if (value ==
-                null
-            ) {
-                it.remove(PreferenceKeys.BACKUP_FOLDER_URI)
-            } else {
-                it[PreferenceKeys.BACKUP_FOLDER_URI] = value
-            }
-        }
+        store.edit { setOrRemove(it, PreferenceKeys.BACKUP_FOLDER_URI, value) }
     }
 
     suspend fun setBackupMode(value: BackupMode) {
@@ -159,7 +162,7 @@ class AppPreferences(
     private fun bool(
         key: Preferences.Key<Boolean>,
         default: Boolean,
-    ): Flow<Boolean> = store.data.map { it[key] ?: default }.distinctUntilChanged()
+    ): Flow<Boolean> = data.map { it[key] ?: default }.distinctUntilChanged()
 
     private fun writeAttempt(
         prefs: MutablePreferences,

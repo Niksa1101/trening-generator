@@ -1,7 +1,7 @@
 # T011 — Bases: maxes, derived values, band & minimums
 
 **Phase:** 03 — Contracts, catalog & shells
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T004
@@ -22,11 +22,23 @@
 - Port `bases.test.ts`.
 
 ## Acceptance criteria
-- [ ] Every vector in `parity/bases.json` passes.
-- [ ] Tests for each derived formula, each minimum threshold, BUR missing and AZ < 5.
-- [ ] Derived values are flagged in the output.
-- [ ] Kover ≥ 90% for `bases/`.
-- [ ] Definition of done (README §4).
+- [x] Every vector in `parity/bases.json` passes.
+- [x] Tests for each derived formula, each minimum threshold, BUR missing and AZ < 5.
+- [x] Derived values are flagged in the output.
+- [x] Kover ≥ 90% for `bases/`.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-16, branch ticket/T011-bases
+
+**Built:** `android/engine/src/main/kotlin/dev/trening/engine/bases/Bases.kt` (package `dev.trening.engine.bases`): `resolveMaxes(tests, ResolveOptions)`, `deriveMax`, `bandRetestRequired(tests, elbowMode)`, `testedCodes(elbowMode, includeBurpi)`, `maxTable`, constants (`DERIVATIONS` N=ceil(0.8Z), Zs=ceil(1.1Z), Ps=ceil(1.2P); `MINIMUMS` Z/Zs/N/P 5, S 15, A 10; `AZ_MIN`, `BUR_FALLBACK_REPS`, `RIR_BONUS`, ...), result types `ResolvedMaxes` (`bezAZ`, `burFallback`, `noDipsMax`, `ignored`, `missing`, `bandRetest`) and `BandRequirement`. Derived values are flagged: `EffectiveMax.isDerived` (extension, `source == IZVEDENO`) plus `derivedFrom`/`factor`.
+
+**Extension points:** later tickets (T015 schedule, T021 test week, T028 v2 bases) import from `dev.trening.engine.bases`; `ResolvedMaxes.values` is a `MaxTable`. T028 should wrap/extend, not edit the legacy functions.
+
+**Decisions:** D123 (engine: port baza i oblik izlaza).
+
+**Deviations:** none from TS behaviour. A non-integer test value (16.5) cannot be expressed because `TestInput.value` is `Int?` (D119); the parity test treats that vector as "rejected by type". TS `RangeError` is `IllegalArgumentException`.
+
+**Follow-ups:** none. `web/` untouched; no new parity fixtures were needed (`parity/bases.json` from T002 already had all vectors).
+
+**How to verify (from `android/`):** `./gradlew preCommit` (green); `./gradlew :engine:test --tests 'dev.trening.engine.bases.*'`. `BasesParityTest` runs all 68 vectors of `parity/bases.json` (4 constants checks, 8 bandRetestRequired, 14 deriveMax, 37 resolveMaxes, 5 testedCodes); `BasesTest` (36) ports `bases.test.ts` plus each formula, each minimum threshold (both sides), BUR missing, AZ < 5/empty/5, empty band, elbow cases. Kover line coverage of `bases/` is 99% (124/125).

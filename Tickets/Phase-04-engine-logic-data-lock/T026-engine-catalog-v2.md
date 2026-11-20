@@ -1,7 +1,7 @@
 # T026 — Engine catalog v2: muscle tags, equipment, tissue & accessory exercises
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009, T010
@@ -24,11 +24,28 @@ The v2 fields of the exercise catalog:
 - Only verified exercises: no generated exercises outside the library (F20.1).
 
 ## Acceptance criteria
-- [ ] Legacy catalog parity still passes.
-- [ ] Every exercise has muscle tags, equipment and a tissue classification (completeness test).
-- [ ] The accessory exercise has no %-of-max base; trying to compute it from MAX[S] fails (test).
-- [ ] Phase allowances agree with the elbow tables for forbidden families (test).
-- [ ] Definition of done (README §4).
+- [x] Legacy catalog parity still passes.
+- [x] Every exercise has muscle tags, equipment and a tissue classification (completeness test).
+- [x] The accessory exercise has no %-of-max base; trying to compute it from MAX[S] fails (test).
+- [x] Phase allowances agree with the elbow tables for forbidden families (test).
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T026-engine-catalog-v2
+
+**Built (`android/engine/src/main/kotlin/dev/trening/engine/`):**
+- `catalog/Exercises.kt`: `Exercise` has v2 fields with defaults (`directMuscles`, `indirectMuscles`, `equipment`, `tissues`, `allowedElbowPhases`, `allowedDipsPhases`, `entryStableWeeks`, `loadParam`, `hasVariant`, `rehabSubstitute`, `requiresTolerance`) plus `percentOfMax` and `isAllowedIn(elbow, dips)`. `EXERCISES` merges the v2 data at init. New `percentBase(code, override)` throws `EngineException("no_max_base")` for the accessory (also with `S`) and for any exercise without a base; the block dispatcher (T020/T058) should use it instead of reading `defaultBase` directly.
+- `catalog/ExerciseTags.kt`: `Tissue`, `LoadLevel`, `TissueLoad`, `LoadParam`, exhaustive `tagsFor(ExerciseCode)`, and the phase allowance derivation (`allowedElbowPhases`, `allowedDipsPhases`, `entryStableWeeks`) from Sistem 13.2/13.5/13.6 and PRD F8.4.
+- `model/ExerciseCodes.kt`: `ExerciseCode.ODRUCENJE_BUCICAMA` and `ExerciseFamily.AKCESORIJA`, both appended after the TS values. Decline: `support_height_cm` + variant. Incline (`incline_sklek`, `uski_incline_sklek`): `rehabSubstitute`.
+
+**Extension points:** T039 reads `tissues` / `allowedElbowPhases` / `allowedDipsPhases`; T041/T049/T050 read `directMuscles` / `indirectMuscles` / `equipment` / `loadParam` / `requiresTolerance`. A new `ExerciseCode` fails to compile until `tagsFor` covers it.
+
+**Decisions:** D144-engine "v2 katalog vezbi: tagovi, tkivo, dozvole faza, accessory (T026)".
+
+**Deviations:**
+- Phase allowances are derived in the catalog from the Sistem tables, not imported from the Kotlin elbow tables: T022 was still in progress. The test compares them to forbidden lists transcribed from Sistem 13, so a later cross-check against T022's tables (T058/T039) is optional.
+- `exercisesByPattern(POTISAK)` now also returns the accessory; `CodesTest`/`ExercisesTest` accept the v2 code and family after the TS values and compare only legacy keys/exercises against `catalog.json`.
+
+**Follow-ups:** `entryStableWeeks` (AZ in L4, bench dips / bar dips in P4) is data only: the "stable 2 weeks" check belongs to the elbow policy (T058) and validator (T039).
+
+**How to verify (from `android/`):** `./gradlew preCommit`. Tests: `ExerciseCatalogV2Test` (completeness, accessory, phase allowances, JSON), `ExercisesTest` (legacy parity), `CodesTest`.

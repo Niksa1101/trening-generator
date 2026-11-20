@@ -31,6 +31,7 @@ Accessory logic in `specialization/`, in its own files (T049 works in the same p
 - [ ] AT18: no dumbbells, or no budget → dropped with a reason.
 - [ ] Tests for calibration, the deload reduction, symptom removal and carry-over across cycles.
 - [ ] Deterministic; Kover ≥ 90%.
+- [ ] The exposure thresholds come from `RuleConfig.specialization.progressionExposuresAtTop` (2, PRD F20.3) and `exposuresPerWeekMax` (3, DB check 0–3), added by T091; no literal numbers in the logic.
 - [ ] Definition of done (README §4).
 
 ## Completion notes

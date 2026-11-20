@@ -1,7 +1,7 @@
 # T027 — Periodization: priorities & macrocycle builder
 
 **Phase:** 04 — Engine logic, data areas & lock
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T009
@@ -27,12 +27,28 @@
 - Choosing the next cycle after a retest is T042.
 
 ## Acceptance criteria
-- [ ] AT02: 50/30/20 with a 26-week horizon gives a realistic plan with no invented maxes.
-- [ ] AT27: not enough room before the end date → an extension or fewer cycles; recovery is never cut.
-- [ ] Tests for the PRD F14.2 duration examples (25 and 28 weeks), the priority examples, ties and all-zero answers.
-- [ ] Deterministic (same input, config and date give the same output and hash).
-- [ ] Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT02: 50/30/20 with a 26-week horizon gives a realistic plan with no invented maxes.
+- [x] AT27: not enough room before the end date → an extension or fewer cycles; recovery is never cut.
+- [x] Tests for the PRD F14.2 duration examples (25 and 28 weeks), the priority examples, ties and all-zero answers.
+- [x] Deterministic (same input, config and date give the same output and hash).
+- [x] Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-17, branch ticket/T027-priorities-macrocycle-builder
+
+**Built (`android/engine/src/main/kotlin/dev/trening/engine/periodization/`):**
+- `Priorities.kt`: `fromAnswers` (0-4 -> percent, largest-remainder, tie-break by answer, `mostImportant`, `Goal` order; all 0 -> 34/33/33), `validate` (user-edited proportions), `defaultStartDate` (next Monday).
+- `CycleDurations.kt`: week arithmetic (PRD F14.2: 25 and 28 weeks), elbow deload weeks.
+- `BuildMacrocycle.kt`: replaces the T009 stub. Goals by deficit (F14.3), dates per cycle, `weeks` timeline, `provisional` for all but the first cycle, `HorizonWarning` (fewer cycles / extend, never shorter recovery), optional `targetDate`.
+- `MacrocycleModels.kt`: added `transitionWeeks`, `targetDate` (input), `priorities`, `weeks`/`PlannedWeek` (output), `extensionWeeks`, `fittingCycles`, `limitedByTargetDate` (all with defaults). `EngineFacadeTest`: removed the `buildMacrocycle` stub row.
+
+**Extension points:** T042 can reuse `Priorities` and the same deficit formula; T074 reads `MacrocyclePlan.weeks` for week kinds; UI/data (T031, wizard) store `cycles` and `priorities`.
+
+**Decisions:** D151-engine (priorities, durations, goal order, horizon warning, target date).
+
+**Deviations:** the horizon may be any value >= 1 (not only 12/26/52) so that an extension can be re-planned; with the default 2 transition weeks, 50/30/20 in 26 weeks fits 2 cycles and warns (3 cycles need 29 weeks; 1 transition week gives 26 and no warning). Elbow-deload weeks are only counted inside the cycle durations (no separate cycle fields beyond `elbowDeloadWeeks`).
+
+**Follow-ups:** none required. Serbian texts for `macrocycle_extend` / `macrocycle_fewer_cycles` are T036; wizard UI shows `extensionWeeks` and `fittingCycles`.
+
+**How to verify (from `android/`):** `./gradlew preCommit`; tests `PrioritiesTest`, `CycleDurationsTest`, `BuildMacrocycleTest` (AT02, AT27, determinism).
