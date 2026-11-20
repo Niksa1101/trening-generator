@@ -1,7 +1,7 @@
 # T050 — Accessories engine: lateral raise & double progression
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T026, T041
@@ -35,4 +35,5 @@ Accessory logic in `specialization/`, in its own files (T049 works in the same p
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-20, branch ticket/T050-accessories-lateral-raise-progression
 _(filled in by the agent when done)_
