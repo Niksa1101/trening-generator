@@ -45,4 +45,4 @@ Claimed 2026-11-20, branch ticket/T049-specialization-incline-decline
 - The step-6 specialization function measures auxiliary incline work, preserves protected work, and uses the freed dose as the limit for separate decline blocks.
 - Added optional recovery eligibility for a Saturday slot. Normal modes can use the Thursday slot and a Monday fallback. Elbow modes also require applicable safety caps and a tolerated height.
 - Tests cover Letnji, a P0 rehabilitation substitution, missing equipment and budget, complex recalculation, and the property that total push demand cannot grow. The engine coverage gate passes.
-- Decision D?? records the legacy-role and budget assumptions.
+- Decision D171 records the legacy-role and budget assumptions.

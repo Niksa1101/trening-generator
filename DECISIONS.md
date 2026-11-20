@@ -1786,3 +1786,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** Paket abshiit nudi fillAbsHiit i expandAbsHiit. Prvi čuva metapodatke šablona i beleži zamene u formatu D17. Drugi koristi postojeći dispatcher i vraća poreklo zamene na stavku. Redni brojevi nedelje i ciklusa su celobrojni.
 - **Razlog:** T068 i T074 mogu da popune šablon bez novog ulaza u postojeći dispatcher. Fiksna doza i lakat pravila zadržavaju paritet sa zamrznutim web engine-om.
 - **Fajlovi:** android/engine/src/main/kotlin/dev/trening/engine/abshiit i testovi istog paketa.
+
+## D171-engine: budžet rebalansa potiska (T049)
+
+- **Kontekst:** Stari šabloni ne označavaju svaku pomoćnu incline stavku, a incline i decline imaju različit zahtev za lakat.
+- **Odluka:** U starijem planu bez uloge mogu se smanjiti kontrolisani incline blokovi u cilju izgleda ili volumenskom slotu. Potisak specijalizacije koristi samo oslobođena ponavljanja i serije, uz zaseban plafon zahtevnih serija i relativnog zahteva za lakat iz kataloga. Za novi decline u lakat režimu traže se tolerisana doza i kalibrisana visina. Za subotu je potreban potvrđen prostor za oporavak, a ponedeljak služi kao rezervni termin.
+- **Razlog:** Rebalans čuva glavni rad, rehabilitacione zamene i ukupan zahtev potiska. Kod kompleksa preostali članovi zadržavaju sopstvenu dozu.
+- **Fajlovi:** android/engine/src/main/kotlin/dev/trening/engine/specialization i InclineRebalanceTest.
