@@ -1,7 +1,7 @@
 # T051 — Transition runner, idempotency & audit
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T023, T043
@@ -26,13 +26,16 @@ Also:
 - Rejected commands are recorded too, so a retry returns the same rejection.
 
 ## Acceptance criteria
-- [ ] The same key twice → the same result and no second write (test).
-- [ ] An exception thrown mid-transaction leaves no rows (test).
-- [ ] A stale `version` → `StaleStateException` and a `rejected_stale` record; a guard failure → `rejected_guard`.
-- [ ] The number of audit rows equals the number of changed entities.
-- [ ] The ViewModel key survives recreation from `SavedStateHandle` (test).
-- [ ] Definition of done (README §4).
+- [x] The same key twice → the same result and no second write (test).
+- [x] An exception thrown mid-transaction leaves no rows (test).
+- [x] A stale `version` → `StaleStateException` and a `rejected_stale` record; a guard failure → `rejected_guard`.
+- [x] The number of audit rows equals the number of changed entities.
+- [x] The ViewModel key survives recreation from `SavedStateHandle` (test).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T051-transition-runner-idempotency-audit
-_(filled in by the agent when done)_
+- Use SessionContainer.transitionRunner for state commands and supply the entity's version-checked DAO update, guard facts and audit descriptions for additional changes. The primary audit row is written automatically.
+- TransitionKeys builds the D102 deterministic keys. IdempotencyKeys retains UUIDs in SavedStateHandle and SessionUseCase acquires a lease through SessionManager.
+- Verified by TransitionRunnerTest and IdempotencyKeysTest. The tests cover concurrent duplicate calls, stale and guard replays, transactional effect rollback and one audit row per affected entity.
+- Decision D?? records how stale rejection survives the exception returned to the caller.

@@ -13,6 +13,7 @@ import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
+import dev.trening.data.tx.TransitionRunner
 
 /**
  * Zavisnosti koje postoje samo dok je app otključana (TECH 5.2): otvorena baza, DAO-i,
@@ -37,6 +38,8 @@ class SessionContainer(
     private var closed = false
 
     val isClosed: Boolean get() = closed
+
+    val transitionRunner: TransitionRunner get() = TransitionRunner(requireDatabase())
 
     // region DAO-i (DB 3); T043 proverava da je lista potpuna
     val profileDao: ProfileDao get() = requireDatabase().profileDao()
