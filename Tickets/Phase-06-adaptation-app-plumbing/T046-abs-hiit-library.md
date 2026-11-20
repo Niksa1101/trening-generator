@@ -33,4 +33,4 @@ Claimed 2026-11-20, branch ticket/T046-abs-hiit-library
 - Ported the fixed ABS and HIIT levels, progression, deload variants, Zimski combined circuits and elbow-aware substitutions to :engine abshiit.
 - Use fillAbsHiit for the fixed block specification and expandAbsHiit for the generated block. T068 and T074 wire these into their pipelines. The existing templates already specify placement.
 - Verified by AbsHiitParityTest and AbsHiitTest (1,827 vectors plus fixed-library and placement checks). The abshiit package has 99.0% line coverage.
-- Decision D?? records the Kotlin API and parity boundary.
+- Decision D170 records the Kotlin API and parity boundary.

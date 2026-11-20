@@ -1779,3 +1779,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - `MainActivity` sada prijavljuje `onStart` i `onStop` direktno. `AutoLockObserver` beleži odlazak poslednje aktivnosti i proverava istek pri povratku prve. Promena konfiguracije zadržava sesiju. Pravilo isteka, monotoni sat i odlaganje za aktivan trening ostaju u `SessionManager`-u.
 - `AutoLockInstrumentedTest` pomera lažni sat odmah posle zaustavljanja aktivnosti, bez prethodnog čekanja na odloženi `ON_STOP`.
 - Ponovljena provera potpisanog APK-a na istom Samsungu je prošla. Posle 5 min 31 s u pozadini, isti proces je tražio potvrdu pre prikaza „Danas”.
+
+## D170-engine: popunjavanje ABS i HIIT blokova (T046)
+
+- **Kontekst:** Legacy šabloni već nose mesta i metapodatke za ABS i HIIT. Izvozni vektori pokrivaju i popunjenu specifikaciju i izračunati blok.
+- **Odluka:** Paket abshiit nudi fillAbsHiit i expandAbsHiit. Prvi čuva metapodatke šablona i beleži zamene u formatu D17. Drugi koristi postojeći dispatcher i vraća poreklo zamene na stavku. Redni brojevi nedelje i ciklusa su celobrojni.
+- **Razlog:** T068 i T074 mogu da popune šablon bez novog ulaza u postojeći dispatcher. Fiksna doza i lakat pravila zadržavaju paritet sa zamrznutim web engine-om.
+- **Fajlovi:** android/engine/src/main/kotlin/dev/trening/engine/abshiit i testovi istog paketa.
