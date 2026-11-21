@@ -1,7 +1,7 @@
 # T060 — Danas screen & state reconciler
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T017, T024, T034, T051
@@ -38,4 +38,4 @@ The home screen, filling T016's `Danas` placeholder.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-21, branch ticket/T060-danas-screen
