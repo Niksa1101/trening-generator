@@ -2,6 +2,7 @@ package dev.trening.engine
 
 import dev.trening.engine.V2Samples.config
 import dev.trening.engine.V2Samples.on
+import dev.trening.engine.model.RetestReadiness
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.state.Events
 import dev.trening.engine.state.Machine
@@ -26,7 +27,6 @@ class EngineFacadeTest {
     private val stubs: List<Triple<String, String, () -> Any>> =
         listOf(
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
-            Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },
         )
@@ -58,6 +58,13 @@ class EngineFacadeTest {
         val out = Engine.recommendNextCycle(s.nextCycleInput, config, on)
         assertTrue(out.recommended != null)
         assertTrue(out.candidates.isNotEmpty())
+    }
+
+    @Test
+    fun `evaluateRetestReadiness delegira na spremnost za retest`() {
+        val out = Engine.evaluateRetestReadiness(s.retestInput, config, on)
+        assertEquals(RetestReadiness.DEFER, out.decision)
+        assertEquals(listOf(TestCode.Z), out.deferredTests)
     }
 
     @Test
