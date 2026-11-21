@@ -17,6 +17,7 @@
 - TH/BH parts, JR and ladder steps and EMOM rounds are checked one by one; penalty sets are counted with the stepper.
 - Each tap is an idempotent set upsert (DB §5.3).
 - The first checked set moves the session to `in_progress`. If there's no session yet, one is created with a snapshot of the current plan day and `readiness_status = missing`; T071 later adds the check-in path.
+- Use `TreningDependencies.recordSet`. While displaying the current plan, call `recordFromPlan` with the displayed item's plan ID, cycle ID and date. It creates the session and snapshot along with the first set in one transaction. A duplicate tap with the same plan item ID resolves to the same snapshot item. After loading the snapshot, use `record` with the session and snapshot item IDs. The timer uses the same `RecordSet` operation with snapshot IDs.
 
 **Status and skipping:**
 - Day status updates automatically (T025).

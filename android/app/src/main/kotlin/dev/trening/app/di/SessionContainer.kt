@@ -2,6 +2,7 @@ package dev.trening.app.di
 
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import dev.trening.data.db.RecordSet
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.dao.AuditDao
 import dev.trening.data.db.dao.BackupDao
@@ -48,6 +49,8 @@ class SessionContainer(
     val auditDao: AuditDao get() = requireDatabase().auditDao()
     val backupDao: BackupDao get() = requireDatabase().backupDao()
     // endregion
+
+    val recordSet: RecordSet get() = RecordSet(requireDatabase())
 
     /** Briše sve ViewModel-e sesije (zaključavanje); idempotentno. */
     fun destroyViewModels() {

@@ -13,4 +13,6 @@ import dev.trening.app.di.SessionContainer
 class TreningDependencies(
     val app: AppContainer,
     val session: SessionContainer,
-)
+) {
+    val recordSet get() = session.recordSet
+}
