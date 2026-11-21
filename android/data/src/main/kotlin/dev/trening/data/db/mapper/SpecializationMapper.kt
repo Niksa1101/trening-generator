@@ -32,8 +32,8 @@ fun SpecializationTarget.toEntity(
     )
 
 /**
- * Sve što `accessory_progress` pamti, a engine `AccessoryProgress` ne nosi (DB 3.9). Opseg ponavljanja `repMin..reps`
- * i RIR su deo preskripcije, a engine `reps` je gornja granica opsega (`rep_max`).
+ * Kontekst upisa koji dopunjuje preskripciju engine-a (DB §3.9). Opseg ponavljanja je `targetReps..reps`.
+ * Polja preskripcije iz konteksta služe kao podrazumevane vrednosti za starije pozivaoce.
  */
 data class AccessoryEntityContext(
     val repMin: Int,
@@ -64,6 +64,11 @@ fun AccessoryProgressEntity.toEngine(): AccessoryProgress =
         state = state,
         sets = sets,
         reps = repMax,
+        targetReps = repMin,
+        variantCode = variantCode,
+        band = bandLabel,
+        unilateral = unilateral,
+        tempo = tempo,
         loadG = loadG,
         supportHeightCm = supportHeightCm,
     )
@@ -74,20 +79,20 @@ fun AccessoryProgress.toEntity(context: AccessoryEntityContext): AccessoryProgre
     val reps = requireNotNull(reps) { "Preskripcija ${exercise.code} bez ponavljanja" }
     return AccessoryProgressEntity(
         exerciseCode = exercise.code,
-        variantCode = context.variantCode,
+        variantCode = variantCode ?: context.variantCode,
         status = context.status,
         state = state,
         loadG = loadG,
         supportHeightCm = supportHeightCm,
-        bandLabel = context.bandLabel,
-        unilateral = context.unilateral,
+        bandLabel = band ?: context.bandLabel,
+        unilateral = unilateral ?: context.unilateral,
         sets = sets,
-        repMin = context.repMin,
+        repMin = targetReps ?: context.repMin,
         repMax = reps,
         targetRirMin = context.targetRirMin,
         targetRirMax = context.targetRirMax,
         restSec = context.restSec,
-        tempo = context.tempo,
+        tempo = tempo ?: context.tempo,
         exposuresPerWeek = context.exposuresPerWeek,
         reasonCode = context.reasonCode,
         source = context.source,

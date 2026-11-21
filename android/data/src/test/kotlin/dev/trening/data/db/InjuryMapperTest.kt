@@ -247,7 +247,16 @@ class InjuryMapperTest {
                 )
             val id = dao.insertAccessoryProgress(progress.toEntity(context))
             val stored = checkNotNull(dao.accessoryProgress(id))
-            assertEquals(progress, stored.toEngine())
+            assertEquals(
+                progress.copy(targetReps = 8, variantCode = "std", unilateral = true, tempo = "2-0-1"),
+                stored.toEngine(),
+            )
+            val proposed = progress.copy(targetReps = 10, variantCode = "sporije", tempo = "3-0-1")
+            val proposedRow = proposed.toEntity(context)
+            assertEquals(10, proposedRow.repMin)
+            assertEquals(12, proposedRow.repMax)
+            assertEquals("sporije", proposedRow.variantCode)
+            assertEquals("3-0-1", proposedRow.tempo)
             assertEquals("odrucenje_bucicama", stored.exerciseCode)
             assertEquals(8, stored.repMin)
             assertEquals(12, stored.repMax)

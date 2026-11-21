@@ -31,11 +31,18 @@ data class AccessoryProgress(
     val exercise: ExerciseCode,
     val state: AccessoryState,
     val sets: Int? = null,
+    /** Gornja granica opsega ponavljanja. */
     val reps: Int? = null,
     /** Opterecenje u gramima (DB `load_g`), samo za vezbe sa spoljasnjim teretom. */
     val loadG: Int? = null,
     /** Visina oslonca u cm (DB `support_height_cm`), samo za vezbe sa osloncem. */
     val supportHeightCm: Int? = null,
+    /** Sledeća preskripcija po seriji; odgovara donjoj granici trenutnog opsega u bazi. */
+    val targetReps: Int? = null,
+    val variantCode: String? = null,
+    val tempo: String? = null,
+    val band: String? = null,
+    val unilateral: Boolean? = null,
 )
 
 @Serializable
@@ -48,6 +55,7 @@ data class SpecializationInput(
     val safety: SafetyConstraints? = null,
     /** Optional secondary days with enough recovery after their scheduled work. */
     val extraRecoveryDays: List<LocalDate> = emptyList(),
+    val lateralRaise: LateralRaiseWeekInput? = null,
 )
 
 /** Izmenjen nacrt; izostavljene vezbe imaju svoju `Modification` sa razlogom (npr. `spec_no_budget`). */

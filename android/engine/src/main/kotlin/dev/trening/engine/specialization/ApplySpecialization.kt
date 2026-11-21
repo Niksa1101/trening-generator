@@ -47,7 +47,8 @@ fun applySpecialization(
     config: RuleConfig,
 ): SpecializationOutcome {
     val observations = mutableListOf<Modification>()
-    val days = rebalanceIncline(draft, input, config, observations)
+    val rebalanced = rebalanceIncline(draft, input, config, observations)
+    val days = placeLateralRaise(rebalanced, draft.weekKind, input, config, observations)
     val previousSeq = draft.modifications.maxOfOrNull { it.seq } ?: 0
     val modifications = observations.mapIndexed { index, change -> change.copy(seq = previousSeq + index + 1) }
     return SpecializationOutcome(
@@ -168,6 +169,10 @@ private fun addDecline(
                 role = ItemRole.ACCESSORY,
                 targetRir = range.rirMax,
                 supportHeightCm = supportHeight,
+                variantCode = progress?.variantCode,
+                tempo = progress?.tempo,
+                band = progress?.band,
+                unilateral = progress?.unilateral,
             )
         val caps = itemLimits(start, safety)
         val elbowLoad = elbowLoadPerRep(declineExercise.code).coerceAtLeast(1)
@@ -185,7 +190,8 @@ private fun addDecline(
         if (sets < range.setsMin) continue
         val reps =
             minOf(
-                progress?.reps ?: range.repsMin,
+                progress?.targetReps ?: progress?.reps ?: range.repsMin,
+                progress?.reps ?: range.repsMax,
                 range.repsMax,
                 availableReps / sets,
                 caps.repsPerSet ?: Int.MAX_VALUE,
@@ -356,7 +362,7 @@ private fun reduceIncline(
     )
 }
 
-private fun GeneratedBlock.rebuildComposition(): GeneratedBlock {
+internal fun GeneratedBlock.rebuildComposition(): GeneratedBlock {
     val straight = items.size == 1 && (kind == BlockKind.KOMPLEKS || kind == BlockKind.SUPERSET)
     val formulas =
         meta.setFormulas?.let { byPosition ->
