@@ -1,7 +1,7 @@
 # T057 — Wizard I: autosave, goals, priorities, state & tolerated dose
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T027, T034, T043
@@ -40,4 +40,6 @@ The wizard framework and its first steps, filling T016's nested Wizard graph.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T057-wizard-goals-priorities-state
+
 _(filled in by the agent when done)_
