@@ -20,7 +20,7 @@ import kotlinx.serialization.Serializable
 //  - trening: nazad ako T > 5, S > 5 ili S >= T + 3 ("gore ceo dan"); ponovi ako T ili S 4-5 ili S > T
 //    ("malo gore, prodje do podne"); inace napred (<= 3 tokom, isto ili bolje sutradan),
 //  - odluka po najgorem treningu; napred i ponovi tek posle >= 14 dana i unosa za >= 3 treninga, nazad odmah
-//    (bezbednost),
+//    (bezbednost). NAPRED zahteva oba unosa za svaki relevantan trening (AT12),
 //  - L: nazad jednu fazu (najnize L0); P: jednu fazu nazad (iz P2-P4 nikad direktno na P0),
 //  - unos sa vezbom iz porodice propadanja (ili pred-vezbe) vazi samo za P, sa drugom vezbom samo za L, bez vezbe
 //    za obe.
@@ -54,7 +54,9 @@ data class TrainingPain(
     val nextDay: Int? = null,
     val decision: PhaseDecisionKind,
     val ids: List<String>,
-)
+) {
+    internal val hasBothPainLogs: Boolean get() = during != null && nextDay != null
+}
 
 /** Tezina odluke za poredjenje treninga (napred < ponovi < nazad). */
 private fun severity(decision: PhaseDecisionKind): Int =
@@ -161,7 +163,24 @@ fun proposePhaseFor(
     history: List<PhaseHistoryEntry>,
     today: String,
     options: ProposeOptions,
-): PhaseProposal? {
+): PhaseProposal? =
+    phaseCandidate(kind, painLogs, history, today, options)
+        ?.takeIf { it.proposal.decision != PhaseDecisionKind.NAPRED || it.trainings.all(TrainingPain::hasBothPainLogs) }
+        ?.proposal
+
+/** Kandidat po pragu bola. `evaluateInjury` koristi treninge da prijavi koja evidencija nedostaje. */
+internal data class PhaseCandidate(
+    val proposal: PhaseProposal,
+    val trainings: List<TrainingPain>,
+)
+
+internal fun phaseCandidate(
+    kind: PhaseKind,
+    painLogs: List<PainLogEntry>,
+    history: List<PhaseHistoryEntry>,
+    today: String,
+    options: ProposeOptions,
+): PhaseCandidate? {
     toDayNumber(today)
     toDayNumber(options.startDate)
     val start = options.startPhases
@@ -193,15 +212,19 @@ fun proposePhaseFor(
             else -> from
         }
     val decisive = if (decision == PhaseDecisionKind.NAPRED) trainings else trainings.filter { it.decision == decision }
-    return PhaseProposal(
-        kind = kind,
-        from = from,
-        to = to,
-        decision = decision,
-        evidence = decisive.flatMap { it.ids }.sorted(),
-        worst = WorstTraining(worst.planDayId, worst.date, worst.during, worst.nextDay),
-        windowStart = windowStart,
-        trainings = trainings.size,
+    return PhaseCandidate(
+        proposal =
+            PhaseProposal(
+                kind = kind,
+                from = from,
+                to = to,
+                decision = decision,
+                evidence = decisive.flatMap { it.ids }.sorted(),
+                worst = WorstTraining(worst.planDayId, worst.date, worst.during, worst.nextDay),
+                windowStart = windowStart,
+                trainings = trainings.size,
+            ),
+        trainings = trainings,
     )
 }
 

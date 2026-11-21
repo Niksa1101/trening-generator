@@ -76,6 +76,18 @@ class PainRuleTest {
 
     /** `reason` je srpski tekst koji gradi `:app` (D143); model nosi samo strukturu, pa se tekst u poredjenju preskace. */
     private val ignoreReason = JsonComparator.DEFAULT_IGNORED + "\$[*].reason"
+    private val incompleteLegacyCases =
+        setOf("proposePhase: samo tokom (bez sutradan)", "proposePhase: samo sutradan")
+
+    private fun proposals(input: JsonObject): List<PhaseProposal> {
+        val options = EngineJson.decodeFromJsonElement(ProposeOptions.serializer(), input.getValue("options"))
+        val history =
+            EngineJson.decodeFromJsonElement(
+                ListSerializer(PhaseHistoryEntry.serializer()),
+                input.getValue("history"),
+            )
+        return proposePhase(logsOf(input, "painLogs"), history, input.getValue("today").jsonPrimitive.content, options)
+    }
 
     private fun runPropose(
         vectors: List<JsonObject>,
@@ -86,18 +98,7 @@ class PainRuleTest {
             DynamicTest.dynamicTest("$label $name") {
                 val i = case.getValue("input").jsonObject
                 val error = case["error"]?.jsonObject
-                val call = {
-                    val opts = EngineJson.decodeFromJsonElement(ProposeOptions.serializer(), i.getValue("options"))
-                    val history =
-                        EngineJson.decodeFromJsonElement(
-                            ListSerializer(PhaseHistoryEntry.serializer()),
-                            i.getValue("history"),
-                        )
-                    EngineJson.encodeToJsonElement(
-                        ListSerializer(PhaseProposal.serializer()),
-                        proposePhase(logsOf(i, "painLogs"), history, i.getValue("today").jsonPrimitive.content, opts),
-                    )
-                }
+                val call = { EngineJson.encodeToJsonElement(ListSerializer(PhaseProposal.serializer()), proposals(i)) }
                 if (error == null) {
                     val diffs = JsonComparator.differences(case.getValue("output"), call(), ignoreReason)
                     assertTrue(diffs.isEmpty(), "$name: ${diffs.joinToString("; ")}")
@@ -116,7 +117,34 @@ class PainRuleTest {
 
     @TestFactory
     @Parity
-    fun proposePhaseVectors(): List<DynamicTest> = runPropose(ElbowVectors.cases("proposePhase"), "elbow.json")
+    fun proposePhaseVectors(): List<DynamicTest> =
+        runPropose(
+            ElbowVectors.cases("proposePhase").filterNot {
+                it.getValue("name").jsonPrimitive.content in
+                    incompleteLegacyCases
+            },
+            "elbow.json",
+        )
+
+    @TestFactory
+    fun at12RequiresBothPainLogs(): List<DynamicTest> {
+        val cases = ElbowVectors.cases("proposePhase").associateBy { it.getValue("name").jsonPrimitive.content }
+        return incompleteLegacyCases.map { name ->
+            DynamicTest.dynamicTest("AT12 $name") {
+                val case = cases.getValue(name)
+                val legacy = case.getValue("output").jsonArray
+                assertEquals(
+                    listOf("napred", "napred"),
+                    legacy.map {
+                        it.jsonObject
+                            .getValue("decision")
+                            .jsonPrimitive.content
+                    },
+                )
+                assertTrue(proposals(case.getValue("input").jsonObject).isEmpty())
+            }
+        }
+    }
 
     @TestFactory
     @Parity
@@ -197,7 +225,8 @@ class PainRuleTest {
     fun `red 4 tokom preko 5 ili sutradan preko 5 vodi nazad odmah`() {
         val history = listOf(PhaseHistoryEntry.Elbow(ElbowPhase.L2, "2026-12-01"))
         // Samo jedan trening i 4 dana: nazad ne ceka 14 dana ni 3 treninga.
-        for (logs in listOf(training("a", "2026-12-04", 6, null), training("a", "2026-12-04", 1, 6))) {
+        val cases = listOf(training("a", "2026-12-04", 6, null), training("a", "2026-12-04", null, 6))
+        for (logs in cases) {
             val p = checkNotNull(l(logs, "2026-12-05", history))
             assertEquals(PhaseDecisionKind.NAZAD, p.decision)
             assertEquals("L2", p.from)
@@ -285,6 +314,17 @@ class PainRuleTest {
         assertEquals(PhaseDecisionKind.NAPRED, out[0].decision)
         assertEquals(PhaseDecisionKind.NAZAD, out[1].decision)
         assertEquals("P0", out[1].to)
+    }
+
+    @Test
+    fun `dodatni nepotpuni trening blokira samo fazu kojoj pripada`() {
+        val complete = window(training("w2", "2026-12-07", 2, 2))
+        for ((exercise, advances) in listOf(ExerciseCode.ZGIB to PhaseKind.P, ExerciseCode.PROPADANJE to PhaseKind.L)) {
+            val logs = complete + training("w3", "2026-12-07", 2, null, exercise)
+            val proposal = proposePhase(logs, emptyList(), "2026-12-07", opts).single()
+            assertEquals(advances, proposal.kind)
+            assertEquals(PhaseDecisionKind.NAPRED, proposal.decision)
+        }
     }
 
     @Test

@@ -18,7 +18,15 @@ import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.Scope
 import dev.trening.engine.model.WeekDraft
+import dev.trening.engine.model.duration
+import dev.trening.engine.model.outerSets
+import dev.trening.engine.model.repetitions
+import dev.trening.engine.model.schemeUsesSets
+import dev.trening.engine.model.syncSchemeMeta
+import dev.trening.engine.model.trimScheme
 import dev.trening.engine.rules.RuleConfig
+import dev.trening.engine.validation.PYRAMID_KINDS
+import dev.trening.engine.validation.roundedScheme
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
@@ -80,29 +88,16 @@ data class SessionEffort(
     }
 }
 
-private fun itemSets(
-    item: GeneratedItem,
-    block: GeneratedBlock,
-): Int = item.repsScheme?.size ?: (block.sets ?: 1).coerceAtLeast(0)
-
-private fun itemReps(
-    item: GeneratedItem,
-    sets: Int,
-): Int = item.repsScheme?.sum() ?: ((item.reps ?: 0) * sets)
-
-private fun measurable(
-    item: GeneratedItem,
-    sets: Int,
-): Boolean = itemReps(item, sets) > 0 || (item.durationSec ?: 0) * sets > 0
+private fun GeneratedBlock.measurable(item: GeneratedItem): Boolean = repetitions(item) > 0 || duration(item) > 0
 
 private fun contribution(
     item: GeneratedItem,
     block: GeneratedBlock,
 ): ExerciseBudget {
-    val sets = itemSets(item, block)
-    if (!measurable(item, sets)) return ExerciseBudget()
+    val sets = block.outerSets(item)
+    if (!block.measurable(item)) return ExerciseBudget()
     val interval = block.emomIntervalSec
-    val duration = (item.durationSec ?: 0) * sets
+    val duration = block.duration(item)
     val work = if (duration > 0) duration else (block.meta[MetaKeys.WORK_SEC]?.jsonPrimitive?.intOrNull ?: 0) * sets
     val rest =
         when {
@@ -120,7 +115,7 @@ private fun contribution(
         }
     return ExerciseBudget(
         sets = sets,
-        reps = itemReps(item, sets),
+        reps = block.repetitions(item),
         isometricSec = duration,
         workSec = work,
         restSec = rest,
@@ -141,8 +136,7 @@ private fun summary(
     for (day in days) {
         for (block in day.blocks) {
             for (item in block.items) {
-                val sets = itemSets(item, block)
-                if (!measurable(item, sets)) continue // tekstualni rehab i ABS/HIIT placeholder nisu izmisljena doza
+                if (!block.measurable(item)) continue // tekstualni rehab i ABS/HIIT placeholder nisu izmisljena doza
                 val exercise = getExercise(item.exerciseCode)
                 val dose = contribution(item, block)
                 byExercise[item.exerciseCode] = (byExercise[item.exerciseCode] ?: ExerciseBudget()) + dose
@@ -200,14 +194,11 @@ fun limitBudget(
     val previousByExercise = baseline?.byExercise.orEmpty()
     val previousByFamily = baseline?.byFamily.orEmpty()
     val previousDays = limits.toleratedWeek?.days.orEmpty()
-    val previousBlocks = mutableMapOf<ExerciseCode, Pair<GeneratedItem, GeneratedBlock>>()
-    for (day in previousDays) {
-        for (block in day.blocks) {
-            for (item in block.items) {
-                previousBlocks.putIfAbsent(item.exerciseCode, item to block)
-            }
-        }
-    }
+    val proposedByExercise = countBudget(draft).weekly.byExercise
+    val previousBlocks = previousDays.flatMap { it.blocks }
+    val freeze = !limits.previousTolerated || limits.missedWeek
+    val fraction = if (freeze) 1.0 else 1.0 + config.elbow.weeklyGrowthCapFraction
+    val budgetReason = if (limits.elbowMode) ReasonCode.WEEKLY_GROWTH_CAP else ReasonCode.BUDGET_CAP
     val consumed = mutableMapOf<ExerciseCode, Int>()
     val consumedDuration = mutableMapOf<ExerciseCode, Int>()
     val familyConsumed = mutableMapOf<Pattern, Int>()
@@ -216,7 +207,6 @@ fun limitBudget(
     fun record(
         day: DraftDay,
         block: GeneratedBlock,
-        item: GeneratedItem,
         before: GeneratedItem,
         after: GeneratedItem?,
         reason: ReasonCode,
@@ -245,8 +235,8 @@ fun limitBudget(
                             day.date,
                             day.weekIndex,
                             block.position,
-                            item.position,
-                            exercise = item.exerciseCode,
+                            before.position,
+                            exercise = before.exerciseCode,
                         ),
                     before = old,
                     after = new,
@@ -290,24 +280,34 @@ fun limitBudget(
         day: DraftDay,
         before: GeneratedBlock,
         after: GeneratedBlock,
+        reason: ReasonCode,
     ) {
         fun add(
             action: AdjustmentAction,
             old: Dose,
             new: Dose,
+            args: Map<String, String> = emptyMap(),
         ) {
             changes +=
                 Modification(
                     seq = (draft.modifications.maxOfOrNull { it.seq } ?: 0) + changes.size + 1,
-                    stage = PipelineStage.PROGRESSION,
-                    reason = ReasonCode.PROGRESSION_ONE_DIMENSION,
-                    source = RuleRef(config.id, "budget.oneDimension"),
+                    stage =
+                        if (reason ==
+                            ReasonCode.PROGRESSION_ONE_DIMENSION
+                        ) {
+                            PipelineStage.PROGRESSION
+                        } else {
+                            PipelineStage.BUDGET
+                        },
+                    reason = reason,
+                    source = RuleRef(config.id, "budget.${reason.code}"),
                     target = ItemRef(day.date, day.weekIndex, before.position),
                     before = old,
                     after = new,
                     scope = Scope.WEEK,
                     requiresConfirmation = false,
                     action = action,
+                    args = args,
                 )
         }
         if (before.sets != after.sets) {
@@ -316,210 +316,287 @@ fun limitBudget(
         if (before.restSec != after.restSec) {
             add(AdjustmentAction.EXTEND_REST, Dose(restSec = before.restSec), Dose(restSec = after.restSec))
         }
+        if (before.emomIntervalSec != after.emomIntervalSec) {
+            add(
+                AdjustmentAction.EXTEND_REST,
+                Dose(restSec = before.emomIntervalSec),
+                Dose(restSec = after.emomIntervalSec),
+                mapOf("timing" to "emom_interval_sec"),
+            )
+        }
     }
 
     val days =
         draft.days.mapIndexed { dayIndex, day ->
             val dailyConsumed = mutableMapOf<Pattern, Int>()
-            val priorDailyFamily =
-                previousDays
-                    .getOrNull(
-                        dayIndex,
-                    )?.let { summary(listOf(it), emptyMap()).byFamily }
-                    .orEmpty()
+            val priorDay = previousDays.getOrNull(dayIndex)
+            val priorDailyFamily = priorDay?.let { summary(listOf(it), emptyMap()).byFamily }.orEmpty()
+
+            fun charge(
+                block: GeneratedBlock,
+                item: GeneratedItem,
+                factor: Int,
+            ) {
+                val exercise = item.exerciseCode
+                val reps = block.repetitions(item) * factor
+                consumed[exercise] = consumed.getOrDefault(exercise, 0) + reps
+                consumedDuration[exercise] = consumedDuration.getOrDefault(exercise, 0) + block.duration(item) * factor
+                getExercise(exercise).pattern?.let { pattern ->
+                    familyConsumed[pattern] = familyConsumed.getOrDefault(pattern, 0) + reps
+                    dailyConsumed[pattern] = dailyConsumed.getOrDefault(pattern, 0) + reps
+                }
+            }
+
+            fun remainingReps(item: GeneratedItem): Int {
+                val prior = previousByExercise[item.exerciseCode]
+                val exerciseCap =
+                    when {
+                        prior == null || !limits.previousTolerated -> 5
+                        limits.elbowMode || limits.missedWeek -> floor(prior.reps * fraction).toInt()
+                        else -> Int.MAX_VALUE
+                    }
+                val pattern =
+                    getExercise(item.exerciseCode).pattern
+                        ?: return (exerciseCap - consumed.getOrDefault(item.exerciseCode, 0)).coerceAtLeast(0)
+                val familyCap = previousByFamily[pattern]?.let { floor(it.reps * fraction).toInt() } ?: Int.MAX_VALUE
+                val dailyCap = priorDailyFamily[pattern]?.let { floor(it.reps * fraction).toInt() } ?: Int.MAX_VALUE
+                return minOf(
+                    exerciseCap - consumed.getOrDefault(item.exerciseCode, 0),
+                    familyCap - familyConsumed.getOrDefault(pattern, 0),
+                    dailyCap - dailyConsumed.getOrDefault(pattern, 0),
+                ).coerceAtLeast(0)
+            }
+
             day.copy(
                 blocks =
                     day.blocks.mapNotNull { block ->
-                        val earlier = block.items.firstNotNullOfOrNull { previousBlocks[it.exerciseCode] }
-                        val previousItem = earlier?.first
-                        val previousBlock = earlier?.second
+                        val comparable = comparableBlocks(block, priorDay?.blocks.orEmpty(), previousBlocks)
+                        val priorSets = comparable.maxOfOrNull { it.sets ?: 1 } ?: 1
+                        val repsPerSetUp =
+                            block.items.any { item ->
+                                val old = previousByExercise[item.exerciseCode]
+                                val proposed = proposedByExercise[item.exerciseCode]
+                                old != null && proposed != null &&
+                                    (
+                                        proposed.reps.toLong() * old.sets > old.reps.toLong() * proposed.sets ||
+                                            proposed.isometricSec.toLong() * old.sets >
+                                            old.isometricSec.toLong() * proposed.sets
+                                    )
+                            }
                         val proposedSets = block.sets ?: 1
-                        val priorSets = previousBlock?.sets ?: 1
-                        val repsUp =
-                            previousItem != null &&
-                                block.items.any {
-                                    it.reps != null &&
-                                        it.reps > (previousBlocks[it.exerciseCode]?.first?.reps ?: Int.MAX_VALUE)
-                                }
-                        val loadUp =
-                            block.items.any {
-                                it.loadG != null &&
-                                    it.loadG > (previousBlocks[it.exerciseCode]?.first?.loadG ?: 0)
-                            }
-                        val setsUp = proposedSets > priorSets
-                        val densityUp =
-                            previousBlock?.restSec != null && block.restSec != null &&
-                                block.restSec < previousBlock.restSec
-                        val freeze = !limits.previousTolerated || limits.missedWeek
-                        val cappedSets =
-                            if ((setsUp && (repsUp || loadUp || densityUp)) ||
-                                freeze
-                            ) {
-                                minOf(proposedSets, priorSets)
-                            } else {
-                                proposedSets
-                            }
-                        val cappedRest =
-                            if (densityUp || freeze) {
-                                listOfNotNull(block.restSec, previousBlock?.restSec).maxOrNull()
-                            } else {
-                                block.restSec
-                            }
+                        val cappedSets = if (freeze || repsPerSetUp) minOf(proposedSets, priorSets) else proposedSets
                         val workingBlock =
                             block.copy(
-                                sets =
-                                    if (block.sets ==
-                                        null
-                                    ) {
-                                        null
+                                sets = block.sets?.let { cappedSets },
+                                restSec =
+                                    if (block.kind == BlockKind.EMOM) {
+                                        block.restSec
                                     } else {
-                                        cappedSets
-                                    },
-                                restSec = cappedRest,
-                            )
-                        if (workingBlock != block) recordBlock(day, block, workingBlock)
-                        val nextItems =
-                            workingBlock.items.mapNotNull { original ->
-                                val exercise = getExercise(original.exerciseCode)
-                                val prior = previousByExercise[original.exerciseCode]
-                                val pattern = exercise.pattern
-                                val priorFamily = pattern?.let(previousByFamily::get)
-                                val sets = itemSets(original, workingBlock)
-                                if (!measurable(original, sets)) return@mapNotNull original
-                                val noBase = prior == null || !limits.previousTolerated
-                                val fraction =
-                                    if (!limits.missedWeek &&
-                                        !noBase
-                                    ) {
-                                        1.0 + config.elbow.weeklyGrowthCapFraction
-                                    } else {
-                                        1.0
-                                    }
-                                val exerciseCap =
-                                    when {
-                                        noBase -> 5
-                                        limits.elbowMode -> floor(prior.reps * fraction).toInt()
-                                        else -> Int.MAX_VALUE
-                                    }
-                                val familyCap =
-                                    if (priorFamily == null ||
-                                        noBase
-                                    ) {
-                                        Int.MAX_VALUE
-                                    } else {
-                                        floor(priorFamily.reps * fraction).toInt()
-                                    }
-                                val dailyPrior = pattern?.let(priorDailyFamily::get)
-                                val dailyFamilyCap =
-                                    if (dailyPrior == null ||
-                                        noBase
-                                    ) {
-                                        Int.MAX_VALUE
-                                    } else {
-                                        floor(dailyPrior.reps * fraction).toInt()
-                                    }
-                                val remaining =
-                                    minOf(
-                                        (exerciseCap - (consumed[original.exerciseCode] ?: 0)).coerceAtLeast(0),
-                                        (familyCap - (pattern?.let { familyConsumed[it] } ?: 0)).coerceAtLeast(0),
-                                        (dailyFamilyCap - (pattern?.let { dailyConsumed[it] } ?: 0)).coerceAtLeast(0),
-                                    )
-                                val durationCap = if (noBase) 30 else floor(prior.isometricSec * fraction).toInt()
-                                val durationRemaining =
-                                    (durationCap - (consumedDuration[original.exerciseCode] ?: 0))
-                                        .coerceAtLeast(
-                                            0,
-                                        )
-                                val capped =
-                                    when {
-                                        original.reps != null ->
-                                            original.copy(
-                                                reps = minOf(original.reps, remaining / sets.coerceAtLeast(1)),
-                                            )
-                                        original.repsScheme != null -> {
-                                            var available = remaining
-                                            original.copy(
-                                                repsScheme =
-                                                    original.repsScheme.map { n ->
-                                                        minOf(n, available).also {
-                                                            available -=
-                                                                it
-                                                        }
-                                                    },
-                                            )
+                                        val priorRest = comparable.mapNotNull { it.restSec }.maxOrNull()
+                                        if (block.restSec != null ||
+                                            freeze
+                                        ) {
+                                            listOfNotNull(block.restSec, priorRest).maxOrNull()
+                                        } else {
+                                            null
                                         }
-                                        original.durationSec != null ->
-                                            original.copy(
-                                                durationSec =
-                                                    minOf(
-                                                        original.durationSec,
-                                                        durationRemaining / sets.coerceAtLeast(1),
-                                                    ),
-                                            )
-                                        else -> original
+                                    },
+                                emomIntervalSec =
+                                    if (block.kind == BlockKind.EMOM) {
+                                        listOfNotNull(
+                                            block.emomIntervalSec,
+                                            comparable.mapNotNull { it.emomIntervalSec }.maxOrNull(),
+                                        ).maxOrNull()
+                                    } else {
+                                        block.emomIntervalSec
+                                    },
+                            )
+                        recordBlock(day, block, workingBlock, ReasonCode.PROGRESSION_ONE_DIMENSION)
+                        val only = workingBlock.items.singleOrNull()
+                        val sizedBlock =
+                            if (only?.repsScheme != null && !block.kind.schemeUsesSets && workingBlock.sets != null) {
+                                val each = workingBlock.repetitions(only, 1)
+                                val fittingSets = remainingReps(only) / each.coerceAtLeast(1)
+                                if (fittingSets in
+                                    1..<workingBlock.sets
+                                ) {
+                                    workingBlock.copy(sets = fittingSets)
+                                } else {
+                                    workingBlock
+                                }
+                            } else {
+                                workingBlock
+                            }
+                        recordBlock(day, workingBlock, sizedBlock, budgetReason)
+                        val adjustedDoses =
+                            sizedBlock.items.mapNotNull { original ->
+                                if (!block.measurable(original)) return@mapNotNull original to original
+                                val prior = previousByExercise[original.exerciseCode]
+                                val sets = sizedBlock.outerSets(original)
+                                val remaining = remainingReps(original)
+                                val durationCap =
+                                    if (prior == null ||
+                                        !limits.previousTolerated
+                                    ) {
+                                        30
+                                    } else {
+                                        floor(prior.isometricSec * fraction).toInt()
                                     }
-                                if (!measurable(capped, sets)) {
-                                    record(
-                                        day,
-                                        workingBlock,
-                                        original,
-                                        original,
-                                        null,
-                                        if (limits.elbowMode) ReasonCode.WEEKLY_GROWTH_CAP else ReasonCode.BUDGET_CAP,
-                                    )
+                                val durationRemaining =
+                                    (
+                                        durationCap -
+                                            consumedDuration.getOrDefault(original.exerciseCode, 0)
+                                    ).coerceAtLeast(0)
+                                val trimmed = sizedBlock.trimScheme(original, sets)
+                                val capped = capBudgetDose(trimmed, sizedBlock, sets, remaining, durationRemaining)
+                                if (!sizedBlock.measurable(capped) || capped.repsScheme?.any { it <= 0 } == true) {
+                                    record(day, sizedBlock, original, null, budgetReason)
                                     return@mapNotNull null
                                 }
-                                val final =
-                                    if (prior !=
-                                        null
-                                    ) {
-                                        oneDimension(capped, prior, workingBlock, limits)
-                                    } else {
-                                        capped.copy(loadG = null, variantCode = null)
-                                    }
-                                val reason =
-                                    when {
-                                        final != capped -> ReasonCode.PROGRESSION_ONE_DIMENSION
-                                        final != original && limits.elbowMode -> ReasonCode.WEEKLY_GROWTH_CAP
-                                        else -> ReasonCode.BUDGET_CAP
-                                    }
-                                if (final != original) record(day, workingBlock, original, original, final, reason)
-                                val used = itemReps(final, sets)
-                                consumed[original.exerciseCode] = (consumed[original.exerciseCode] ?: 0) + used
-                                consumedDuration[original.exerciseCode] =
-                                    (consumedDuration[original.exerciseCode] ?: 0) + (final.durationSec ?: 0) * sets
-                                pattern?.let { familyConsumed[it] = (familyConsumed[it] ?: 0) + used }
-                                pattern?.let { dailyConsumed[it] = (dailyConsumed[it] ?: 0) + used }
-                                final
+                                charge(sizedBlock, capped, 1)
+                                original to capped
                             }
-                        if (nextItems.isEmpty() &&
-                            block.items.isNotEmpty()
-                        ) {
-                            null
-                        } else {
-                            workingBlock.copy(items = nextItems)
-                        }
+                        if (adjustedDoses.isEmpty() && block.items.isNotEmpty()) return@mapNotNull null
+                        val schemeSets = adjustedDoses.mapNotNull { (_, capped) -> capped.repsScheme?.size }.minOrNull()
+                        val resized =
+                            if (sizedBlock.kind.schemeUsesSets &&
+                                schemeSets != null
+                            ) {
+                                sizedBlock.copy(sets = schemeSets)
+                            } else {
+                                sizedBlock
+                            }
+                        recordBlock(day, sizedBlock, resized, budgetReason)
+                        val items =
+                            adjustedDoses.map { (original, capped) ->
+                                val after =
+                                    if (schemeSets != null && resized.kind.schemeUsesSets &&
+                                        capped.repsScheme != null && capped.repsScheme.size > schemeSets
+                                    ) {
+                                        if (resized.kind in PYRAMID_KINDS) {
+                                            capped.copy(repsScheme = roundedScheme(capped, resized, Int.MAX_VALUE))
+                                        } else {
+                                            resized.trimScheme(capped, schemeSets)
+                                        }
+                                    } else {
+                                        capped
+                                    }
+                                if (after != original) record(day, resized, original, after, budgetReason)
+                                if (block.measurable(original) &&
+                                    (resized.sets != sizedBlock.sets || after != capped)
+                                ) {
+                                    charge(sizedBlock, capped, -1)
+                                    charge(resized, after, 1)
+                                }
+                                after
+                            }
+                        resized.copy(items = items).syncSchemeMeta(block)
                     },
             )
         }
-    val adjusted = draft.copy(days = days, modifications = draft.modifications + changes)
+
+    // Compare the full surviving week before any occurrence can spend the load/variant progression.
+    val adjustedByExercise = summary(days, emptyMap()).byExercise
+    val progressedDays =
+        days.map { day ->
+            day.copy(
+                blocks =
+                    day.blocks.map { block ->
+                        block.copy(
+                            items =
+                                block.items.map itemLoop@{ item ->
+                                    if (!block.measurable(item)) return@itemLoop item
+                                    val prior = previousByExercise[item.exerciseCode]
+                                    val adjusted = adjustedByExercise.getValue(item.exerciseCode)
+                                    val bounded =
+                                        when {
+                                            prior == null -> item.copy(loadG = null, variantCode = null)
+                                            freeze || adjusted.reps > prior.reps || adjusted.sets > prior.sets ||
+                                                adjusted.isometricSec > prior.isometricSec ->
+                                                capLoadAndVariant(
+                                                    item,
+                                                    prior,
+                                                )
+                                            else -> item
+                                        }
+                                    if (bounded != item) {
+                                        record(day, block, item, bounded, ReasonCode.PROGRESSION_ONE_DIMENSION)
+                                    }
+                                    bounded
+                                },
+                        )
+                    },
+            )
+        }
+    val adjusted = draft.copy(days = progressedDays, modifications = draft.modifications + changes)
     return BudgetOutcome(adjusted, countBudget(adjusted), changes)
 }
 
-/** Reps, serije, teret/varijanta i gustina: prvi rast ostaje, ostali se vracaju na tolerisani nivo. */
-private fun oneDimension(
+private fun comparableBlocks(
+    block: GeneratedBlock,
+    priorDay: List<GeneratedBlock>,
+    priorWeek: List<GeneratedBlock>,
+): List<GeneratedBlock> {
+    val exercises = block.items.map { it.exerciseCode }.toSet()
+
+    fun List<GeneratedBlock>.matching(kindMatches: (BlockKind) -> Boolean) =
+        filter { prior -> kindMatches(prior.kind) && prior.items.any { it.exerciseCode in exercises } }
+
+    return priorDay.matching { it == block.kind }.ifEmpty {
+        priorWeek.matching { it == block.kind }.ifEmpty {
+            if (block.kind == BlockKind.EMOM) emptyList() else priorWeek.matching { it != BlockKind.EMOM }
+        }
+    }
+}
+
+private fun capBudgetDose(
+    item: GeneratedItem,
+    block: GeneratedBlock,
+    sets: Int,
+    remaining: Int,
+    durationRemaining: Int,
+): GeneratedItem =
+    when {
+        item.reps != null -> item.copy(reps = minOf(item.reps, remaining / sets.coerceAtLeast(1)))
+        item.durationSec != null ->
+            item.copy(
+                durationSec =
+                    minOf(
+                        item.durationSec,
+                        durationRemaining / sets.coerceAtLeast(1),
+                    ),
+            )
+        item.repsScheme != null && block.kind in PYRAMID_KINDS -> {
+            val entries = if (block.kind.schemeUsesSets) sets else sets * item.repsScheme.size
+            val cap = if (block.repetitions(item) <= remaining) Int.MAX_VALUE else remaining / entries.coerceAtLeast(1)
+            item.copy(repsScheme = roundedScheme(item, block, cap))
+        }
+        item.repsScheme != null && block.repetitions(item) > remaining -> {
+            val copies = if (block.kind.schemeUsesSets) 1 else sets
+            var available = remaining / copies.coerceAtLeast(1)
+            item.copy(
+                repsScheme =
+                    item.repsScheme
+                        .mapIndexed { index, reps ->
+                            val cap = (available - (item.repsScheme.lastIndex - index)).coerceAtLeast(0)
+                            minOf(reps, cap).also { available -= it }
+                        }.let { scheme ->
+                            if (block.kind in setOf(BlockKind.TH_BH, BlockKind.SILAZNE, BlockKind.PENALTY)) {
+                                scheme.runningReduce(::minOf)
+                            } else {
+                                scheme
+                            }
+                        },
+            )
+        }
+        else -> item
+    }
+
+private fun capLoadAndVariant(
     item: GeneratedItem,
     prior: ExerciseBudget,
-    block: GeneratedBlock,
-    limits: BudgetLimits,
-): GeneratedItem {
-    if (!limits.previousTolerated ||
-        limits.missedWeek
-    ) {
-        return item.copy(loadG = prior.maxLoadG, variantCode = prior.variants.firstOrNull())
-    }
-    val repsUp = itemReps(item, itemSets(item, block)) > prior.reps
-    val loadUp =
-        (item.loadG ?: 0) > (prior.maxLoadG ?: 0) || (item.variantCode != null && item.variantCode !in prior.variants)
-    return if (repsUp && loadUp) item.copy(loadG = prior.maxLoadG, variantCode = prior.variants.firstOrNull()) else item
-}
+): GeneratedItem =
+    item.copy(
+        loadG = item.loadG?.let { minOf(it, prior.maxLoadG ?: 0) }?.takeIf { prior.maxLoadG != null || it > 0 },
+        variantCode = item.variantCode?.let { if (it in prior.variants) it else prior.variants.firstOrNull() },
+    )

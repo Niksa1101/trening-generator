@@ -1,6 +1,7 @@
 package dev.trening.engine.validation
 
 import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.formula.ceilSafe
 import dev.trening.engine.formula.pyramidScheme
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
@@ -11,8 +12,11 @@ import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.PyramidKind
 import dev.trening.engine.model.RestrictionKind
+import dev.trening.engine.model.SetFormula
 import dev.trening.engine.model.descending
+import dev.trening.engine.model.outerSets
 import dev.trening.engine.model.peak
+import dev.trening.engine.model.schemeUsesSets
 import kotlin.math.floor
 
 /** Plafoni jedne stavke. Referentna tolerisana doza je dodatni plafon, nikad minimum. */
@@ -81,7 +85,8 @@ internal fun maxReps(
     totalRemaining: Int?,
     block: GeneratedBlock,
 ): Int? {
-    val counts = if (item.repsScheme != null) schemeMultiplier(block) * item.repsScheme.size else block.sets ?: 1
+    val sets = block.outerSets(item)
+    val counts = if (item.repsScheme != null && !block.kind.schemeUsesSets) sets * item.repsScheme.size else sets
     val caps =
         listOfNotNull(
             limits.repsPerSet,
@@ -90,6 +95,24 @@ internal fun maxReps(
             totalRemaining?.let { it.coerceAtLeast(0) / counts.coerceAtLeast(1) },
         )
     return caps.minOrNull()
+}
+
+/** Keep the generator's rounding for each planned formula and floor independent safety ceilings. */
+internal fun roundFormulaScheme(
+    scheme: List<Int>,
+    formulas: List<SetFormula>,
+    limits: ItemLimits,
+    totalRemaining: Int?,
+): List<Int> {
+    var available = totalRemaining ?: Int.MAX_VALUE
+    if (available < scheme.size) return emptyList()
+    return scheme.mapIndexed { index, original ->
+        val formula = formulas[index]
+        val planned = ceilSafe(formula.pct * formula.baseValue)
+        val phaseCap = limits.pct?.let { floor(it * formula.baseValue).toInt() } ?: Int.MAX_VALUE
+        val sessionCap = available - (scheme.lastIndex - index)
+        minOf(original, planned, phaseCap, limits.repsPerSet ?: Int.MAX_VALUE, sessionCap).also { available -= it }
+    }
 }
 
 /** Šema piramide se gradi iz manjeg vrha; poređenje sa starom šemom sprečava rast pojedinačnog stepenika. */
@@ -109,15 +132,10 @@ internal fun roundedScheme(
         }
     if (shape == null) {
         val clamped =
-            original.map { it.coerceAtMost(cap) }.let {
-                if (block.kind == BlockKind.TOP_BACKOFF ||
-                    block.kind == BlockKind.EMOM
-                ) {
-                    it.take(block.sets ?: it.size)
-                } else {
-                    it
-                }
-            }
+            original
+                .take(
+                    if (block.kind.schemeUsesSets) block.outerSets(item) else original.size,
+                ).map { it.coerceAtMost(cap) }
         return if (block.kind in DESCENDING_KINDS) clamped.runningReduce(::minOf) else clamped
     }
     val oldPeak = original.maxOrNull() ?: return emptyList()
@@ -128,7 +146,7 @@ internal fun roundedScheme(
     var peak = cap.coerceAtMost(oldPeak) / step * step
     while (peak > 0) {
         val rebuilt = pyramidScheme(peak, shape, step, block.meta.peak?.repeatPeak == true)
-        if (block.kind !in SCHEME_AS_SETS || rebuilt.size <= (block.sets ?: rebuilt.size)) {
+        if (!block.kind.schemeUsesSets || rebuilt.size <= (block.sets ?: rebuilt.size)) {
             return rebuilt.zip(original) { new, old -> minOf(new, old) }
         }
         peak -= step
@@ -137,35 +155,8 @@ internal fun roundedScheme(
 }
 
 internal val DESCENDING_KINDS = setOf(BlockKind.SILAZNE, BlockKind.TH_BH, BlockKind.PENALTY)
-internal val SCHEME_AS_SETS =
-    setOf(
-        BlockKind.TOP_BACKOFF,
-        BlockKind.PIRAMIDA_SILAZNA,
-        BlockKind.PIRAMIDA_PUNA,
-        BlockKind.LESTVICA,
-    )
-
-/** Kod ovih blokova sama šema predstavlja serije/krugove, a ne sadržaj jedne serije. */
-internal fun schemeMultiplier(block: GeneratedBlock): Int =
-    if (block.kind in SCHEME_AS_SETS ||
-        (block.kind == BlockKind.EMOM && block.items.any { it.repsScheme?.size == block.sets })
-    ) {
-        1
-    } else {
-        block.sets ?: 1
-    }
-
-internal fun itemTotal(
-    item: GeneratedItem,
-    block: GeneratedBlock,
-): Int {
-    val scheme = item.repsScheme
-    return when {
-        scheme != null -> scheme.sum() * schemeMultiplier(block)
-        item.reps != null -> item.reps * (block.sets ?: 1)
-        else -> 0
-    }
-}
+internal val PYRAMID_KINDS =
+    setOf(BlockKind.PIRAMIDA_SILAZNA, BlockKind.PIRAMIDA_PUNA, BlockKind.LESTVICA, BlockKind.JR, BlockKind.LADDER)
 
 internal fun dosePositive(item: GeneratedItem): Boolean =
     listOf(item.reps != null, item.repsScheme != null, item.durationSec != null).count { it } == 1 &&

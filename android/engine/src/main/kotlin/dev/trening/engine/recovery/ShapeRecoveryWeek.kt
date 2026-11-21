@@ -11,30 +11,27 @@ import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.Dose
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ElbowPhase
-import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.ItemRef
-import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.Pattern
-import dev.trening.engine.model.PeakMeta
 import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.Scope
 import dev.trening.engine.model.WeekDraft
-import dev.trening.engine.model.peak
+import dev.trening.engine.model.duration
+import dev.trening.engine.model.outerSets
+import dev.trening.engine.model.repetitions
+import dev.trening.engine.model.schemeUsesSets
 import dev.trening.engine.model.setFormulas
-import dev.trening.engine.model.with
+import dev.trening.engine.model.syncSchemeMeta
+import dev.trening.engine.model.trimScheme
 import dev.trening.engine.rules.RuleConfig
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonArray
 import kotlin.math.floor
 
 private val noFailureKinds =
@@ -110,7 +107,7 @@ fun shapeRecoveryWeek(
         actual.actual.days
             .flatMap { it.blocks }
             .flatMap { block ->
-                block.items.map { item -> volumeKey(item) to units(item, block.sets ?: 1) }
+                block.items.map { item -> volumeKey(item) to units(block, item, block.outerSets(item)) }
             }.groupBy({ it.first }, { it.second })
             .mapValues { (_, volumes) -> volumes.sum() }
     val budgets =
@@ -252,7 +249,8 @@ fun shapeRecoveryWeek(
                                 } else {
                                     1.0
                                 }
-                            val cappedPct = item.pct?.let { minOf(it, limits.maxPct ?: 1.0, pctCap, dipsCap) }
+                            val externalPct = minOf(limits.maxPct ?: 1.0, pctCap, dipsCap)
+                            val cappedPct = item.pct?.let { minOf(it, externalPct) }
                             val baseCap =
                                 if (item.baseValue != null &&
                                     cappedPct != null
@@ -267,17 +265,36 @@ fun shapeRecoveryWeek(
                                     tolerated?.repsPerSet ?: Int.MAX_VALUE,
                                     baseCap,
                                 )
+                            val formulas = block.meta.setFormulas?.get(item.position.toString())
+                            val scheme =
+                                item.repsScheme?.mapIndexed { index, reps ->
+                                    val base = formulas?.getOrNull(index)?.baseValue ?: item.baseValue
+                                    val pctLimit =
+                                        if (base != null &&
+                                            externalPct < 1.0
+                                        ) {
+                                            floor(base * externalPct).toInt()
+                                        } else {
+                                            Int.MAX_VALUE
+                                        }
+                                    minOf(
+                                        reps,
+                                        pctLimit,
+                                        limits.maxRepsPerSet ?: Int.MAX_VALUE,
+                                        tolerated?.repsPerSet ?: Int.MAX_VALUE,
+                                    )
+                                }
                             val capped =
                                 item.copy(
                                     pct = cappedPct,
                                     reps = item.reps?.let { minOf(it, repCap) },
-                                    repsScheme = item.repsScheme?.map { minOf(it, repCap) },
+                                    repsScheme = scheme,
                                     targetRir = maxOf(item.targetRir ?: 0, 2),
                                 )
                             val siblings = block.items.count { volumeKey(it) == key }
                             ItemAllowance(capped, minOf(available, sessionAvailable).coerceAtLeast(0) / siblings)
                         }
-                    var sets = minOf(block.sets ?: 1, limits.maxSets ?: Int.MAX_VALUE)
+                    var sets = minOf(items.minOf { block.outerSets(it.item) }, limits.maxSets ?: Int.MAX_VALUE)
                     sets = minOf(sets, items.minOf { it.available })
                     if (sets <= 0) return@mapNotNull omit()
                     val doseCapped =
@@ -293,7 +310,8 @@ fun shapeRecoveryWeek(
                         }
                     if (doseCapped.any { allowance ->
                             val item = allowance.item
-                            item.reps == 0 || item.durationSec == 0 || item.repsScheme?.any { it == 0 } == true
+                            item.reps == 0 || item.durationSec == 0 ||
+                                (!block.kind.schemeUsesSets && item.repsScheme?.any { it <= 0 } == true)
                         }
                     ) {
                         return@mapNotNull omit()
@@ -301,7 +319,7 @@ fun shapeRecoveryWeek(
                     for (allowance in doseCapped) {
                         val item = allowance.item
                         val maxSets =
-                            if (item.repsScheme != null) {
+                            if (item.repsScheme != null && block.kind.schemeUsesSets) {
                                 var sum = 0
                                 item.repsScheme
                                     .take(sets)
@@ -314,7 +332,7 @@ fun shapeRecoveryWeek(
                                         }
                                     }.size
                             } else {
-                                val each = units(item, 1)
+                                val each = units(block, item, 1)
                                 if (each == 0) sets else allowance.available / each
                             }
                         sets = minOf(sets, maxSets)
@@ -330,14 +348,14 @@ fun shapeRecoveryWeek(
                                     Int.MAX_VALUE
                                 },
                             )
-                        while (sets > 0 && group.sumOf { units(it.item, sets) } > available) sets--
+                        while (sets > 0 && group.sumOf { units(block, it.item, sets) } > available) sets--
                     }
                     if (sets <= 0) return@mapNotNull omit()
                     val adjustedItems =
                         doseCapped.map { allowance ->
                             val item = allowance.item
-                            val next = item.copy(repsScheme = item.repsScheme?.take(sets))
-                            val used = units(next, sets)
+                            val next = block.trimScheme(item, sets)
+                            val used = units(block, next, sets)
                             val key = volumeKey(next)
                             remaining[key] = (remaining[key] ?: 0) - used
                             if (key.unit == VolumeUnit.REPS) {
@@ -370,7 +388,7 @@ fun shapeRecoveryWeek(
                                         block.emomIntervalSec
                                     },
                                 items = adjustedItems,
-                            ).syncRecoveryMeta()
+                            ).syncSchemeMeta(block)
                     if (next.sets != block.sets) {
                         record(
                             day,
@@ -471,15 +489,10 @@ private fun volumeKey(item: GeneratedItem): VolumeKey =
     )
 
 private fun units(
+    block: GeneratedBlock,
     item: GeneratedItem,
     sets: Int,
-): Int =
-    when {
-        item.repsScheme != null -> item.repsScheme.take(sets).sum()
-        item.reps != null -> item.reps * sets
-        item.durationSec != null -> item.durationSec * sets
-        else -> 0
-    }
+): Int = block.repetitions(item, sets) + block.duration(item, sets)
 
 private fun phaseReason(type: RecoveryPhaseType): ReasonCode =
     when (type) {
@@ -488,30 +501,3 @@ private fun phaseReason(type: RecoveryPhaseType): ReasonCode =
         RecoveryPhaseType.TAPER -> ReasonCode.TAPER
         else -> ReasonCode.PLANNED_DELOAD
     }
-
-/** Pri skracivanju seme sinhronizuju se poznata meta polja; nepoznata ostaju netaknuta. */
-private fun GeneratedBlock.syncRecoveryMeta(): GeneratedBlock {
-    val count = sets ?: return this
-    var result = meta
-    meta.peak?.let { old ->
-        val newPeak = items.firstOrNull()?.repsScheme?.maxOrNull() ?: old.value
-        result =
-            result.with(MetaKeys.PEAK, EngineJson.encodeToJsonElement(PeakMeta.serializer(), old.copy(value = newPeak)))
-    }
-    meta.setFormulas?.let { old ->
-        val trimmed = old.mapValues { (_, formulas) -> formulas.take(count) }
-        val serializer =
-            MapSerializer(
-                String.serializer(),
-                ListSerializer(
-                    dev.trening.engine.model.SetFormula
-                        .serializer(),
-                ),
-            )
-        result = result.with(MetaKeys.SET_FORMULAS, EngineJson.encodeToJsonElement(serializer, trimmed))
-    }
-    (meta[MetaKeys.ROUND_OFFSETS] as? JsonArray)?.let { offsets ->
-        result = result.with(MetaKeys.ROUND_OFFSETS, JsonArray(offsets.take(count)))
-    }
-    return copy(meta = result)
-}

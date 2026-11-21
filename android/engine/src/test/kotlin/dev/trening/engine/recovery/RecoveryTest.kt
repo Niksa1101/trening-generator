@@ -1,23 +1,35 @@
 package dev.trening.engine.recovery
 
+import dev.trening.engine.bases.maxTable
+import dev.trening.engine.blocks.expandBlock
 import dev.trening.engine.injury.PhaseCaps
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.BlockSpec
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
+import dev.trening.engine.model.HoldCode
+import dev.trening.engine.model.ItemSpec
 import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.PipelineStage
+import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.RestKind
+import dev.trening.engine.model.RestSpec
+import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.ToleratedVolume
 import dev.trening.engine.model.WeekDraft
 import dev.trening.engine.model.WeekKind
+import dev.trening.engine.model.setFormulas
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.testing.Property
+import dev.trening.engine.validation.validatePlan
+import dev.trening.engine.week.BudgetLimits
+import dev.trening.engine.week.limitBudget
 import io.kotest.common.ExperimentalKotest
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
@@ -97,6 +109,178 @@ class RecoveryTest {
     ) = RecoveryPhase(id, type, date, date.plusDays(6), limits, elbow)
 
     private fun actual(block: GeneratedBlock) = ExecutedWeek(week(3, block), true, true, true)
+
+    private fun thBh(
+        sets: Int,
+        position: Int = 0,
+    ) = block(sets, item().copy(reps = null, repsScheme = listOf(4, 3, 2)), BlockKind.TH_BH, position)
+
+    @Test
+    fun `deload keeps two whole TH BH sets within eighteen reps`() {
+        val result =
+            shapeRecoveryWeek(
+                week(4, thBh(3)),
+                listOf(phase()),
+                listOf(actual(block(sets = 3))),
+                SafetyConstraints(),
+                config,
+            )
+        val shaped =
+            requireNotNull(result.week)
+                .days
+                .single()
+                .blocks
+                .single()
+        assertEquals(2, shaped.sets)
+        assertEquals(listOf(4, 3, 2), shaped.items.single().repsScheme)
+        assertTrue(result.modifications.any { it.before?.sets == 3 && it.after?.sets == 2 })
+    }
+
+    @Test
+    fun `multipart history and both blocks share the same deload budget`() {
+        val result =
+            shapeRecoveryWeek(
+                week(4, thBh(1), thBh(2, position = 1), thBh(1, position = 2)),
+                listOf(phase()),
+                listOf(actual(thBh(5))),
+                SafetyConstraints(),
+                config,
+            )
+        val blocks = requireNotNull(result.week).days.single().blocks
+        assertEquals(listOf(1, 2), blocks.map { it.sets })
+        assertEquals(27, blocks.sumOf { requireNotNull(it.sets) * requireNotNull(it.items.single().repsScheme).sum() })
+        assertTrue(result.modifications.any { it.target.blockIndex == 2 && it.after == null })
+    }
+
+    @Test
+    fun `recovery budget and validator preserve executable structure across the pipeline`() {
+        val maxes = maxTable(mapOf(TestCode.Z to 20, TestCode.A to 20))
+        val thBh =
+            expandBlock(
+                BlockSpec.ThBh(
+                    2,
+                    HoldCode.TH,
+                    5,
+                    0.2,
+                    0.1,
+                    item = ItemSpec(ExerciseCode.AUSTRALIJSKI_ZGIB),
+                    rest = RestSpec.Auto,
+                ),
+                maxes,
+            )
+        val emom =
+            expandBlock(
+                BlockSpec.Emom(90, 2, listOf(ItemSpec(ExerciseCode.ZGIB, pct = 0.4)), roundOffsets = listOf(0.0, 0.1)),
+                maxes,
+            ).copy(position = 2)
+        val history =
+            week(3, thBh.copy(sets = 5), emom.copy(sets = 4, items = listOf(item(exercise = ExerciseCode.ZGIB))))
+        val planned =
+            week(
+                4,
+                thBh.copy(items = listOf(thBh.items.single().copy(loadG = 5_000))),
+                thBh.copy(position = 1),
+                emom,
+            )
+
+        fun assess(
+            blocks: List<GeneratedBlock>,
+            rounds: List<Int>,
+        ) {
+            assertEquals(listOf(2, 1, 2), blocks.map { it.sets })
+            val multipart = blocks.filter { it.kind == BlockKind.TH_BH }
+            assertTrue(multipart.all { it.items.single().repsScheme == listOf(4, 3, 2) })
+            assertEquals(
+                27,
+                multipart.sumOf {
+                    requireNotNull(it.sets) *
+                        requireNotNull(it.items.single().repsScheme).sum()
+                },
+            )
+            assertEquals(
+                rounds,
+                blocks
+                    .last()
+                    .items
+                    .single()
+                    .repsScheme,
+            )
+            assertEquals(
+                2,
+                blocks
+                    .last()
+                    .meta.setFormulas
+                    ?.get("0")
+                    ?.size,
+            )
+        }
+        val recovery =
+            shapeRecoveryWeek(
+                planned,
+                listOf(phase()),
+                listOf(ExecutedWeek(history, true, true, true)),
+                SafetyConstraints(),
+                config,
+            )
+        val shaped = requireNotNull(recovery.week)
+        assess(shaped.days.single().blocks, listOf(8, 10))
+        assertTrue(
+            recovery.modifications.any { it.target.blockIndex == 1 && it.before?.sets == 2 && it.after?.sets == 1 },
+        )
+
+        val budget = limitBudget(shaped, BudgetLimits(history, previousTolerated = true, missedWeek = true), config)
+        assess(
+            budget.draft.days
+                .single()
+                .blocks,
+            listOf(8, 10),
+        )
+        assertEquals(
+            27,
+            budget.report.weekly.byExercise
+                .getValue(ExerciseCode.AUSTRALIJSKI_ZGIB)
+                .reps,
+        )
+        assertNull(
+            budget.draft.days
+                .single()
+                .blocks
+                .first()
+                .items
+                .single()
+                .loadG,
+        )
+        assertTrue(budget.modifications.any { it.before?.loadG == 5_000 && it.after?.loadG == null })
+
+        val validated =
+            validatePlan(
+                PlanDraft(budget.draft.days, budget.draft.modifications),
+                SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.45)),
+                config,
+            )
+        assess(
+            validated.draft.days
+                .single()
+                .blocks,
+            listOf(8, 9),
+        )
+        assertEquals(
+            listOf(0.4, 0.45),
+            validated.draft.days
+                .single()
+                .blocks
+                .last()
+                .meta.setFormulas
+                ?.get("0")
+                ?.map { it.pct },
+        )
+        assertTrue(
+            validated.modifications.any {
+                it.before?.repsScheme == listOf(8, 10) &&
+                    it.after?.repsScheme == listOf(8, 9)
+            },
+        )
+    }
 
     @Test
     fun `planirani deload uzima poslednju reprezentativnu stvarno tolerisanu nedelju`() {

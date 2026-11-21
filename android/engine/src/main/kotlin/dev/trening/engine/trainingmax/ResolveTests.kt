@@ -81,6 +81,7 @@ fun resolveTests(
         throw EngineException("invalid_config", "Konzervativni faktor mora biti u (0, 1]: $factor")
     }
     val dipsDeferred = isDipsDeferred(input)
+    val noDipsMax = dipsDeferred || isBanned(TestCode.P, input)
     val tests = mutableListOf<RequiredTest>()
     val proposals = mutableListOf<TrainingMaxProposal>()
     val mods = mutableListOf<Modification>()
@@ -133,27 +134,43 @@ fun resolveTests(
         }
         val previous = latestObserved(input.previous, code)
         val reusable = previous?.takeIf { isReusable(it, code, protocol, input) }
+        val recordedDeferral =
+            record?.takeIf {
+                it.status == TestResultStatus.DEFERRED ||
+                    it.status == TestResultStatus.NOT_TESTED
+            }
+        when {
+            record?.status == TestResultStatus.OBSERVED ->
+                add(
+                    initialProposal(record, previous, TmReason.INITIAL_TEST, input, factor),
+                )
+            reusable != null -> add(initialProposal(reusable, reusable, TmReason.CARRIED_OVER, input, factor))
+            else -> elbowFallback(code, input, previous)?.let(::add)
+        }
         when {
             record?.status == TestResultStatus.OBSERVED -> {
                 tests += RequiredTest(code, protocol, TestResultStatus.OBSERVED)
-                add(initialProposal(record, previous, TmReason.INITIAL_TEST, input, factor))
+            }
+            recordedDeferral != null -> {
+                tests +=
+                    RequiredTest(
+                        code,
+                        protocol,
+                        recordedDeferral.status,
+                        ReasonCode.TM_DEFERRED,
+                        reusedFrom = reusable?.date,
+                    )
             }
             reusable != null -> {
                 tests += RequiredTest(code, protocol, TestResultStatus.OBSERVED, reusedFrom = reusable.date)
-                add(initialProposal(reusable, reusable, TmReason.CARRIED_OVER, input, factor))
             }
-            record != null && record.status != TestResultStatus.ABORTED ->
-                tests += RequiredTest(code, protocol, record.status, ReasonCode.TM_DEFERRED)
             else -> {
-                val fallback = elbowFallback(code, input, previous)
-                if (fallback != null) add(fallback)
                 val targetRir = if (protocol == TestProtocol.SUBMAKS_RIR) SUBMAX_TARGET_RIR else null
                 tests +=
                     RequiredTest(
                         testCode = code,
                         protocol = protocol,
                         targetRir = targetRir,
-                        blocking = code in BLOCKING && fallback == null,
                         derivedFrom = DERIVATIONS.firstOrNull { it.code == code }?.from,
                     )
                 if (targetRir != null) {
@@ -192,16 +209,26 @@ fun resolveTests(
     }
 
     val az = values[TestCode.AZ]
-    val pTest = tests.firstOrNull { it.testCode == TestCode.P }
+    val resolvedTests =
+        tests.map { test ->
+            val code = test.testCode
+            val blocking =
+                when {
+                    code == TestCode.P && noDipsMax -> false
+                    code == TestCode.S && noDipsMax -> (values[code]?.trainingMax ?: 0) <= 0
+                    else -> code in BLOCKING && code !in values
+                }
+            test.copy(blocking = blocking)
+        }
     return TestResolution(
-        tests = tests,
+        tests = resolvedTests,
         trainingMaxes = proposals,
         modifications = mods,
         stamp = EngineStamps.create(TestResolutionInput.serializer(), input, config, on),
-        missing = tests.filter { it.status == null && it.blocking }.map { it.testCode },
-        bandRetest = bandRetests(input, tests),
+        missing = resolvedTests.filter { it.blocking }.map { it.testCode },
+        bandRetest = bandRetests(input, resolvedTests),
         bezAZ = input.elbowMode || az == null || (az.observed ?: 0) < AZ_MIN,
-        noDipsMax = TestCode.P !in values && pTest?.status == TestResultStatus.DEFERRED,
+        noDipsMax = noDipsMax,
         ignored = ignored.distinct(),
     )
 }
@@ -372,6 +399,9 @@ private fun elbowFallback(
 ): TrainingMaxProposal? {
     val old = previous?.observedReps
     if (!input.elbowMode || code !in ELBOW_FALLBACK_CODES || old == null) return null
+    if (previous.protocol != TestProtocol.MAX) return null
+    val intended = input.intendedConditions[code]
+    if (intended != null && intended != previous.conditionsKey) return null
     return TrainingMaxProposal(
         baseCode = code,
         trainingMax = ceilSafe(ELBOW_FALLBACK_FACTOR * old),

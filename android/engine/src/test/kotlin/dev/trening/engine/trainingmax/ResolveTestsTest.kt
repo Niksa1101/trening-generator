@@ -161,6 +161,9 @@ class ResolveTestsTest {
         assertEquals(TestResultStatus.NOT_TESTED, out.test(TestCode.S).status)
         assertEquals(listOf(TestCode.S), out.ignored)
         assertTrue(out.trainingMaxes.none { it.baseCode == TestCode.S })
+        assertTrue(out.test(TestCode.S).blocking)
+        assertTrue(TestCode.S in out.missing)
+        assertFalse(out.canBuildPlan)
     }
 
     @Test
@@ -428,7 +431,58 @@ class ResolveTestsTest {
         assertEquals(TestResultStatus.DEFERRED, out.test(TestCode.A).status)
         assertEquals(ReasonCode.TM_DEFERRED, out.test(TestCode.A).reason)
         assertNull(out.test(TestCode.S).status)
-        assertTrue(TestCode.S in out.missing)
+        assertEquals(listOf(TestCode.P, TestCode.A, TestCode.Z, TestCode.B, TestCode.S), out.missing)
+    }
+
+    @Test
+    fun `odlozeni A blokira samo bez kompatibilnog rezultata ili dozvoljene rezerve`() {
+        val a = rec(TestCode.A, status = TestResultStatus.DEFERRED)
+        val others = listOf(rec(TestCode.P, 20), rec(TestCode.Z, 20), rec(TestCode.B, 20), rec(TestCode.S, 20))
+        val previous = rec(TestCode.A, 20, date = earlier, key = "neutralni")
+        val requirements = input(current = others + a, conditions = mapOf(TestCode.A to "neutralni"))
+        val empty = resolveTests(requirements, config, on)
+        assertEquals(TestResultStatus.DEFERRED, empty.test(TestCode.A).status)
+        assertTrue(empty.test(TestCode.A).blocking)
+        assertEquals(listOf(TestCode.A), empty.missing)
+        assertFalse(empty.canBuildPlan)
+
+        val carried = resolveTests(requirements.copy(previous = listOf(previous)), config, on)
+        assertEquals(TestResultStatus.DEFERRED, carried.test(TestCode.A).status)
+        assertEquals(earlier, carried.test(TestCode.A).reusedFrom)
+        assertFalse(carried.test(TestCode.A).blocking)
+        assertTrue(carried.canBuildPlan)
+
+        val incompatible = requirements.copy(previous = listOf(previous.copy(conditionsKey = "drugi")))
+        assertEquals(listOf(TestCode.A), resolveTests(incompatible, config, on).missing)
+        assertEquals(listOf(TestCode.A), resolveTests(incompatible.copy(elbowMode = true), config, on).missing)
+
+        val fallback = resolveTests(requirements.copy(elbowMode = true, previous = listOf(previous)), config, on)
+        assertEquals(TestResultStatus.DEFERRED, fallback.test(TestCode.A).status)
+        assertEquals(16, fallback.tm(TestCode.A).trainingMax)
+        assertEquals(TmReason.DERIVED, fallback.tm(TestCode.A).reason)
+        assertTrue(fallback.canBuildPlan)
+    }
+
+    @Test
+    fun `zamena za odlozeni P trazi upotrebljivu bazu S`() {
+        val others = listOf(rec(TestCode.A, 20), rec(TestCode.Z, 20), rec(TestCode.B, 20))
+        val withPhase = input(elbow = true, dips = DipsPhase.P1, current = others)
+        val zero = resolveTests(withPhase.copy(current = others + rec(TestCode.S, 0)), config, on)
+        assertTrue(zero.noDipsMax)
+        assertEquals(listOf(TestCode.S), zero.missing)
+        assertFalse(zero.canBuildPlan)
+
+        val complete = withPhase.copy(current = others + rec(TestCode.S, 20))
+        val covered = resolveTests(complete, config, on)
+        assertEquals(TestResultStatus.DEFERRED, covered.test(TestCode.P).status)
+        assertTrue(covered.noDipsMax)
+        assertTrue(covered.canBuildPlan)
+
+        val forbidden =
+            resolveTests(complete.copy(dipsPhase = DipsPhase.P4, forbiddenTests = listOf(TestCode.P)), config, on)
+        assertEquals(TestResultStatus.NOT_TESTED, forbidden.test(TestCode.P).status)
+        assertTrue(forbidden.noDipsMax)
+        assertTrue(forbidden.canBuildPlan)
     }
 
     @Test

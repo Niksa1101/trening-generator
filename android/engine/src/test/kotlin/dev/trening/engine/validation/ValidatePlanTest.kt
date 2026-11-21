@@ -1,5 +1,7 @@
 package dev.trening.engine.validation
 
+import dev.trening.engine.bases.maxTable
+import dev.trening.engine.blocks.expandBlock
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCaps
@@ -7,6 +9,7 @@ import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.evaluateInjury
 import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.BlockSpec
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DipsPhase
@@ -17,6 +20,7 @@ import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.InjuryStatus
+import dev.trening.engine.model.ItemSpec
 import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.PeakMeta
 import dev.trening.engine.model.PeakSource
@@ -24,12 +28,16 @@ import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RestKind
 import dev.trening.engine.model.RestrictionKind
+import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.SetFormula
+import dev.trening.engine.model.TalasRest
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.ToleratedVolume
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.metaOf
 import dev.trening.engine.model.peak
+import dev.trening.engine.model.repetitions
+import dev.trening.engine.model.schemeUsesSets
 import dev.trening.engine.model.setFormulas
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.testing.Property
@@ -100,6 +108,110 @@ class ValidatePlanTest {
         reps = reps,
         perLeg = false,
     )
+
+    @Test
+    fun `regional stop removes hanging abs in wrist and shoulder cases`() {
+        val hanging = listOf(ExerciseCode.TOES_TO_BAR, ExerciseCode.PODIZANJE_NOGU_VIS)
+        val safe = ExerciseCode.CUCANJ
+        val items = (hanging + safe).mapIndexed { i, exercise -> pull(20, 4, i).copy(exerciseCode = exercise) }
+        val input = draft(block(BlockKind.ABS, items.first()).copy(items = items))
+        for (region in listOf(BodyRegion.WRIST, BodyRegion.SHOULDER)) {
+            val constraints =
+                evaluateInjury(
+                    InjuryInput(
+                        region = region,
+                        status = InjuryStatus.ACTIVE,
+                        symptoms = listOf(SafetySymptom.TINGLING),
+                    ),
+                    config,
+                    date,
+                ).constraints
+            hanging.forEach { assertTrue(constraints.forbids(it, BlockKind.ABS), "$region / $it") }
+            assertFalse(constraints.forbids(safe, BlockKind.ABS))
+            val result =
+                validatePlan(input, constraints, config)
+                    .draft.days
+                    .single()
+                    .blocks
+                    .single()
+            assertEquals(listOf(safe), result.items.map { it.exerciseCode })
+        }
+    }
+
+    @Test
+    fun `session stop removes every item including unaffected work`() {
+        val constraints =
+            evaluateInjury(
+                InjuryInput(
+                    region = BodyRegion.WRIST,
+                    status = InjuryStatus.ACTIVE,
+                    symptoms = listOf(SafetySymptom.CHEST_PAIN),
+                ),
+                config,
+                date,
+            ).constraints
+        val hang = block(BlockKind.ABS, pull(20, 4).copy(exerciseCode = ExerciseCode.TOES_TO_BAR))
+        val safe = block(BlockKind.RAVNE, pull(20, 4).copy(exerciseCode = ExerciseCode.CUCANJ), position = 1)
+        assertTrue(
+            validatePlan(draft(hang, safe), constraints, config)
+                .draft.days
+                .single()
+                .blocks
+                .isEmpty(),
+        )
+    }
+
+    @Test
+    fun `generated wave and EMOM keep independent set percentages`() {
+        val exercise = ExerciseCode.ZGIB
+        val maxes = maxTable(mapOf(TestCode.Z to 20))
+        val specs =
+            listOf(
+                BlockSpec.Talas(listOf(1, 1), listOf(0.4, 0.5), listOf(ItemSpec(exercise)), TalasRest(5)),
+                BlockSpec.Emom(90, 2, listOf(ItemSpec(exercise, pct = 0.4)), roundOffsets = listOf(0.0, 0.1)),
+            )
+        for (spec in specs) {
+            val source = expandBlock(spec, maxes)
+            val formulas = source.meta.setFormulas?.getValue("0")
+            assertEquals(listOf(8, 10), source.items.single().repsScheme)
+            val unrestricted = validatePlan(draft(source), SafetyConstraints(), config)
+            val unchanged =
+                unrestricted.draft.days
+                    .single()
+                    .blocks
+                    .single()
+            assertEquals(listOf(8, 10), unchanged.items.single().repsScheme)
+            assertEquals(formulas, unchanged.meta.setFormulas?.getValue("0"))
+
+            val limits = SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.45))
+            val restricted = validatePlan(draft(source), limits, config)
+            val corrected =
+                restricted.draft.days
+                    .single()
+                    .blocks
+                    .single()
+            assertEquals(listOf(8, 9), corrected.items.single().repsScheme)
+            assertEquals(
+                listOf(0.4, 0.45),
+                corrected.meta.setFormulas
+                    ?.getValue("0")
+                    ?.map { it.pct },
+            )
+            assertEquals(
+                formulas?.map { it.plannedPct },
+                corrected.meta.setFormulas
+                    ?.getValue("0")
+                    ?.map { it.plannedPct },
+            )
+            assertTrue(
+                restricted.modifications.any {
+                    it.before?.repsScheme == listOf(8, 10) &&
+                        it.after?.repsScheme == listOf(8, 9)
+                },
+            )
+            assertEquals(restricted.draft, validatePlan(restricted.draft, limits, config).draft)
+        }
+    }
 
     @Test
     fun `AT05 L0 strictest cap beats tolerated volume and zero is omitted`() {
@@ -292,7 +404,7 @@ class ValidatePlanTest {
             out.draft.days
                 .single()
                 .blocks
-                .sumOf { b -> b.items.sumOf { itemTotal(it, b) } } <= 50,
+                .sumOf { b -> b.items.sumOf { b.repetitions(it) } } <= 50,
         )
     }
 
@@ -485,7 +597,7 @@ class ValidatePlanTest {
                     } else {
                         sourceItem.copy(reps = null, repsScheme = sourceScheme)
                     }
-                val sets = if (kind in SCHEME_AS_SETS || kind == BlockKind.EMOM) sourceScheme?.size ?: 5 else 3
+                val sets = if (kind.schemeUsesSets) sourceScheme?.size ?: 5 else 3
                 val b = block(kind, source, sets)
                 val input =
                     draft(
@@ -538,9 +650,9 @@ class ValidatePlanTest {
                             assertTrue((item.reps ?: item.repsScheme?.maxOrNull() ?: 0) <= ceiling, "per-set case $i")
                         }
                         limits.totalPerSession?.let { ceiling ->
-                            assertTrue(itemTotal(item, result) <= ceiling, "total case $i")
+                            assertTrue(result.repetitions(item) <= ceiling, "total case $i")
                         }
-                        if (result.kind in SCHEME_AS_SETS) {
+                        if (result.kind.schemeUsesSets && item.repsScheme != null) {
                             assertEquals(result.sets, item.repsScheme?.size, "scheme structure case $i")
                         }
                         if (result.kind in DESCENDING_KINDS && item.repsScheme != null) {

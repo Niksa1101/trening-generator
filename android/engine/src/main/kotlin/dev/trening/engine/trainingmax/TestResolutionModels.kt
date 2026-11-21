@@ -57,7 +57,7 @@ data class TestResolutionInput(
 /**
  * Test koji baterija trazi (ili ne trazi, uz razlog). `status == null`: test treba uraditi.
  * `OBSERVED`: vrednost vec postoji (tekuca baterija, ili [reusedFrom] iz prethodnog retesta) i test se ne ponavlja.
- * `DEFERRED` / `NOT_TESTED`: test se ne radi ([reason]).
+ * `DEFERRED` / `NOT_TESTED`: test se ne radi ([reason]); baza i dalje može doći iz drugog dozvoljenog izvora.
  */
 @Serializable
 data class RequiredTest(
@@ -67,7 +67,7 @@ data class RequiredTest(
     val reason: ReasonCode? = null,
     /** Ciljani RIR submaksimalnog testa (lakat, F2.6); null za ostale protokole. */
     val targetRir: Int? = null,
-    /** Bez ovog rezultata plan ne moze bezbedno da se napravi (odlozen ili izveden test ne blokira). */
+    /** Obavezna baza bez upotrebljive vrednosti ili dozvoljene zamene, bez obzira na status testa. */
     val blocking: Boolean = false,
     /** Rezultat je preuzet iz prethodnog retesta sa ovog datuma (F19.3 PK). */
     val reusedFrom: LocalDate? = null,
@@ -104,17 +104,17 @@ data class TestResolution(
     val trainingMaxes: List<TrainingMaxProposal> = emptyList(),
     val modifications: List<Modification> = emptyList(),
     val stamp: EngineStamp,
-    /** Blokirajuci testovi bez vrednosti; prazno = bezbedan plan moze da se pravi. */
+    /** Kodovi testova sa `blocking = true`, redom kojim su navedeni u `tests`. */
     val missing: List<TestCode> = emptyList(),
     /** Baze ispod minimuma bez gume: traze ponovni test sa gumom (F2.4). */
     val bandRetest: List<BandRequirement> = emptyList(),
     /** Plan "bez apsolutnog zgiba" (AZ < 5, prazno ili lakat). */
     val bezAZ: Boolean = false,
-    /** P nema trening max (odlozen test): P faza sa zamenama od S (F2.6). */
+    /** Plan bez P trening maxa koristi dozvoljene zamene od S (F2.6). */
     val noDipsMax: Boolean = false,
     /** Uneti rezultati zabranjenih ili odlozenih testova, ne koriste se. */
     val ignored: List<TestCode> = emptyList(),
 ) {
-    /** Bezbedan plan moze da se generise (odlozeni i izvedeni testovi ne blokiraju). */
+    /** Sve obavezne baze imaju vrednost ili dozvoljeni bezbedni put. */
     val canBuildPlan: Boolean get() = missing.isEmpty()
 }

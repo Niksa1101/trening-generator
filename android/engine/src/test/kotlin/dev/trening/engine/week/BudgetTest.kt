@@ -1,5 +1,6 @@
 package dev.trening.engine.week
 
+import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DraftDay
@@ -63,6 +64,165 @@ class BudgetTest {
         weekKind = WeekKind.TRENING,
         days = listOf(DraftDay(date, index, WeekKind.TRENING, DayType.UPPER, blocks = blocks.toList())),
     )
+
+    @Test
+    fun `daily and weekly counts distinguish multipart sets from EMOM rounds`() {
+        val scheme = item(reps = null).copy(repsScheme = listOf(4, 3, 2))
+        for ((kind, sets, reps) in listOf(
+            Triple(BlockKind.TH_BH, 4, 36),
+            Triple(BlockKind.TH_BH, 3, 27),
+            Triple(BlockKind.EMOM, 3, 9),
+        )) {
+            val report = countBudget(week(3, block(kind, sets, scheme)))
+            for (summary in listOf(report.daily.getValue(date), report.weekly)) {
+                val count = summary.byExercise.getValue(scheme.exerciseCode)
+                assertEquals(sets, count.sets, "$kind")
+                assertEquals(reps, count.reps, "$kind")
+            }
+        }
+    }
+
+    @Test
+    fun `limiter charges executable multipart dose against the elbow cap`() {
+        val scheme = item(reps = null).copy(repsScheme = listOf(4, 3, 2))
+        val prior = week(2, block(BlockKind.RAVNE, 3, item(reps = 10)))
+        val planned =
+            week(3, block(BlockKind.TH_BH, 4, scheme), block(BlockKind.RAVNE, 1, item(reps = 10)).copy(position = 1))
+        val out = limitBudget(planned, BudgetLimits(prior, elbowMode = true, previousTolerated = true), config)
+        val blocks =
+            out.draft.days
+                .single()
+                .blocks
+        val actual =
+            blocks.sumOf { block ->
+                block.items.sumOf { item ->
+                    (item.repsScheme?.sum() ?: requireNotNull(item.reps)) * requireNotNull(block.sets)
+                }
+            }
+        val cap = (30 * (1 + config.elbow.weeklyGrowthCapFraction)).toInt()
+        assertTrue(actual in 27..cap, "actual $actual / $cap")
+        assertEquals(
+            actual,
+            out.report.weekly.byExercise
+                .getValue(scheme.exerciseCode)
+                .reps,
+        )
+        assertEquals(
+            listOf(4, 3, 2),
+            blocks
+                .first()
+                .items
+                .single()
+                .repsScheme,
+        )
+        assertTrue(out.modifications.any { it.reason == ReasonCode.WEEKLY_GROWTH_CAP })
+    }
+
+    @Test
+    fun `return after interruption treats previous load as a ceiling`() {
+        val prior = week(2, block(BlockKind.RAVNE, 1, item(load = 20_000)))
+        for (tolerated in listOf(true, false)) {
+            for ((proposed, expected) in listOf(null to null, 5_000 to 5_000, 25_000 to 20_000)) {
+                val planned = week(3, block(BlockKind.RAVNE, 1, item(reps = 5, load = proposed)))
+                val out =
+                    limitBudget(
+                        planned,
+                        BudgetLimits(prior, previousTolerated = tolerated, missedWeek = tolerated),
+                        config,
+                    )
+                val load =
+                    out.draft.days
+                        .single()
+                        .blocks
+                        .single()
+                        .items
+                        .single()
+                        .loadG
+                assertEquals(expected, load, "tolerated=$tolerated, proposed=$proposed")
+            }
+        }
+    }
+
+    @Test
+    fun `weekly reps win over concurrent load growth across all occurrences`() {
+        val priorDay = week(2, block(BlockKind.RAVNE, 1, item(reps = 10, load = 20_000))).days.single()
+        val prior = week(2).copy(days = listOf(priorDay, priorDay.copy(date = date.plusDays(1))))
+        for ((first, second, load) in listOf(
+            Triple(11, 11, 25_000),
+            Triple(10, 11, 25_000),
+            Triple(11, 10, 25_000),
+            Triple(10, 10, 25_000),
+            Triple(11, 11, 20_000),
+        )) {
+            val a = week(3, block(BlockKind.RAVNE, 1, item(reps = first, load = load))).days.single()
+            val b =
+                a.copy(
+                    date = date.plusDays(1),
+                    blocks = listOf(block(BlockKind.RAVNE, 1, item(reps = second, load = load))),
+                )
+            val out =
+                limitBudget(week(3).copy(days = listOf(a, b)), BudgetLimits(prior, previousTolerated = true), config)
+            val doses =
+                out.draft.days
+                    .flatMap { it.blocks }
+                    .map { it.items.single() }
+            assertEquals(listOf(first, second), doses.map { it.reps })
+            val expected = if (first + second > 20) 20_000 else load
+            assertEquals(listOf(expected, expected), doses.map { it.loadG })
+        }
+    }
+
+    @Test
+    fun `new exercise obeys remaining weekly and daily family budgets`() {
+        val priorDay = week(2, block(BlockKind.RAVNE, 1, item(reps = 20))).days.single()
+        val new = ExerciseCode.NEUTRALNI_ZGIB
+        for ((priorDays, used, expected) in listOf(Triple(1, 23, 0), Triple(1, 21, 2), Triple(2, 23, 0))) {
+            val prior = week(2).copy(days = List(priorDays) { priorDay.copy(date = date.plusDays(it.toLong())) })
+            val established = week(3, block(BlockKind.RAVNE, 1, item(reps = used))).days.single()
+            val newcomer = block(BlockKind.RAVNE, 1, item(new, 5)).copy(position = 1)
+            val days =
+                if (priorDays == 1) {
+                    // The extra day has no matching daily cap, isolating the weekly ceiling.
+                    listOf(established, established.copy(date = date.plusDays(1), blocks = listOf(newcomer)))
+                } else {
+                    listOf(established.copy(blocks = established.blocks + newcomer))
+                }
+            val proposal = week(3).copy(days = days)
+            val out = limitBudget(proposal, BudgetLimits(prior, previousTolerated = true), config)
+            val added =
+                out.draft.days.flatMap { it.blocks }.flatMap { it.items }.filter { it.exerciseCode == new }.sumOf {
+                    it.reps
+                        ?: 0
+                }
+            assertEquals(expected, added, "priorDays=$priorDays, used=$used")
+        }
+    }
+
+    @Test
+    fun `EMOM uses comparable interval and records restored density`() {
+        val emom = block(BlockKind.EMOM, 1, item()).copy(restKind = RestKind.EMOM, restSec = null, emomIntervalSec = 90)
+        val prior = week(2, block(BlockKind.RAVNE, 1, item()).copy(restSec = 120), emom.copy(position = 1))
+        for ((interval, reps, missed) in listOf(Triple(60, 10, true), Triple(120, 10, true), Triple(60, 12, false))) {
+            val planned = week(3, emom.copy(emomIntervalSec = interval, items = listOf(item(reps = reps))))
+            val out = limitBudget(planned, BudgetLimits(prior, previousTolerated = true, missedWeek = missed), config)
+            val result =
+                out.draft.days
+                    .single()
+                    .blocks
+                    .single()
+            assertEquals(maxOf(interval, 90), result.emomIntervalSec)
+            assertEquals(reps, result.items.single().reps)
+            assertEquals(null, result.restSec)
+            val change = out.modifications.singleOrNull { it.action == AdjustmentAction.EXTEND_REST }
+            if (interval < 90) {
+                assertEquals(interval, change?.before?.restSec)
+                assertEquals(90, change?.after?.restSec)
+                assertEquals(ReasonCode.PROGRESSION_ONE_DIMENSION, change?.reason)
+            } else {
+                assertEquals(null, change)
+            }
+        }
+    }
 
     @Test
     fun `broji svaki blok i svaku stavku ukljucujuci skrivene stimuluse`() {

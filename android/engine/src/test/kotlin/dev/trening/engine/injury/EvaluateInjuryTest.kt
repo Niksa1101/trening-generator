@@ -123,14 +123,19 @@ class EvaluateInjuryTest {
     }
 
     @Test
-    fun `AT12 bez jutarnjeg loga nema predloga napred a nedostajuci unos je naveden`() {
-        val logs = stableLogs().filterNot { it.planDayId.startsWith("d13") && it.moment == PainMoment.SUTRADAN }
-        val out = evaluateInjury(input(logs, checks(PhaseKind.L)), config, on)
-        assertFalse(out.proposals.any { it.kind == PhaseKind.L && it.decision == PhaseDecisionKind.NAPRED })
-        assertTrue(
-            out.missingEvidence.contains(MissingEvidence(PhaseKind.L, "d13-zgib", MissingEvidenceField.MORNING_LOG)),
-        )
-        assertTrue(out.assessmentRequired)
+    fun `AT12 bez oba loga nema predloga napred a nedostajuci unos je naveden`() {
+        val moments =
+            listOf(
+                PainMoment.TOKOM to MissingEvidenceField.DURING_LOG,
+                PainMoment.SUTRADAN to MissingEvidenceField.MORNING_LOG,
+            )
+        for ((moment, field) in moments) {
+            val logs = stableLogs().filterNot { it.planDayId == "d13-zgib" && it.moment == moment }
+            val out = evaluateInjury(input(logs, checks(PhaseKind.L)), config, on)
+            assertFalse(out.proposals.any { it.kind == PhaseKind.L && it.decision == PhaseDecisionKind.NAPRED })
+            assertEquals(listOf(MissingEvidence(PhaseKind.L, "d13-zgib", field)), out.missingEvidence)
+            assertTrue(out.assessmentRequired)
+        }
     }
 
     @Test

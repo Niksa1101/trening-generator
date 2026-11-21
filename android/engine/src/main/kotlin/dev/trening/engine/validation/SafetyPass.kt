@@ -14,25 +14,22 @@ import dev.trening.engine.model.ItemRef
 import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.Pattern
-import dev.trening.engine.model.PeakMeta
 import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.Scope
-import dev.trening.engine.model.SetFormula
 import dev.trening.engine.model.descending
-import dev.trening.engine.model.peak
+import dev.trening.engine.model.outerSets
+import dev.trening.engine.model.repetitions
+import dev.trening.engine.model.schemeUsesSets
 import dev.trening.engine.model.setFormulas
+import dev.trening.engine.model.syncSchemeMeta
 import dev.trening.engine.model.with
 import dev.trening.engine.rules.RuleConfig
-import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlin.math.ceil
-import kotlin.math.floor
 
 /** Jedan prolaz validatora. Polazni nacrt ostaje osnova za faktore volumena/pauze. */
 internal fun safetyPass(
@@ -175,6 +172,8 @@ internal fun safetyPass(
                             }
 
                             val adjusted = mutableListOf<GeneratedItem>()
+                            val formulas = result.meta.setFormulas.orEmpty()
+                            val adjustedFormulas = formulas.toMutableMap()
                             for (item in kept) {
                                 val target = ref(day, block, item)
                                 val limits = itemLimits(item, constraints)
@@ -205,9 +204,32 @@ internal fun safetyPass(
                                 }
                                 val pct = listOfNotNull(item.pct, limits.pct).minOrNull()?.takeIf { item.pct != null }
                                 val bounded = item.copy(pct = pct)
-                                val cap = maxReps(bounded, limits.copy(pct = pct ?: limits.pct), remaining, result)
+                                val effectivePct =
+                                    if (item.repsScheme != null &&
+                                        result.meta.descending != null
+                                    ) {
+                                        limits.pct
+                                    } else {
+                                        pct ?: limits.pct
+                                    }
+                                val cap = maxReps(bounded, limits.copy(pct = effectivePct), remaining, result)
                                 val reps = item.reps?.let { if (cap != null) minOf(it, cap) else it }
-                                val scheme = item.repsScheme?.let { roundedScheme(item, result, cap ?: Int.MAX_VALUE) }
+                                val itemFormulas = formulas[item.position.toString()].orEmpty()
+                                val scheme =
+                                    item.repsScheme?.let { original ->
+                                        if (result.kind !in PYRAMID_KINDS && result.kind.schemeUsesSets &&
+                                            itemFormulas.size >= result.outerSets(item)
+                                        ) {
+                                            roundFormulaScheme(
+                                                original.take(result.outerSets(item)),
+                                                itemFormulas,
+                                                limits,
+                                                remaining,
+                                            )
+                                        } else {
+                                            roundedScheme(item, result, cap ?: Int.MAX_VALUE)
+                                        }
+                                    }
                                 val candidate = bounded.copy(reps = reps, repsScheme = scheme)
                                 if (!dosePositive(candidate) || (remaining != null && remaining <= 0)) {
                                     if (block.kind ==
@@ -250,14 +272,21 @@ internal fun safetyPass(
                                         )
                                 }
                                 consumed[item.exerciseCode] =
-                                    (consumed[item.exerciseCode] ?: 0) + itemTotal(candidate, result)
+                                    (consumed[item.exerciseCode] ?: 0) + result.repetitions(candidate)
+                                if (scheme != null && itemFormulas.isNotEmpty()) {
+                                    val key = item.position.toString()
+                                    adjustedFormulas[key] =
+                                        itemFormulas.map { formula ->
+                                            formula.copy(pct = minOf(formula.pct, limits.pct ?: formula.pct))
+                                        }
+                                }
                                 adjusted += candidate
                             }
                             if (adjusted.isEmpty()) return@mapNotNull omit(ReasonCode.DOSE_ZERO_OMITTED)
                             result = result.copy(items = adjusted)
                             // A scheme occupying all sets must keep its metadata and set count in sync.
                             val schemeItem = adjusted.firstOrNull { it.repsScheme != null }
-                            if (schemeItem != null && result.kind in SCHEME_AS_SETS) {
+                            if (schemeItem != null && result.kind.schemeUsesSets) {
                                 val n = schemeItem.repsScheme?.size ?: 0
                                 val resized = result.copy(sets = minOf(result.sets ?: n, n))
                                 if (resized.sets != result.sets) {
@@ -273,7 +302,17 @@ internal fun safetyPass(
                                 }
                                 result = resized
                             }
-                            result = syncMeta(result)
+                            if (formulas.isNotEmpty()) {
+                                result =
+                                    result.copy(
+                                        meta =
+                                            result.meta.with(
+                                                MetaKeys.SET_FORMULAS,
+                                                EngineJson.encodeToJsonElement(adjustedFormulas),
+                                            ),
+                                    )
+                            }
+                            result = result.syncSchemeMeta(block)
                             result
                         },
                 )
@@ -286,50 +325,6 @@ internal fun safetyPass(
             updated
         }
     return ValidationPass(current.copy(days = days), verdicts, changes)
-}
-
-private fun syncMeta(block: GeneratedBlock): GeneratedBlock {
-    var meta = block.meta
-    val scheme = block.items.firstOrNull()?.repsScheme
-    if (scheme != null && block.kind in SCHEME_AS_SETS) {
-        block.meta.peak?.let { old ->
-            meta =
-                meta.with(
-                    MetaKeys.PEAK,
-                    EngineJson.encodeToJsonElement(
-                        PeakMeta.serializer(),
-                        old.copy(
-                            value =
-                                scheme.maxOrNull() ?: 0,
-                        ),
-                    ),
-                )
-        }
-    }
-    block.meta.setFormulas?.let { old ->
-        val updated =
-            old.mapValues { (position, formulas) ->
-                val item = block.items.firstOrNull { it.position.toString() == position }
-                val count = item?.repsScheme?.size ?: formulas.size
-                formulas.take(count).mapIndexed { index, formula ->
-                    val cap = item?.repsScheme?.getOrNull(index)
-                    if (cap == null || formula.baseValue <= 0) {
-                        formula
-                    } else {
-                        formula.copy(
-                            pct = minOf(formula.pct, floor(cap.toDouble() / formula.baseValue * 1000000) / 1000000),
-                        )
-                    }
-                }
-            }
-        val serializer = MapSerializer(String.serializer(), ListSerializer(SetFormula.serializer()))
-        meta = meta.with(MetaKeys.SET_FORMULAS, EngineJson.encodeToJsonElement(serializer, updated))
-    }
-    if (block.kind == BlockKind.EMOM && block.sets != null && meta[MetaKeys.ROUND_OFFSETS] is JsonArray) {
-        val offsets = meta[MetaKeys.ROUND_OFFSETS] as JsonArray
-        meta = meta.with(MetaKeys.ROUND_OFFSETS, JsonArray(offsets.take(block.sets)))
-    }
-    return block.copy(meta = meta)
 }
 
 private fun ref(

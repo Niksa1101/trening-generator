@@ -3,11 +3,12 @@ package dev.trening.engine.injury
 import dev.trening.engine.calendar.formatIsoDate
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.elbow.PainRule
+import dev.trening.engine.elbow.PhaseCandidate
 import dev.trening.engine.elbow.PhaseProposal
 import dev.trening.engine.elbow.ProposeOptions
 import dev.trening.engine.elbow.TrainingPain
 import dev.trening.engine.elbow.WorstTraining
-import dev.trening.engine.elbow.proposePhaseFor
+import dev.trening.engine.elbow.phaseCandidate
 import dev.trening.engine.elbow.trainingPains
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BodyRegion
@@ -73,14 +74,16 @@ internal fun evaluateInjuryPolicy(
         for (kind in listOf(PhaseKind.L, PhaseKind.P)) {
             val currentCode = if (kind == PhaseKind.L) checkNotNull(elbow).code else checkNotNull(dips).code
             val anchor = phaseAnchor(input, kind, currentCode, on)
-            val proposed =
-                acuteProposal(input, kind, currentCode, anchor, on) ?: proposePhaseFor(
-                    kind,
-                    input.painLogs,
-                    emptyList(),
-                    formatIsoDate(on),
-                    ProposeOptions(formatIsoDate(anchor), ElbowPhases(checkNotNull(elbow), checkNotNull(dips))),
-                ) ?: continue
+            val candidate =
+                acuteProposal(input, kind, currentCode, anchor, on)?.let { PhaseCandidate(it, emptyList()) }
+                    ?: phaseCandidate(
+                        kind,
+                        input.painLogs,
+                        emptyList(),
+                        formatIsoDate(on),
+                        ProposeOptions(formatIsoDate(anchor), ElbowPhases(checkNotNull(elbow), checkNotNull(dips))),
+                    ) ?: continue
+            val proposed = candidate.proposal
             when (proposed.decision) {
                 PhaseDecisionKind.NAZAD -> {
                     proposals += proposed
@@ -94,12 +97,7 @@ internal fun evaluateInjuryPolicy(
                     reasons += ReasonCode.PHASE_REPEAT
                 }
                 PhaseDecisionKind.NAPRED -> {
-                    val trainings =
-                        trainingPains(
-                            input.painLogs.filter { it.date >= proposed.windowStart && it.date <= formatIsoDate(on) },
-                            kind,
-                        )
-                    val evidence = progressEvidence(kind, trainings, input.phaseChecks)
+                    val evidence = progressEvidence(kind, candidate.trainings, input.phaseChecks)
                     missing += evidence.missing
                     if (evidence.canAdvance && input.functionLoss != FunctionLoss.SIGNIFICANT &&
                         input.rom != RomStatus.LIMITED && actions.isEmpty()

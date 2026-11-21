@@ -1,5 +1,6 @@
 package dev.trening.engine.injury
 
+import dev.trening.engine.catalog.Tissue
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.elbow.azAllowed
 import dev.trening.engine.elbow.byWeek
@@ -74,6 +75,31 @@ internal fun injuryConstraints(
         restrictions +=
             affected.map { pattern ->
                 Restriction(RestrictionKind.FORBID_PATTERN, pattern = pattern, reason = ReasonCode.SAFETY_STOP)
+            }
+        val tissues =
+            when (input.region) {
+                BodyRegion.ELBOW -> setOf(Tissue.ELBOW_OUTER, Tissue.ELBOW_INNER, Tissue.ELBOW_POSTERIOR)
+                BodyRegion.SHOULDER -> setOf(Tissue.SHOULDER)
+                BodyRegion.WRIST -> setOf(Tissue.WRIST_GRIP)
+                BodyRegion.KNEE -> setOf(Tissue.KNEE)
+                BodyRegion.LOWER_BACK -> setOf(Tissue.LOWER_BACK)
+                BodyRegion.OTHER -> emptySet()
+            }
+        val stopHangs = input.region in setOf(BodyRegion.ELBOW, BodyRegion.SHOULDER, BodyRegion.WRIST)
+        if (stopHangs) {
+            restrictions += Restriction(RestrictionKind.FORBID_HANG, reason = ReasonCode.SAFETY_STOP)
+        }
+        // For an acute stop every catalogued load on the affected tissue counts, including LOW.
+        restrictions +=
+            ExerciseCode.entries.mapNotNull { code ->
+                val exercise = getExercise(code)
+                if (exercise.pattern !in affected && !(stopHangs && exercise.hang) &&
+                    exercise.tissues.any { it.tissue in tissues }
+                ) {
+                    Restriction(RestrictionKind.FORBID_EXERCISE, exercise = code, reason = ReasonCode.SAFETY_STOP)
+                } else {
+                    null
+                }
             }
     }
     val l = elbow?.let(::elbowParams)
