@@ -33,6 +33,9 @@ sealed interface LockState {
     /** Baza i ključ su ispravni, ali šemu ova verzija ne razume (TECH 7.7): "ažuriraj aplikaciju". */
     data object SchemaMismatch : LockState
 
+    /** Zatvaranje nije potvrđeno; novo otvaranje čeka ponovno pokretanje procesa. */
+    data object CloseFailed : LockState
+
     /**
      * Otvorena sesija. [restoreHandoff]: korisnik je izabrao "Imam backup", pa shell odmah otvara ulaz u
      * restore (T061) umesto Danas.

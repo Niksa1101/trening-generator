@@ -1,6 +1,7 @@
 package dev.trening.app.lock
 
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.log.Logx
 import dev.trening.data.prefs.LockTimeout
 import dev.trening.data.security.DbOpenFailure
 import dev.trening.data.security.OpenResult
@@ -70,12 +71,14 @@ class SessionManager(
     private val elapsedTime: ElapsedTime,
     private val scope: CoroutineScope,
     private val leaseWait: Duration = LEASE_WAIT,
+    private val closeDatabase: (SessionContainer) -> Unit = SessionContainer::closeDatabase,
 ) {
     private val monitor = Any()
     private val mutableState = MutableStateFlow(idleState())
     private val mutableBusy = MutableStateFlow(false)
     private val leases = MutableStateFlow<Set<SessionLease>>(emptySet())
     private val listeners = mutableListOf<LockListener>()
+    private var closing: CompletableDeferred<Unit>? = null
 
     @Volatile private var timeout: LockTimeout = LockTimeout.DEFAULT
 
@@ -85,7 +88,7 @@ class SessionManager(
 
     val state: StateFlow<LockState> = mutableState.asStateFlow()
 
-    /** `true` dok traje potvrda ili otvaranje baze (dugmad se isključuju, drugi poziv se ignoriše). */
+    /** `true` dok zahtev čeka zatvaranje, potvrdu ili otvaranje baze. */
     val busy: StateFlow<Boolean> = mutableBusy.asStateFlow()
 
     init {
@@ -102,20 +105,41 @@ class SessionManager(
     fun startFromBackup(authenticator: CipherAuthenticator): Job = launchOpen(OpenPhase.CREATE, true, authenticator)
 
     /** Otključavanje postojeće baze. */
-    fun unlock(authenticator: CipherAuthenticator): Job = launchOpen(OpenPhase.UNLOCK, false, authenticator)
+    fun unlock(authenticator: CipherAuthenticator): Job = unlock(authenticator) { true }
+
+    fun unlock(
+        authenticator: CipherAuthenticator,
+        isScreenActive: () -> Boolean,
+    ): Job = launchOpen(OpenPhase.UNLOCK, false, authenticator, isScreenActive)
 
     private fun launchOpen(
         phase: OpenPhase,
         restoreHandoff: Boolean,
         authenticator: CipherAuthenticator,
+        isScreenActive: () -> Boolean = { true },
     ): Job =
         scope.launch {
-            if (!beginOpen(phase)) return@launch
+            val pendingClose =
+                synchronized(monitor) {
+                    if (mutableBusy.value || !canOpen(phase) || !isScreenActive()) return@launch
+                    mutableBusy.value = true
+                    closing
+                }
             try {
+                pendingClose?.await()
+                if (!synchronized(monitor) { canOpen(phase) && isScreenActive() }) return@launch
+                val activeAuthenticator =
+                    CipherAuthenticator { cipher ->
+                        if (backgroundedAtMs == null && isScreenActive()) {
+                            authenticator.authenticate(cipher)
+                        } else {
+                            AuthOutcome.Failed
+                        }
+                    }
                 val result =
                     when (phase) {
-                        OpenPhase.CREATE -> opener.create(authenticator)
-                        OpenPhase.UNLOCK -> opener.unlock(authenticator)
+                        OpenPhase.CREATE -> opener.create(activeAuthenticator)
+                        OpenPhase.UNLOCK -> opener.unlock(activeAuthenticator)
                     }
                 finishOpen(phase, restoreHandoff, result)
             } finally {
@@ -123,21 +147,14 @@ class SessionManager(
             }
         }
 
-    /** Samo jedna operacija odjednom, i samo iz stanja koje je za nju predviđeno. */
-    private fun beginOpen(phase: OpenPhase): Boolean =
-        synchronized(monitor) {
-            val allowed =
-                when (phase) {
-                    OpenPhase.CREATE -> mutableState.value is LockState.FirstStart
-                    OpenPhase.UNLOCK -> mutableState.value is LockState.Locked
-                }
-            if (!allowed || mutableBusy.value) {
-                false
-            } else {
-                mutableBusy.value = true
-                true
-            }
+    /** Poziva se pod [monitor]. */
+    private fun canOpen(phase: OpenPhase): Boolean {
+        if (backgroundedAtMs != null || !screenLock.isDeviceSecure()) return false
+        return when (phase) {
+            OpenPhase.CREATE -> mutableState.value is LockState.FirstStart
+            OpenPhase.UNLOCK -> mutableState.value is LockState.Locked
         }
+    }
 
     private suspend fun finishOpen(
         phase: OpenPhase,
@@ -183,20 +200,44 @@ class SessionManager(
     internal fun lock(reason: LockReason) {
         val session: SessionContainer
         val toNotify: List<LockListener>
+        val pendingClose = CompletableDeferred<Unit>()
         synchronized(monitor) {
             val current = mutableState.value as? LockState.Unlocked ?: return
             session = current.session
+            closing = pendingClose
             mutableState.value = idleState()
-            backgroundedAtMs = null
             toNotify = listeners.toList()
         }
         // Prvo ViewModel-i (prekidaju upite), pa listener-i, pa baza kad nema pozajmica.
-        session.destroyViewModels()
-        toNotify.forEach { it.onLocked(reason) }
-        scope.launch { closeWhenUnleased(session) }
+        try {
+            session.destroyViewModels()
+            toNotify.forEach {
+                try {
+                    it.onLocked(reason)
+                } catch (_: Exception) {
+                    Logx.w(TAG, "lock_listener_failed")
+                }
+            }
+        } finally {
+            scope.launch {
+                try {
+                    waitForLeases(session)
+                } finally {
+                    try {
+                        closeDatabase(session)
+                    } catch (_: Exception) {
+                        synchronized(monitor) { mutableState.value = LockState.CloseFailed }
+                        Logx.e(TAG, "lock_close_failed")
+                    } finally {
+                        synchronized(monitor) { closing = null }
+                        pendingClose.complete(Unit)
+                    }
+                }
+            }
+        }
     }
 
-    private suspend fun closeWhenUnleased(session: SessionContainer) {
+    private suspend fun waitForLeases(session: SessionContainer) {
         val drained =
             withTimeoutOrNull(leaseWait) {
                 leases.first { held -> held.none { it.session === session } }
@@ -204,7 +245,6 @@ class SessionManager(
         if (drained == null) {
             leases.value.filter { it.session === session }.forEach { it.cancelled.complete(Unit) }
         }
-        session.closeDatabase()
     }
 
     fun addLockListener(listener: LockListener): AutoCloseable {
@@ -311,7 +351,7 @@ class SessionManager(
                     // Ista vrsta stanja zadržava poslednju grešku (npr. poruku iz neuspelog pokušaja).
                     if (next::class != mutableState.value::class) mutableState.value = next
                 }
-                is LockState.Recovery, LockState.SchemaMismatch, is LockState.Unlocked -> Unit
+                is LockState.Recovery, LockState.SchemaMismatch, LockState.CloseFailed, is LockState.Unlocked -> Unit
             }
         }
     }
@@ -355,6 +395,8 @@ class SessionManager(
         }
 
     companion object {
+        private const val TAG = "Lock"
+
         /** Koliko zaključavanje čeka pozajmice pre nego što otkaže poslove (TECH 6.2). */
         val LEASE_WAIT: Duration = 60.seconds
     }

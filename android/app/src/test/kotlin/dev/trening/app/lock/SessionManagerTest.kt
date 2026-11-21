@@ -267,6 +267,34 @@ class SessionManagerTest {
         }
 
     @Test
+    fun `jedno otkljucavanje ceka potpuno zatvaranje i vise tapova ne otvara vise promptova`() =
+        runTest {
+            val f = fixture()
+            val old = unlocked(f)
+            val lease = requireNotNull(f.manager.acquire())
+            f.manager.lock()
+            val unlock =
+                f.manager.unlock { cipher ->
+                    assertTrue(old.isClosed)
+                    f.authenticator.authenticate(cipher)
+                }
+            repeat(2) { f.manager.unlock(f.authenticator) }
+            runCurrent()
+
+            assertEquals(LockState.Locked(), f.manager.state.value)
+            assertTrue(f.manager.busy.value)
+            assertEquals(1, f.opener.unlockCalls)
+            assertEquals(1, f.authenticator.calls)
+            lease.release()
+            unlock.join()
+            assertTrue(old.isClosed)
+            assertEquals(2, f.opener.unlockCalls)
+            assertEquals(2, f.authenticator.calls)
+            assertTrue((f.manager.state.value as LockState.Unlocked).session !== old)
+            assertFalse(f.manager.busy.value)
+        }
+
+    @Test
     fun `posle 60 sekundi zakljucavanje otkazuje posao i zatvara bazu`() =
         runTest {
             val f = fixture()
@@ -280,14 +308,46 @@ class SessionManagerTest {
             runCurrent()
             f.manager.lock()
             runCurrent()
+            val unlock =
+                f.manager.unlock { cipher ->
+                    assertTrue(session.isClosed)
+                    f.authenticator.authenticate(cipher)
+                }
             advanceTimeBy(59.seconds)
             assertFalse(session.isClosed)
             assertFalse(job.isCancelled)
+            assertEquals(1, f.opener.unlockCalls)
             advanceTimeBy(2.seconds)
-            runCurrent()
+            unlock.join()
             assertTrue(session.isClosed)
             assertTrue(job.isCancelled)
+            assertEquals(2, f.opener.unlockCalls)
             assertThrows<CancellationException> { job.await() }
+        }
+
+    @Test
+    fun `zahtev koji ceka ne pokrece prompt kada ekran ode u pozadinu`() =
+        runTest {
+            val f = fixture()
+            val old = unlocked(f)
+            val lease = requireNotNull(f.manager.acquire())
+            f.manager.lock()
+            var active = true
+            val unlock = f.manager.unlock(f.authenticator) { active }
+            runCurrent()
+            assertTrue(f.manager.busy.value)
+            active = false
+            lease.release()
+            unlock.join()
+            assertTrue(old.isClosed)
+            assertFalse(f.manager.busy.value)
+            assertEquals(1, f.opener.unlockCalls)
+            assertEquals(1, f.authenticator.calls)
+            assertEquals(LockState.Locked(), f.manager.state.value)
+
+            active = true
+            f.manager.unlock(f.authenticator) { active }.join()
+            assertEquals(2, f.authenticator.calls)
         }
 
     @Test

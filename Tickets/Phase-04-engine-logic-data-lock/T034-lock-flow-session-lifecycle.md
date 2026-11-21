@@ -56,3 +56,5 @@ Claimed 2026-11-17, branch ticket/T034-lock-flow-session-lifecycle
 **Follow-ups:** no background timer locks the DB while the app sits in the background (only at next start/stop or deferral end); T053/T061 should provide backup export without a session for the TECH 7.7 screen; T070 builds the session-less recovery screen.
 
 **How to verify (from `android/`):** `./gradlew preCommit`; `./gradlew :app:testDebugUnitTest --tests "dev.trening.app.lock.*"` (LockPolicyTest 7, SessionManagerTest 16, LockGateTest 12); with the emulator lock: `./gradlew :app:connectedDebugAndroidTest`.
+
+**Phase 4 review, instrumented verification (2026-11-18):** `RealFirstStartInstrumentedTest` and `RealReunlockInstrumentedTest` each passed on a fresh Android 37 emulator with a PIN and enrolled fingerprint. The second test locked the app, reopened the existing SQLCipher database through the biometric prompt, and read back the same audit row.

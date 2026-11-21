@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +19,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.R
 import dev.trening.app.di.AppContainer
+import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.Restore
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.time.FakeAppClock
@@ -58,7 +60,8 @@ class LockGateTest {
         stored: Boolean = true,
         secure: Boolean = true,
         timeout: LockTimeout = LockTimeout.FIVE_MINUTES,
-    ) = LockFixture(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), stored, secure, timeout)
+        closeDatabase: (SessionContainer) -> Unit = SessionContainer::closeDatabase,
+    ) = LockFixture(CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), stored, secure, timeout, closeDatabase)
 
     private fun show(fixture: LockFixture) {
         val app = AppContainer(context, FakeAppClock(), sessionManagerFactory = { fixture.manager })
@@ -190,6 +193,53 @@ class LockGateTest {
         click(R.string.lock_unlock)
         composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
         assertTrue(vm !== first)
+    }
+
+    @Test
+    fun cekanjePrikazujeZauzetostIListenerNePreskaceZatvaranje() {
+        val f = fixture()
+        show(f)
+        click(R.string.lock_unlock)
+        val old = f.opener.created.single()
+        val lease = requireNotNull(f.manager.acquire())
+        f.manager.addLockListener { error("listener failed") }
+        var notified = false
+        f.manager.addLockListener { notified = true }
+        composeRule.runOnIdle { f.manager.lock() }
+        assertScreen("Locked")
+        click(R.string.lock_unlock)
+        composeRule.onNodeWithText(text(R.string.lock_busy)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.lock_unlock)).assertIsNotEnabled()
+        assertEquals(1, f.opener.unlockCalls)
+        assertTrue(notified)
+        composeRule.runOnIdle { lease.release() }
+        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        assertTrue(old.isClosed)
+        assertEquals(2, f.opener.unlockCalls)
+    }
+
+    @Test
+    fun greskaZatvaranjaBlokiraNovoOtvaranjeIZahtevKojiCeka() {
+        var closeAttempts = 0
+        val f =
+            fixture {
+                closeAttempts++
+                error("close failed")
+            }
+        show(f)
+        click(R.string.lock_unlock)
+        val lease = requireNotNull(f.manager.acquire())
+        composeRule.runOnIdle { f.manager.lock() }
+        assertScreen("Locked")
+        click(R.string.lock_unlock)
+        composeRule.runOnIdle { lease.release() }
+        assertScreen("CloseFailed")
+        composeRule.onNodeWithText(text(R.string.lock_error_close)).assertIsDisplayed()
+        f.manager.refresh()
+        f.manager.unlock(f.authenticator)
+        assertScreen("CloseFailed")
+        assertEquals(1, closeAttempts)
+        assertEquals(1, f.opener.unlockCalls)
     }
 
     @Test

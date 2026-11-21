@@ -86,7 +86,7 @@ interface SessionDao {
     /**
      * Upis serije (DB 5.3): upsert po `(plan_item_id, set_index)`, pa dupli tap daje isti red. `logged_at` i cilj
      * ostaju od prvog upisa. Guard (stavka iz otvorene sesije, opseg `set_index`, `cancelled_from_set`) proverava
-     * komanda u istoj transakciji (T034).
+     * `RecordSet` u istoj transakciji. Produkcioni pozivaoci koriste `RecordSet`.
      */
     @Query(
         "INSERT INTO set_log (plan_item_id, session_id, set_index, target_reps, target_duration_sec, " +

@@ -27,6 +27,7 @@
     <string name="lock_error_read">Ključ nije mogao da se pročita. Pokušaj ponovo.</string>
     <string name="lock_error_write">Ključ nije mogao da se sačuva. Proveri da li telefon ima slobodnog prostora, pa pokušaj ponovo.</string>
     <string name="lock_error_other">Otključavanje nije uspelo. Pokušaj ponovo.</string>
+    <string name="lock_error_close">Baza nije mogla da se zatvori. Zatvori aplikaciju i pokreni je ponovo.</string>
 
     <string name="lock_recovery_title">Otključavanje ne uspeva?</string>
     <string name="lock_recovery_body">Ako se ovo ponavlja, otvori oporavak pristupa. Ništa se ne briše dok sam ne potvrdiš.</string>

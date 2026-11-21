@@ -72,7 +72,8 @@ class SessionDaoTest {
             assertEquals(1L, count("SELECT COUNT(*) FROM set_log"))
 
             // Ispravka iste serije menja isti red, `logged_at` i cilj ostaju od prvog upisa.
-            sessions.upsertSetLog(set(reps = 4, at = t1).copy(rir = 2, loadG = 2500, techniqueOk = true))
+            val correction = set(reps = 4, at = t1).copy(targetReps = 9, rir = 2, loadG = 2500, techniqueOk = true)
+            sessions.upsertSetLog(correction)
             val row = checkNotNull(sessions.setLog(w.snapshotItem, 0))
             assertEquals(1L, count("SELECT COUNT(*) FROM set_log"))
             assertEquals(4, row.actualReps)

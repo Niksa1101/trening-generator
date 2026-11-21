@@ -1,17 +1,25 @@
 package dev.trening.app.lock
 
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
+import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.trening.app.MainActivity
 import dev.trening.app.R
+import dev.trening.app.TreningApp
 import dev.trening.app.ui.placeholderTag
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.AuditLogEntity
 import dev.trening.data.security.KeyManager
+import dev.trening.engine.model.AuditEntity
+import dev.trening.engine.model.ChangeSource
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assume.assumeFalse
@@ -22,7 +30,7 @@ import org.junit.rules.RuleChain
 
 private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-private fun dataComposablesCount(rule: androidx.compose.ui.test.junit4.ComposeTestRule): Int =
+private fun dataComposablesCount(rule: ComposeTestRule): Int =
     rule.onAllNodes(hasTestTag(placeholderTag("Danas"))).fetchSemanticsNodes().size
 
 /** AT31 sa pravom `Activity`, lažnom sesijom i monotonim satom. */
@@ -85,22 +93,77 @@ class RealFirstStartInstrumentedTest {
 
     @Test
     fun pocniOdNuleOtvaraPraznuAplikaciju() {
-        assumeTrue("treba telefon sa zaključavanjem ekrana", KeyguardScreenLockCheck(context).isDeviceSecure())
-        assumeFalse("podaci već postoje", KeyManager.production(context).hasWrappedKey())
+        assumeFreshSecureEmulator()
         try {
-            composeRule.onNodeWithText(context.getString(R.string.lock_first_fresh)).performClick()
-            composeRule.waitUntil(PROMPT_TIMEOUT_MS) {
-                composeRule.onAllNodes(hasTestTag(placeholderTag("Danas"))).fetchSemanticsNodes().isNotEmpty()
-            }
+            startFresh(composeRule)
         } finally {
-            val keys = KeyManager.production(context)
-            keys.deleteKek()
-            keys.deleteKeyFile()
-            context.getDatabasePath(TreningDatabase.FILE_NAME).delete()
+            cleanUpRealDatabase(composeRule)
         }
     }
+}
 
-    private companion object {
-        const val PROMPT_TIMEOUT_MS = 90_000L
+/** Prvi prompt otvara novu bazu, drugi ponovo otvara isti SQLCipher fajl. Daje se proba otiska za oba prompta. */
+class RealReunlockInstrumentedTest {
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun posleZakljucavanjaOtvaraPostojecuBazuSaIstimPodacima() {
+        assumeFreshSecureEmulator()
+        val app = (context.applicationContext as TreningApp).container
+        val manager = app.sessionManager
+        try {
+            startFresh(composeRule)
+            val old = (manager.state.value as LockState.Unlocked).session
+            val auditId =
+                runBlocking {
+                    old.auditDao.insertAuditLog(
+                        AuditLogEntity(
+                            entityType = AuditEntity.APP,
+                            entityId = 1,
+                            event = "test_reunlock",
+                            source = ChangeSource.SYSTEM,
+                            occurredAt = app.clock.now(),
+                            localDate = app.clock.today(),
+                        ),
+                    )
+                }
+            composeRule.runOnIdle { manager.lock() }
+            composeRule.waitUntil(PROMPT_TIMEOUT_MS) {
+                old.isClosed && (manager.state.value as? LockState.Unlocked)?.session?.let { it !== old } == true
+            }
+            val reopened = (manager.state.value as LockState.Unlocked).session
+            assertEquals("test_reunlock", runBlocking { reopened.auditDao.auditLog(auditId)?.event })
+            composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        } finally {
+            cleanUpRealDatabase(composeRule)
+        }
     }
+}
+
+private const val PROMPT_TIMEOUT_MS = 90_000L
+
+private fun assumeFreshSecureEmulator() {
+    assumeTrue("treba emulator sa zaključavanjem ekrana", KeyguardScreenLockCheck(context).isDeviceSecure())
+    assumeFalse("podaci već postoje", KeyManager.production(context).hasWrappedKey())
+    assumeFalse("baza već postoji", context.getDatabasePath(TreningDatabase.FILE_NAME).exists())
+}
+
+private fun startFresh(rule: ComposeTestRule) {
+    rule.onNodeWithText(context.getString(R.string.lock_first_fresh)).performClick()
+    rule.waitUntil(PROMPT_TIMEOUT_MS) { dataComposablesCount(rule) > 0 }
+}
+
+private fun cleanUpRealDatabase(rule: AndroidComposeTestRule<ActivityScenarioRule<MainActivity>, MainActivity>) {
+    val manager = (context.applicationContext as TreningApp).container.sessionManager
+    rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    val session = (manager.state.value as? LockState.Unlocked)?.session
+    if (session != null) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { manager.lock() }
+        rule.waitUntil(PROMPT_TIMEOUT_MS) { session.isClosed }
+    }
+    val keys = KeyManager.production(context)
+    keys.deleteKek()
+    keys.deleteKeyFile()
+    context.deleteDatabase(TreningDatabase.FILE_NAME)
 }

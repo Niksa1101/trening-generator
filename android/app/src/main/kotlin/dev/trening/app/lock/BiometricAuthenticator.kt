@@ -5,6 +5,7 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.Lifecycle
 import dev.trening.app.log.Logx
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -29,7 +30,13 @@ class BiometricAuthenticator(
 ) : CipherAuthenticator {
     override suspend fun authenticate(cipher: Cipher): AuthOutcome =
         withContext(Dispatchers.Main.immediate) {
-            suspendCancellableCoroutine { continuation ->
+            if (!activity.lifecycle.currentState.isAtLeast(
+                    Lifecycle.State.RESUMED,
+                )
+            ) {
+                return@withContext AuthOutcome.Failed
+            }
+            suspendCancellableCoroutine<AuthOutcome> { continuation ->
                 val callback =
                     object : BiometricPrompt.AuthenticationCallback() {
                         override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

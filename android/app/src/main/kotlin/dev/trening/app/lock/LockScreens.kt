@@ -180,6 +180,13 @@ fun LockedScreen(
     }
 }
 
+@Composable
+fun CloseFailedScreen(modifier: Modifier = Modifier) {
+    LockLayout(tag = "CloseFailed", title = stringResource(R.string.lock_title), modifier = modifier) {
+        TgAlert(title = stringResource(R.string.lock_error_close), variant = TgAlertVariant.Warning)
+    }
+}
+
 /**
  * Šema baze nije podržana (TECH 7.7): "ažuriraj aplikaciju", nikad ponuda brisanja. [onManualBackup] je `null`
  * dok backup bez otvorene sesije ne postoji (T053); tada dugme nije prikazano.

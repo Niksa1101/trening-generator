@@ -95,16 +95,22 @@ fun LockGate(
             )
 
         is LockState.Locked -> {
+            val lifecycleOwner = LocalLifecycleOwner.current
+            val isScreenActive = {
+                lifecycleOwner.lifecycle.currentStateFlow.value
+                    .isAtLeast(Lifecycle.State.RESUMED)
+            }
             if (autoPrompt && unlockAuth != null) {
-                val lifecycleOwner = LocalLifecycleOwner.current
                 LaunchedEffect(lifecycleOwner, unlockAuth) {
-                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { manager.unlock(unlockAuth) }
+                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                        manager.unlock(unlockAuth, isScreenActive)
+                    }
                 }
             }
             LockedScreen(
                 state = current,
                 busy = busy,
-                onUnlock = { unlockAuth?.let(manager::unlock) },
+                onUnlock = { unlockAuth?.let { manager.unlock(it, isScreenActive) } },
                 onRecovery = manager::openRecovery,
                 modifier = modifier,
             )
@@ -121,6 +127,8 @@ fun LockGate(
 
         LockState.SchemaMismatch ->
             SchemaMismatchScreen(onRetry = manager::backToLock, onManualBackup = onManualBackup, modifier = modifier)
+
+        LockState.CloseFailed -> CloseFailedScreen(modifier)
 
         is LockState.Unlocked -> {
             val entry =

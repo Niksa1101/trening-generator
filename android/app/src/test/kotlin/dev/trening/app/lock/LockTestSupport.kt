@@ -87,13 +87,14 @@ class LockFixture(
     stored: Boolean = false,
     secure: Boolean = true,
     timeout: LockTimeout = LockTimeout.FIVE_MINUTES,
+    closeDatabase: (SessionContainer) -> Unit = SessionContainer::closeDatabase,
 ) {
     val opener = FakeSessionOpener(stored)
     val screenLock = FakeScreenLock(secure)
     val elapsed = FakeElapsedTime()
     val timeouts = MutableStateFlow(timeout)
     val authenticator = FakeAuthenticator()
-    val manager = SessionManager(opener, screenLock, timeouts, elapsed, scope)
+    val manager = SessionManager(opener, screenLock, timeouts, elapsed, scope, closeDatabase = closeDatabase)
 }
 
 /** Otključava [LockFixture] "Počni od nule" i čeka kraj (scope mora da napreduje, npr. `Unconfined`). */
