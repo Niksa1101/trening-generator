@@ -114,6 +114,17 @@ class RetestReadinessTest {
     }
 
     @Test
+    fun `retest preskace namerno smanjene i danasnje sesije`() {
+        val sessions =
+            tolerated +
+                session(1, ExerciseCode.ZGIB, false).copy(intentionallyModified = true) +
+                session(0, ExerciseCode.ZGIB, false)
+        val outcome = run(input(TestCode.Z, sessions = sessions))
+        assertEquals(RetestReadiness.STANDARD, outcome.decision)
+        assertTrue(outcome.missingConditions.isEmpty())
+    }
+
+    @Test
     fun `povišen jutarnji puls iz lične baze računa se kao zuti signal`() {
         val base =
             (1L..8L).map {

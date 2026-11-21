@@ -65,12 +65,7 @@ fun evaluateRetestReadiness(
             .filter { it.date < on }
             .sortedByDescending { it.date }
             .distinctBy { it.date }
-    val window =
-        input.recentSessions
-            .filter { it.date <= on }
-            .sortedByDescending { it.date }
-            .distinctBy { it.date }
-            .take(config.trend.windowSessions)
+    val window = relevantSessions(input.recentSessions, on, config.trend.windowSessions)
     val regions =
         (input.activeInjuryRegions + listOfNotNull(BodyRegion.ELBOW.takeIf { input.elbowMode })).distinct()
     val unchecked = regions.filter { region -> checkIn?.pain?.none { it.region == region } != false }

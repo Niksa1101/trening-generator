@@ -36,9 +36,10 @@ fun evaluateReadiness(
     val drop = latestSession?.confirmedPerformanceDrop(config) == true
     val mildDrop = latestSession?.performanceRatio?.let { it in 0.0..<1.0 } == true
     val fatigueTrend = consecutiveFatigue(history + listOfNotNull(checkIn), on, config.readiness)
+    val window = relevantSessions(input.recentSessions, on, config.trend.windowSessions)
     val poorTolerance =
-        comparable.size == config.trend.windowSessions &&
-            comparable.count { !it.toleratedWell } >= config.trend.badSessionsInWindow
+        window.size == config.trend.windowSessions &&
+            window.count { !it.toleratedWell } >= config.trend.badSessionsInWindow
 
     val safety = input.safety ?: phaseSafety(input, on)
     val activeRegions =

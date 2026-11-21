@@ -63,9 +63,11 @@ internal fun placeLateralRaise(
     }
     val range = config.specialization.lateralRaise
     val progress = input.accessories.firstOrNull { it.exercise == exercise }
+    val sets = (progress?.sets ?: range.setsMin).coerceIn(0, range.setsMax)
     val load = progress?.loadG
     val omission =
         when {
+            sets < range.setsMin -> ReasonCode.ACCESSORY_REDUCE
             !input.equipment.containsAll(getExercise(exercise).equipment) || availableLoads.isEmpty() ->
                 ReasonCode.SPEC_NO_EQUIPMENT
             progress == null || load == null || load <= 0 ||
@@ -80,7 +82,6 @@ internal fun placeLateralRaise(
     }
     checkNotNull(settings)
     checkNotNull(progress)
-    val sets = (progress.sets ?: range.setsMin).coerceIn(0, range.setsMax)
     val ceiling = (progress.reps ?: range.repsMax).coerceIn(range.repsMin, range.repsMax)
     val target = (progress.targetReps ?: range.repsMin).coerceIn(range.repsMin, ceiling)
     val required = config.specialization.progressionExposuresAtTop.coerceAtLeast(1)

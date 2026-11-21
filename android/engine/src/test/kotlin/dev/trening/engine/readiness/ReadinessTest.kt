@@ -212,8 +212,13 @@ class ReadinessTest {
     }
 
     @Test
-    fun `AT10 dva teska od tri uporediva treninga daju samo predlog`() {
-        val sessions = listOf(session(1, false), session(3, true), session(6, false))
+    fun `AT10 dva teska od tri relevantna treninga daju samo predlog`() {
+        val sessions =
+            listOf(
+                session(6, false, conditions.copy(templateDay = 3)),
+                session(1, false, conditions.copy(templateDay = 2)),
+                session(3, true),
+            )
         val input = ReadinessInput(well, day, sessions, comparison = conditions)
         val output = evaluateReadiness(input, config, on)
         assertTrue(output.proposeReactiveDeload)
@@ -224,7 +229,24 @@ class ReadinessTest {
     }
 
     @Test
-    fun `neuporedivi uslovi i namerne promene se ne racunaju kao neuspeh`() {
+    fun `prozor tolerancije uzima najnovije datume bez namerno smanjenih sesija`() {
+        val sessions =
+            listOf(
+                session(8, false),
+                session(1, false).copy(intentionallyModified = true),
+                session(2, false),
+                session(2, false),
+                session(4, true),
+                session(6, true),
+                session(0, false),
+                session(-1, false),
+            )
+        val input = ReadinessInput(well, day, sessions, comparison = conditions)
+        assertFalse(evaluateReadiness(input, config, on).proposeReactiveDeload)
+    }
+
+    @Test
+    fun `pad performansi se racuna samo uz isti kljuc i bez namernih promena`() {
         val movement = conditions.movements.single()
         val different =
             listOf(
@@ -238,9 +260,12 @@ class ReadinessTest {
                 session(0, false),
             )
         for (candidate in different) {
-            val sessions = listOf(candidate, session(3, false), session(6, true), session(9, true))
-            val input = ReadinessInput(well, day, sessions, comparison = conditions)
-            assertFalse(evaluateReadiness(input, config, on).proposeReactiveDeload)
+            val drop = candidate.copy(performanceRatio = 0.85, worseRir = true)
+            val input = ReadinessInput(well, day, listOf(drop), comparison = conditions)
+            val output = evaluateReadiness(input, config, on)
+            assertEquals(ReadinessStatus.GREEN, output.status)
+            assertFalse(output.proposeTrainingMaxRevision)
+            assertEquals(day, output.adjustedDay)
         }
         assertNull(evaluateReadiness(ReadinessInput(well), config, on).adjustedDay)
     }

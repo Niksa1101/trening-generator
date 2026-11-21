@@ -55,12 +55,19 @@ internal fun comparableSessions(
     if (key == null || key.templateVersion.isBlank() || key.templateDay <= 0 || key.movements.isEmpty()) {
         return emptyList()
     }
-    return sessions
-        .filter { it.date < on && !it.intentionallyModified && it.comparison == key }
+    return relevantSessions(sessions.filter { it.comparison == key }, on, limit)
+}
+
+internal fun relevantSessions(
+    sessions: List<SessionTolerance>,
+    on: LocalDate,
+    limit: Int,
+): List<SessionTolerance> =
+    sessions
+        .filter { it.date < on && !it.intentionallyModified }
         .sortedByDescending { it.date }
         .distinctBy { it.date }
         .take(limit)
-}
 
 internal fun SessionTolerance.confirmedPerformanceDrop(config: RuleConfig): Boolean =
     worseRir && performanceRatio?.let { it in 0.0..(1.0 - config.trend.performanceDropFraction) } == true

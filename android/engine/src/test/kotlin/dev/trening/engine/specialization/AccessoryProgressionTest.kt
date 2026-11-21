@@ -200,6 +200,36 @@ class AccessoryProgressionTest {
     }
 
     @Test
+    fun `deload and taper pause a single set and training resumes at the minimum dose`() {
+        val decline = ExerciseCode.DECLINE_SKLEK
+        val lateralInput = progression.copy(current = current.copy(sets = 1), exposures = emptyList())
+        val declineInput =
+            AccessoryProgressionInput(
+                decline,
+                AccessoryProgress(decline, AccessoryState.HOLDING, sets = 1, supportHeightCm = 20),
+                availableSupportHeightsCm = listOf(20),
+                setsAllowed = 1,
+            )
+        val cases =
+            listOf(lateralInput to config.specialization.lateralRaise, declineInput to config.specialization.decline)
+        for ((input, range) in cases) {
+            for (phase in listOf(RecoveryPhaseType.PLANNED_DELOAD, RecoveryPhaseType.TAPER)) {
+                val paused = evaluateAccessoryProgression(input.copy(recovery = phase), config)
+                assertEquals(AccessoryState.PAUSED, paused.next.state)
+                assertEquals(0, paused.next.sets)
+                assertEquals(ReasonCode.ACCESSORY_REDUCE, paused.reason)
+
+                val resumed = evaluateAccessoryProgression(input.copy(current = paused.next), config)
+                assertEquals(AccessoryState.HOLDING, resumed.next.state)
+                assertEquals(range.setsMin, resumed.next.sets)
+                assertEquals(paused.next.loadG, resumed.next.loadG)
+                assertEquals(paused.next.supportHeightCm, resumed.next.supportHeightCm)
+                assertFalse(resumed.requiresConfirmation)
+            }
+        }
+    }
+
+    @Test
     fun `weekly placements follow main work and third Saturday needs comparable tolerance within configured limit`() {
         val confirmed = current.copy(sets = 1, targetReps = 12)
         val history = atTop.map { it.copy(repsBySet = listOf(12), rirBySet = listOf(3)) }
@@ -266,6 +296,16 @@ class AccessoryProgressionTest {
         val removed = applySpecialization(existing, symptom, config)
         assertEquals(draft, removed.draft)
         assertTrue(removed.modifications.all { it.reason == ReasonCode.ACCESSORY_REDUCE })
+    }
+
+    @Test
+    fun `the week omits a lateral raise prescription below the minimum dose as a reduction`() {
+        val draft = week()
+        for (state in listOf(AccessoryState.REDUCED, AccessoryState.PAUSED)) {
+            val outcome = applySpecialization(draft, specialization(current.copy(sets = 0, state = state)), config)
+            assertEquals(draft, outcome.draft)
+            assertEquals(ReasonCode.ACCESSORY_REDUCE, outcome.modifications.single().reason)
+        }
     }
 
     private fun addedDates(outcome: SpecializationOutcome) =

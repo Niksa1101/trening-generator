@@ -103,6 +103,7 @@ fun evaluateAccessoryProgression(
             return planned.pause(ReasonCode.ACCESSORY_REDUCE)
         }
         val kept = floor(requireNotNull(planned.sets) * (1 - config.deload.plannedReductionMinFraction)).toInt()
+        if (kept < range.setsMin) return planned.pause(ReasonCode.ACCESSORY_REDUCE)
         return AccessoryProgression(
             planned.copy(state = AccessoryState.REDUCED, sets = kept, targetReps = range.repsMin),
             ReasonCode.ACCESSORY_REDUCE,
