@@ -1,7 +1,7 @@
 # T061 — Restore pipeline
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T053
@@ -44,4 +44,4 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-21, branch ticket/T061-restore-pipeline
