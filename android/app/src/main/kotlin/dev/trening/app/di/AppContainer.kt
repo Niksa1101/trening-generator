@@ -4,6 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import dev.trening.app.BuildConfig
+import dev.trening.app.feature.backup.BackupStorage
+import dev.trening.app.feature.backup.ChangeBackupPasswordUseCase
+import dev.trening.app.feature.backup.ExportBackupUseCase
+import dev.trening.app.feature.backup.KeyManagerDbKeyProvider
+import dev.trening.app.feature.backup.ManagerBackupSessionAccess
+import dev.trening.app.feature.backup.SafBackupStorage
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
@@ -20,9 +27,13 @@ import dev.trening.app.timer.sound.AlarmTimerSound
 import dev.trening.app.timer.sound.PreferenceSignalSettings
 import dev.trening.app.timer.sound.SignalSettings
 import dev.trening.app.timer.sound.WaveformTimerVibration
+import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.AppPreferences
+import dev.trening.data.security.BackupPasswordStore
 import dev.trening.data.security.DatabaseOpener
+import dev.trening.data.security.DbKeyEscrowStore
 import dev.trening.data.security.KeyManager
+import dev.trening.data.security.MigrationCopies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -86,6 +97,47 @@ class AppContainer(
             val intent = Intent(appContext, TimerService::class.java).setAction(TimerService.ACTION_START_SESSION)
             ContextCompat.startForegroundService(appContext, intent)
         }
+    }
+
+    /** Backup lozinka umotana Keystore ključem (T053): `noBackupFilesDir/keys/backup_pw.bin`. */
+    val backupPasswordStore: BackupPasswordStore by lazy { BackupPasswordStore.production(appContext) }
+
+    /** `db_key_escrow.bin` pored `db_key.bin` (T053). */
+    val dbKeyEscrowStore: DbKeyEscrowStore by lazy {
+        DbKeyEscrowStore.forDbKeyFile(KeyManager.keyFile(appContext))
+    }
+
+    /** SAF odredište backupa (T053). */
+    val backupStorage: BackupStorage by lazy { SafBackupStorage(appContext.contentResolver) }
+
+    /**
+     * Izvoz backupa (T053, TECH 7). Sam pozajmljuje sesiju, pa ga mogu pozvati i ekran i WorkManager (T069)
+     * bez ikakvog ekrana.
+     */
+    val exportBackup: ExportBackupUseCase by lazy {
+        ExportBackupUseCase(
+            sessions = ManagerBackupSessionAccess(sessionManager),
+            readPassword = backupPasswordStore::read,
+            storage = backupStorage,
+            preferences = preferences,
+            clock = clock,
+            appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+            io = Dispatchers.IO,
+            deleteMigrationCopies = {
+                MigrationCopies.deleteAll(appContext.getDatabasePath(TreningDatabase.FILE_NAME))
+            },
+        )
+    }
+
+    /** Postavljanje i promena backup lozinke sa escrow-om (T053). */
+    val changeBackupPassword: ChangeBackupPasswordUseCase by lazy {
+        ChangeBackupPasswordUseCase(
+            dbKeys = KeyManagerDbKeyProvider(keyManager, Dispatchers.IO),
+            passwordStore = backupPasswordStore,
+            escrowStore = dbKeyEscrowStore,
+            clock = clock,
+            io = Dispatchers.IO,
+        )
     }
 
     // region Slotovi za kasnije tikete (D105). Tip pripada tiketu u zagradi; ovde se dodaje jedno polje.

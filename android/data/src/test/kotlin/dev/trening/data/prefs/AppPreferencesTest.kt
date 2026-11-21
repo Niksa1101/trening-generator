@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -278,5 +279,28 @@ class AppPreferencesTest {
                         .asMap()
                         .keys,
             )
+        }
+
+    @Test
+    fun `backup skup ima samo kljuceve iz BACKED_UP i podrazumevane vrednosti`() =
+        runTest {
+            val p = prefs()
+            val snapshot = p.backedUpSnapshot()
+            assertEquals(
+                PreferenceKeys.BACKED_UP.map { it.name }.toSet(),
+                snapshot.keys,
+            )
+            assertEquals(JsonPrimitive(5), snapshot.getValue("lock_timeout_min"))
+            assertEquals(JsonPrimitive(true), snapshot.getValue("sound_enabled"))
+            p.setSoundEnabled(false)
+            p.setLockTimeout(LockTimeout.FIFTEEN_MINUTES)
+            p.setBackupFolderUri("content://nesto/tree/x")
+            val changed = p.backedUpSnapshot()
+            assertEquals(JsonPrimitive(false), changed.getValue("sound_enabled"))
+            assertEquals(JsonPrimitive(15), changed.getValue("lock_timeout_min"))
+            // Uređajska stanja (SAF URI) ne idu u backup (D99).
+            assertFalse(changed.keys.any { "folder" in it || "backup" in it })
+            val plan = (changed.getValue("reminder_plan_json") as JsonPrimitive).content
+            assertTrue(plan.startsWith("{"))
         }
 }

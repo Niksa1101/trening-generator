@@ -2,9 +2,13 @@ package dev.trening.data.backup
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.security.SecureRandom
 import java.time.Instant
@@ -16,8 +20,9 @@ import java.util.zip.GZIPOutputStream
  * `.tgbak` kontejner (D99, TECH 7.1):
  * `"TGBK" | format u8 | headerLen u16 BE | header JSON (AAD) | ciphertext | GCM tag 16 B`.
  *
- * Plaintext je gzip JSON-a [BackupPayload]. Čista JVM logika nad nizovima bajtova: čitanje i pisanje
- * fajlova (SAF) i baze rade T053 / T061. Lozinka se ne čuva ni ne loguje.
+ * Plaintext je gzip JSON-a [BackupPayload]. Čista JVM logika: otvaranje fajlova (SAF) i čitanje baze rade
+ * T053 / T061. Pisanje i provera ([writeTo], [verify]) rade kao tok, bez celog fajla u memoriji (D114, D177);
+ * [write] i [read] rade nad nizom bajtova. Lozinka se ne čuva ni ne loguje.
  */
 object BackupContainer {
     private const val FIXED_PREFIX = 4 + 1 + 2
@@ -38,10 +43,79 @@ object BackupContainer {
         kdf: KdfParams = KdfParams.PRODUCTION,
         random: SecureRandom = SecureRandom(),
     ): ByteArray {
+        val out = ByteArrayOutputStream()
+        writeTo(out, payload, password, kdf, random)
+        return out.toByteArray()
+    }
+
+    /**
+     * Isto što i [write], ali upisuje kao tok u [out] (JSON → gzip → AES-GCM → [out], komadi od 64 KiB), pa se
+     * fajl nikad ne drži ceo u memoriji. Ključ se izvodi pre prvog bajta (Argon2id traje sekundu ili više), pa
+     * pozivalac poziva ovo van glavne niti. [out] se **ne zatvara**; pozivalac ga zatvara (i po potrebi `fsync`)
+     * posle povratka.
+     */
+    fun writeTo(
+        out: OutputStream,
+        payload: BackupPayload,
+        password: String,
+        kdf: KdfParams = KdfParams.PRODUCTION,
+        random: SecureRandom = SecureRandom(),
+    ) {
         require(payload.format == BackupFormat.PAYLOAD_FORMAT_ID) { "Nepoznat format payload-a" }
         require(payload.formatVersion == BackupFormat.CURRENT_FORMAT) { "Nepodržan format_version" }
         require(payload.schemaVersion >= 1) { "schema_version mora biti >= 1" }
-        return assemble(payload, password, kdf, random, headerSchemaVersion = payload.schemaVersion)
+        assembleTo(out, payload, password, kdf, random, headerSchemaVersion = payload.schemaVersion)
+    }
+
+    /**
+     * Proverava već upisan fajl iz [input] (npr. ponovo otvoren SAF dokument): header i GCM tag, a zatim i da je
+     * gzip ispravan do kraja. Radi kao tok, bez čuvanja fajla. Zahteva lozinku jer tag zavisi od ključa; Argon2id
+     * se izvodi iznova (nezavisna provera, ne koristi ključ iz upisa). Vraća header; greške su [BackupException].
+     * [input] se ne zatvara.
+     */
+    fun verify(
+        input: InputStream,
+        password: String,
+        supportedSchemaVersion: Int,
+    ): BackupHeader {
+        val fixed = readFully(input, FIXED_PREFIX)
+        val headerLength = headerLengthOf(fixed)
+        val headerBytes = readFully(input, headerLength)
+        val header = decodeHeader(fixed, headerBytes, supportedSchemaVersion)
+        val salt = decode64(header.kdf.salt)
+        val nonce = decode64(header.cipher.nonce)
+        val passwordBytes = BackupPasswordPolicy.toKeyBytes(password)
+        val key =
+            try {
+                BackupCrypto.deriveKey(passwordBytes, salt, header.kdf.params)
+            } catch (_: OutOfMemoryError) {
+                throw BackupException.WrongPasswordOrCorrupt()
+            } finally {
+                passwordBytes.fill(0)
+            }
+        val decrypting =
+            try {
+                GcmDecryptingInputStream(input, key, nonce, headerBytes)
+            } finally {
+                key.fill(0)
+            }
+        try {
+            GZIPInputStream(decrypting).use { gunzip ->
+                val buffer = ByteArray(64 * 1024)
+                var total = 0L
+                while (true) {
+                    val n = gunzip.read(buffer)
+                    if (n < 0) break
+                    total += n
+                    if (total > BackupFormat.MAX_PLAINTEXT_BYTES) throw BackupException.WrongPasswordOrCorrupt()
+                }
+            }
+            // gzip se završava pre kraja toka (trailer); tek čitanje do EOF proverava GCM tag.
+            decrypting.drain()
+        } catch (_: IOException) {
+            throw BackupException.WrongPasswordOrCorrupt()
+        }
+        return header
     }
 
     /**
@@ -106,6 +180,19 @@ object BackupContainer {
         random: SecureRandom,
         headerSchemaVersion: Int,
     ): ByteArray {
+        val out = ByteArrayOutputStream()
+        assembleTo(out, payload, password, kdf, random, headerSchemaVersion)
+        return out.toByteArray()
+    }
+
+    private fun assembleTo(
+        out: OutputStream,
+        payload: BackupPayload,
+        password: String,
+        kdf: KdfParams,
+        random: SecureRandom,
+        headerSchemaVersion: Int,
+    ) {
         require(kdf.isReadable) { "KDF parametri van dozvoljenog opsega" }
         val salt = ByteArray(BackupFormat.SALT_BYTES).also(random::nextBytes)
         val nonce = ByteArray(BackupFormat.NONCE_BYTES).also(random::nextBytes)
@@ -136,20 +223,64 @@ object BackupContainer {
             } finally {
                 passwordBytes.fill(0)
             }
-        val sealed =
+        val encrypting =
             try {
-                BackupCrypto.encrypt(key, nonce, headerBytes, gzip(encodePayload(payload)))
+                GcmEncryptingOutputStream(out, key, nonce, headerBytes)
             } finally {
                 key.fill(0)
             }
 
-        val out = ByteBuffer.allocate(FIXED_PREFIX + headerBytes.size + sealed.size)
-        out.put(BackupFormat.MAGIC)
-        out.put(BackupFormat.CURRENT_FORMAT.toByte())
-        out.putShort(headerBytes.size.toShort())
-        out.put(headerBytes)
-        out.put(sealed)
-        return out.array()
+        val prefix = ByteBuffer.allocate(FIXED_PREFIX)
+        prefix.put(BackupFormat.MAGIC)
+        prefix.put(BackupFormat.CURRENT_FORMAT.toByte())
+        prefix.putShort(headerBytes.size.toShort())
+        out.write(prefix.array())
+        out.write(headerBytes)
+
+        val gzip = GZIPOutputStream(encrypting)
+        val writer = gzip.bufferedWriter(Charsets.UTF_8)
+        writePayloadJson(writer, payload)
+        writer.flush()
+        gzip.finish()
+        encrypting.finish()
+        out.flush()
+    }
+
+    /**
+     * Isti JSON koji bi napravio `Json.encodeToString(BackupPayload)`, ali red po red: `tables` je najveći deo,
+     * pa se nikad ne gradi kao jedan tekst. Ključevi su u redosledu polja klase; `*_json` vrednosti su stringovi
+     * pa ostaju bajt-identične (escaping radi `JsonPrimitive`).
+     */
+    private fun writePayloadJson(
+        writer: Appendable,
+        payload: BackupPayload,
+    ) {
+        fun key(name: String) = writer.append(JsonPrimitive(name).toString()).append(':')
+
+        writer.append('{')
+        key("format").append(JsonPrimitive(payload.format).toString()).append(',')
+        key("format_version").append(payload.formatVersion.toString()).append(',')
+        key("schema_version").append(payload.schemaVersion.toString()).append(',')
+        key("app_version").append(JsonPrimitive(payload.appVersion).toString()).append(',')
+        key("engine_version").append(JsonPrimitive(payload.engineVersion).toString()).append(',')
+        key("created_at").append(payload.createdAtEpochMs.toString()).append(',')
+        key("source_installation_id").append(JsonPrimitive(payload.sourceInstallationId).toString()).append(',')
+        key("preferences").append(JsonObject(payload.preferences).toString()).append(',')
+        key("tables").append('{')
+        var firstTable = true
+        for ((table, rows) in payload.tables) {
+            if (!firstTable) writer.append(',')
+            firstTable = false
+            key(table).append('[')
+            var firstRow = true
+            for (row in rows) {
+                if (!firstRow) writer.append(',')
+                firstRow = false
+                writer.append(JsonObject(row).toString())
+            }
+            writer.append(']')
+        }
+        writer.append("}}")
     }
 
     private class ParsedHeader(
@@ -162,25 +293,37 @@ object BackupContainer {
         supportedSchemaVersion: Int,
     ): ParsedHeader {
         if (bytes.size < FIXED_PREFIX + BackupFormat.TAG_BYTES) throw BackupException.WrongPasswordOrCorrupt()
+        val fixed = bytes.copyOfRange(0, FIXED_PREFIX)
+        val headerLength = headerLengthOf(fixed)
+        val bodyOffset = FIXED_PREFIX + headerLength
+        if (bodyOffset + BackupFormat.TAG_BYTES > bytes.size) throw BackupException.WrongPasswordOrCorrupt()
+        val header =
+            decodeHeader(fixed, bytes.copyOfRange(FIXED_PREFIX, bodyOffset), supportedSchemaVersion)
+        return ParsedHeader(header, bodyOffset)
+    }
+
+    /** Proverava magic i bajt `format` iz prvih [FIXED_PREFIX] bajtova i vraća dužinu header-a. */
+    private fun headerLengthOf(fixed: ByteArray): Int {
         for (i in BackupFormat.MAGIC.indices) {
-            if (bytes[i] != BackupFormat.MAGIC[i]) throw BackupException.WrongPasswordOrCorrupt()
+            if (fixed[i] != BackupFormat.MAGIC[i]) throw BackupException.WrongPasswordOrCorrupt()
         }
-        val formatByte = bytes[4].toInt() and 0xFF
+        val formatByte = fixed[4].toInt() and 0xFF
         if (formatByte > BackupFormat.CURRENT_FORMAT) {
             throw BackupException.NewerFormat(formatByte, BackupFormat.CURRENT_FORMAT)
         }
         if (formatByte < 1) throw BackupException.WrongPasswordOrCorrupt()
+        return ((fixed[5].toInt() and 0xFF) shl 8) or (fixed[6].toInt() and 0xFF)
+    }
 
-        val headerLength = ((bytes[5].toInt() and 0xFF) shl 8) or (bytes[6].toInt() and 0xFF)
-        val bodyOffset = FIXED_PREFIX + headerLength
-        if (bodyOffset + BackupFormat.TAG_BYTES > bytes.size) throw BackupException.WrongPasswordOrCorrupt()
-
+    private fun decodeHeader(
+        fixed: ByteArray,
+        headerBytes: ByteArray,
+        supportedSchemaVersion: Int,
+    ): BackupHeader {
+        val formatByte = fixed[4].toInt() and 0xFF
         val header =
             try {
-                json.decodeFromString(
-                    BackupHeader.serializer(),
-                    String(bytes, FIXED_PREFIX, headerLength, Charsets.UTF_8),
-                )
+                json.decodeFromString(BackupHeader.serializer(), String(headerBytes, Charsets.UTF_8))
             } catch (_: SerializationException) {
                 throw BackupException.WrongPasswordOrCorrupt()
             } catch (_: IllegalArgumentException) {
@@ -193,7 +336,26 @@ object BackupContainer {
         }
         if (header.schemaVersion < 1) throw BackupException.WrongPasswordOrCorrupt()
         validateAlgorithms(header)
-        return ParsedHeader(header, bodyOffset)
+        return header
+    }
+
+    /** Čita tačno [length] bajtova; kraći ulaz je oštećen fajl. */
+    private fun readFully(
+        input: InputStream,
+        length: Int,
+    ): ByteArray {
+        val out = ByteArray(length)
+        var read = 0
+        try {
+            while (read < length) {
+                val n = input.read(out, read, length - read)
+                if (n < 0) throw BackupException.WrongPasswordOrCorrupt()
+                read += n
+            }
+        } catch (_: IOException) {
+            throw BackupException.WrongPasswordOrCorrupt()
+        }
+        return out
     }
 
     private fun validateAlgorithms(header: BackupHeader) {
@@ -206,9 +368,6 @@ object BackupContainer {
         if (!valid) throw BackupException.WrongPasswordOrCorrupt()
     }
 
-    private fun encodePayload(payload: BackupPayload): ByteArray =
-        json.encodeToString(BackupPayload.serializer(), payload).toByteArray(Charsets.UTF_8)
-
     private fun decodePayload(plaintext: ByteArray): BackupPayload =
         try {
             json.decodeFromString(BackupPayload.serializer(), String(plaintext, Charsets.UTF_8))
@@ -217,12 +376,6 @@ object BackupContainer {
         } catch (_: IllegalArgumentException) {
             throw BackupException.WrongPasswordOrCorrupt()
         }
-
-    private fun gzip(data: ByteArray): ByteArray {
-        val out = ByteArrayOutputStream()
-        GZIPOutputStream(out).use { it.write(data) }
-        return out.toByteArray()
-    }
 
     private fun gunzip(data: ByteArray): ByteArray =
         try {

@@ -1,12 +1,7 @@
 package dev.trening.data.security
 
 import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
-import java.nio.channels.FileChannel
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
-import java.nio.file.StandardOpenOption
 
 /**
  * Sadržaj `db_key.bin` (TECH 6.3): ključ baze umotan Keystore ključem `trening.db.kek.v1` (AES-GCM).
@@ -77,8 +72,7 @@ class DbKeyFileCorruptException(
 ) : IOException("db_key.bin nije ispravan: $reason")
 
 /**
- * Čitanje i atomski upis `db_key.bin`: privremeni fajl + `fsync` + preimenovanje + best-effort `fsync` foldera
- * (da preimenovanje preživi pad napajanja). Privremeni fajl se briše kad upis ne uspe.
+ * Čitanje i atomski upis `db_key.bin` ([AtomicFiles]).
  */
 class DbKeyFileStore(
     val file: File,
@@ -93,35 +87,7 @@ class DbKeyFileStore(
     }
 
     fun write(keyFile: DbKeyFile) {
-        val dir = file.parentFile ?: throw IOException("db_key.bin nema roditeljski folder")
-        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("folder ključeva ne može da se napravi")
-        val tmp = File(dir, file.name + ".tmp")
-        try {
-            FileOutputStream(tmp).use { out ->
-                out.write(keyFile.encode())
-                out.fd.sync()
-            }
-            Files.move(
-                tmp.toPath(),
-                file.toPath(),
-                StandardCopyOption.REPLACE_EXISTING,
-                StandardCopyOption.ATOMIC_MOVE,
-            )
-        } finally {
-            // Posle uspešnog preimenovanja fajla više nema (delete je bez efekta); posle greške ne ostaje otpad.
-            tmp.delete()
-        }
-        syncDirectory(dir)
-    }
-
-    /** `fsync` foldera; best-effort, jer neke platforme (npr. Windows JVM) ne dozvoljavaju otvaranje foldera. */
-    private fun syncDirectory(dir: File) {
-        try {
-            FileChannel.open(dir.toPath(), StandardOpenOption.READ).use { it.force(true) }
-        } catch (_: IOException) {
-            // Preimenovanje je već atomsko; samo trajnost posle pada napajanja nije zagarantovana.
-        } catch (_: UnsupportedOperationException) {
-        }
+        AtomicFiles.write(file, keyFile.encode())
     }
 
     fun delete() {

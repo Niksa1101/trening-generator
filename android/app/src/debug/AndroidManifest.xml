@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lokalni SAF provajder samo za instrumentovane testove backup izvoza (T053): folder u cache direktorijumu.
+         DocumentsProvider zahteva MANAGE_DOCUMENTS; pozivi iz istog UID-a (test) tu dozvolu ne traže. -->
+    <application>
+        <provider
+            android:name="dev.trening.app.feature.backup.LocalTestDocumentsProvider"
+            android:authorities="dev.trening.app.test.documents"
+            android:exported="true"
+            android:grantUriPermissions="true"
+            android:permission="android.permission.MANAGE_DOCUMENTS" />
+    </application>
+</manifest>

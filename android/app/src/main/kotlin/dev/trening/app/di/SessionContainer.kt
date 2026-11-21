@@ -2,6 +2,7 @@ package dev.trening.app.di
 
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import dev.trening.data.backup.BackupDatabaseReader
 import dev.trening.data.db.RecordSet
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.dao.AuditDao
@@ -55,6 +56,9 @@ class SessionContainer(
     // endregion
 
     val recordSet: RecordSet get() = RecordSet(requireDatabase())
+
+    /** Čitanje svih tabela za izvoz u jednoj transakciji (T053, DB 7.2). */
+    fun backupReader(): BackupDatabaseReader = BackupDatabaseReader(requireDatabase())
 
     /** Briše sve ViewModel-e sesije (zaključavanje); idempotentno. */
     fun destroyViewModels() {

@@ -11,10 +11,13 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.IOException
 
 private const val STORE_NAME = "trening_prefs"
@@ -159,6 +162,34 @@ class AppPreferences(
                 it[PreferenceKeys.TIMER_STATE] = JSON.encodeToString(TimerState.serializer(), value)
             }
         }
+    }
+
+    /**
+     * Ne-tajni ključevi koji idu u backup kao `preferences` (DB 7.2, [PreferenceKeys.BACKED_UP]), sa
+     * podrazumevanim vrednostima gde nisu upisani, da restore uvek dobije ceo skup. Ključ je ime DataStore
+     * ključa; `reminder_plan_json` je sirov JSON string (kao što je sačuvan).
+     */
+    suspend fun backedUpSnapshot(): Map<String, JsonElement> {
+        val prefs = data.first()
+        return linkedMapOf(
+            PreferenceKeys.LOCK_TIMEOUT_MIN.name to
+                JsonPrimitive(
+                    LockTimeout
+                        .fromMinutes(
+                            prefs[PreferenceKeys.LOCK_TIMEOUT_MIN] ?: LockTimeout.DEFAULT.minutes,
+                        ).minutes,
+                ),
+            PreferenceKeys.SOUND_ENABLED.name to JsonPrimitive(prefs[PreferenceKeys.SOUND_ENABLED] ?: DEFAULT_SOUND),
+            PreferenceKeys.VIBRATION_ENABLED.name to
+                JsonPrimitive(prefs[PreferenceKeys.VIBRATION_ENABLED] ?: DEFAULT_VIBRATION),
+            PreferenceKeys.KEEP_SCREEN_ON.name to
+                JsonPrimitive(prefs[PreferenceKeys.KEEP_SCREEN_ON] ?: DEFAULT_KEEP_SCREEN_ON),
+            PreferenceKeys.REMINDER_PLAN.name to
+                JsonPrimitive(
+                    prefs[PreferenceKeys.REMINDER_PLAN]
+                        ?: JSON.encodeToString(ReminderPlan.serializer(), ReminderPlan()),
+                ),
+        )
     }
 
     /** Brisanje svih podešavanja (TECH 6.7 "Obriši sve podatke"). */
