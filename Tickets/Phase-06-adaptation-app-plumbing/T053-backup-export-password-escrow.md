@@ -1,7 +1,7 @@
 # T053 — Backup export, password store & escrow
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T008, T034, T043
@@ -42,4 +42,6 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T053-backup-export-password-escrow
+
 _(filled in by the agent when done)_
