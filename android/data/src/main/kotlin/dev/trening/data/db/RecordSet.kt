@@ -42,7 +42,11 @@ data class SetPerformance(
     val bandLabel: String? = null,
 )
 
-/** DB 5.3. Zajednički upis iz ekrana treninga i tajmera. Odbijen zahtev poništava celu transakciju. */
+/**
+ * DB 5.3. Zajednički upis iz ekrana treninga i tajmera. Odbijen zahtev poništava celu transakciju. Prva
+ * čekirana serija prebacuje sesiju u `in_progress`; preskočena serija (`done = false`) je ne pokreće, da dan
+ * ostane otvoren za preskakanje (T054).
+ */
 class RecordSet(
     private val db: TreningDatabase,
 ) {
@@ -167,7 +171,9 @@ class RecordSet(
         require(item.cancelledFromSet?.let { setIndex < it } != false) { "Serija je obuhvaćena bezbednosnim prekidom" }
         require(performance.done || performance.skipReason != null) { "Potreban je razlog preskakanja serije" }
         val target = setTarget(item, setIndex)
-        if (session.status != SessionStatus.IN_PROGRESS) start(session, now)
+        if (session.status != SessionStatus.IN_PROGRESS) {
+            if (performance.done) start(session, now) else requireOpen(session)
+        }
         sessions.upsertSetLog(
             SetLogEntity(
                 planItemId = itemId,
@@ -190,6 +196,12 @@ class RecordSet(
             ),
         )
         return checkNotNull(sessions.setLog(itemId, setIndex))
+    }
+
+    /** Preskočena serija ne počinje trening (F5.2: ceo dan se i dalje može preskočiti), ali zatvorenu sesiju odbija. */
+    private fun requireOpen(session: SessionEntity) {
+        val result = transition(Machine.SESSION, State(session.status.code), Events.Session.START, GuardContext())
+        require(result is TransitionResult.Allowed) { (result as TransitionResult.Rejected).reason.code }
     }
 
     private suspend fun start(

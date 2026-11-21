@@ -8,6 +8,7 @@ import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.engine.model.DataSource
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.RehabKind
+import dev.trening.engine.model.SessionEndReason
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
 import kotlinx.coroutines.runBlocking
@@ -174,5 +175,33 @@ class SessionDaoTest {
                 listOf(w.session),
                 sessions.sessionsInRange(w.base.cycle, PlanFixtures.DAY1, PlanFixtures.DAY2).map { it.id },
             )
+        }
+
+    @Test
+    fun `prelaz sesije je uslovan po verziji i cuva postojeca polja`() =
+        runBlocking {
+            assertEquals(
+                0,
+                sessions.transitionSession(
+                    w.session,
+                    7,
+                    SessionStatus.COMPLETED,
+                    t1,
+                    SessionEndReason.NORMAL,
+                    null,
+                    t1,
+                ),
+            )
+            assertEquals(SessionStatus.PLANNED, checkNotNull(sessions.session(w.session)).status)
+            assertEquals(
+                1,
+                sessions.transitionSession(w.session, 1, SessionStatus.SKIPPED, null, null, SkipReason.TIME, t1),
+            )
+            val skipped = checkNotNull(sessions.session(w.session))
+            assertEquals(SessionStatus.SKIPPED, skipped.status)
+            assertEquals(SkipReason.TIME, skipped.skipReason)
+            assertEquals(2, skipped.version)
+            assertNull(skipped.endedAt)
+            assertEquals(t1, skipped.updatedAt)
         }
 }

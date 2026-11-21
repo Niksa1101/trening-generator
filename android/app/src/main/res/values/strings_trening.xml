@@ -2,4 +2,108 @@
 <!-- Feature Trening (T054, T062). Ključevi imaju prefiks feature-a. -->
 <resources>
     <string name="trening_title">Trening</string>
+
+    <!-- Učitavanje, prazno stanje i greške -->
+    <string name="trening_loading">Učitavam trening…</string>
+    <string name="trening_no_plan_title">Nema treninga za ovaj dan</string>
+    <string name="trening_no_plan_body">Za izabrani datum nema sačuvanog plana treninga.</string>
+    <string name="trening_error_title">Trening nije moguće učitati</string>
+    <string name="trening_error_body">Podaci na telefonu nisu izgubljeni. Pokušaj ponovo.</string>
+    <string name="trening_retry">Pokušaj ponovo</string>
+    <string name="trening_message_stale">Stanje treninga se promenilo, pa sam osvežio ekran.</string>
+    <string name="trening_message_failed">Upis nije uspeo. Pokušaj ponovo.</string>
+    <string name="trening_message_not_allowed">Ovo sada nije moguće: trening je već počeo ili je zatvoren.</string>
+    <string name="trening_message_dismiss">Zatvori poruku</string>
+
+    <!-- Zaglavlje i status dana -->
+    <string name="trening_top_back">Nazad</string>
+    <string name="trening_status_planned">Planirano</string>
+    <string name="trening_status_in_progress">U toku</string>
+    <string name="trening_status_completed">Završeno</string>
+    <string name="trening_status_partial">Delimično</string>
+    <string name="trening_status_skipped">Preskočeno</string>
+    <string name="trening_progress_done">Urađeno %1$d od %2$d serija</string>
+    <string name="trening_progress_cancelled">Prekinuto bezbednosnim stopom: %1$d</string>
+    <string name="trening_day_type_rest">Dan odmora: nema serija za čekiranje.</string>
+    <string name="trening_day_type_test">Dan testa: rezultati se unose na ekranu testa.</string>
+    <string name="trening_closed_title">Trening je zatvoren</string>
+    <string name="trening_closed_body">Serije se više ne menjaju. Ostvarene serije ostaju sačuvane.</string>
+    <string name="trening_skipped_title">Dan je preskočen</string>
+    <string name="trening_skipped_reason">Razlog: %1$s</string>
+
+    <!-- Blok i stavka -->
+    <string name="trening_block_rest">Pauza: %1$s</string>
+    <string name="trening_item_rir">Ciljni RIR: %1$d</string>
+    <string name="trening_item_band">Guma: %1$s</string>
+    <string name="trening_item_tempo">Tempo: %1$s</string>
+    <string name="trening_item_options">Opcije</string>
+    <string name="trening_item_options_for">Opcije za %1$s</string>
+    <string name="trening_item_cancelled">Prekinute serije: %1$d</string>
+    <string name="trening_sets_caption_sets">Serije</string>
+    <string name="trening_sets_caption_rounds">Krugovi</string>
+    <string name="trening_sets_caption_intervals">Intervali</string>
+    <string name="trening_group_title">Serija %1$d</string>
+    <string name="trening_penalty_label">Kaznene serije</string>
+    <string name="trening_penalty_hint">Broji se koliko si kaznenih serija uradio (najviše %1$d).</string>
+    <string name="trening_penalty_counted">Kaznene serije: %1$d od najviše %2$d</string>
+
+    <!-- Izmena stvarnog broja -->
+    <string name="trening_edit_title">%1$s: serija %2$d</string>
+    <string name="trening_edit_target_reps">Cilj: %1$d ponavljanja</string>
+    <string name="trening_edit_target_seconds">Cilj: %1$d sekundi</string>
+    <string name="trening_edit_reps_label">Ponavljanja</string>
+    <string name="trening_edit_seconds_label">Sekunde</string>
+    <string name="trening_edit_hint">Izmena broja ne prekida odmor koji teče.</string>
+    <string name="trening_edit_save">Sačuvaj broj</string>
+    <string name="trening_edit_check">Čekiraj sa ovim brojem</string>
+    <string name="trening_square_long_click">Izmeni stvarni broj</string>
+
+    <!-- Opcije stavke: ne mogu / preskoči / prijavi bol -->
+    <string name="trening_option_cant">Ne mogu ovu seriju</string>
+    <string name="trening_option_cant_hint">Preskoči sledeću seriju uz razlog.</string>
+    <string name="trening_option_skip_item">Preskoči vežbu</string>
+    <string name="trening_option_skip_item_hint">Preskoči sve preostale serije ove vežbe uz razlog.</string>
+    <string name="trening_option_pain">Prijavi bol</string>
+    <string name="trening_option_pain_hint">Otvara prijavu problema.</string>
+
+    <!-- Razlog preskakanja (F5.2) -->
+    <string name="trening_skip_title">Zašto preskačeš?</string>
+    <string name="trening_skip_body">Razlog je obavezan. Preskočene serije ne računaju se kao urađene.</string>
+    <string name="trening_skip_day_title">Zašto preskačeš ceo dan?</string>
+    <string name="trening_reason_time">Nema vremena</string>
+    <string name="trening_reason_equipment">Nema opreme</string>
+    <string name="trening_reason_fatigue">Umor</string>
+    <string name="trening_reason_pain">Bol</string>
+    <string name="trening_reason_safety">Bezbednost</string>
+    <string name="trening_reason_other">Drugo</string>
+
+    <!-- Akcije dana -->
+    <string name="trening_action_finish">Završi trening</string>
+    <string name="trening_action_skip_day">Preskoči dan</string>
+    <string name="trening_action_post_workout">Unos posle treninga</string>
+    <string name="trening_action_done">Gotovo</string>
+    <string name="trening_action_safety">Prijavi bol ili zaustavi</string>
+    <string name="trening_finish_title">Završiti trening?</string>
+    <string name="trening_finish_body">Urađeno je %1$d od %2$d serija. Ostale ostaju neodrađene, a dan će biti delimičan.</string>
+    <string name="trening_finish_confirm">Završi trening</string>
+    <string name="trening_finish_continue">Nastavi trening</string>
+    <string name="trening_finish_nothing_title">Nijedna serija nije urađena</string>
+    <string name="trening_finish_nothing_body">Dan bez urađenih serija se preskače. Izaberi razlog.</string>
+
+    <!-- Rehab i prehab (F9) -->
+    <string name="trening_rehab_done">Urađeno</string>
+    <string name="trening_rehab_mark">Označi kao urađeno</string>
+    <string name="trening_rehab_unmark">Poništi oznaku</string>
+    <string name="trening_rehab_dose">Doza (neobavezno)</string>
+    <string name="trening_rehab_dose_title">Doza: %1$s</string>
+    <string name="trening_rehab_minutes_label">Minuta</string>
+    <string name="trening_rehab_minutes_hint">0 znači da trajanje nije uneto.</string>
+    <string name="trening_rehab_note_label">Napomena o dozi</string>
+    <string name="trening_rehab_save">Sačuvaj dozu</string>
+    <string name="trening_rehab_logged_minutes">Uneto trajanje: %1$d min</string>
+    <string name="trening_rehab_logged_note">Napomena: %1$s</string>
+    <string name="trening_rehab_state_done">%1$s: urađeno</string>
+    <string name="trening_rehab_state_pending">%1$s: nije označeno</string>
+    <string name="trening_rehab_name_rehab">Rehab</string>
+    <string name="trening_rehab_name_prehab">Prehab</string>
 </resources>

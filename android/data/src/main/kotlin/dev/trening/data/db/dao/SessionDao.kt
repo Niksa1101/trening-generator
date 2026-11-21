@@ -14,6 +14,8 @@ import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.relation.PlanDayWithBlocks
 import dev.trening.engine.model.RehabKind
+import dev.trening.engine.model.SessionEndReason
+import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
 import java.time.Instant
 import java.time.LocalDate
@@ -225,4 +227,26 @@ interface SessionDao {
         updateRehabLog(entity.copy(id = existing.id, createdAt = existing.createdAt))
         return existing.id
     }
+
+    // --- prelaz stanja sesije (T054) ---
+
+    /**
+     * Uslovni upis prelaza sesije (`WHERE version = :expectedVersion`), za `TransitionRunner`: 0 redova znači da se
+     * stanje u međuvremenu promenilo. `ended_at` i `end_reason` se postavljaju samo pri zatvaranju sesije, a
+     * `skip_reason` samo pri preskakanju; ostala polja ostaju kakva jesu.
+     */
+    @Query(
+        "UPDATE session SET status = :status, ended_at = COALESCE(:endedAt, ended_at), " +
+            "end_reason = COALESCE(:endReason, end_reason), skip_reason = COALESCE(:skipReason, skip_reason), " +
+            "updated_at = :now, version = version + 1 WHERE id = :id AND version = :expectedVersion",
+    )
+    suspend fun transitionSession(
+        id: Long,
+        expectedVersion: Int,
+        status: SessionStatus,
+        endedAt: Instant?,
+        endReason: SessionEndReason?,
+        skipReason: SkipReason?,
+        now: Instant,
+    ): Int
 }

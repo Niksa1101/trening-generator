@@ -5,6 +5,8 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.checkin.PostWorkout
+import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -23,8 +25,8 @@ data class Trening(
 
 /**
  * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T054, T062)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
- * `buildAppGraph` samo ako mora u drugi graf).
+ * menja ekrane i ovu funkciju. Bezbednosni stop i "Prijavi bol" vode na `PrijaviProblem` (placeholder do T079).
+ * Nova ruta feature-a se dodaje ovde (i jednom linijom u `buildAppGraph` samo ako mora u drugi graf).
  */
 fun NavGraphBuilder.treningDestinations(context: FeatureContext) {
     val dependencies = TreningDependencies(context.app, context.session)
@@ -34,6 +36,8 @@ fun NavGraphBuilder.treningDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.trening_title),
             onBack = { context.navigator.back() },
+            onSafetyStop = { context.navigator.navigate(PrijaviProblem) },
+            onPostWorkout = { context.navigator.navigate(PostWorkout(entry.toRoute<Trening>().localDate)) },
         )
     }
 }

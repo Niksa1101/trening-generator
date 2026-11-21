@@ -1,7 +1,7 @@
 # T054 — Training execution screen
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T025, T034, T036, T043
@@ -35,14 +35,29 @@
 - Timers are T062; leave a hook where a set check will start the rest timer.
 
 ## Acceptance criteria
-- [ ] One tap checks a set (Compose test); a double tap creates exactly one row.
-- [ ] After process recreation the screen shows the same state.
-- [ ] Skipping without a reason isn't possible; completed and partial status follow the checked sets automatically.
-- [ ] Rehab text items and ABS/HIIT render; the rehab dose is optional.
-- [ ] Controls are ≥ 56dp and work at `fontScale` 2.0; set squares are announced by TalkBack.
-- [ ] Definition of done (README §4).
+- [x] One tap checks a set (Compose test); a double tap creates exactly one row.
+- [x] After process recreation the screen shows the same state.
+- [x] Skipping without a reason isn't possible; completed and partial status follow the checked sets automatically.
+- [x] Rehab text items and ABS/HIIT render; the rehab dose is optional.
+- [x] Controls are ≥ 56dp and work at `fontScale` 2.0; set squares are announced by TalkBack.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-21, branch ticket/T054-training-execution-screen
 
-_(filled in by the agent when done)_
+**Built (`android/app`, paket `dev.trening.app.feature.trening`):**
+- `TreningScreens.kt` (`TreningScreen`, `TreningView`, gornja traka sa nazad i bezbednosnim stopom, zaglavlje sa statusom i napretkom, donja primarna akcija, listovi), `TreningParts.kt` (kartica bloka, stavka, kvadratici preko `TgSetSquare`, brojač kaznenih serija, rehab kartica, listovi za izmenu broja, opcije, razlog i dozu), `TreningModel.kt` (`TreningMapper`: plan ili snapshot + `set_log` + `rehab_log` u prikazni model; brojevi iz engine-a `session/`), `TreningRepository.kt` (čitanje i komande), `TreningViewModel.kt`, `SetCheckedListener.kt`, `strings_trening.xml`.
+- `:data`: `SessionDao.transitionSession` (uslovni upis po `version`); `RecordSet` više ne pokreće sesiju preskočenom serijom (D180).
+- Ekstenzione tačke: `TreningDependencies.setChecked` (`SetCheckedListener`, `SetChecked.edit = true` za izmenu već čekirane serije) za pauzu u T062; `PostWorkout(dayDate)` i `PrijaviProblem` se otvaraju iz ekrana; test tagovi `TRENING_*` i `treningSquareTag(blok, stavka, indeks)`.
+
+**Odluke:** D180 (ponašanje taga, razlozi, automatski status, kaznene serije, rehab, izmena `RecordSet`).
+
+**Odstupanja / napomene:**
+- Tap na čekiranu seriju ne poništava je (ostvarene serije se ne brišu); izmena broja je dugi pritisak. Brojač kaznenih serija pri smanjenju upisuje `done = 0` sa razlogom `other`.
+- Poslednja potrebna serija odmah zatvara dan kao `completed`, pa se broj te serije posle toga ne menja (DB 5.3); ako ga treba izmeniti, to se radi pre poslednjeg čekiranja (dugi pritisak).
+- `AppNavigationTest`: ruta `Trening` sada ima `TRENING_SCREEN_TAG`.
+- Nisu rađene instrumentovane provere na emulatoru (tiket ih ne traži); stvarno čitanje TalkBack-a i 56dp mete na uređaju treba proveriti ručno.
+
+**Follow-up:** T060 (reconciler) treba da zatvori sesije koje ostanu `in_progress` bez čekirane serije dana (npr. samo kaznena serija); T062 povezuje `setChecked` sa tajmerom; T085 dodaje kg/cm/varijantu za accessories; T071 check-in puni `readiness_status`.
+
+**Provera (iz `android/`):** `./gradlew preCommit`; `./gradlew :app:testDebugUnitTest --tests 'dev.trening.app.feature.trening.*'` (`TreningRepositoryTest` 12, `TreningScreenTest` 17: tap, dupli tap, izmena, preskakanje sa razlogom, status, rehab, fontScale 2.0 i 56dp, TalkBack stanje, novi proces), `:data:testDebugUnitTest --tests '*RecordSetTest' --tests '*SessionDaoTest'`.

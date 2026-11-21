@@ -182,6 +182,30 @@ class RecordSetTest {
         }
     }
 
+    @Test
+    fun `skipped set does not start the session but a closed session still rejects it`() {
+        runBlocking {
+            val skipped = record(performance = SetPerformance(done = false, skipReason = SkipReason.FATIGUE))
+            assertEquals(SkipReason.FATIGUE, skipped.skipReason)
+            assertStillPlannedWithSetLogs(1)
+            record(index = 1)
+            val session = checkNotNull(db.sessionDao().session(world.session))
+            assertEquals(SessionStatus.IN_PROGRESS, session.status)
+            PlanFixtures.setSessionStatus(db.openHelper.writableDatabase, world.session, "completed")
+            expectFailure<IllegalArgumentException> {
+                record(index = 2, performance = SetPerformance(done = false, skipReason = SkipReason.TIME))
+            }
+        }
+    }
+
+    private suspend fun assertStillPlannedWithSetLogs(count: Int) {
+        val session = checkNotNull(db.sessionDao().session(world.session))
+        assertEquals(SessionStatus.PLANNED, session.status)
+        assertNull(session.startedAt)
+        assertEquals(count, db.sessionDao().setLogsOfSession(world.session).size)
+        assertEquals(0L, db.auditDao().auditLogCount())
+    }
+
     private suspend fun record(
         itemId: Long = world.snapshotItem,
         index: Int = 0,
