@@ -15,7 +15,9 @@ import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.repo.PlanRepository
+import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.TransitionRunner
+import java.time.Instant
 
 /**
  * Zavisnosti koje postoje samo dok je app otključana (TECH 5.2): otvorena baza, DAO-i,
@@ -72,6 +74,9 @@ class SessionContainer(
     }
 
     val planRepository: PlanRepository get() = PlanRepository(requireDatabase())
+
+    /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
+    fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

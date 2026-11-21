@@ -2,4 +2,95 @@
 <!-- Feature Wizard (T057, T064, T075). Ključevi imaju prefiks feature-a. -->
 <resources>
     <string name="wizard_title">Podešavanje plana</string>
+    <string name="wizard_next">Dalje</string>
+    <string name="wizard_loading">Učitavam podešavanje…</string>
+    <string name="wizard_unavailable_title">Podešavanje trenutno nije dostupno</string>
+    <string name="wizard_unavailable_body">Zaključaj i ponovo otključaj aplikaciju, pa probaj opet. Ništa što si uneo nije izgubljeno.</string>
+    <string name="wizard_step_soon">Ovaj korak stiže uskoro. Sve dosad uneto je sačuvano.</string>
+
+    <!-- Naslovi koraka (D103) -->
+    <string name="wizard_step_goals">Šta ti je najvažnije?</string>
+    <string name="wizard_step_priorities">Tvoji prioriteti</string>
+    <string name="wizard_step_state">Kako si trenutno?</string>
+    <string name="wizard_step_tolerated">Šta podnosiš bez bola?</string>
+    <string name="wizard_step_equipment">Oprema</string>
+    <string name="wizard_step_muscles">Mišićne grupe</string>
+    <string name="wizard_step_schedule">Raspored</string>
+    <string name="wizard_step_horizon">Trajanje i početak</string>
+    <string name="wizard_step_proposal">Predlog plana</string>
+    <string name="wizard_step_backup">Sigurnosna kopija</string>
+
+    <!-- Korak: ciljevi (PRD F13.2) -->
+    <string name="wizard_goals_intro">Oceni svako pitanje od 0 (nije bitno) do 4 (veoma bitno). Prema tome plan dobija naglasak.</string>
+    <string name="wizard_goal_question_max">Koliko želiš da povećaš broj pravilnih zgibova, propadanja i sklekova u jednoj seriji?</string>
+    <string name="wizard_goal_question_izdrzljivost">Koliko želiš da poboljšaš sposobnost da uradiš mnogo ponavljanja kroz više serija ili za određeno vreme?</string>
+    <string name="wizard_goal_question_izgled">Koliko ti je bitna mišićna masa i fizički izgled?</string>
+    <string name="wizard_goal_max">Max</string>
+    <string name="wizard_goal_izdrzljivost">Izdržljivost</string>
+    <string name="wizard_goal_izgled">Izgled</string>
+    <string name="wizard_scale_low">Nije bitno</string>
+    <string name="wizard_scale_high">Veoma bitno</string>
+    <string name="wizard_goals_missing">Odgovori na sva tri pitanja da nastaviš.</string>
+    <string name="wizard_most_important_title">Koji cilj ti je najvažniji?</string>
+    <string name="wizard_most_important_tie">Ocene su izjednačene. Izaberi cilj koji treba da ima prednost.</string>
+    <string name="wizard_most_important_zero">Sve si ocenio nulom. Izaberi cilj koji ti je najvažniji ili ostavi balansiran razvoj.</string>
+    <string name="wizard_most_important_balanced">Balansiran razvoj</string>
+    <string name="wizard_optional_show">Dodatna pitanja (nije obavezno)</string>
+    <string name="wizard_optional_hide">Sakrij dodatna pitanja</string>
+    <string name="wizard_target_text_label">Konkretan rezultat (npr. 15 zgibova)</string>
+    <string name="wizard_target_date_label">Do kada (dan.mesec.godina)</string>
+    <string name="wizard_target_date_hint">Na primer 15.6.2027.</string>
+    <string name="wizard_target_date_malformed">Upiši datum kao dan.mesec.godina, na primer 15.6.2027.</string>
+    <string name="wizard_target_date_past">Datum mora biti posle današnjeg.</string>
+    <string name="wizard_mode_title">Šta želiš od ovog plana?</string>
+    <string name="wizard_mode_progress">Da napredujem</string>
+    <string name="wizard_mode_maintain">Da održim trenutno stanje</string>
+    <string name="wizard_mode_any">Nije bitno</string>
+    <string name="wizard_tests_title">Koje testove voliš da radiš?</string>
+    <string name="wizard_tests_hint">Označi testove koje radije biraš. Nije obavezno.</string>
+
+    <!-- Korak: prioriteti (PRD F13.2) -->
+    <string name="wizard_priorities_intro">Prioriteti kažu planu na šta da stavi naglasak. To nisu procenti ponavljanja, serija ni rasta mišića.</string>
+    <string name="wizard_priorities_summary">Prioriteti: %1$s</string>
+    <string name="wizard_priorities_zero_note">Sve ocene su 0, pa je razvoj skoro ravnomeran.</string>
+    <string name="wizard_priorities_edit_hint">Možeš da promeniš proporcije. Kad promeniš jedan procenat, ostala dva se prilagode tako da zbir ostane %1$d%%.</string>
+    <string name="wizard_priority_stepper_label">%1$s, procenat</string>
+    <string name="wizard_priorities_sum">Zbir: %1$d%%</string>
+    <string name="wizard_priorities_reset">Vrati predlog</string>
+
+    <!-- Korak: trenutno stanje (PRD F13.3, 1.4) -->
+    <string name="wizard_limits_title">Ograničenja</string>
+    <string name="wizard_limits_intro">Označi ako nešto ne smeš ili ne možeš da radiš. Plan će to zaobići.</string>
+    <string name="wizard_limit_no_hang">Ne mogu da visim na šipci</string>
+    <string name="wizard_limit_no_dips">Bez propadanja</string>
+    <string name="wizard_limit_no_pushups">Bez sklekova</string>
+    <string name="wizard_limit_no_pullups">Bez zgibova</string>
+    <string name="wizard_limit_no_legs">Bez vežbi za noge</string>
+    <string name="wizard_medical_label">Lekar mi je zabranio ili ograničio trening</string>
+    <string name="wizard_medical_warning_title">Odloži naporan trening</string>
+    <string name="wizard_medical_warning_body">Dok te lekar ne pusti, nemoj da radiš naporan trening ni testove. Podešavanje plana možeš da nastaviš.</string>
+    <string name="wizard_elbow_title">Laktovi</string>
+    <string name="wizard_elbow_label">Imam povredu ili bol u laktovima</string>
+    <string name="wizard_elbow_desc">Uključuje lakat režim: plan je oprezniji prema laktovima.</string>
+    <string name="wizard_elbow_disclaimer_title">Ovo nije medicinski savet</string>
+    <string name="wizard_elbow_disclaimer_body">Uskladi plan sa fizioterapeutom sa kojim radiš rehab. Odmah stani i javi se lekaru ako se pojavi oštar bol, utrnulost ili trnci u prstima, otok ili bol noću.</string>
+    <string name="wizard_elbow_start_note">Počinješ od najstrožih faza (L0 i P0). Napred ideš tek kad su laktovi mirni.</string>
+    <string name="wizard_hashimoto_title">Štitasta žlezda (nije obavezno)</string>
+    <string name="wizard_hashimoto_label">Imam Hashimoto</string>
+    <string name="wizard_hashimoto_desc">Samo kao kontekst. Sama dijagnoza ne menja opterećenje u planu.</string>
+    <string name="wizard_thyroid_question">Kako je štitasta žlezda trenutno?</string>
+    <string name="wizard_thyroid_stable">Stabilna, bez tegoba</string>
+    <string name="wizard_thyroid_unregulated">Nije uređena ili imam nove tegobe</string>
+    <string name="wizard_thyroid_unknown">Ne znam</string>
+    <string name="wizard_thyroid_stable_note">Stabilno stanje bez tegoba ne smanjuje opterećenje u planu.</string>
+    <string name="wizard_thyroid_unknown_note">Dobro je da to proveriš sa lekarom. Plan do tada ostaje isti, a ti prati kako se osećaš.</string>
+    <string name="wizard_thyroid_unregulated_title">Odloži naporan trening i testove</string>
+    <string name="wizard_thyroid_unregulated_body">Javi se lekaru na procenu pre intenzivnog rada. Aplikacija ne postavlja dijagnozu i sama ne smanjuje opterećenje, ali nemoj da forsiraš dok stanje nije uređeno.</string>
+
+    <!-- Korak: tolerisana doza (PRD F7.4) -->
+    <string name="wizard_tolerated_intro">Za svaku vežbu koju radiš upiši koliko ponavljanja podnosiš bez bola. To je orijentir za početak, ne donja granica: plan uvek može da zadrži manje. Ostavi 0 ako ne znaš ili vežbu ne radiš.</string>
+    <string name="wizard_tolerated_reps">Ponavljanja po seriji</string>
+    <string name="wizard_tolerated_total">Ukupno po treningu</string>
+    <string name="wizard_tolerated_reps_desc">%1$s, ponavljanja po seriji</string>
+    <string name="wizard_tolerated_total_desc">%1$s, ukupno po treningu</string>
 </resources>

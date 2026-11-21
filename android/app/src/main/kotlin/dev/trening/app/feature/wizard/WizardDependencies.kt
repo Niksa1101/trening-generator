@@ -13,4 +13,7 @@ import dev.trening.app.di.SessionContainer
 class WizardDependencies(
     val app: AppContainer,
     val session: SessionContainer,
-)
+) {
+    /** Autosave wizarda (T057); T075 dodaje završetak u istoj fabrici. */
+    val draftRepository by lazy { session.wizardDraftRepository(app.clock::now) }
+}

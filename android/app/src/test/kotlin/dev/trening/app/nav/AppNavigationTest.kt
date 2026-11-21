@@ -52,6 +52,7 @@ import dev.trening.app.feature.podesavanja.podesavanjaScreenTag
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.TRENING_SCREEN_TAG
 import dev.trening.app.feature.trening.Trening
+import dev.trening.app.feature.wizard.WIZARD_SCREEN_TAG
 import dev.trening.app.feature.wizard.Wizard
 import dev.trening.app.time.FakeAppClock
 import dev.trening.app.ui.placeholderTag
@@ -159,6 +160,7 @@ class AppNavigationTest {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
             "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji" -> podesavanjaScreenTag(name)
             "Trening" -> TRENING_SCREEN_TAG
+            "Wizard" -> WIZARD_SCREEN_TAG
             else -> placeholderTag(name)
         }
 
@@ -238,12 +240,12 @@ class AppNavigationTest {
             }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(placeholderTag("Wizard")).assertIsDisplayed()
+        composeRule.onNodeWithTag(WIZARD_SCREEN_TAG).assertIsDisplayed()
         var result = true
         composeRule.runOnUiThread { result = navigator.back() }
         composeRule.waitForIdle()
         assertFalse(result)
-        composeRule.onNodeWithTag(placeholderTag("Wizard")).assertIsDisplayed()
+        composeRule.onNodeWithTag(WIZARD_SCREEN_TAG).assertIsDisplayed()
     }
 
     @Test
