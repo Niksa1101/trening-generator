@@ -1762,6 +1762,16 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Bezbednost i stvarni razvoj imaju prednost nad fiksnim redosledom ciljeva, a nepotpun podatak o toleranciji u lakat rezimu ne sme otvoriti challenge. Opcionim poljima stari serijalizovani ulazi ostaju citljivi.
 - **Fajlovi:** `android/engine/src/main/kotlin/dev/trening/engine/periodization/{RecommendNextCycle,NextCycleModels}.kt`, testovi `periodization/RecommendNextCycleTest.kt` i `EngineFacadeTest.kt` (T042).
 
+## D165-engine: spremnost plana posle odloženog testa
+
+- `resolveTests` zadržava `deferred` ili `not_tested` iz tekuće baterije i na kraju izvodi `blocking` i `missing` iz dostupnih baza. Dozvoljena rezerva od 80% koristi raniji maksimum pod traženim uslovima kada su oni zadati. Zabrana obavezne baze bez odobrene zamene ostavlja plan blokiranim. Kada je P odložen ili zabranjen, izlaz označava plan bez P maksimuma, a zamena iz F2.6 traži pozitivan S trening maksimum.
+- F19.2 dopušta izostavljanje stavke čija konačna doza iznosi nula. Zahtev za ponovni test sa gumom i dalje daje `bandRetest`.
+
+## D166-engine: oba unosa bola za napredovanje L/P faze
+
+- Android prema F7.8 i AT12 daje `NAPRED` tek kada svaki relevantan trening u posmatranom periodu ima i `tokom` i `sutradan`. L i P se procenjuju nezavisno. Jak bol iz jednog unosa i dalje daje neposredan predlog `NAZAD`. `evaluateInjury` prijavljuje konkretan trening i polje koje nedostaje.
+- Ovo je namerno odstupanje od legacy vektora `samo tokom (bez sutradan)` i `samo sutradan` u `parity/elbow.json`. Vektori beleže stari predlog `NAPRED`, a Android testovi za iste ulaze očekuju blokirano napredovanje.
+
 ## D167-data: zamrznuta Room šema v1 i kopija pre migracije (T043)
 
 - Room JSON u `android/data/schemas` je jedini izvor za `assets/schemas/1.json`. Gradle generiše asset iz istog izvoza. Redosled iz DB §7.2 je u `BackupTableOrder`; `plan_day` se pri obnovi umeće u dva sloja, a pri izvozu ima jedan ključ.
