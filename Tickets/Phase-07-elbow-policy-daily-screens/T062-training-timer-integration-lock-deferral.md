@@ -1,7 +1,7 @@
 # T062 — Training ↔ timer integration & lock deferral
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T054, T055
@@ -24,4 +24,6 @@ The training screen and the timer working together:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T062-training-timer-integration
+
 _(filled in by the agent when done)_
