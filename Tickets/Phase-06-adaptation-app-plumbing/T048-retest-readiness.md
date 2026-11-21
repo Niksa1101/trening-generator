@@ -1,7 +1,7 @@
 # T048 — Retest readiness
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T038
@@ -33,4 +33,4 @@ The decision is `standard`, `submaximal`, `partial`, `defer` or `bridge`, plus t
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-21, branch ticket/T048-retest-readiness
