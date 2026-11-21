@@ -1,7 +1,7 @@
 # T055 — Timer screens, sound & vibration
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T044
@@ -39,4 +39,6 @@ All of them use `TgTimerDisplay`.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T055-timer-screens-sound-vibration
+
 _(filled in by the agent when done)_
