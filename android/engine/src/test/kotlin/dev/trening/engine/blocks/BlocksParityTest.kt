@@ -27,7 +27,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
@@ -35,8 +34,7 @@ import org.junit.jupiter.api.TestFactory
 /**
  * Vektori iz `parity/blocks.json` (TS 1.1.0): `expandBlock` po vrsti bloka, sa i bez modifikatora, i `expandBlocks`.
  * `ctx.modifiers` je opis koji se prevodi: `none` (nista), `slot` -> `slotModifiers`, `compose` -> `composeModifiers`,
- * `elbow` -> `elbowBlockModifiers` (T058; dok ga nema, takvi vektori se preskacu, vidi [elbowModifiers]).
- * Sve vrste se porede; vektori sa lakat modifikatorima cekaju T058.
+ * `elbow` -> `elbowBlockModifiers` (T058, vidi [elbowModifiers]). Sve vrste se porede, ukljucujuci lakat modifikatore.
  */
 @Parity
 class BlocksParityTest {
@@ -51,11 +49,8 @@ class BlocksParityTest {
 
     private fun maxesOf(name: String): MaxTable = checkNotNull(maxSets[name]) { "Nema maxSets.$name" }
 
-    /** `ModDesc` iz fixture-a -> modifikatori; `null` kad opis zahteva jos neportovan deo (lakat, T058). */
-    private fun modifiersOf(
-        desc: JsonObject,
-        maxes: MaxTable,
-    ): PartialModifiers? =
+    /** `ModDesc` iz fixture-a -> modifikatori. */
+    private fun modifiersOf(desc: JsonObject): PartialModifiers =
         when (val kind = desc.getValue("kind").jsonPrimitive.content) {
             "none" -> PartialModifiers.NONE
             "slot" ->
@@ -65,10 +60,13 @@ class BlocksParityTest {
                         preHeavy = desc.getValue("preHeavy").jsonPrimitive.booleanOrNull == true,
                     ),
                 )
-            "elbow" -> elbowModifiers(desc, maxes)
+            "elbow" -> elbowModifiers(desc, maxSets)
             "compose" -> {
-                val parts = desc.getValue("parts").jsonArray.map { modifiersOf(it.jsonObject, maxes) }
-                if (parts.any { it == null }) null else parts.filterNotNull().reduce(::composeModifiers)
+                desc
+                    .getValue("parts")
+                    .jsonArray
+                    .map { modifiersOf(it.jsonObject) }
+                    .reduce(::composeModifiers)
             }
             else -> error("Nepoznat opis modifikatora: $kind")
         }
@@ -105,10 +103,8 @@ class BlocksParityTest {
                                 .jsonObject
                                 .getValue("modifiers")
                                 .jsonObject,
-                            maxes,
                         )
-                    assumeTrue(mods != null, "lakat modifikatori (T058) jos nisu portovani")
-                    val ctx = contextOf(case.getValue("ctx").jsonObject, checkNotNull(mods))
+                    val ctx = contextOf(case.getValue("ctx").jsonObject, mods)
                     val actual = encode(expandBlock(specOf(case.getValue("spec")), maxes, ctx))
                     JsonParity.assertEqual(case.name(), case.getValue("output"), actual)
                 }
@@ -156,7 +152,7 @@ class BlocksParityTest {
         }
 
     companion object {
-        /** Nema neportovanih vrsta; lakat modifikatore povezuje T058. */
+        /** Nema neportovanih vrsta; lakat modifikatori su povezani (T058). */
         val PENDING_KINDS: Set<BlockKind> = emptySet()
     }
 }
