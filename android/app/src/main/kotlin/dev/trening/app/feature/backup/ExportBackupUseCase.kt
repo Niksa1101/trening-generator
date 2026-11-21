@@ -342,7 +342,8 @@ object BackupIoErrors {
         when {
             error is SecurityException -> BackupFailureReason.PERMISSION_REVOKED
             hasNoSpace(error) -> BackupFailureReason.NO_SPACE
-            error is FileNotFoundException || error is IllegalArgumentException -> BackupFailureReason.FOLDER_UNAVAILABLE
+            error is FileNotFoundException || error is IllegalArgumentException ->
+                BackupFailureReason.FOLDER_UNAVAILABLE
             else -> BackupFailureReason.UNKNOWN
         }
 

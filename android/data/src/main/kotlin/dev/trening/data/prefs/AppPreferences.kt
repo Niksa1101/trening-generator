@@ -184,6 +184,8 @@ class AppPreferences(
                 JsonPrimitive(prefs[PreferenceKeys.VIBRATION_ENABLED] ?: DEFAULT_VIBRATION),
             PreferenceKeys.KEEP_SCREEN_ON.name to
                 JsonPrimitive(prefs[PreferenceKeys.KEEP_SCREEN_ON] ?: DEFAULT_KEEP_SCREEN_ON),
+            PreferenceKeys.SOUND_USAGE_ALARM.name to
+                JsonPrimitive(prefs[PreferenceKeys.SOUND_USAGE_ALARM] ?: DEFAULT_SOUND_USAGE_ALARM),
             PreferenceKeys.REMINDER_PLAN.name to
                 JsonPrimitive(
                     prefs[PreferenceKeys.REMINDER_PLAN]
