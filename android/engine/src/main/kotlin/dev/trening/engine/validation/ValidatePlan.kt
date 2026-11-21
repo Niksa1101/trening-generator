@@ -18,8 +18,16 @@ fun validatePlan(
     draft: PlanDraft,
     constraints: SafetyConstraints,
     config: RuleConfig,
+): ValidationOutcome = validatePlan(draft, constraints, config, draft)
+
+/** Primeni relativne plafone na polazni plan kad dnevna korekcija nije kombinabilna s njima. */
+internal fun validatePlan(
+    draft: PlanDraft,
+    constraints: SafetyConstraints,
+    config: RuleConfig,
+    capReference: PlanDraft,
 ): ValidationOutcome =
-    validateToFixedPoint(draft, config) { current -> safetyPass(current, draft, constraints, config) }
+    validateToFixedPoint(draft, config) { current -> safetyPass(current, capReference, constraints, config) }
 
 internal data class ValidationPass(
     val draft: PlanDraft,

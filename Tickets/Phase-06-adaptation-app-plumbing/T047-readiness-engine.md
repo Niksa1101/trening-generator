@@ -1,7 +1,7 @@
 # T047 — Readiness engine
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T039
@@ -43,13 +43,21 @@ Comparable means the same template day, band, height and tempo, and not an inten
 - D97 notes that "comparable sessions" have no stored key. Define the comparability rule here in the engine and record it as a decision.
 
 ## Acceptance criteria
-- [ ] AT09: one bad night with everything else good → no change to the whole cycle; at most a small daily correction or a check.
-- [ ] AT10: 2 of 3 comparable sessions poorly tolerated → a reactive deload proposal with its reason.
-- [ ] Good energy never cancels pain; the output never increases the load; a missing check-in → `missing` with no increase.
-- [ ] Comparable-session rule tests (different template day, band, tempo or an intentionally reduced session are excluded).
-- [ ] Deterministic; Kover ≥ 90%.
-- [ ] Definition of done (README §4).
+- [x] AT09: one bad night with everything else good → no change to the whole cycle; at most a small daily correction or a check.
+- [x] AT10: 2 of 3 comparable sessions poorly tolerated → a reactive deload proposal with its reason.
+- [x] Good energy never cancels pain; the output never increases the load; a missing check-in → `missing` with no increase.
+- [x] Comparable-session rule tests (different template day, band, tempo or an intentionally reduced session are excluded).
+- [x] Deterministic; Kover ≥ 90%.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-20, branch ticket/T047-readiness-engine
-_(filled in by the agent when done)_
+Built `evaluateReadiness` in `:engine` package `readiness/`:
+- `EvaluateReadiness.kt`: status (red > missing > yellow > green), local pain per region as independent control (restrictions + no TEST block), missing check-in / `requiresSafetyCheck` in active injury, trend proposals (`proposeReactiveDeload`, `proposeTrainingMaxRevision`), result always passed through `validatePlan` (T039).
+- `ReadinessEvidence.kt`: check-in validation, yellow signals, resting HR (only with enough reliable baseline readings), comparable-session rule, consecutive-fatigue detection, worsening pain.
+- `ReduceReadinessDay.kt`: 20% (midpoint of 15-25%, `floor`) reduction of sets/reps, removes HIIT/TEST/PENALTY/MYO, accessory/optional and to-failure blocks, keeps groups/round offsets/rest and never raises density.
+- `ReadinessModels.kt`: new optional fields (`SessionComparisonKey`, `MovementConditions`, `recentCheckIns`, `activeInjuryRegions`, `unusualFatigue`, `functionLoss`, `worseRir`, outcome `proposeTrainingMaxRevision`, `requiresSafetyCheck`).
+- `ValidatePlan.kt`: internal `validatePlan` overload with a reference plan for relative caps (strictest factor, no multiplication, unless RuleConfig allows combining).
+
+Decision: D173 (comparability rule, status priority, reduction, trend). Deviations: "extend rest" and "substitute easier exercise" daily adjustments are not generated (reduce/remove/drop HIIT only); the rest is never shortened. Follow-up: T074 (`buildWeek`) / app tickets supply `SessionComparisonKey` for each planned day and session. Stub line for `evaluateReadiness` removed from `EngineFacadeTest`.
+Verify: `./gradlew :engine:test :engine:koverVerify` (`readiness/ReadinessTest`, `EngineFacadeTest`), then `./gradlew preCommit`.

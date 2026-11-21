@@ -26,7 +26,6 @@ class EngineFacadeTest {
     private val stubs: List<Triple<String, String, () -> Any>> =
         listOf(
             Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
-            Triple("evaluateReadiness", "T047") { Engine.evaluateReadiness(s.readinessInput, config, on) },
             Triple("evaluateRetestReadiness", "T048") { Engine.evaluateRetestReadiness(s.retestInput, config, on) },
             Triple("generateCycle", "T068") { Engine.generateCycle(s.cycleInput) },
             Triple("recomputeFrom", "T068") { Engine.recomputeFrom(s.cycleInput, on, s.history) },

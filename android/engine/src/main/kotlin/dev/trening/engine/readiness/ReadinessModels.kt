@@ -6,6 +6,8 @@ import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.EngineStamp
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.ReadinessStatus
@@ -16,7 +18,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
-// Ugovor `evaluateReadiness` (PRD F16). Stub (T009); T047 ga implementira i sme da doda polja.
+// Ugovor `evaluateReadiness` (PRD F16).
 // `CheckIn` i `SessionTolerance` deli i `evaluateRetestReadiness` (RetestModels.kt).
 
 /** Lokalni bol po regiji (0-10), nezavisna kontrola od readiness-a (F16.2). */
@@ -42,6 +44,28 @@ data class CheckIn(
     val newSymptoms: List<SafetySymptom> = emptyList(),
     /** Jutarnji puls (otkucaja/min), opciono. */
     val restingHeartRate: Int? = null,
+    val restingHeartRateReliable: Boolean = false,
+    val unusualFatigue: Boolean = false,
+    val functionLoss: FunctionLoss? = null,
+)
+
+/** Uslovi u kojima je meren jedan pokret. Null označava da uslov nije primenljiv na taj pokret. */
+@Serializable
+data class MovementConditions(
+    val exercise: ExerciseCode,
+    val band: String? = null,
+    val supportHeightCm: Int? = null,
+    val tempo: String? = null,
+    val variantCode: String? = null,
+    val loadG: Int? = null,
+)
+
+/** Potpis uporedive sesije. Pokreti su u redosledu iz plana; nepotpun potpis se izostavlja. */
+@Serializable
+data class SessionComparisonKey(
+    val templateVersion: String,
+    val templateDay: Int,
+    val movements: List<MovementConditions>,
 )
 
 /** Tolerancija jednog relevantnog treninga (F16.3 trend). */
@@ -55,6 +79,9 @@ data class SessionTolerance(
     val performanceRatio: Double? = null,
     /** Namerno modifikovana sesija se ne racuna kao neuspeh (F16.3 PK). */
     val intentionallyModified: Boolean = false,
+    val comparison: SessionComparisonKey? = null,
+    /** Ostvareni RIR je lošiji od ciljnog pod istim uslovima. */
+    val worseRir: Boolean = false,
 )
 
 @Serializable
@@ -64,6 +91,9 @@ data class ReadinessInput(
     val plannedDay: DraftDay? = null,
     val recentSessions: List<SessionTolerance> = emptyList(),
     val safety: SafetyConstraints? = null,
+    val comparison: SessionComparisonKey? = null,
+    val recentCheckIns: List<CheckIn> = emptyList(),
+    val activeInjuryRegions: List<BodyRegion> = emptyList(),
 )
 
 @Serializable
@@ -76,4 +106,6 @@ data class ReadinessOutcome(
     val reasons: List<ReasonCode> = emptyList(),
     val modifications: List<Modification> = emptyList(),
     val stamp: EngineStamp,
+    val proposeTrainingMaxRevision: Boolean = false,
+    val requiresSafetyCheck: Boolean = false,
 )
