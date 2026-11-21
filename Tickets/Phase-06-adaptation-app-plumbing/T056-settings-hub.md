@@ -1,7 +1,7 @@
 # T056 — Settings hub: security, sound, about & JSON export
 
 **Phase:** 06 — Adaptation engine & app plumbing
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T017, T034, T043
@@ -27,4 +27,6 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T056-settings-hub
+
 _(filled in by the agent when done)_
