@@ -265,23 +265,36 @@ class ExportBackupUseCaseTest {
         val unreadable = runBlocking { useCase(readPassword = { PasswordRead.Unreadable }).export() }
         assertEquals(BackupResult.Failure(BackupFailureReason.NO_PASSWORD), unreadable)
         assertTrue(storage.files.isEmpty())
-        assertEquals(0, sessions.calls)
+        assertEquals(2, sessions.calls)
     }
 
     @Test
     fun `bez izabranog odredista nema izvoza`() {
         runBlocking { preferences.setBackupFolderUri(null) }
         assertEquals(BackupResult.Failure(BackupFailureReason.NO_DESTINATION), export())
-        assertEquals(0, sessions.calls)
+        assertEquals(1, sessions.calls)
     }
 
     @Test
-    fun `zakljucana sesija vraca Locked i upisuje backupDue`() {
-        sessions.session = null
-        assertEquals(BackupResult.Locked, export())
-        runBlocking { assertTrue(preferences.backupDue.first()) }
-        assertTrue(storage.files.isEmpty())
-    }
+    fun `zakljucana sesija vraca Locked pre citanja lozinke`() =
+        runBlocking {
+            sessions.session = null
+            val result = useCase(readPassword = { error("lozinka ne sme da se čita") }).export()
+            assertEquals(BackupResult.Locked, result)
+            assertTrue(preferences.backupDue.first())
+            assertNull(preferences.lastBackupAttempt.first())
+            assertTrue(storage.files.isEmpty())
+        }
+
+    @Test
+    fun `zakljucan uredjaj odlaze backup bez greske i bez fajla`() =
+        runBlocking {
+            val result = useCase(readPassword = { PasswordRead.DeviceLocked }).export(trigger = BackupTrigger.SCHEDULED)
+            assertEquals(BackupResult.Locked, result)
+            assertTrue(preferences.backupDue.first())
+            assertNull(preferences.lastBackupAttempt.first())
+            assertTrue(storage.files.isEmpty())
+        }
 
     @Test
     fun `zakljucavanje koje prekida izvoz ga ne smatra uspesnim`() {

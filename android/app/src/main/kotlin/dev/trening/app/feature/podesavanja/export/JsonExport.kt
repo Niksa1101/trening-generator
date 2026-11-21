@@ -1,6 +1,7 @@
 package dev.trening.app.feature.podesavanja.export
 
 import android.content.ContentResolver
+import android.database.SQLException
 import android.net.Uri
 import android.provider.DocumentsContract
 import dev.trening.app.time.AppClock
@@ -9,6 +10,7 @@ import dev.trening.data.db.TreningDatabase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
@@ -44,7 +46,7 @@ interface JsonExportDestination {
 }
 
 /** Zašto izvoz nije uspeo. Bez teksta greške i bez sadržaja: zdravstveni podaci se ne loguju ni ne prikazuju. */
-enum class JsonExportFailure { LOCKED, WRITE_FAILED }
+enum class JsonExportFailure { LOCKED, READ_FAILED, WRITE_FAILED }
 
 sealed interface JsonExportResult {
     data object Success : JsonExportResult
@@ -72,33 +74,49 @@ class ExportJsonUseCase(
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun export(target: Uri): JsonExportResult =
         withContext(io) {
-            val snapshot = source.read() ?: return@withContext JsonExportResult.Failure(JsonExportFailure.LOCKED)
-            val payload =
-                BackupPayload(
-                    schemaVersion = schemaVersion,
-                    appVersion = appVersion,
-                    engineVersion = engineVersion,
-                    createdAtEpochMs = clock.now().toEpochMilli(),
-                    sourceInstallationId = snapshot.installationId,
-                    preferences = snapshot.preferences,
-                    tables = snapshot.tables,
-                )
             try {
+                val snapshot =
+                    try {
+                        source.read()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: SQLException) {
+                        return@withContext discard(target, JsonExportFailure.READ_FAILED)
+                    } catch (_: IllegalStateException) {
+                        return@withContext discard(target, JsonExportFailure.READ_FAILED)
+                    } ?: return@withContext discard(target, JsonExportFailure.LOCKED)
+                val payload =
+                    BackupPayload(
+                        schemaVersion = schemaVersion,
+                        appVersion = appVersion,
+                        engineVersion = engineVersion,
+                        createdAtEpochMs = clock.now().toEpochMilli(),
+                        sourceInstallationId = snapshot.installationId,
+                        preferences = snapshot.preferences,
+                        tables = snapshot.tables,
+                    )
                 destination.open(target).buffered().use { out ->
                     PRETTY.encodeToStream(BackupPayload.serializer(), payload, out)
                 }
                 JsonExportResult.Success
             } catch (e: CancellationException) {
                 destination.discard(target)
-                throw e
+                if (!isActive) throw e
+                JsonExportResult.Failure(JsonExportFailure.LOCKED)
             } catch (_: IOException) {
-                destination.discard(target)
-                JsonExportResult.Failure(JsonExportFailure.WRITE_FAILED)
+                discard(target, JsonExportFailure.WRITE_FAILED)
             } catch (_: SecurityException) {
-                destination.discard(target)
-                JsonExportResult.Failure(JsonExportFailure.WRITE_FAILED)
+                discard(target, JsonExportFailure.WRITE_FAILED)
             }
         }
+
+    private fun discard(
+        target: Uri,
+        reason: JsonExportFailure,
+    ): JsonExportResult.Failure {
+        destination.discard(target)
+        return JsonExportResult.Failure(reason)
+    }
 
     private companion object {
         /** `encodeDefaults`: `format` i `format_version` imaju podrazumevane vrednosti, a moraju biti u fajlu. */

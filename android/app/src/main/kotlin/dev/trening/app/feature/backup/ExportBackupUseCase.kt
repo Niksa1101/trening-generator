@@ -59,7 +59,7 @@ sealed interface BackupResult {
         val fileName: String? = null,
     ) : BackupResult
 
-    /** Sesija je zaključana: izvoz nije ni počeo, `backupDue` je upisan (TECH 7.4). */
+    /** Sesija ili uređaj su zaključani: izvoz nije ni počeo, `backupDue` je upisan (TECH 7.4). */
     data object Locked : BackupResult
 }
 
@@ -109,34 +109,33 @@ class ExportBackupUseCase(
     ): BackupResult {
         // Header nosi `created_at` u milisekundama; sat uređaja može imati i mikrosekunde.
         val startedAt = clock.now().truncatedTo(ChronoUnit.MILLIS)
-        val password =
-            when (val read = readPassword()) {
-                is PasswordRead.Present -> read.password
-                PasswordRead.Missing, PasswordRead.Unreadable -> return fail(startedAt, BackupFailureReason.NO_PASSWORD)
-            }
-        val target =
-            destination
-                ?: preferences.backupFolderUri.first()?.let { BackupDestination.Folder(it) }
-                ?: return fail(startedAt, BackupFailureReason.NO_DESTINATION)
-
         val result =
             try {
-                sessions.withSession { session -> exportInSession(session, password, target, startedAt, trigger) }
+                sessions.withSession { session ->
+                    val password =
+                        when (val read = withContext(io) { readPassword() }) {
+                            is PasswordRead.Present -> read.password
+                            PasswordRead.DeviceLocked -> return@withSession BackupResult.Locked
+                            PasswordRead.Missing, PasswordRead.Unreadable ->
+                                return@withSession BackupResult.Failure(BackupFailureReason.NO_PASSWORD)
+                        }
+                    val target =
+                        destination
+                            ?: preferences.backupFolderUri.first()?.let { BackupDestination.Folder(it) }
+                            ?: return@withSession BackupResult.Failure(BackupFailureReason.NO_DESTINATION)
+                    exportInSession(session, password, target, startedAt, trigger)
+                } ?: BackupResult.Locked
             } catch (e: CancellationException) {
                 if (!currentCoroutineContext().isActive) throw e
                 // Zaključavanje je prekinulo izvoz posle čekanja; ponavlja se posle sledećeg otključavanja.
                 preferences.setBackupDue(true)
-                return fail(startedAt, BackupFailureReason.INTERRUPTED)
+                BackupResult.Failure(BackupFailureReason.INTERRUPTED)
             }
-        if (result == null) {
-            preferences.setBackupDue(true)
-            return BackupResult.Locked
-        }
         when (result) {
             is BackupResult.Success -> preferences.recordBackupSuccess(startedAt.toEpochMilli(), result.fileName)
             is BackupResult.Failure ->
                 preferences.recordBackupFailure(startedAt.toEpochMilli(), result.reason.code, result.fileName)
-            BackupResult.Locked -> Unit
+            BackupResult.Locked -> preferences.setBackupDue(true)
         }
         return result
     }
@@ -290,14 +289,6 @@ class ExportBackupUseCase(
             // Fajl je već proveren i važi; propust audita se samo beleži kodom.
             Logx.w(TAG, "backup_audit_failed", e)
         }
-    }
-
-    private suspend fun fail(
-        at: Instant,
-        reason: BackupFailureReason,
-    ): BackupResult.Failure {
-        preferences.recordBackupFailure(at.toEpochMilli(), reason.code)
-        return BackupResult.Failure(reason)
     }
 
     private class FileNotEmpty : Exception()

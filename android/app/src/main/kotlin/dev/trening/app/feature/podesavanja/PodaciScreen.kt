@@ -91,6 +91,7 @@ private fun ExportStatus(state: JsonExportState) {
                     stringResource(
                         when (state.reason) {
                             JsonExportFailure.LOCKED -> R.string.podesavanja_podaci_export_failed_locked
+                            JsonExportFailure.READ_FAILED -> R.string.podesavanja_podaci_export_failed_read
                             JsonExportFailure.WRITE_FAILED -> R.string.podesavanja_podaci_export_failed_write
                         },
                     ),

@@ -70,6 +70,7 @@
     <string name="podesavanja_podaci_export_failed_title">Izvoz nije uspeo</string>
     <string name="podesavanja_podaci_export_failed_write">Fajl nije mogao da se upiše. Izaberi drugo mesto ili oslobodi prostor, pa pokušaj ponovo. Nepotpun fajl je uklonjen ako je bilo moguće.</string>
     <string name="podesavanja_podaci_export_failed_locked">Aplikacija je u međuvremenu zaključana. Otključaj je i pokušaj ponovo.</string>
+    <string name="podesavanja_podaci_export_failed_read">Podaci za izvoz nisu mogli da se pročitaju. Pokušaj ponovo.</string>
 
     <!-- O aplikaciji -->
     <string name="podesavanja_o_verzija_heading">Verzije</string>

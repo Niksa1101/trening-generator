@@ -8,6 +8,7 @@ import dev.trening.app.feature.podesavanja.export.JsonExportFailure
 import dev.trening.app.feature.podesavanja.export.JsonExportResult
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.data.prefs.LockTimeout
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -120,12 +121,16 @@ internal class JsonExportViewModel(
             return
         }
         mutableState.value = JsonExportState.Writing
-        viewModelScope.launch {
-            mutableState.value =
-                when (val result = export.export(target)) {
-                    JsonExportResult.Success -> JsonExportState.Done
-                    is JsonExportResult.Failure -> JsonExportState.Failed(result.reason)
-                }
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                mutableState.value =
+                    when (val result = export.export(target)) {
+                        JsonExportResult.Success -> JsonExportState.Done
+                        is JsonExportResult.Failure -> JsonExportState.Failed(result.reason)
+                    }
+            } finally {
+                mutableState.compareAndSet(JsonExportState.Writing, JsonExportState.Failed(JsonExportFailure.LOCKED))
+            }
         }
     }
 

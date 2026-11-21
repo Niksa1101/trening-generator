@@ -1,5 +1,6 @@
 package dev.trening.app.feature.podesavanja
 
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import dev.trening.app.feature.plan.PlanScreenFixture
 import dev.trening.app.feature.podesavanja.export.ExportJsonUseCase
@@ -14,6 +15,7 @@ import dev.trening.data.backup.BackupDatabaseReader
 import dev.trening.data.backup.BackupTableOrder
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.LockTimeout
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -237,6 +239,30 @@ class JsonExportTest {
             val result = useCase({ null }, destination).export(target)
             assertEquals(JsonExportResult.Failure(JsonExportFailure.LOCKED), result)
             assertTrue(destination.opened.isEmpty())
+            assertEquals(listOf(target), destination.discarded)
+        }
+
+    @Test
+    fun zakljucavanjeTokomCitanjaUklanjaPrazanFajl() =
+        runTest(dispatcher) {
+            val destination = RecordingDestination()
+            val source = JsonExportSource { throw CancellationException("Aplikacija je zaključana") }
+            val result = useCase(source, destination).export(target)
+            assertEquals(JsonExportResult.Failure(JsonExportFailure.LOCKED), result)
+            assertTrue(destination.opened.isEmpty())
+            assertEquals(listOf(target), destination.discarded)
+        }
+
+    @Test
+    fun greskeCitanjaUklanjajuPrazanFajl() =
+        runTest(dispatcher) {
+            for (error in listOf(SQLiteException("greška baze"), IllegalStateException("baza je zatvorena"))) {
+                val destination = RecordingDestination()
+                val result = useCase({ throw error }, destination).export(target)
+                assertEquals(JsonExportResult.Failure(JsonExportFailure.READ_FAILED), result)
+                assertTrue(destination.opened.isEmpty())
+                assertEquals(listOf(target), destination.discarded)
+            }
         }
 
     @Test

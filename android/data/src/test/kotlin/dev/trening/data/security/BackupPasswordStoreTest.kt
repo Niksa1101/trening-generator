@@ -1,5 +1,6 @@
 package dev.trening.data.security
 
+import android.security.keystore.UserNotAuthenticatedException
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -7,6 +8,9 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.security.GeneralSecurityException
 import java.security.SecureRandom
@@ -153,5 +157,27 @@ class BackupPasswordStoreTest {
         store.set(password)
         store.delete()
         assertEquals(PasswordRead.Missing, store.read())
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+class BackupPasswordStoreDeviceLockedTest {
+    @get:org.junit.Rule
+    val folder = TemporaryFolder()
+
+    @org.junit.Test
+    fun zakljucanUredjajDajeDeviceLocked() {
+        val jca = JcaSecretWrapper()
+        val wrapper =
+            object : SecretWrapper by jca {
+                override fun unwrap(
+                    wrapped: ByteArray,
+                    aad: ByteArray,
+                ): ByteArray = throw UserNotAuthenticatedException()
+            }
+        val store = BackupPasswordStore(File(folder.root, BackupPasswordStore.FILE_NAME), wrapper)
+        store.set("tačna konjska baterija")
+
+        assertEquals(PasswordRead.DeviceLocked, store.read())
     }
 }

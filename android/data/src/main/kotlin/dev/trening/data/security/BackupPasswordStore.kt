@@ -3,6 +3,7 @@ package dev.trening.data.security
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import android.security.keystore.UserNotAuthenticatedException
 import dev.trening.data.backup.BackupPasswordPolicy
 import java.io.File
 import java.io.IOException
@@ -112,6 +113,9 @@ sealed interface PasswordRead {
     /** Lozinka nikad nije postavljena (ili je obrisana). */
     data object Missing : PasswordRead
 
+    /** Keystore će dozvoliti čitanje posle otključavanja uređaja. */
+    data object DeviceLocked : PasswordRead
+
     /** Fajl postoji, ali se ne otvara (Keystore ključ nestao, oštećen fajl): lozinku treba postaviti ponovo. */
     data object Unreadable : PasswordRead
 }
@@ -159,6 +163,8 @@ class BackupPasswordStore(
             }
         } catch (_: IOException) {
             PasswordRead.Unreadable
+        } catch (_: UserNotAuthenticatedException) {
+            PasswordRead.DeviceLocked
         } catch (_: GeneralSecurityException) {
             PasswordRead.Unreadable
         } catch (_: ProviderException) {

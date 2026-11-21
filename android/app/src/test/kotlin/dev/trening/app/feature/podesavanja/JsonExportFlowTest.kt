@@ -18,8 +18,12 @@ import dev.trening.app.feature.podesavanja.export.JsonExportSnapshot
 import dev.trening.app.feature.podesavanja.export.JsonExportSource
 import dev.trening.data.backup.BackupTableOrder
 import dev.trening.designsystem.theme.TgTheme
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -60,6 +64,7 @@ class JsonExportFlowTest {
     private var reads = 0
     private var lockedSource = false
     private val opened = mutableListOf<Uri>()
+    private val discarded = mutableListOf<Uri>()
     private val output = ByteArrayOutputStream()
     private val target: Uri = Uri.parse("content://test/trening-podaci.json")
 
@@ -80,7 +85,9 @@ class JsonExportFlowTest {
                 return output
             }
 
-            override fun discard(target: Uri) = Unit
+            override fun discard(target: Uri) {
+                discarded += target
+            }
         }
 
     @Before
@@ -95,7 +102,7 @@ class JsonExportFlowTest {
         Dispatchers.resetMain()
     }
 
-    private fun useCase() =
+    private fun useCase(source: JsonExportSource = this.source) =
         ExportJsonUseCase(source, destination, fixture.clock, "0.1.0 (100)", "2.0.0", io = dispatcher)
 
     private fun viewModel() = JsonExportViewModel(useCase()) { "trening-podaci-test.json" }
@@ -162,6 +169,31 @@ class JsonExportFlowTest {
         vm.filePicked(target)
         assertEquals(JsonExportState.Failed(JsonExportFailure.LOCKED), vm.state.value)
         assertTrue(opened.isEmpty())
+        assertEquals(listOf(target), discarded)
+    }
+
+    @Test
+    fun prekidCitanjaZbogZakljucavanjaZavrsavaTok() {
+        proveriPrekinutIzvoz { throw CancellationException("Aplikacija je zaključana") }
+    }
+
+    @Test
+    fun otkazanaKorutinaNeOstavljaStanjeWriting() {
+        proveriPrekinutIzvoz {
+            currentCoroutineContext().cancel()
+            awaitCancellation()
+        }
+    }
+
+    private fun proveriPrekinutIzvoz(source: JsonExportSource) {
+        val vm = JsonExportViewModel(useCase(source)) { "trening-podaci-test.json" }
+        vm.request()
+        vm.confirm()
+        vm.pickerOpened()
+        vm.filePicked(target)
+        assertEquals(JsonExportState.Failed(JsonExportFailure.LOCKED), vm.state.value)
+        assertTrue(opened.isEmpty())
+        assertEquals(listOf(target), discarded)
     }
 
     private fun showScreen() {
