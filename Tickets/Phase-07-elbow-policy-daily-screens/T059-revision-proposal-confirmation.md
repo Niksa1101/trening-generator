@@ -1,7 +1,7 @@
 # T059 — Revision proposal & confirmation
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T036, T051
@@ -39,4 +39,6 @@ The generic plan-revision machinery that every change flow uses (TM, L/P phase, 
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T059-revision-proposal-confirmation
+
 _(filled in by the agent when done)_
