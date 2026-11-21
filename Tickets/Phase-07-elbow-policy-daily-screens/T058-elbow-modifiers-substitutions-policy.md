@@ -1,7 +1,7 @@
 # T058 — Elbow modifiers, substitutions & policy
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T015, T022, T037, T046
@@ -44,4 +44,6 @@ The rest of the elbow port in `elbow/`:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-21, branch ticket/T058-elbow-modifiers-substitutions-policy
+
 _(filled in by the agent when done)_
