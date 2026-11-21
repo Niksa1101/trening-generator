@@ -2,14 +2,24 @@ package dev.trening.app.feature.trening
 
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.time.AppClock
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.SetPerformance
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.SessionEntity
+import dev.trening.data.tx.TransitionKeys
 import dev.trening.engine.model.AuditEntity
+import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.CommandStatus
+import dev.trening.engine.model.DecisionStatus
+import dev.trening.engine.model.PlanVersionKind
+import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionEndReason
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
+import dev.trening.engine.state.Machine
+import dev.trening.engine.state.State
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.Duration
+import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
 class TreningRepositoryTest {
@@ -114,17 +125,7 @@ class TreningRepositoryTest {
 
     @Test
     fun `poslednja potrebna serija automatski zatvara dan kao zavrsen, penalty se ne racuna`() {
-        val plan =
-            listOf(
-                TreningFixture.pullups to 3,
-                TreningFixture.pushups to 3,
-                TreningFixture.holds to 4,
-                TreningFixture.mainPenalty to 3,
-                TreningFixture.emom to 3,
-                TreningFixture.abs to 2,
-                TreningFixture.wallSit to 2,
-            )
-        val all = plan.flatMap { (key, count) -> List(count) { key to it } }
+        val all = requiredSets()
         assertEquals(TreningFixture.REQUIRED_SETS, all.size)
         all.dropLast(1).forEach { (key, index) -> assertEquals(false, record(key, index).dayCompleted) }
         assertEquals(SessionStatus.IN_PROGRESS, status())
@@ -143,6 +144,110 @@ class TreningRepositoryTest {
         val transitions = runBlocking { database.auditDao().stateTransitionsFor(AuditEntity.SESSION, session.id) }
         assertEquals(listOf("in_progress", "completed"), transitions.map { it.toState })
     }
+
+    @Test
+    fun `zastarelo automatsko zatvaranje moze da se ponovi posle novog upisa`() {
+        val all = requiredSets()
+        all.dropLast(1).forEach { (key, index) -> record(key, index) }
+        val before = load()
+        val sessionId = checkNotNull(before.sessionId)
+        var clockReads = 0
+        val racingClock =
+            object : AppClock by clock {
+                override fun now(): Instant {
+                    if (++clockReads == 2) {
+                        // Drugi upis promeni verziju posle čitanja napretka, pre pokušaja prelaza.
+                        database.openHelper.writableDatabase.execSQL(
+                            "UPDATE session SET version = version + 1 WHERE id = ?",
+                            arrayOf(sessionId),
+                        )
+                    }
+                    return clock.now()
+                }
+            }
+        repository = TreningRepository(SessionContainer(database), racingClock)
+
+        val (key, index) = all.last()
+        assertEquals(false, record(key, index).dayCompleted)
+        val open = load()
+        assertEquals(SessionStatus.IN_PROGRESS, open.status)
+        assertEquals(before.sessionVersion + 1, open.sessionVersion)
+        assertTrue(record(key, index).dayCompleted)
+        assertEquals(SessionStatus.COMPLETED, status())
+
+        val transitions = runBlocking { database.auditDao().stateTransitionsFor(AuditEntity.SESSION, sessionId) }
+        val attempts = transitions.filter { it.command == "Session.complete" }
+        val complete = State(SessionStatus.COMPLETED.code)
+        assertEquals(listOf(CommandStatus.REJECTED_STALE, CommandStatus.APPLIED), attempts.map { it.status })
+        assertEquals(
+            listOf(before.sessionVersion, open.sessionVersion).map {
+                TransitionKeys.automatic(Machine.SESSION, sessionId, complete, date, it)
+            },
+            attempts.map { it.idempotencyKey },
+        )
+    }
+
+    @Test
+    fun `planirana sesija bez snapshota prikazuje vazecu reviziju za prvi tap`() {
+        runBlocking {
+            val plan = database.planDao()
+            val old = checkNotNull(plan.currentPlanDayOn(date))
+            val now = clock.now()
+            val session =
+                SessionEntity(
+                    cycleId = old.cycleId,
+                    localDate = date,
+                    planDayId = old.id,
+                    createdAt = now,
+                    updatedAt = now,
+                )
+            val sessionId = database.sessionDao().insertSession(session)
+            val baseline = checkNotNull(plan.planVersion(old.planVersionId))
+            val revised =
+                plan.insertPlanVersion(
+                    baseline.copy(
+                        id = 0,
+                        revisionNo = 2,
+                        kind = PlanVersionKind.REVISION,
+                        status = DecisionStatus.PROPOSED,
+                        parentVersionId = baseline.id,
+                        openMarker = 1,
+                        reasonCode = ReasonCode.USER_REDUCE,
+                        decidedAt = null,
+                        decidedBy = null,
+                        version = 1,
+                    ),
+                )
+            val week = plan.insertPlanWeek(plan.planWeeks(baseline.id).single().copy(id = 0, planVersionId = revised))
+            val newDay = old.copy(id = 0, planVersionId = revised, planWeekId = week, currentMarker = null)
+            val day = plan.insertPlanDay(newDay)
+            val oldBlock = plan.blocksOfDay(old.id).first()
+            val block = plan.insertPlanBlock(oldBlock.copy(id = 0, planDayId = day))
+            val revisedItem =
+                plan.insertPlanItem(plan.itemsOfBlock(oldBlock.id).first().copy(id = 0, planBlockId = block, reps = 4))
+            plan.supersedeCurrentDays(old.cycleId, date, now, revised)
+            plan.activateDaysOfVersion(revised)
+            plan.confirmPlanVersion(revised, 1, now, ChangeSource.USER)
+
+            val model = checkNotNull(repository.load(date))
+            assertEquals(sessionId, model.sessionId)
+            assertEquals(day, model.planDayId)
+            assertEquals(revisedItem, item(model, TreningFixture.pullups).id)
+            assertEquals(4, repository.record(model, revisedItem, 0, SetPerformance()).log.targetReps)
+            assertEquals(day, database.sessionDao().snapshotDay(sessionId)?.sourcePlanDayId)
+        }
+    }
+
+    private fun requiredSets(): List<Pair<ItemKey, Int>> =
+        listOf(
+            TreningFixture.pullups to 3,
+            TreningFixture.pushups to 3,
+            TreningFixture.holds to 4,
+            TreningFixture.mainPenalty to 3,
+            TreningFixture.emom to 3,
+            TreningFixture.abs to 2,
+            TreningFixture.wallSit to 2,
+        ).flatMap { (key, count) -> List(count) { key to it } }
 
     @Test
     fun `zatvoren dan odbija dalji upis serije`() {

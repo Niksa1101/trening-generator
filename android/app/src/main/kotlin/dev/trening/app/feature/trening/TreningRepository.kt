@@ -68,10 +68,11 @@ internal class TreningRepository(
         val existing = sessions.sessionOn(date)
         val snapshot = existing?.let { sessions.snapshotOfSession(it.id) }
         val tree =
-            snapshot
-                ?: existing?.let { plans.planDayTree(it.planDayId) }
-                ?: plans.currentPlanDayOn(date)?.let { plans.currentPlanDayTree(it.cycleId, date) }
-                ?: return null
+            snapshot ?: when {
+                existing == null -> plans.currentPlanDayOn(date)?.let { plans.currentPlanDayTree(it.cycleId, date) }
+                existing.status == SessionStatus.PLANNED -> plans.currentPlanDayTree(existing.cycleId, date)
+                else -> plans.planDayTree(existing.planDayId)
+            } ?: return null
         val logs = existing?.let { sessions.setLogsOfSession(it.id) }.orEmpty()
         return TreningMapper.day(tree, existing, snapshot != null, logs, sessions.rehabLogsOn(date))
     }
@@ -120,9 +121,23 @@ internal class TreningRepository(
         val sessionId = model.sessionId
         if (sessionId == null || model.status != SessionStatus.IN_PROGRESS) return false
         if (autoDayStatus(model.progress) != SessionStatus.COMPLETED) return false
-        val key = TransitionKeys.automatic(Machine.SESSION, sessionId, State(SessionStatus.COMPLETED.code), date)
-        return transition(sessionId, date, Events.Session.COMPLETE, key, ChangeSource.SYSTEM, null) ==
-            CommandResult.APPLIED
+        val key =
+            TransitionKeys.automatic(
+                Machine.SESSION,
+                sessionId,
+                State(SessionStatus.COMPLETED.code),
+                date,
+                version = model.sessionVersion,
+            )
+        return transition(
+            sessionId,
+            date,
+            Events.Session.COMPLETE,
+            key,
+            ChangeSource.SYSTEM,
+            null,
+            expectedVersion = model.sessionVersion,
+        ) == CommandResult.APPLIED
     }
 
     /** "Zavrsi trening": `completed` ili `partial` po cekiranim serijama (T025); dan bez urađenih serija se preskace. */
@@ -186,8 +201,9 @@ internal class TreningRepository(
         key: String,
         source: ChangeSource,
         skipReason: SkipReason?,
+        expectedVersion: Int? = null,
     ): CommandResult {
-        val current = sessions.session(sessionId) ?: return CommandResult.NOT_ALLOWED
+        val version = expectedVersion ?: sessions.session(sessionId)?.version ?: return CommandResult.NOT_ALLOWED
         val now = clock.now()
         return try {
             val stored =
@@ -198,7 +214,7 @@ internal class TreningRepository(
                             name = "Session.${event.code}",
                             machine = Machine.SESSION,
                             entityId = sessionId,
-                            expectedVersion = current.version,
+                            expectedVersion = version,
                             event = event,
                             source = source,
                             occurredAt = now,
@@ -207,12 +223,12 @@ internal class TreningRepository(
                     load = {
                         sessions.session(sessionId)?.let { VersionedState(State(it.status.code), it.version) }
                     },
-                    update = { to, version ->
+                    update = { to, expected ->
                         val status = checkNotNull(fromCode<SessionStatus>(to.code))
                         val closing = status == SessionStatus.COMPLETED || status == SessionStatus.PARTIAL
                         sessions.transitionSession(
                             id = sessionId,
-                            expectedVersion = version,
+                            expectedVersion = expected,
                             status = status,
                             endedAt = if (closing) now else null,
                             endReason = if (closing) SessionEndReason.NORMAL else null,

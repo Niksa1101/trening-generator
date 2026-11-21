@@ -1,8 +1,10 @@
 package dev.trening.data.db
 
 import android.database.sqlite.SQLiteConstraintException
+import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.PlanLayer
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
@@ -179,6 +181,59 @@ class RecordSetTest {
             )
             assertEquals(listOf(saved), db.sessionDao().setLogsOfSession(session.id))
             assertEquals(1L, db.auditDao().auditLogCount())
+        }
+    }
+
+    @Test
+    fun `first tap updates a planned session without a snapshot to the current revision`() {
+        runBlocking {
+            val plan = db.planDao()
+            val sessions = db.sessionDao()
+            val date = PlanFixtures.DAY2
+            val cycle = world.base.cycle
+            plan.activateDaysOfVersion(world.version)
+            plan.confirmPlanVersion(world.version, 1, now, ChangeSource.ENGINE)
+            val existing = PlanFixtures.newSession(world.base, world.day2, date)
+            val sessionId = sessions.insertSession(existing)
+            val oldBlock = plan.insertPlanBlock(PlanFixtures.newBlock(world.day2))
+            val oldItem = plan.insertPlanItem(PlanFixtures.newItem(oldBlock))
+
+            val config = RuleConfigEntity(configHash = "revised", createdAt = now)
+            val ruleConfigId = db.profileDao().insertRuleConfig(config)
+            val revision =
+                PlanFixtures.newVersion(world.base, revisionNo = 2, effectiveFrom = date).copy(
+                    engineVersion = "2.0.0",
+                    ruleConfigId = ruleConfigId,
+                )
+            val revisionId = plan.insertPlanVersion(revision)
+            val week = plan.insertPlanWeek(PlanFixtures.newWeek(revisionId, cycle))
+            val day = plan.insertPlanDay(PlanFixtures.newDay(revisionId, week, cycle, date = date))
+            val block = plan.insertPlanBlock(PlanFixtures.newBlock(day))
+            val item = plan.insertPlanItem(PlanFixtures.newItem(block).copy(reps = 7))
+            plan.supersedeCurrentDays(cycle, date, now, revisionId)
+            plan.activateDaysOfVersion(revisionId)
+            plan.confirmPlanVersion(revisionId, 1, now, ChangeSource.USER)
+
+            expectFailure<IllegalArgumentException> { recordFromPlan(oldItem) }
+            assertEquals(existing.copy(id = sessionId), sessions.session(sessionId))
+            assertNull(sessions.snapshotDay(sessionId))
+
+            val skipped = recordFromPlan(item, SetPerformance(done = false, skipReason = SkipReason.TIME))
+            val updated = checkNotNull(sessions.session(sessionId))
+            assertEquals(SessionStatus.PLANNED, updated.status)
+            assertEquals(day, updated.planDayId)
+            assertEquals(ReadinessStatus.MISSING, updated.readinessStatus)
+            assertEquals(revision.engineVersion, updated.engineVersion)
+            assertEquals(ruleConfigId, updated.ruleConfigId)
+            assertEquals(day, sessions.snapshotDay(sessionId)?.sourcePlanDayId)
+            assertEquals(item, sessions.snapshotItems(sessionId).single().sourceItemId)
+
+            val firstDone = recordFromPlan(item)
+            assertEquals(skipped.id, firstDone.id)
+            assertEquals(7, firstDone.targetReps)
+            assertEquals(SessionStatus.IN_PROGRESS, sessions.session(sessionId)?.status)
+            val audit = db.auditDao().auditLogFor(AuditEntity.SESSION, sessionId).single()
+            assertEquals(revision.engineVersion, audit.engineVersion)
         }
     }
 

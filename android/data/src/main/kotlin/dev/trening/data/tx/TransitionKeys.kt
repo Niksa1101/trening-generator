@@ -21,5 +21,9 @@ object TransitionKeys {
         id: Long,
         target: State,
         date: LocalDate,
-    ): String = "auto:${machine.code}:$id:to_${target.code}:$date"
+        version: Int? = null,
+    ): String {
+        val key = "auto:${machine.code}:$id:to_${target.code}:$date"
+        return if (version == null) key else "$key:v$version"
+    }
 }

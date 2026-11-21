@@ -107,8 +107,8 @@ class RecordSet(
     ): Pair<SessionEntity, PlanDayWithBlocks> {
         val source = requireNotNull(plans.currentPlanDayTree(cycleId, date)) { "Nema važećeg plana za datum" }
         val day = source.day
-        require(existing == null || (existing.status == SessionStatus.PLANNED && existing.planDayId == day.id)) {
-            "Sesija nema snapshot važećeg plana"
+        require(existing == null || existing.status == SessionStatus.PLANNED) {
+            "Samo planirana sesija može dobiti snapshot"
         }
         val version = checkNotNull(plans.planVersion(day.planVersionId))
         val current =
@@ -121,11 +121,19 @@ class RecordSet(
             )
         val missingReadiness =
             current.copy(
+                planDayId = day.id,
                 readinessStatus = ReadinessStatus.MISSING,
                 engineVersion = version.engineVersion,
                 ruleConfigId = version.ruleConfigId,
+                updatedAt = now,
             )
-        val sessionId = existing?.id ?: sessions.insertSession(missingReadiness)
+        val sessionId =
+            if (existing == null) {
+                sessions.insertSession(missingReadiness)
+            } else {
+                check(sessions.updateSession(missingReadiness) == 1)
+                existing.id
+            }
         val snapshotId =
             plans.insertPlanDay(
                 day.copy(
