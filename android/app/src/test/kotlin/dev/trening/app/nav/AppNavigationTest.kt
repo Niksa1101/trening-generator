@@ -48,6 +48,7 @@ import dev.trening.app.feature.podesavanja.Podsetnici
 import dev.trening.app.feature.podesavanja.Prioriteti
 import dev.trening.app.feature.podesavanja.Raspored
 import dev.trening.app.feature.podesavanja.ZvukIVibracija
+import dev.trening.app.feature.podesavanja.podesavanjaScreenTag
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.Trening
 import dev.trening.app.feature.wizard.Wizard
@@ -155,6 +156,7 @@ class AppNavigationTest {
     private fun screenTag(name: String): String =
         when (name) {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
+            "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji" -> podesavanjaScreenTag(name)
             else -> placeholderTag(name)
         }
 

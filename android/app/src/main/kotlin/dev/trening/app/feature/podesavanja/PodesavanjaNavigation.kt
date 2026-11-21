@@ -53,16 +53,16 @@ data object Podaci : AppRoute
 data object OAplikaciji : AppRoute
 
 /**
- * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T056)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
- * `buildAppGraph` samo ako mora u drugi graf).
+ * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T056) je hub,
+ * Bezbednost, Zvuk i vibracija, Podaci i O aplikaciji; ostali ekrani su placeholderi kasnijih tiketa.
+ * Nova ruta feature-a se dodaje ovde (i jednom linijom u `buildAppGraph` samo ako mora u drugi graf).
  */
 fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
     val dependencies = PodesavanjaDependencies(context.app, context.session)
     composable<Podesavanja> {
-        PodesavanjaScreen(
-            dependencies = dependencies,
+        PodesavanjaHubScreen(
             title = stringResource(R.string.podesavanja_title),
+            onOpen = { route -> context.navigator.navigate(route) },
         )
     }
     composable<Bezbednost> {

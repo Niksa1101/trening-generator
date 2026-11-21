@@ -12,4 +12,82 @@
     <string name="podesavanja_napredno_title">Napredno</string>
     <string name="podesavanja_podaci_title">Podaci</string>
     <string name="podesavanja_o_aplikaciji_title">O aplikaciji</string>
+
+    <!-- Hub -->
+    <string name="podesavanja_hub_group_trening">Trening</string>
+    <string name="podesavanja_hub_group_aplikacija">Aplikacija</string>
+    <string name="podesavanja_hub_group_podaci">Podaci i backup</string>
+    <string name="podesavanja_hub_raspored_opis">Dani i vreme treninga</string>
+    <string name="podesavanja_hub_oprema_opis">Šta imaš na raspolaganju</string>
+    <string name="podesavanja_hub_prioriteti_opis">Redosled ciljeva</string>
+    <string name="podesavanja_hub_misicne_grupe_opis">Naglasak po mišićnim grupama</string>
+    <string name="podesavanja_hub_napredno_opis">Pragovi i prikaz formula</string>
+    <string name="podesavanja_hub_zvuk_opis">Zvuk, vibracija i ekran tokom treninga</string>
+    <string name="podesavanja_hub_podsetnici_opis">Check-in, jutarnji unos i backup</string>
+    <string name="podesavanja_hub_bezbednost_opis">Zaključavanje i ručno zaključavanje</string>
+    <string name="podesavanja_hub_backup_title">Backup</string>
+    <string name="podesavanja_hub_backup_opis">Šifrovan backup i lozinka</string>
+    <string name="podesavanja_hub_restore_title">Vrati iz backupa</string>
+    <string name="podesavanja_hub_restore_opis">Vraćanje podataka iz šifrovanog fajla</string>
+    <string name="podesavanja_hub_podaci_opis">Izvoz podataka u JSON</string>
+    <string name="podesavanja_hub_o_aplikaciji_opis">Verzija i licence</string>
+
+    <!-- Bezbednost -->
+    <string name="podesavanja_bezbednost_opis">Posle ovog vremena u pozadini aplikacija traži ponovnu potvrdu otiskom ili PIN-om telefona.</string>
+    <string name="podesavanja_bezbednost_timeout_heading">Zaključaj posle</string>
+    <string name="podesavanja_bezbednost_timeout_0">Odmah (pri svakom povratku)</string>
+    <string name="podesavanja_bezbednost_timeout_1">1 minut</string>
+    <string name="podesavanja_bezbednost_timeout_5">5 minuta (podrazumevano)</string>
+    <string name="podesavanja_bezbednost_timeout_15">15 minuta</string>
+    <string name="podesavanja_bezbednost_lock_heading">Zaključaj sada</string>
+    <string name="podesavanja_bezbednost_lock_opis">Odmah traži potvrdu otiskom ili PIN-om. Podaci se ne brišu.</string>
+    <string name="podesavanja_bezbednost_lock_button">Zaključaj</string>
+
+    <!-- Zvuk i vibracija -->
+    <string name="podesavanja_zvuk_opis">Podešavanja važe za tajmer pauze, EMOM i beep test.</string>
+    <string name="podesavanja_zvuk_sound">Zvuk</string>
+    <string name="podesavanja_zvuk_sound_opis">Kratki signali na kraju pauze i kod odbrojavanja</string>
+    <string name="podesavanja_zvuk_vibration">Vibracija</string>
+    <string name="podesavanja_zvuk_vibration_opis">Radi i kad je ekran zaključan</string>
+    <string name="podesavanja_zvuk_keep_screen">Ekran ostaje upaljen</string>
+    <string name="podesavanja_zvuk_keep_screen_opis">Tokom EMOM-a i beep testa</string>
+    <string name="podesavanja_zvuk_usage_heading">Kako se pušta zvuk</string>
+    <string name="podesavanja_zvuk_usage_alarm">Kao alarm</string>
+    <string name="podesavanja_zvuk_usage_alarm_opis">Čuje se i kad je telefon na nečujnom</string>
+    <string name="podesavanja_zvuk_usage_notification">Kao obaveštenje</string>
+    <string name="podesavanja_zvuk_usage_notification_opis">Poštuje nečujni režim i jačinu zvuka obaveštenja</string>
+
+    <!-- Podaci -->
+    <string name="podesavanja_podaci_export_heading">Izvoz podataka (JSON)</string>
+    <string name="podesavanja_podaci_export_opis">Čitljiv fajl sa svim tvojim podacima: plan, serije, bol, readiness i podešavanja. Služi za pregled i prenos, ne za čuvanje.</string>
+    <string name="podesavanja_podaci_export_button">Izvezi podatke</string>
+    <string name="podesavanja_podaci_export_warning_title">Fajl nije šifrovan</string>
+    <string name="podesavanja_podaci_export_warning_body">JSON fajl nije šifrovan. Ko ga otvori vidi sve: trening, bol, readiness i beleške. Čuvaj ga samo na mestu kome veruješ i obriši ga kad ti više ne treba. Za čuvanje podataka koristi šifrovan backup.</string>
+    <string name="podesavanja_podaci_export_confirm">Izvezi nešifrovano</string>
+    <string name="podesavanja_podaci_export_writing">Izvoz je u toku…</string>
+    <string name="podesavanja_podaci_export_done_title">Podaci su izvezeni</string>
+    <string name="podesavanja_podaci_export_done_body">Fajl je sačuvan tamo gde si izabrao. Nije šifrovan, pa ga čuvaj pažljivo.</string>
+    <string name="podesavanja_podaci_export_failed_title">Izvoz nije uspeo</string>
+    <string name="podesavanja_podaci_export_failed_write">Fajl nije mogao da se upiše. Izaberi drugo mesto ili oslobodi prostor, pa pokušaj ponovo. Nepotpun fajl je uklonjen ako je bilo moguće.</string>
+    <string name="podesavanja_podaci_export_failed_locked">Aplikacija je u međuvremenu zaključana. Otključaj je i pokušaj ponovo.</string>
+
+    <!-- O aplikaciji -->
+    <string name="podesavanja_o_verzija_heading">Verzije</string>
+    <string name="podesavanja_o_verzija_app">Aplikacija: %1$s</string>
+    <string name="podesavanja_o_verzija_engine">Pravila treninga (engine): %1$s</string>
+    <string name="podesavanja_o_licence_heading">Licence</string>
+    <string name="podesavanja_o_licence_opis">Aplikacija radi bez interneta i koristi sledeće slobodne komponente.</string>
+    <string name="podesavanja_o_licenca_expanded">Tekst licence je prikazan</string>
+    <string name="podesavanja_o_licenca_collapsed">Tekst licence je sakriven</string>
+    <string name="podesavanja_o_licenca_unavailable">Tekst licence nije dostupan.</string>
+    <string name="podesavanja_o_licenca_fonts_name">Fontovi: IBM Plex Sans, Source Sans 3, Geist Mono</string>
+    <string name="podesavanja_o_licenca_fonts_license">SIL Open Font License 1.1 (OFL)</string>
+    <string name="podesavanja_o_licenca_phosphor_name">Ikone: Phosphor Icons</string>
+    <string name="podesavanja_o_licenca_phosphor_license">MIT</string>
+    <string name="podesavanja_o_licenca_bouncycastle_name">Bouncy Castle (Argon2id za backup)</string>
+    <string name="podesavanja_o_licenca_bouncycastle_license">Bouncy Castle licenca (MIT)</string>
+    <string name="podesavanja_o_licenca_sqlcipher_name">SQLCipher (šifrovana baza)</string>
+    <string name="podesavanja_o_licenca_sqlcipher_license">BSD-stil (Zetetic)</string>
+    <string name="podesavanja_o_licenca_apache_name">AndroidX, Kotlin, Room, Compose i ostale biblioteke</string>
+    <string name="podesavanja_o_licenca_apache_license">Apache License 2.0</string>
 </resources>

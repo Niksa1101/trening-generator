@@ -4,59 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import dev.trening.app.ui.PlaceholderScreen
 
-/** Placeholder za `Podesavanja` (T016); T056 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun PodesavanjaScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-) {
-    PlaceholderScreen(
-        routeName = "Podesavanja",
-        title = title,
-        modifier = modifier,
-        details = null,
-    )
-}
-
-/** Placeholder za `Bezbednost` (T016); T056 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun BezbednostScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "Bezbednost",
-        title = title,
-        modifier = modifier,
-        details = null,
-        onBack = onBack,
-    )
-}
-
-/** Placeholder za `ZvukIVibracija` (T016); T056 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun ZvukIVibracijaScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "ZvukIVibracija",
-        title = title,
-        modifier = modifier,
-        details = null,
-        onBack = onBack,
-    )
-}
-
-/** Placeholder za `Raspored` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `Raspored` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun RasporedScreen(
@@ -74,7 +22,7 @@ fun RasporedScreen(
     )
 }
 
-/** Placeholder za `Oprema` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `Oprema` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun OpremaScreen(
@@ -92,7 +40,7 @@ fun OpremaScreen(
     )
 }
 
-/** Placeholder za `Prioriteti` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `Prioriteti` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun PrioritetiScreen(
@@ -110,7 +58,7 @@ fun PrioritetiScreen(
     )
 }
 
-/** Placeholder za `MisicneGrupe` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `MisicneGrupe` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun MisicneGrupeScreen(
@@ -128,7 +76,7 @@ fun MisicneGrupeScreen(
     )
 }
 
-/** Placeholder za `Podsetnici` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `Podsetnici` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun PodsetniciScreen(
@@ -146,7 +94,7 @@ fun PodsetniciScreen(
     )
 }
 
-/** Placeholder za `Napredno` (T016); T056 ga zamenjuje pravim ekranom. */
+/** Placeholder za `Napredno` (T016); njegov tiket ga zamenjuje pravim ekranom. */
 @Suppress("UNUSED_PARAMETER")
 @Composable
 fun NaprednoScreen(
@@ -157,42 +105,6 @@ fun NaprednoScreen(
 ) {
     PlaceholderScreen(
         routeName = "Napredno",
-        title = title,
-        modifier = modifier,
-        details = null,
-        onBack = onBack,
-    )
-}
-
-/** Placeholder za `Podaci` (T016); T056 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun PodaciScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "Podaci",
-        title = title,
-        modifier = modifier,
-        details = null,
-        onBack = onBack,
-    )
-}
-
-/** Placeholder za `OAplikaciji` (T016); T056 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun OAplikacijiScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "OAplikaciji",
         title = title,
         modifier = modifier,
         details = null,
