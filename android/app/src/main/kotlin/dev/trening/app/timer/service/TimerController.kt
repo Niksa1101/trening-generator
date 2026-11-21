@@ -100,6 +100,12 @@ class TimerController internal constructor(
             current.copy(timer = timer.withClock(skipClock(timer.clock, now)), idleSince = now, finished = true)
         }
 
+    /** Gasi aktivan tajmer (EMOM završen, "Nisam stigao"), a sesija ostaje; servis se gasi posle mirovanja. */
+    suspend fun stopTimer(eventId: String? = null) =
+        changeTimer(eventId) { current, _, now ->
+            current.copy(timer = null, eventId = null, idleSince = now, finished = false)
+        }
+
     suspend fun endSession() {
         mutex.withLock {
             restored = true

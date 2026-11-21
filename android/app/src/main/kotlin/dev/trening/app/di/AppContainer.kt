@@ -16,6 +16,10 @@ import dev.trening.app.timer.service.TimerController
 import dev.trening.app.timer.service.TimerService
 import dev.trening.app.timer.service.TimerSound
 import dev.trening.app.timer.service.TimerVibration
+import dev.trening.app.timer.sound.AlarmTimerSound
+import dev.trening.app.timer.sound.PreferenceSignalSettings
+import dev.trening.app.timer.sound.SignalSettings
+import dev.trening.app.timer.sound.WaveformTimerVibration
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.KeyManager
@@ -37,8 +41,9 @@ class AppContainer(
     preferencesFactory: (Context) -> AppPreferences = AppPreferences::from,
     /** Testovi prosleđuju `SessionManager` sa lažnim opener-om (Keystore ne postoji u JVM testovima). */
     sessionManagerFactory: ((AppContainer) -> SessionManager)? = null,
-    val timerSound: TimerSound = TimerSound {},
-    val timerVibration: TimerVibration = TimerVibration {},
+    /** Testovi prosleđuju lažne signale; bez njih rade pravi SoundPool i vibrator (T055). */
+    timerSound: TimerSound? = null,
+    timerVibration: TimerVibration? = null,
 ) {
     val appContext: Context = context.applicationContext
 
@@ -60,6 +65,19 @@ class AppContainer(
             elapsedTime = ElapsedTime.System,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
+    }
+
+    /** Podešavanja zvuka i vibracije za signale tajmera (T055); prate DataStore. */
+    val signalSettings: SignalSettings by lazy {
+        PreferenceSignalSettings(preferences, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+    }
+
+    /** Zvuk signala tajmera; servis ga zove na 3-2-1, početku intervala i kraju (T044, T055). */
+    val timerSound: TimerSound by lazy { timerSound ?: AlarmTimerSound.create(appContext, signalSettings) }
+
+    /** Vibracija signala tajmera (T055). */
+    val timerVibration: TimerVibration by lazy {
+        timerVibration ?: WaveformTimerVibration.create(appContext, signalSettings)
     }
 
     /** Tajmer radi i kad je baza zaključana. Pokretanje treninga dolazi iz prvog plana (T062). */

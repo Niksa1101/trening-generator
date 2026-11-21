@@ -18,6 +18,9 @@ object PreferenceKeys {
     val VIBRATION_ENABLED = booleanPreferencesKey("vibration_enabled")
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
 
+    /** Signali tajmera kroz `USAGE_ALARM` (podrazumevano) ili `USAGE_ASSISTANCE_SONIFICATION` (T055, TECH 8.4). */
+    val SOUND_USAGE_ALARM = booleanPreferencesKey("sound_usage_alarm")
+
     /** JSON [ReminderPlan]. */
     val REMINDER_PLAN = stringPreferencesKey("reminder_plan_json")
 
@@ -53,6 +56,7 @@ object PreferenceKeys {
             LAST_BACKUP_ATTEMPT_FILE,
             LAST_BACKUP_ATTEMPT_REASON,
             TIMER_STATE,
+            SOUND_USAGE_ALARM,
         )
 
     /**
@@ -60,5 +64,5 @@ object PreferenceKeys {
      * status izvoza i stanje tajmera su uređajska stanja i ne vraćaju se na drugom telefonu.
      */
     val BACKED_UP: Set<Preferences.Key<*>> =
-        setOf(LOCK_TIMEOUT_MIN, SOUND_ENABLED, VIBRATION_ENABLED, KEEP_SCREEN_ON, REMINDER_PLAN)
+        setOf(LOCK_TIMEOUT_MIN, SOUND_ENABLED, VIBRATION_ENABLED, KEEP_SCREEN_ON, REMINDER_PLAN, SOUND_USAGE_ALARM)
 }

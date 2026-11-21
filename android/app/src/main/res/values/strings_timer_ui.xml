@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ekrani tajmera: pauza, EMOM i beep test (T055). Ključevi imaju prefiks timer_. -->
+<resources>
+    <!-- Pauza -->
+    <string name="timer_rest_title">Pauza</string>
+    <string name="timer_hold_title">Izdržaj</string>
+    <string name="timer_stopwatch_caption">Proteklo vreme</string>
+    <string name="timer_up_to_hint">Možeš da nastaviš i pre kraja odbrojavanja.</string>
+    <string name="timer_overtime">+%1$s</string>
+    <string name="timer_overtime_description">Prekoračenje: %1$s</string>
+    <string name="timer_event_last_seconds">Još 10 sekundi</string>
+    <string name="timer_event_rest_done">Pauza završena</string>
+    <string name="timer_event_hold_done">Izdržaj završen</string>
+    <string name="timer_event_paused">Pauzirano</string>
+    <string name="timer_close">Zatvori</string>
+
+    <!-- Izgovoreno trajanje (srpski oblici množine) -->
+    <string name="timer_spoken_minute_one">%1$d minut</string>
+    <string name="timer_spoken_minute_other">%1$d minuta</string>
+    <string name="timer_spoken_second_one">%1$d sekunda</string>
+    <string name="timer_spoken_second_few">%1$d sekunde</string>
+    <string name="timer_spoken_second_other">%1$d sekundi</string>
+    <string name="timer_spoken_and">%1$s i %2$s</string>
+
+    <!-- EMOM -->
+    <string name="timer_emom_title">EMOM</string>
+    <string name="timer_emom_round">Krug %1$d od %2$d</string>
+    <string name="timer_emom_prepare">Priprema</string>
+    <string name="timer_emom_prepare_exercise">Prvo: %1$s</string>
+    <string name="timer_emom_next">Sledeće: %1$s</string>
+    <string name="timer_emom_cue">Novi interval za %1$d s</string>
+    <string name="timer_emom_done">EMOM završen</string>
+    <string name="timer_emom_checked">Čekirano %1$d od %2$d</string>
+    <string name="timer_emom_check">Urađen interval</string>
+    <string name="timer_emom_round_event">%1$s: %2$s</string>
+
+    <!-- Beep test -->
+    <string name="timer_beep_title">Beep test</string>
+    <string name="timer_beep_level">Nivo %1$d</string>
+    <string name="timer_beep_reps_one">Traži se %1$d ponavljanje</string>
+    <string name="timer_beep_reps_other">Traži se %1$d ponavljanja</string>
+    <string name="timer_beep_prepare">Priprema pred nivo 1</string>
+    <string name="timer_beep_completed">Poslednji završeni nivo: %1$d</string>
+    <string name="timer_beep_missed">Nisam stigao</string>
+    <string name="timer_beep_result">Rezultat: nivo %1$d</string>
+    <string name="timer_beep_level_event">Nivo %1$d</string>
+    <string name="timer_beep_cue">Sledeći nivo za %1$d s</string>
+
+    <!-- Zajedničko -->
+    <string name="timer_safety_stop">Prijavi problem</string>
+    <string name="timer_stop">Prekini</string>
+</resources>

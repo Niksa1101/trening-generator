@@ -1,5 +1,6 @@
 package dev.trening.app.timer.logic
 
+import dev.trening.engine.model.TestCode
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -84,6 +85,20 @@ data class EmomTimerState(
     val checked: Int = 0,
 ) : ActiveTimer {
     override fun withClock(clock: TimerClock): EmomTimerState = copy(clock = clock)
+}
+
+/** Beep test (T055): `clock` je `ClockMode.Interval` bez kraja (`BeepTest.clock`), nivo n traži n ponavljanja. */
+@Serializable
+@SerialName("beep")
+data class BeepTimerState(
+    override val id: String,
+    override val dayId: Long,
+    override val title: String,
+    override val clock: TimerClock,
+    /** `BEEP_Z`, `BEEP_S` ili `BEEP_P`. */
+    val testCode: TestCode,
+) : ActiveTimer {
+    override fun withClock(clock: TimerClock): BeepTimerState = copy(clock = clock)
 }
 
 /** Istekla pauza ostaje vidljiva najvise ovoliko (posle oporavka se odbacuje). */

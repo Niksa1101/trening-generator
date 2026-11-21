@@ -46,6 +46,9 @@ class AppPreferences(
 
     val keepScreenOn: Flow<Boolean> = bool(PreferenceKeys.KEEP_SCREEN_ON, DEFAULT_KEEP_SCREEN_ON)
 
+    /** `true`: signali tajmera idu kao alarm (čuju se i u nečujnom režimu); `false`: kao zvuk interfejsa. */
+    val soundUsageAlarm: Flow<Boolean> = bool(PreferenceKeys.SOUND_USAGE_ALARM, DEFAULT_SOUND_USAGE_ALARM)
+
     val reminderPlan: Flow<ReminderPlan> =
         data
             .map { decode(it[PreferenceKeys.REMINDER_PLAN], ReminderPlan.serializer()) ?: ReminderPlan() }
@@ -102,6 +105,10 @@ class AppPreferences(
 
     suspend fun setKeepScreenOn(value: Boolean) {
         store.edit { it[PreferenceKeys.KEEP_SCREEN_ON] = value }
+    }
+
+    suspend fun setSoundUsageAlarm(value: Boolean) {
+        store.edit { it[PreferenceKeys.SOUND_USAGE_ALARM] = value }
     }
 
     suspend fun setReminderPlan(value: ReminderPlan) {
@@ -200,6 +207,7 @@ class AppPreferences(
         const val DEFAULT_SOUND = true
         const val DEFAULT_VIBRATION = true
         const val DEFAULT_KEEP_SCREEN_ON = true
+        const val DEFAULT_SOUND_USAGE_ALARM = true
         const val DEFAULT_BACKUP_DUE = false
 
         private val JSON = Json { ignoreUnknownKeys = true }

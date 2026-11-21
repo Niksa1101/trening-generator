@@ -2,6 +2,7 @@ package dev.trening.app.timer.service
 
 import dev.trening.app.timer.logic.ActiveTimer
 import dev.trening.app.timer.logic.ActiveTimerCodec
+import dev.trening.app.timer.logic.BeepTimerState
 import dev.trening.app.timer.logic.ClockMode
 import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.app.timer.logic.Moment
@@ -70,6 +71,7 @@ private fun ActiveTimer.withoutDisplayText(): ActiveTimer =
     when (this) {
         is RestTimerState -> copy(title = "", note = null)
         is EmomTimerState -> copy(title = "", intervals = intervals.map { it.copy(label = "") })
+        is BeepTimerState -> copy(title = "")
     }
 
 private fun TimerState.restoreIdleSince(now: Moment): Moment? {
