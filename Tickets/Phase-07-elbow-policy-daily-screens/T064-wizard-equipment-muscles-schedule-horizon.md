@@ -1,7 +1,7 @@
 # T064 — Wizard II: equipment, muscles, schedule & horizon
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T057
@@ -18,13 +18,33 @@ The next wizard steps, using T057's framework (autosave and resume included):
 - **`horizon`:** 12, 26 or 52 weeks (default 26); start date, default next Monday.
 
 ## Acceptance criteria
-- [ ] Validation errors are in plain Serbian and block "next" until fixed; the elbow rule is enforced.
-- [ ] Defaults are prefilled and editable; the muscle default is saved only after confirmation.
-- [ ] Autosave and resume work for each new step (process-kill test).
-- [ ] Works at `fontScale` 2.0.
-- [ ] Definition of done (README §4).
+- [x] Validation errors are in plain Serbian and block "next" until fixed; the elbow rule is enforced.
+- [x] Defaults are prefilled and editable; the muscle default is saved only after confirmation.
+- [x] Autosave and resume work for each new step (process-kill test).
+- [x] Works at `fontScale` 2.0.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-22, branch ticket/T064-wizard-equipment-muscles-schedule-horizon
 
-_(filled in by the agent when done)_
+**Built** (`:app` `feature/wizard/`)
+- `WizardSetupAnswers.kt`: model and rules for the four steps (`EquipmentAnswers`, `DumbbellWeight`, `MuscleAnswers`, `ScheduleCheck`/`ScheduleProblem`, `Horizon`, `StartDate`, `HorizonAnswers`) plus `confirmMuscles` / `withEquipment`.
+- `EquipmentStep`, `MusclesStep`, `ScheduleStep`, `HorizonStep`; `WizardChipChoice` and `WizardRemovableRow` in `WizardControls.kt`; strings in `strings_wizard.xml`; `WizardFlow` (`drawn`, `canProceed`) and `WizardViewModel.next` (confirms muscles) updated.
+- Tests: `WizardSetupLogicTest` (incl. all 3^7 schedules x both modes against engine `validateSchedule`), `WizardScreenTest` (new tests per step: kill-and-resume with a new ViewModel store, elbow rule incl. Sunday -> Monday, fontScale 2.0, no horizontal scroll, chip >= 48dp), `WizardLogicTest` (old "equipment is not drawn" assertion replaced).
+
+**Extension points for T075** (all derived from `WizardPayload`, nothing is written to the DB before `proposal`)
+- `equipmentItems: List<EquipmentDraft>` (kind, label, `loadG` grams, quantity, heightCm, resistanceRank = position from weakest) -> `equipment_item`.
+- `specializationTargets: List<SpecializationDraft>` -> `specialization_target` (source `engine`); empty until the muscles step was confirmed with "Dalje".
+- `resolvedSchedule` (7 days), `horizon.weeks`, `horizon.startDate(today)` (null if invalid; the step blocks "Dalje" until valid).
+- `WizardStep.PROPOSAL` and `BACKUP` still show the "stize uskoro" note (T075).
+
+**Decisions:** D188-ui (renumbered after rebase).
+
+**Deviations / notes**
+- Muscles: all 15 `MuscleGroup` values are offered although the engine only acts on `chest_upper` and `delt_side`; the screen says so (D188). Confirmation is the "Dalje" press, no extra button.
+- Defaults: pull-up bar and dip bars are pre-enabled, low bar is off; start date accepts any date from today up to 366 days ahead (non-Monday gets a note).
+- No instrumented tests (not requested); kill-and-resume is verified in Robolectric. The decimal keyboard for dumbbell kg and the date field should be checked on the phone.
+
+**Follow-ups:** T075 must read the derived properties above; if the engine starts handling more muscle groups, update the note in `wizard_muscles_note_body`.
+
+**How to verify (from `android/`):** `./gradlew preCommit`; `./gradlew :app:testDebugUnitTest --tests "dev.trening.app.feature.wizard.*"`.

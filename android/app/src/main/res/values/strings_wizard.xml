@@ -93,4 +93,107 @@
     <string name="wizard_tolerated_total">Ukupno po treningu</string>
     <string name="wizard_tolerated_reps_desc">%1$s, ponavljanja po seriji</string>
     <string name="wizard_tolerated_total_desc">%1$s, ukupno po treningu</string>
+
+    <!-- T064: zajednicko -->
+    <string name="wizard_remove">Ukloni</string>
+
+    <!-- Korak: oprema (PRD F13.3) -->
+    <string name="wizard_equipment_intro">Označi šta imaš na raspolaganju. Plan bira samo vežbe i težine koje možeš da izvedeš. Sve možeš kasnije da promeniš.</string>
+    <string name="wizard_equipment_pullup">Šipka za zgibove</string>
+    <string name="wizard_equipment_dips">Razboj za propadanja</string>
+    <string name="wizard_equipment_lowbar">Niska šipka</string>
+    <string name="wizard_equipment_lowbar_desc">Za australijske zgibove i slične vežbe.</string>
+    <string name="wizard_equipment_lowbar_height">Visina niske šipke (cm)</string>
+    <string name="wizard_equipment_lowbar_height_desc">Visina niske šipke u centimetrima</string>
+    <string name="wizard_dumbbell_title">Bučice</string>
+    <string name="wizard_dumbbell_intro">Upiši tačnu težinu jedne bučice u kg (npr. 7,5). Plan koristi samo težine koje ovde dodaš.</string>
+    <string name="wizard_dumbbell_input_label">Težina jedne bučice (kg)</string>
+    <string name="wizard_dumbbell_input_hint">npr. 7,5</string>
+    <string name="wizard_dumbbell_add">Dodaj bučicu</string>
+    <string name="wizard_dumbbell_item">%1$s kg po bučici</string>
+    <string name="wizard_dumbbell_remove_desc">Ukloni bučice od %1$s kg</string>
+    <string name="wizard_dumbbell_quantity">Broj komada (par je 2)</string>
+    <string name="wizard_dumbbell_quantity_desc">Broj komada, %1$s kg</string>
+    <string name="wizard_dumbbell_malformed">Upiši broj u kg, npr. 7,5 (najviše dve decimale).</string>
+    <string name="wizard_dumbbell_range">Težina jedne bučice mora biti od 0,25 do 100 kg.</string>
+    <string name="wizard_dumbbell_duplicate">Ta težina je već na spisku.</string>
+    <string name="wizard_dumbbell_full">Spisak je pun. Ukloni neku težinu da dodaš novu.</string>
+    <string name="wizard_band_title">Gume</string>
+    <string name="wizard_band_intro">Dodaj gume od najlakše ka najjačoj. Redosled određuje jačinu.</string>
+    <string name="wizard_band_input_label">Naziv gume</string>
+    <string name="wizard_band_input_hint">npr. crvena guma</string>
+    <string name="wizard_band_add">Dodaj gumu</string>
+    <string name="wizard_band_item">%1$d. %2$s</string>
+    <string name="wizard_band_remove_desc">Ukloni gumu %1$s</string>
+    <string name="wizard_band_duplicate">Guma sa tim nazivom je već na spisku.</string>
+    <string name="wizard_band_full">Spisak je pun. Ukloni neku gumu da dodaš novu.</string>
+    <string name="wizard_support_title">Visine oslonca</string>
+    <string name="wizard_support_intro">Povišenje za ruke ili noge (klupa, stepenik), za sklekove sa podignutim rukama ili nogama.</string>
+    <string name="wizard_support_item">Oslonac %1$d cm</string>
+    <string name="wizard_support_remove_desc">Ukloni oslonac od %1$d cm</string>
+    <string name="wizard_support_stepper_desc">Visina oslonca u centimetrima</string>
+    <string name="wizard_support_add">Dodaj oslonac od %1$d cm</string>
+    <string name="wizard_support_duplicate">Ta visina je već na spisku.</string>
+    <string name="wizard_support_full">Spisak je pun. Ukloni neku visinu da dodaš novu.</string>
+
+    <!-- Korak: misicne grupe (PRD F20.1) -->
+    <string name="wizard_muscles_intro">Izaberi mišićne grupe koje ti zaostaju i koliko ih treba naglasiti. Ako nijedna ne zaostaje, izaberi „Ne ističem“ svuda.</string>
+    <string name="wizard_muscles_prefilled">Unapred je izabrano ono što većina vežbača želi: gornji deo grudi i srednje rame, visok prioritet. Promeni po želji; izbor se čuva kad pritisneš „Dalje“.</string>
+    <string name="wizard_muscles_note_title">Šta plan trenutno radi sa ovim</string>
+    <string name="wizard_muscles_note_body">Plan posebno razvija gornji deo grudi i srednje rame. Ostale grupe se pamte u profilu, ali ih plan za sada ne menja. Naglasak nikad ne povećava ukupno opterećenje lakta.</string>
+    <string name="wizard_muscles_empty">Nijedna grupa nije izabrana: plan ostaje opšti.</string>
+    <string name="wizard_muscle_none">Ne ističem</string>
+    <string name="wizard_muscle_maintain">Održavanje</string>
+    <string name="wizard_muscle_develop">Razvoj</string>
+    <string name="wizard_muscle_high">Visok prioritet</string>
+    <string name="wizard_muscle_chest_upper">Gornji deo grudi</string>
+    <string name="wizard_muscle_chest">Grudi</string>
+    <string name="wizard_muscle_delt_front">Prednje rame</string>
+    <string name="wizard_muscle_delt_side">Srednje rame</string>
+    <string name="wizard_muscle_delt_rear">Zadnje rame</string>
+    <string name="wizard_muscle_triceps">Triceps</string>
+    <string name="wizard_muscle_biceps">Biceps</string>
+    <string name="wizard_muscle_forearm">Podlaktice</string>
+    <string name="wizard_muscle_lats">Široka leđa</string>
+    <string name="wizard_muscle_upper_back">Gornji deo leđa</string>
+    <string name="wizard_muscle_core">Trup i stomak</string>
+    <string name="wizard_muscle_quads">Prednja strana butina</string>
+    <string name="wizard_muscle_hamstrings">Zadnja strana butina</string>
+    <string name="wizard_muscle_glutes">Zadnjica</string>
+    <string name="wizard_muscle_calves">Listovi</string>
+
+    <!-- Korak: raspored (PRD F3.4, F13.3) -->
+    <string name="wizard_schedule_intro">Za svaki dan izaberi šta radiš. Treba ti od %1$d do %2$d dana za gornji deo i jedan ili dva za noge. Preostali dani su odmor.</string>
+    <string name="wizard_schedule_elbow_rule">Zbog lakata dva dana gornjeg dela ne smeju da idu zaredom, ni nedelja pa ponedeljak.</string>
+    <string name="wizard_schedule_upper">Gornji deo</string>
+    <string name="wizard_schedule_legs">Noge</string>
+    <string name="wizard_schedule_rest">Odmor</string>
+    <string name="wizard_schedule_reset">Vrati podrazumevani raspored</string>
+    <string name="wizard_schedule_err_upper">Za gornji deo izaberi od %1$d do %2$d dana (sada: %3$d).</string>
+    <string name="wizard_schedule_err_legs">Za noge izaberi od %1$d do %2$d dana (sada: %3$d).</string>
+    <string name="wizard_schedule_err_elbow">Zbog lakata gornji deo ne sme dva dana zaredom: %1$s i %2$s. Jedan od njih stavi na noge ili odmor.</string>
+    <string name="wizard_schedule_preview_title">Kako se plan slaže na tvoje dane</string>
+    <string name="wizard_schedule_preview_intro">Slot 1 je prvi gornji dan posle odmora. Plan na njega stavlja najteži rad.</string>
+    <string name="wizard_schedule_preview_upper_first">Gornji deo, slot %1$d: %2$s (najteži rad)</string>
+    <string name="wizard_schedule_preview_upper">Gornji deo, slot %1$d: %2$s</string>
+    <string name="wizard_schedule_preview_legs">Noge, slot %1$d: %2$s</string>
+    <string name="wizard_schedule_preview_preheavy">Dan pre najtežeg slota je %1$s: vuča tada ide najviše do %2$d%%.</string>
+    <string name="wizard_schedule_preview_elbow">Lakat: treći gornji slot (%1$s) u prvim fazama sadrži samo EMOM sa intervalom od najmanje 60 s.</string>
+
+    <!-- Korak: trajanje i pocetak (PRD F13.3) -->
+    <string name="wizard_horizon_title">Trajanje plana</string>
+    <string name="wizard_horizon_intro">To je okvirni horizont, ne obaveza da se sve završi do tada.</string>
+    <string name="wizard_horizon_12">12 nedelja (oko 3 meseca)</string>
+    <string name="wizard_horizon_26">26 nedelja (oko 6 meseci)</string>
+    <string name="wizard_horizon_52">52 nedelje (oko godinu dana)</string>
+    <string name="wizard_start_title">Početak</string>
+    <string name="wizard_start_label">Datum početka</string>
+    <string name="wizard_start_hint">Podrazumevano je sledeći ponedeljak. Možeš da ukucaš drugi datum.</string>
+    <string name="wizard_start_malformed">Upiši datum kao dan.mesec.godina, npr. 23.11.2026.</string>
+    <string name="wizard_start_past">Datum početka ne može biti u prošlosti.</string>
+    <string name="wizard_start_far">Početak može biti najviše godinu dana unapred.</string>
+    <string name="wizard_start_reset">Vrati na sledeći ponedeljak</string>
+    <string name="wizard_start_summary">Početak: %1$s</string>
+    <string name="wizard_start_not_monday">Plan se najlakše prati kad počne u ponedeljak, ali možeš da počneš i drugog dana.</string>
+    <string name="wizard_end_summary">Okvirni kraj: %1$s</string>
 </resources>

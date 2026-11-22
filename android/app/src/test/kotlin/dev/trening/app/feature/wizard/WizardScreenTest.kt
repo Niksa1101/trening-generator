@@ -9,9 +9,13 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -20,7 +24,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
@@ -31,6 +38,8 @@ import dev.trening.designsystem.component.tgScaleTag
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.ScheduleDay
+import dev.trening.engine.model.ScheduleSlot
 import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.WizardStep
 import kotlinx.coroutines.runBlocking
@@ -216,9 +225,199 @@ class WizardScreenTest {
         next()
         waitForText("Korak 4 od 9")
         compose.onNodeWithTag(wizardStepTag("equipment")).assertExists()
-        compose.onNodeWithText("Ovaj korak stiže uskoro. Sve dosad uneto je sačuvano.").assertExists()
-        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+        compose.onNodeWithText("Ovaj korak stiže uskoro. Sve dosad uneto je sačuvano.").assertDoesNotExist()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
         waitForDraft { step, _ -> step == WizardStep.EQUIPMENT }
+    }
+
+    private fun seed(
+        step: WizardStep,
+        payload: WizardPayload = WizardPayload(),
+    ) {
+        runBlocking {
+            session
+                .wizardDraftRepository { app.clock.now() }
+                .save(step, WizardPayloadCodec.encode(payload))
+        }
+    }
+
+    private fun assertNoHorizontalScroll() {
+        compose
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
+            .assertCountEquals(0)
+    }
+
+    @Test
+    fun opremaBuciceGumeIOslonciPrezivljavajuUbijanjeProcesa() {
+        seed(WizardStep.EQUIPMENT)
+        show()
+        waitForText("Korak 4 od 9")
+        compose.onNodeWithTag(wizardStepTag("equipment")).assertIsDisplayed()
+        // Neispravan unos blokira dodavanje i piše zašto.
+        compose.onNodeWithTag(WIZARD_DUMBBELL_INPUT_TAG).performScrollTo().performTextInput("abc")
+        compose.onNodeWithText("Upiši broj u kg, npr. 7,5 (najviše dve decimale).").assertExists()
+        compose.onNodeWithTag(WIZARD_DUMBBELL_ADD_TAG).performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithTag(WIZARD_DUMBBELL_INPUT_TAG).performTextClearance()
+        compose.onNodeWithTag(WIZARD_DUMBBELL_INPUT_TAG).performTextInput("7,5")
+        compose
+            .onNodeWithTag(WIZARD_DUMBBELL_ADD_TAG)
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        compose.onNodeWithTag(WIZARD_BAND_INPUT_TAG).performScrollTo().performTextInput("crvena guma")
+        compose
+            .onNodeWithTag(WIZARD_BAND_ADD_TAG)
+            .performScrollTo()
+            .assertIsEnabled()
+            .performClick()
+        compose.onNodeWithTag(WIZARD_SUPPORT_ADD_TAG).performScrollTo().performClick()
+        clickText("Niska šipka")
+        waitForDraft { _, payload ->
+            payload.equipment.dumbbells
+                .singleOrNull()
+                ?.loadGrams == 7500 &&
+                payload.equipment.bands == listOf("crvena guma") &&
+                payload.equipment.supportHeightsCm == listOf(30) &&
+                payload.equipment.lowBarHeightCm == 100
+        }
+
+        killProcess()
+        waitForText("Korak 4 od 9")
+        compose.onNodeWithText("7,5 kg po bučici").performScrollTo().assertExists()
+        compose.onNodeWithText("1. crvena guma").performScrollTo().assertExists()
+        compose.onNodeWithText("Oslonac 30 cm").performScrollTo().assertExists()
+        compose.onNodeWithContentDescription("Broj komada, 7,5 kg: 2").assertExists()
+        assertNoHorizontalScroll()
+
+        clickDescription("Ukloni bučice od 7,5 kg")
+        waitForDraft { _, payload -> payload.equipment.dumbbells.isEmpty() }
+        compose.onNodeWithText("7,5 kg po bučici").assertDoesNotExist()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun misicnaGrupaSePamtiTekPosleDaljeAIzborPrezivljavaUbijanje() {
+        seed(WizardStep.MUSCLES)
+        show()
+        waitForText("Korak 5 od 9")
+        compose.onNodeWithContentDescription("Gornji deo grudi: Visok prioritet").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Srednje rame: Visok prioritet").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Triceps: Ne ističem").performScrollTo().assertIsSelected()
+        // Do potvrde se podrazumevani profil ne čuva.
+        assertTrue(checkNotNull(draft()).let { WizardPayloadCodec.decode(it.payloadJson).muscles.targets == null })
+
+        clickDescription("Triceps: Razvoj")
+        waitForDraft { _, payload -> payload.muscles.targets?.size == 3 && !payload.muscles.confirmed }
+        next()
+        waitForText("Korak 6 od 9")
+        waitForDraft { step, payload -> step == WizardStep.SCHEDULE && payload.muscles.confirmed }
+
+        killProcess()
+        waitForText("Korak 6 od 9")
+        val saved = WizardPayloadCodec.decode(checkNotNull(draft()).payloadJson)
+        assertEquals(3, saved.specializationTargets.size)
+        compose.onNodeWithTag(WIZARD_BACK_TAG).performClick()
+        waitForText("Korak 5 od 9")
+        compose.onNodeWithContentDescription("Triceps: Razvoj").performScrollTo().assertIsSelected()
+        assertNoHorizontalScroll()
+    }
+
+    @Test
+    fun rasporedImaPregledIPrezivljavaUbijanje() {
+        seed(WizardStep.SCHEDULE)
+        show()
+        waitForText("Korak 6 od 9")
+        compose.onNodeWithContentDescription("Ponedeljak: Gornji deo").performScrollTo().assertIsSelected()
+        compose.onNodeWithContentDescription("Ponedeljak: Gornji deo").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithContentDescription("Ponedeljak: Gornji deo").assertWidthIsAtLeast(48.dp)
+        compose.onNodeWithTag(WIZARD_SCHEDULE_PREVIEW_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Gornji deo, slot 1: Ponedeljak (najteži rad)").assertExists()
+        compose.onNodeWithText("Noge, slot 2: Petak").assertExists()
+
+        clickDescription("Sreda: Gornji deo")
+        waitForDraft { _, payload -> payload.resolvedSchedule.getValue(ScheduleDay.SRE) == ScheduleSlot.UPPER }
+        compose.onNodeWithText("Gornji deo, slot 2: Sreda").assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+
+        killProcess()
+        waitForText("Korak 6 od 9")
+        compose.onNodeWithContentDescription("Sreda: Gornji deo").performScrollTo().assertIsSelected()
+
+        // Pet gornjih dana je greška koja blokira "Dalje".
+        clickDescription("Utorak: Gornji deo")
+        compose.onNodeWithTag(WIZARD_SCHEDULE_PROBLEMS_TAG).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Za gornji deo izaberi od 2 do 4 dana (sada: 5).").assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+        clickText("Vrati podrazumevani raspored")
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+        waitForDraft { _, payload -> payload.resolvedSchedule == ScheduleCheck.default }
+        assertNoHorizontalScroll()
+    }
+
+    @Test
+    fun uLakatRezimuDvaGornjaDanaZaredomBlokirajuDalje() {
+        seed(WizardStep.SCHEDULE, WizardPayload(state = StateAnswers(elbowInjury = true)))
+        show()
+        waitForText("Korak 7 od 10")
+        compose
+            .onNodeWithText("Zbog lakata dva dana gornjeg dela ne smeju da idu zaredom", substring = true)
+            .assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+
+        clickDescription("Sreda: Gornji deo")
+        compose.onNodeWithTag(WIZARD_SCHEDULE_PROBLEMS_TAG).performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText("Zbog lakata gornji deo ne sme dva dana zaredom: Sreda i Četvrtak.", substring = true)
+            .assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+
+        // Nedelja pa ponedeljak se broji kao uzastopno.
+        clickDescription("Sreda: Odmor")
+        clickDescription("Nedelja: Gornji deo")
+        compose
+            .onNodeWithText("Zbog lakata gornji deo ne sme dva dana zaredom: Nedelja i Ponedeljak.", substring = true)
+            .assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+        clickDescription("Nedelja: Odmor")
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+    }
+
+    @Test
+    fun horizontIPocetakSuPopunjeniIPrezivljavajuUbijanje() {
+        seed(WizardStep.HORIZON)
+        show()
+        waitForText("Korak 7 od 9")
+        compose.onNodeWithText("26 nedelja (oko 6 meseci)").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performScrollTo().assertTextContains("23.11.2026.")
+        compose.onNodeWithText("Početak: ponedeljak, 23. novembar 2026.").assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+
+        clickText("52 nedelje (oko godinu dana)")
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performScrollTo().performTextClearance()
+        compose.onNodeWithText("Upiši datum kao dan.mesec.godina, npr. 23.11.2026.").assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performTextInput("1.11.2026")
+        compose.onNodeWithText("Datum početka ne može biti u prošlosti.").assertExists()
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performTextClearance()
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performTextInput("2.12.2026")
+        compose.onNodeWithText("Plan se najlakše prati kad počne u ponedeljak", substring = true).assertExists()
+        waitForDraft { _, payload -> payload.horizon.weeks == 52 && payload.horizon.startDateText == "2.12.2026" }
+
+        killProcess()
+        waitForText("Korak 7 od 9")
+        compose.onNodeWithText("52 nedelje (oko godinu dana)").performScrollTo().assertIsSelected()
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performScrollTo().assertTextContains("2.12.2026")
+        compose.onNodeWithTag(WIZARD_NEXT_TAG).assertIsEnabled()
+        assertNoHorizontalScroll()
+
+        clickText("Vrati na sledeći ponedeljak")
+        waitForDraft { _, payload -> payload.horizon.startDateText == null }
+        compose.onNodeWithTag(WIZARD_START_DATE_TAG).performScrollTo().assertTextContains("23.11.2026.")
+        // Sledeći korak (predlog) dolazi u T075.
+        next()
+        waitForText("Korak 8 od 9")
+        compose.onNodeWithText("Ovaj korak stiže uskoro. Sve dosad uneto je sačuvano.").assertExists()
     }
 
     @Test

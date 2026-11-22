@@ -146,7 +146,7 @@ class WizardLogicTest {
         val goodDate = ok.copy(goals = ok.goals.copy(targetDateText = "1.1.2027"))
         assertTrue(WizardFlow.canProceed(WizardStep.GOALS, goodDate, today))
         assertTrue(WizardFlow.canProceed(WizardStep.PRIORITIES, WizardPayload(), today))
-        assertFalse(WizardFlow.canProceed(WizardStep.EQUIPMENT, ok, today))
+        assertFalse(WizardFlow.canProceed(WizardStep.PROPOSAL, ok, today))
     }
 
     @Test

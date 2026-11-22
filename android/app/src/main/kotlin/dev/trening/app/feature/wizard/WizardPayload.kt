@@ -5,8 +5,12 @@ import dev.trening.engine.injury.Restriction
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.RestrictionKind
+import dev.trening.engine.model.Schedule
+import dev.trening.engine.model.ScheduleDay
+import dev.trening.engine.model.ScheduleSlot
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.ToleratedVolume
@@ -30,9 +34,31 @@ data class WizardPayload(
     val state: StateAnswers = StateAnswers(),
     /** Samo uz lakat rezim; po jedan red po vezbi, redosled kao u [ToleratedExercises.all]. */
     val tolerated: List<ToleratedEntry> = emptyList(),
+    /** Koraci iz T064 (D188). */
+    val equipment: EquipmentAnswers = EquipmentAnswers(),
+    val muscles: MuscleAnswers = MuscleAnswers(),
+    val schedule: Map<ScheduleDay, ScheduleSlot> = ScheduleCheck.default,
+    val horizon: HorizonAnswers = HorizonAnswers(),
 ) {
     /** Prioriteti koji idu u plan: izmene korisnika ili predlog iz odgovora (PRD F13.2). */
     val priorities: Map<Goal, Int> get() = priorityEdits ?: WizardPriorities.suggested(goals)
+
+    /** Redovi za `equipment_item` (T075). */
+    val equipmentItems: List<EquipmentDraft> get() = equipment.items
+
+    /** Mišićne grupe za `specialization_target` (T075): prazno dok korak `muscles` nije potvrđen (D188). */
+    val specializationTargets: List<SpecializationDraft>
+        get() =
+            if (!muscles.confirmed) {
+                emptyList()
+            } else {
+                MuscleGroup.entries.mapNotNull { group ->
+                    muscles.shown[group]?.let { SpecializationDraft(group, it) }
+                }
+            }
+
+    /** Raspored sa sva sedam dana (T075 ga upisuje u profil). */
+    val resolvedSchedule: Schedule get() = ScheduleCheck.complete(schedule)
 
     /** Ogranicenja iz koraka `state` kao ulaz engine-a (T075 ih upisuje u `user_restriction`). */
     val restrictions: List<Restriction> get() = state.limitations.map { it.toRestriction() }

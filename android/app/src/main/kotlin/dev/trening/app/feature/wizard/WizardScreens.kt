@@ -168,7 +168,7 @@ private fun ColumnScope.ReadyContent(
     }
 }
 
-/** Sadržaj koraka; koraci iz T064 i T075 još pokazuju napomenu (njihovi odgovori ostaju sačuvani). */
+/** Sadržaj koraka; koraci iz T075 još pokazuju napomenu (njihovi odgovori ostaju sačuvani). */
 @Composable
 private fun WizardStepContent(
     state: WizardUiState.Ready,
@@ -179,10 +179,10 @@ private fun WizardStepContent(
         WizardStep.PRIORITIES -> PrioritiesStep(state.payload, onUpdate)
         WizardStep.STATE -> StateStep(state.payload, onUpdate)
         WizardStep.TOLERATED -> ToleratedStep(state.payload, onUpdate)
-        WizardStep.EQUIPMENT,
-        WizardStep.MUSCLES,
-        WizardStep.SCHEDULE,
-        WizardStep.HORIZON,
+        WizardStep.EQUIPMENT -> EquipmentStep(state.payload, onUpdate)
+        WizardStep.MUSCLES -> MusclesStep(state.payload, onUpdate)
+        WizardStep.SCHEDULE -> ScheduleStep(state.payload, onUpdate)
+        WizardStep.HORIZON -> HorizonStep(state.payload, state.today, onUpdate)
         WizardStep.PROPOSAL,
         WizardStep.BACKUP,
         -> WizardBodyText(stringResource(R.string.wizard_step_soon))

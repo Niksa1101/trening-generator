@@ -85,7 +85,20 @@ internal class WizardViewModel(
         val changed =
             mutableState.updateReady { ready ->
                 val target = WizardFlow.next(ready.step, ready.payload)
-                if (target == null || !ready.canProceed) ready else ready.copy(step = target, today = clock.today())
+                if (target == null || !ready.canProceed) {
+                    ready
+                } else {
+                    // "Dalje" na koraku `muscles` je potvrda: tek tada se podrazumevani profil čuva (D188).
+                    val payload =
+                        if (ready.step ==
+                            WizardStep.MUSCLES
+                        ) {
+                            ready.payload.confirmMuscles()
+                        } else {
+                            ready.payload
+                        }
+                    ready.copy(step = target, payload = payload, today = clock.today())
+                }
             }
         if (changed) persist()
     }

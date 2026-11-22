@@ -2,12 +2,14 @@ package dev.trening.app.feature.wizard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -15,8 +17,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.trening.designsystem.component.TgButton
+import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.theme.TgIcon
+import dev.trening.designsystem.theme.TgIcons
 import dev.trening.designsystem.theme.TgTheme
 
 /** Test tagovi okvira wizarda. */
@@ -25,6 +33,14 @@ const val WIZARD_NEXT_TAG = "wizard_next"
 const val WIZARD_BACK_TAG = "wizard_back"
 const val WIZARD_ELBOW_DISCLAIMER_TAG = "wizard_elbow_disclaimer"
 const val WIZARD_PRIORITIES_SUMMARY_TAG = "wizard_priorities_summary"
+const val WIZARD_SCHEDULE_PREVIEW_TAG = "wizard_schedule_preview"
+const val WIZARD_SCHEDULE_PROBLEMS_TAG = "wizard_schedule_problems"
+const val WIZARD_DUMBBELL_INPUT_TAG = "wizard_dumbbell_input"
+const val WIZARD_DUMBBELL_ADD_TAG = "wizard_dumbbell_add"
+const val WIZARD_BAND_INPUT_TAG = "wizard_band_input"
+const val WIZARD_BAND_ADD_TAG = "wizard_band_add"
+const val WIZARD_SUPPORT_ADD_TAG = "wizard_support_add"
+const val WIZARD_START_DATE_TAG = "wizard_start_date"
 
 fun wizardStepTag(step: String): String = "wizard_step_$step"
 
@@ -92,6 +108,72 @@ internal fun WizardChoiceRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * Izbor jedne opcije kao cipovi u redu koji se prelama (do 4 opcije). Izabrani cip ima kvacicu i tekst, ne samo
+ * boju; svaki cip ima opis "[group]: [opcija]" za TalkBack; dodirna meta je >= 48dp.
+ */
+@Composable
+internal fun <T> WizardChipChoice(
+    options: List<T>,
+    selected: T?,
+    optionLabel: @Composable (T) -> String,
+    groupLabel: String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs),
+    ) {
+        options.forEach { option ->
+            val label = optionLabel(option)
+            val isSelected = option == selected
+            FilterChip(
+                selected = isSelected,
+                onClick = { onSelect(option) },
+                label = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+                leadingIcon =
+                    if (isSelected) {
+                        { TgIcon(icon = TgIcons.check, contentDescription = null, size = 18.dp) }
+                    } else {
+                        null
+                    },
+                modifier = Modifier.semantics { contentDescription = "$groupLabel: $label" },
+            )
+        }
+    }
+}
+
+/** Red spiska sa tekstom i dugmetom "Ukloni" (tekst je uvek prisutan; opis dugmeta imenuje stavku). */
+@Composable
+internal fun WizardRemovableRow(
+    text: String,
+    removeDescription: String,
+    removeLabel: String,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        TgButton(
+            text = removeLabel,
+            onClick = onRemove,
+            variant = TgButtonVariant.Ghost,
+            modifier = Modifier.semantics { contentDescription = removeDescription },
         )
     }
 }

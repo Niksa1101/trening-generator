@@ -11,7 +11,16 @@ import java.time.LocalDate
 object WizardFlow {
     /** Koraci koje ovaj ekran vec crta; ostali prikazuju napomenu (T064, T075). */
     private val drawn: Set<WizardStep> =
-        setOf(WizardStep.GOALS, WizardStep.PRIORITIES, WizardStep.STATE, WizardStep.TOLERATED)
+        setOf(
+            WizardStep.GOALS,
+            WizardStep.PRIORITIES,
+            WizardStep.STATE,
+            WizardStep.TOLERATED,
+            WizardStep.EQUIPMENT,
+            WizardStep.MUSCLES,
+            WizardStep.SCHEDULE,
+            WizardStep.HORIZON,
+        )
 
     val first: WizardStep = WizardStep.GOALS
 
@@ -60,6 +69,10 @@ object WizardFlow {
                             it is TargetDate.Valid
                     }
             WizardStep.PRIORITIES, WizardStep.STATE, WizardStep.TOLERATED -> true
+            // Oprema i misicne grupe su opcioni; raspored i datum moraju biti ispravni (PRD F3.4, F13.3).
+            WizardStep.EQUIPMENT, WizardStep.MUSCLES -> true
+            WizardStep.SCHEDULE -> ScheduleCheck.problems(payload.schedule, payload.state.elbowInjury).isEmpty()
+            WizardStep.HORIZON -> payload.horizon.isValid(today)
             else -> false
         }
 }
