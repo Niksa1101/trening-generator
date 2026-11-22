@@ -1,7 +1,7 @@
 # T066 — Napredak (progress)
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T052, T054
@@ -28,4 +28,6 @@ The Napredak tab, filling T016's placeholder:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-22, branch ticket/T066-napredak
+
 _(filled in by the agent when done)_
