@@ -12,12 +12,14 @@ import dev.trening.data.db.dao.InjuryDao
 import dev.trening.data.db.dao.MacrocycleDao
 import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
+import dev.trening.data.db.dao.ProgressDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
+import dev.trening.data.repo.ProgressReader
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.StateReconciler
@@ -61,6 +63,7 @@ class SessionContainer(
     val auditDao: AuditDao get() = requireDatabase().auditDao()
     val backupDao: BackupDao get() = requireDatabase().backupDao()
     val todayDao: TodayDao get() = requireDatabase().todayDao()
+    val progressDao: ProgressDao get() = requireDatabase().progressDao()
     // endregion
 
     val recordSet: RecordSet get() = RecordSet(requireDatabase())
@@ -89,6 +92,9 @@ class SessionContainer(
 
     /** Činjenice za "Danas" iz jedne read transakcije (T060). */
     val todayReader: TodayReader get() = TodayReader(requireDatabase())
+
+    /** Statistika za tab Napredak iz jedne read transakcije (T066). */
+    val progressReader: ProgressReader get() = ProgressReader(requireDatabase())
 
     /** Prelazi stanja koji zavise od datuma, pre čitanja "Danas" (T060). */
     val stateReconciler: StateReconciler get() = StateReconciler(requireDatabase())

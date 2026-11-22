@@ -17,6 +17,7 @@ import dev.trening.data.db.dao.InjuryDao
 import dev.trening.data.db.dao.MacrocycleDao
 import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
+import dev.trening.data.db.dao.ProgressDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
@@ -133,6 +134,8 @@ abstract class TreningDatabase : RoomDatabase() {
     abstract fun backupDao(): BackupDao
 
     abstract fun todayDao(): TodayDao
+
+    abstract fun progressDao(): ProgressDao
 
     companion object {
         /** Room verzija; do T088 ostaje 1 (D106). */

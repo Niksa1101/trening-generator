@@ -33,6 +33,7 @@ import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.kljuc.KljucNevazi
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.napredak.NAPREDAK_SCREEN_TAG
 import dev.trening.app.feature.napredak.Napredak
 import dev.trening.app.feature.plan.Plan
 import dev.trening.app.feature.plan.PlanCycle
@@ -165,6 +166,7 @@ class AppNavigationTest {
             "Restore" -> RESTORE_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
             "Danas" -> DANAS_SCREEN_TAG
+            "Napredak" -> NAPREDAK_SCREEN_TAG
             else -> placeholderTag(name)
         }
 

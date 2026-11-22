@@ -1,5 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Feature Napredak (T066). Ključevi imaju prefiks feature-a. -->
+<!-- Feature Napredak (T066). Ključevi imaju prefiks feature-a. Dinamički redovi su u NapredakText. -->
 <resources>
     <string name="napredak_title">Napredak</string>
+    <string name="napredak_loading">Učitavam…</string>
+    <string name="napredak_error_title">Napredak se nije učitao</string>
+    <string name="napredak_error_body">Podaci trenutno nisu dostupni. Pokušaj ponovo.</string>
+    <string name="napredak_retry">Pokušaj ponovo</string>
+    <string name="napredak_empty_title">Još nema podataka za napredak</string>
+    <string name="napredak_empty_body">Rezultati testova, bol, serije i dodatne vežbe pojaviće se ovde kad ih uneseš. Prikazuju se samo uporedivi podaci.</string>
+    <string name="napredak_intro">Prikazuju se samo uporedivi podaci: isti test, uslovi i protokol. Procena nije rekord, a datumi oporavka se ne predviđaju.</string>
+    <string name="napredak_show_all">Prikaži sve (%1$d)</string>
+    <string name="napredak_show_less">Prikaži manje</string>
+
+    <string name="napredak_tests_title">Rezultati testova</string>
+    <string name="napredak_tests_hint">Svaki protokol i beep interval je poseban niz. Nikad se ne sabiraju u jedan rekord.</string>
+    <string name="napredak_tests_none">Još nema zaključanih rezultata testova.</string>
+    <string name="napredak_tests_new_reference">Promena uslova je nova referenca: ranije vrednosti se ne porede.</string>
+
+    <string name="napredak_tm_title">Training max</string>
+    <string name="napredak_tm_hint">Training max je konzervativna baza plana. Nije rezultat testa i nije rekord.</string>
+    <string name="napredak_tm_history">Istorija: %1$s</string>
+    <string name="napredak_tm_none">Još nema potvrđenog training maxa.</string>
+
+    <string name="napredak_body_title">Bol i tolerisano opterećenje</string>
+    <string name="napredak_body_hint">Bezbolna doza je referenca, ne donja granica. Nedostatak unosa nije dokaz oporavka.</string>
+    <string name="napredak_pain_none">Još nema unosa bola.</string>
+    <string name="napredak_tolerated_title">Tolerisano opterećenje: %1$s</string>
+    <string name="napredak_tolerated_none">Još nema zabeleženog tolerisanog opterećenja.</string>
+
+    <string name="napredak_volume_title">Volumen i gustina po porodici</string>
+    <string name="napredak_volume_hint">Početno je prvobitni plan, prilagođeno je plan koji je važio, urađeno je ono što si odradio. Gustina je prosečna planirana pauza po seriji.</string>
+    <string name="napredak_volume_none">Još nema nedelja sa serijama.</string>
+    <string name="napredak_volume_cycle">Ciklus %1$d · %2$s</string>
+    <string name="napredak_volume_cycle_selected">Izabrano</string>
+    <string name="napredak_volume_baseline">Početno: %1$s</string>
+    <string name="napredak_volume_adjusted">Prilagođeno: %1$s</string>
+    <string name="napredak_volume_actual">Urađeno: %1$s</string>
+    <string name="napredak_week_in_progress">U toku</string>
+    <string name="napredak_week_changed">Plan prilagođen</string>
+
+    <string name="napredak_accessory_title">Dodatne vežbe</string>
+    <string name="napredak_accessory_hint">Težina, ponavljanja i RIR po istim uslovima izvođenja (varijanta, guma, oslonac).</string>
+    <string name="napredak_accessory_none">Još nema urađenih dodatnih vežbi.</string>
+
+    <string name="napredak_priority_title">Nedelje po prioritetima</string>
+    <string name="napredak_priority_hint">Nedelja razvoja se broji kad je u njoj završen ili delimično završen bar jedan trening.</string>
+    <string name="napredak_priority_none">Još nema ciklusa.</string>
+
+    <string name="napredak_trend_up">Veće</string>
+    <string name="napredak_trend_same">Isto</string>
+    <string name="napredak_trend_down">Manje</string>
+    <string name="napredak_badge_new_reference">Nova referenca</string>
+    <string name="napredak_badge_stagnation">Bez promene</string>
+    <string name="napredak_badge_estimate">Procena</string>
 </resources>

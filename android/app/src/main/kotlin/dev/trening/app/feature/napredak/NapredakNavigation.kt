@@ -14,7 +14,7 @@ data object Napredak : AppRoute
 
 /**
  * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T066)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
+ * menja ekran i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
  * `buildAppGraph` samo ako mora u drugi graf).
  */
 fun NavGraphBuilder.napredakDestinations(context: FeatureContext) {
