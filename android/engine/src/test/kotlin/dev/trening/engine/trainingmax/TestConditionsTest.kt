@@ -20,7 +20,10 @@ class TestConditionsTest {
     @Test
     fun `kljuc ima fiksan oblik i verziju protokola`() {
         assertEquals("v1|Z|max|zgib|continuous|-|-|-", key())
-        assertEquals("v1|Z|max|zgib|paused|30X0|crvena|40", key(paused = true, tempo = " 30X0 ", band = " Crvena ", support = 40))
+        assertEquals(
+            "v1|Z|max|zgib|paused|30X0|crvena|40",
+            key(paused = true, tempo = " 30X0 ", band = " Crvena ", support = 40),
+        )
     }
 
     @Test

@@ -113,4 +113,5 @@
     <string name="trening_timer_running">Tajmer u toku: %1$s</string>
     <string name="trening_timer_show">Prikaži tajmer</string>
     <string name="trening_beep_result">Beep test: poslednji završeni nivo je %1$d. Upiši ga u rezultate testa.</string>
+    <string name="trening_beep_result_saved">Beep test: poslednji završeni nivo je %1$d. Upisan je u rezultate testa; ispravka je na ekranu testa.</string>
 </resources>

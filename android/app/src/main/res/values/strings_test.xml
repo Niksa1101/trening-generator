@@ -2,4 +2,95 @@
 <!-- Feature TestDan (T063, T082). Ključevi imaju prefiks feature-a. -->
 <resources>
     <string name="test_dan_title">Test</string>
+
+    <!-- Učitavanje, prazna stanja i greške -->
+    <string name="test_dan_loading">Učitavam test…</string>
+    <string name="test_dan_no_battery_title">Za ovaj dan nema testova</string>
+    <string name="test_dan_no_battery_body">Izabrani datum nije u test nedelji. Testovi se pojavljuju u danima test nedelje.</string>
+    <string name="test_dan_problem_title">Test nedelja se ne može prikazati</string>
+    <string name="test_dan_problem_body">Raspored ne dozvoljava test nedelju (potrebni su upper dani, bez dva dana vuče zaredom). Proveri raspored u Podešavanjima.</string>
+    <string name="test_dan_error_title">Test nije moguće učitati</string>
+    <string name="test_dan_error_body">Podaci na telefonu nisu izgubljeni. Pokušaj ponovo.</string>
+    <string name="test_dan_retry">Pokušaj ponovo</string>
+
+    <!-- Poruke -->
+    <string name="test_dan_message_locked">Rezultati su zaključani i više se ne menjaju.</string>
+    <string name="test_dan_message_invalid">Unos nije potpun. Proveri broj i, za submaksimalni test, ostatak u rezervi.</string>
+    <string name="test_dan_message_failed">Upis nije uspeo. Pokušaj ponovo.</string>
+    <string name="test_dan_message_beep_failed">Beep test nije mogao da se pokrene. Pokušaj ponovo ili upiši nivo ručno.</string>
+    <string name="test_dan_message_mass_invalid">Masa mora biti između 30 i 250 kg.</string>
+    <string name="test_dan_message_dismiss">Zatvori poruku</string>
+
+    <!-- Gornja traka i zaglavlje -->
+    <string name="test_dan_top_back">Nazad</string>
+    <string name="test_dan_top_safety">Prijavi bol</string>
+    <string name="test_dan_status_planned">Planirano</string>
+    <string name="test_dan_status_in_progress">U toku</string>
+    <string name="test_dan_status_locked">Zaključano</string>
+    <string name="test_dan_status_cancelled">Otkazano</string>
+    <string name="test_dan_kind_initial">Test nedelja</string>
+    <string name="test_dan_kind_retest">Retest</string>
+    <string name="test_dan_kind_partial_retest">Delimičan retest</string>
+    <string name="test_dan_kind_calibration">Kalibracija</string>
+    <string name="test_dan_day_number">Dan %1$d od 7</string>
+    <string name="test_dan_progress">Uneto %1$d od %2$d testova</string>
+    <string name="test_dan_review_title">Danas nema testova</string>
+    <string name="test_dan_review_body">Proveri rezultate cele nedelje. Mogu da se menjaju dok nisu zaključani.</string>
+    <string name="test_dan_locked_title">Rezultati su zaključani</string>
+    <string name="test_dan_locked_body">Test zapisi se više ne menjaju. Greška se ispravlja revizijom training maxa.</string>
+    <string name="test_dan_elbow_title">Lakat: vuča se testira submaksimalno</string>
+    <string name="test_dan_elbow_body">Stani pre otkaza, sa bar 2 ponavljanja u rezervi, i prekini ranije pri bolu, lošoj formi ili neizvesnosti. Rezultat nije izmeren maksimum.</string>
+
+    <!-- Kartica testa -->
+    <string name="test_dan_state_todo">Čeka unos</string>
+    <string name="test_dan_state_done">Uneto</string>
+    <string name="test_dan_state_reused">Preuzeto</string>
+    <string name="test_dan_state_deferred">Odloženo</string>
+    <string name="test_dan_protocol_submax">Submaksimalno</string>
+    <string name="test_dan_protocol_beep">Beep test</string>
+    <string name="test_dan_protocol_60s">60 sekundi</string>
+    <string name="test_dan_protocol_calibration">Kalibracija</string>
+    <string name="test_dan_result_reps">Rezultat: %1$d ponavljanja</string>
+    <string name="test_dan_result_level">Poslednji završeni nivo: %1$d</string>
+    <string name="test_dan_result_rir">Ostalo u rezervi: %1$d</string>
+    <string name="test_dan_result_estimated">Procena, nije izmeren rekord: %1$d</string>
+    <string name="test_dan_result_band">Guma: %1$s</string>
+    <string name="test_dan_reused">Rezultat je preuzet iz prethodnog testa i ne ponavlja se.</string>
+    <string name="test_dan_band_title">Ispod minimuma: ponovi test sa gumom</string>
+    <string name="test_dan_band_body">Rezultat je ispod minimuma (%1$d). Ponovi test sa otpornom gumom i upiši oznaku gume (npr. crvena). Ista guma važi kroz ceo ciklus.</string>
+    <string name="test_dan_band_action">Upiši test sa gumom</string>
+    <string name="test_dan_action_enter">Upiši rezultat</string>
+    <string name="test_dan_action_edit">Izmeni rezultat</string>
+    <string name="test_dan_action_enter_for">Upiši rezultat: %1$s</string>
+    <string name="test_dan_action_edit_for">Izmeni rezultat: %1$s</string>
+    <string name="test_dan_action_beep">Pokreni beep test</string>
+    <string name="test_dan_action_beep_manual">Upiši nivo ručno</string>
+
+    <!-- List za unos -->
+    <string name="test_dan_sheet_title">Rezultat: %1$s</string>
+    <string name="test_dan_field_reps">Broj ponavljanja</string>
+    <string name="test_dan_field_level">Poslednji završeni nivo</string>
+    <string name="test_dan_field_error">Upiši ceo broj od 0 do %1$d.</string>
+    <string name="test_dan_rir_title">Koliko ti je ponavljanja ostalo u rezervi?</string>
+    <string name="test_dan_rir_low">Skoro do otkaza</string>
+    <string name="test_dan_rir_high">Mnogo u rezervi</string>
+    <string name="test_dan_rir_hint">Cilj je najmanje %1$d u rezervi. Upiši ono što stvarno osećaš.</string>
+    <string name="test_dan_field_band">Guma (oznaka, npr. crvena)</string>
+    <string name="test_dan_band_hint">Ispod minimuma (%1$d): ponovi test sa gumom i upiši njenu oznaku.</string>
+    <string name="test_dan_save">Sačuvaj</string>
+
+    <!-- Izvedene vrednosti, odloženi testovi -->
+    <string name="test_dan_derived_title">Izvedene vrednosti</string>
+    <string name="test_dan_derived_line">%1$s ≈ %2$d: izvedeno iz %3$s, nije testirano</string>
+    <string name="test_dan_derived_previous">%1$s ≈ %2$d: izvedeno iz prethodnog rezultata, nije testirano</string>
+    <string name="test_dan_deferred_title">Odloženi testovi</string>
+    <string name="test_dan_deferred_line">%1$s: odloženo. %2$s</string>
+    <string name="test_dan_not_tested">Ne testira se zbog povrede: %1$s</string>
+
+    <!-- Telesna masa -->
+    <string name="test_dan_mass_title">Telesna masa (neobavezno)</string>
+    <string name="test_dan_mass_hint">Masa utiče na rezultate. Upiši je ako je pratiš.</string>
+    <string name="test_dan_mass_field">Masa u kg</string>
+    <string name="test_dan_mass_save">Sačuvaj masu</string>
+    <string name="test_dan_mass_saved">Zabeleženo za ovaj dan: %1$s kg</string>
 </resources>

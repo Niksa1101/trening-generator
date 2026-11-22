@@ -52,6 +52,7 @@ import dev.trening.app.feature.podesavanja.Prioriteti
 import dev.trening.app.feature.podesavanja.Raspored
 import dev.trening.app.feature.podesavanja.ZvukIVibracija
 import dev.trening.app.feature.podesavanja.podesavanjaScreenTag
+import dev.trening.app.feature.test.TEST_DAN_SCREEN_TAG
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.TRENING_SCREEN_TAG
 import dev.trening.app.feature.trening.Trening
@@ -163,6 +164,7 @@ class AppNavigationTest {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
             "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji" -> podesavanjaScreenTag(name)
             "Trening" -> TRENING_SCREEN_TAG
+            "TestDan" -> TEST_DAN_SCREEN_TAG
             "Restore" -> RESTORE_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
             "Danas" -> DANAS_SCREEN_TAG

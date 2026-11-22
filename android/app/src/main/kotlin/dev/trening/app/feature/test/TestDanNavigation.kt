@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -23,8 +24,8 @@ data class TestDan(
 
 /**
  * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T063, T082)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
- * `buildAppGraph` samo ako mora u drugi graf).
+ * menja ekrane i ovu funkciju. "Prijavi bol" vodi na `PrijaviProblem` (placeholder do T079).
+ * Nova ruta feature-a se dodaje ovde (i jednom linijom u `buildAppGraph` samo ako mora u drugi graf).
  */
 fun NavGraphBuilder.testDestinations(context: FeatureContext) {
     val dependencies = TestDanDependencies(context.app, context.session)
@@ -34,6 +35,7 @@ fun NavGraphBuilder.testDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.test_dan_title),
             onBack = { context.navigator.back() },
+            onSafetyStop = { context.navigator.navigate(PrijaviProblem) },
         )
     }
 }

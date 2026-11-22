@@ -4,6 +4,7 @@ import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestComparability
 import dev.trening.engine.model.TestProtocol
+import java.util.Locale
 
 // Uslovi testa i izvedene vrednosti zapisa (PRD F19.1, F19.2; DB 3.4 `conditions_hash`, `estimated_max`,
 // `comparability`). Cista logika: bez sata i I/O-a; UI i data sloj samo upisuju ono sto vrati ovaj fajl.
@@ -44,7 +45,7 @@ fun testConditionsKey(
         exercise.code,
         if (paused) "paused" else "continuous",
         tempo?.trim()?.takeIf { it.isNotEmpty() } ?: NONE,
-        normalizeBandLabel(bandLabel)?.lowercase() ?: NONE,
+        normalizeBandLabel(bandLabel)?.lowercase(Locale.ROOT) ?: NONE,
         supportHeightCm?.toString() ?: NONE,
     ).joinToString("|")
 

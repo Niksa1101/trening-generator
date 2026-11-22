@@ -12,6 +12,7 @@ import dev.trening.app.timer.logic.perRepReferenceIndex
 import dev.trening.app.timer.logic.startEmom
 import dev.trening.app.timer.service.TimerController
 import dev.trening.engine.model.RestKind
+import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -113,9 +114,17 @@ internal class TreningTimers(
         block: BlockModel,
     ): Boolean {
         val code = block.beepTest ?: return false
+        return startBeepTest(code, day.planDayId, block.title)
+    }
+
+    /** Beep test bez plan bloka (ekran TestDan, T063): [ownerId] je dan kome tajmer pripada, [title] je natpis. */
+    suspend fun startBeepTest(
+        code: TestCode,
+        ownerId: Long,
+        title: String,
+    ): Boolean {
         val clock = BeepTest.clock(code, controller.now(), LEAD_IN_MS) ?: return false
-        val timer = BeepTimerState(newId(), day.planDayId, block.title, clock, code)
-        return startSession() && start(timer)
+        return startSession() && start(BeepTimerState(newId(), ownerId, title, clock, code))
     }
 
     suspend fun markEmomChecked(intervalIndex: Int) = controller.markEmomChecked(intervalIndex)

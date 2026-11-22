@@ -127,7 +127,11 @@ class TestObservationRepositoryTest {
     fun `beep cuva nivo bez procene`() =
         runBlocking {
             val battery = newBattery()
-            val saved = save(battery, draft(TestCode.BEEP_Z, reps = null, level = 7, protocol = TestProtocol.BEEP)).saved()
+            val saved =
+                save(
+                    battery,
+                    draft(TestCode.BEEP_Z, reps = null, level = 7, protocol = TestProtocol.BEEP),
+                ).saved()
             assertEquals(7, saved.observedLevel)
             assertNull(saved.observedReps)
             assertNull(saved.reportedRir)

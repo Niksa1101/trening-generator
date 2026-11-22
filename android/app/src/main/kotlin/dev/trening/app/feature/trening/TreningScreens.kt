@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,6 +37,7 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
 import dev.trening.app.domain.IdempotencyKeys
+import dev.trening.app.feature.test.SaveOutcome
 import dev.trening.app.format.DateFormat
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
@@ -54,6 +56,7 @@ import dev.trening.engine.model.DayType
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
+import kotlinx.coroutines.launch
 
 const val TRENING_SCREEN_TAG = "trening_screen"
 const val TRENING_SAFETY_TAG = "trening_safety"
@@ -93,11 +96,14 @@ internal fun TreningScreen(
     val presentation =
         rememberTimerPresentation(dependencies.timers, (content as? TreningContent.Ready)?.day?.planDayId)
     var beepLevel by rememberSaveable { mutableStateOf<Int?>(null) }
+    var beepSaved by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     TreningView(
         content = content,
         message = message,
         title = title,
         beepLevel = beepLevel,
+        beepSaved = beepSaved,
         timerSlot = { TimerBar(presentation) },
         callbacks =
             TreningCallbacks(
@@ -117,6 +123,7 @@ internal fun TreningScreen(
                 onStartEmom = viewModel::onStartEmom,
                 onStartBeep = {
                     beepLevel = null
+                    beepSaved = false
                     viewModel.onStartBeep(it)
                 },
             ),
@@ -127,7 +134,14 @@ internal fun TreningScreen(
         presentation = presentation,
         onSafetyStop = onSafetyStop,
         onCheckInterval = viewModel::onEmomCheck,
-        onBeepResult = { _, level -> beepLevel = level },
+        onBeepResult = { timer, level ->
+            // F2.3: poslednji zavrseni nivo se upisuje u bateriju testova automatski (ispravka je na ekranu testa).
+            beepLevel = level
+            scope.launch {
+                beepSaved =
+                    dependencies.testResults.recordBeep(route.localDate, timer.testCode, level) == SaveOutcome.SAVED
+            }
+        },
     )
 }
 
@@ -158,6 +172,7 @@ internal fun TreningView(
     callbacks: TreningCallbacks,
     modifier: Modifier = Modifier,
     beepLevel: Int? = null,
+    beepSaved: Boolean = false,
     timerSlot: @Composable () -> Unit = {},
 ) {
     Column(
@@ -193,7 +208,7 @@ internal fun TreningView(
                         )
                     },
                 )
-            is TreningContent.Ready -> DayContent(content.day, message, beepLevel, title, callbacks)
+            is TreningContent.Ready -> DayContent(content.day, message, beepLevel, beepSaved, title, callbacks)
         }
     }
 }
@@ -265,6 +280,7 @@ private fun ColumnScope.DayContent(
     day: DayModel,
     message: TreningMessage?,
     beepLevel: Int?,
+    beepSaved: Boolean,
     title: String,
     callbacks: TreningCallbacks,
 ) {
@@ -292,7 +308,10 @@ private fun ColumnScope.DayContent(
     ) {
         Header(day, title)
         message?.let { MessageBanner(it, callbacks.onDismissMessage) }
-        beepLevel?.let { TgAlert(title = stringResource(R.string.trening_beep_result, it)) }
+        beepLevel?.let {
+            val text = if (beepSaved) R.string.trening_beep_result_saved else R.string.trening_beep_result
+            TgAlert(title = stringResource(text, it))
+        }
         ClosedBanner(day)
         day.notes.forEach {
             Text(
