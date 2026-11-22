@@ -8,9 +8,21 @@ import dev.trening.app.di.SessionContainer
  * (baza, repozitorijumi) i [app] (sat, preferences), a ViewModel ih dobija kroz
  * `viewModel { ... }`. Pravi se jednom po otvorenoj sesiji (`danasDestinations`).
  *
- * Vlasnik: T060. Primer: `val nesto by lazy { NestoUseCase(session.repo, app.clock) }`.
+ * Vlasnik: T060. [loader] prvo primenjuje prelaze koji zavise od datuma, pa čita činjenice (nikad ne generiše plan).
  */
-class DanasDependencies(
+class DanasDependencies internal constructor(
     val app: AppContainer,
     val session: SessionContainer,
-)
+    private val backupOverride: BackupFactsSource?,
+) {
+    constructor(app: AppContainer, session: SessionContainer) : this(app, session, null)
+
+    internal val loader: TodayLoader by lazy {
+        TodayLoader(
+            reconciler = { session.stateReconciler },
+            reader = { session.todayReader },
+            clock = app.clock,
+            backup = backupOverride ?: PreferenceBackupFacts(app.preferences, app.clock::zone),
+        )
+    }
+}

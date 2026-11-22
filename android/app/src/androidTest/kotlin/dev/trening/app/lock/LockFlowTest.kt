@@ -13,7 +13,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dev.trening.app.MainActivity
 import dev.trening.app.R
 import dev.trening.app.TreningApp
-import dev.trening.app.ui.placeholderTag
+import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.AuditLogEntity
 import dev.trening.data.security.KeyManager
@@ -31,7 +31,7 @@ import org.junit.rules.RuleChain
 private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
 private fun dataComposablesCount(rule: ComposeTestRule): Int =
-    rule.onAllNodes(hasTestTag(placeholderTag("Danas"))).fetchSemanticsNodes().size
+    rule.onAllNodes(hasTestTag(DANAS_SCREEN_TAG)).fetchSemanticsNodes().size
 
 /** AT31 sa pravom `Activity`, lažnom sesijom i monotonim satom. */
 class AutoLockInstrumentedTest {
@@ -51,7 +51,7 @@ class AutoLockInstrumentedTest {
 
     @Test
     fun povratakPosleViseOdOpcijeZakljucavaIBezPodataka() {
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         background(awayMinutes = 6)
         composeRule.onNodeWithTag(lockScreenTag("Locked")).assertExists()
         assertEquals(0, dataComposablesCount(composeRule))
@@ -60,7 +60,7 @@ class AutoLockInstrumentedTest {
     @Test
     fun povratakPreIstekaOpcijeOstavljaAplikacijuOtvorenom() {
         background(awayMinutes = 4)
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
     }
 }
 
@@ -134,7 +134,7 @@ class RealReunlockInstrumentedTest {
             }
             val reopened = (manager.state.value as LockState.Unlocked).session
             assertEquals("test_reunlock", runBlocking { reopened.auditDao.auditLog(auditId)?.event })
-            composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+            composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         } finally {
             cleanUpRealDatabase(composeRule)
         }

@@ -1,7 +1,7 @@
 # T060 — Danas screen & state reconciler
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T017, T024, T034, T051
@@ -30,12 +30,33 @@ The home screen, filling T016's `Danas` placeholder.
 - Measure the target from PRD §2: Danas in < 1 s after unlock. Use a fixture DB with about 52 weeks of data on the emulator and record the result.
 
 ## Acceptance criteria
-- [ ] Compose tests: each of the 12 D101 rules shows the right action from a fixture DB state.
-- [ ] The reconciler is idempotent: running twice on the same day gives one transition and one audit row.
-- [ ] Banners never replace the main action.
-- [ ] Measured: Danas renders in < 1 s on the emulator with the 52-week fixture (result in completion notes).
-- [ ] The main action stays visible at `fontScale` 2.0.
-- [ ] Definition of done (README §4).
+- [x] Compose tests: each of the 12 D101 rules shows the right action from a fixture DB state.
+- [x] The reconciler is idempotent: running twice on the same day gives one transition and one audit row.
+- [x] Banners never replace the main action.
+- [x] Measured: Danas renders in < 1 s on the emulator with the 52-week fixture (result in completion notes).
+- [x] The main action stays visible at `fontScale` 2.0.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-21, branch ticket/T060-danas-screen
+
+**Built.**
+- `:data`: `db/dao/TodayDao` (upiti za Danas i uslovni upisi isteka predloga, registrovan u `TreningDatabase`), `repo/TodayReader` (`TodayState` = `TodaySnapshot` + `TodayView`, jedna `withTransaction`), `repo/TodayState` (modeli, `BackupFacts`), `tx/StateReconciler` (prelazi po datumu kroz `TransitionRunner`, ključevi `auto:…:{datum}`).
+- `:app` `feature/danas/`: `TodayLoader` (reconcile, pa read, pa `resolveNextAction`; nikad ne generiše plan), `DanasViewModel`, `DanasScreens` (dugme 56dp zakucano uz dno, baneri iznad kartice akcije, kartice ciklusa, dana i današnje promene), `DanasDestination` (akcija i baner na rutu ili tab; jedino mesto koje menjaju T059/T080/T079 kad zamene placeholdere), `DanasText`, `strings_danas.xml`; `SessionContainer.todayReader` i `.stateReconciler`.
+- Backup činjenice se čitaju iz `AppPreferences` (`PreferenceBackupFacts`), pa baneri za backup rade; T069 dopunjuje poruke i dugmad.
+- Stari testovi koji su tražili placeholder `Danas` (`MainActivityDeepLinkTest`, `MainActivitySecurityTest`, `AppNavigationTest`, `MainActivityTest`, `LockFlowTest`) sada traže `DANAS_SCREEN_TAG`.
+
+**Merenje (AC 4).** Emulator `Pixel_9_Pro_XL`, prava SQLCipher baza sa podacima za 52 nedelje (4 ciklusa, ~455 dana plana, ~5k blokova i stavki, ~200 završenih sesija i check-in-ova, 28 unosa bola lakta), `DanasPerformanceInstrumentedTest`: otvaranje baze 16-29 ms, prvi prikaz glavne akcije posle već komponovanog zaključanog ekrana 406-508 ms, ukupno **422 i 538 ms** (cilj < 1 s). Toplo ponovno učitavanje 14-32 ms. Hladan Compose bez prethodnog ekrana (prvi pokušaj) je trajao ~1,5 s; u aplikaciji je ekran za zaključavanje već komponovan, pa to nije slučaj posle otključavanja.
+
+**Odluke:** D187 (vidi DECISIONS.md): tumačenje činjenica, korake reconcilera, rute i merenje.
+
+**Odstupanja / napomene.**
+- Baneri backupa su povezani odmah (ticket ih je ostavio za T069), jer su činjenice već u preferences-ima.
+- Predlozi TM i dodatne vežbe nemaju `based_on_version`, pa ih reconciler ne ističe.
+- Potvrda predloga vodi na tab Plan dok T059 ne doda svoj ekran; "Jutarnji unos bola" i faza lakta vode na `Lakat` (placeholder do T080).
+- `retesting` se ulazi datumom (retest nedelja) sa spremnošću `standard`; dnevna provera spremnosti ostaje na danu testa (T063).
+
+**Follow-ups.** T059: zameniti rutu za `CONFIRM_PROPOSAL` u `DanasDestination.kt`. T069: dopuniti backup banere. T080/T079: rute `Lakat`/`PrijaviProblem`. T063/T082/T086/T087: kraj testa se prepoznaje po zaključanoj bateriji ciklusa (`initial_battery_id` / `retest_battery_id`).
+
+**How to verify (iz `android/`).** `./gradlew preCommit`; `./gradlew :data:testDebugUnitTest --tests "dev.trening.data.repo.TodayReaderTest" --tests "dev.trening.data.tx.StateReconcilerTest"`; `./gradlew :app:testDebugUnitTest --tests "dev.trening.app.feature.danas.*"` (12 pravila D101, baneri, fontScale 2.0, reconciler kroz ekran); emulator: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.trening.app.feature.danas.DanasPerformanceInstrumentedTest`, rezultat u `adb logcat -s DanasPerf`.
+

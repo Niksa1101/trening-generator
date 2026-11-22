@@ -14,7 +14,7 @@ data object Danas : AppRoute
 
 /**
  * Destinacije feature-a; registruje ih `buildAppGraph` (`nav/AppShell.kt`). Vlasnik (T060)
- * menja placeholder ekrane i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
+ * menja ekran i ovu funkciju. Nova ruta feature-a se dodaje ovde (i jednom linijom u
  * `buildAppGraph` samo ako mora u drugi graf).
  */
 fun NavGraphBuilder.danasDestinations(context: FeatureContext) {
@@ -23,6 +23,12 @@ fun NavGraphBuilder.danasDestinations(context: FeatureContext) {
         DanasScreen(
             dependencies = dependencies,
             title = stringResource(R.string.danas_title),
+            onOpen = { destination ->
+                when (destination) {
+                    is DanasDestination.Route -> context.navigator.navigate(destination.route)
+                    is DanasDestination.Tab -> context.navigator.openTab(destination.tab)
+                }
+            },
         )
     }
 }

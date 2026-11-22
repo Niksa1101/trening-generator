@@ -2,8 +2,8 @@ package dev.trening.app
 
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.lock.UnlockedContainerRule
-import dev.trening.app.ui.placeholderTag
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -17,6 +17,6 @@ class MainActivityTest {
 
     @Test
     fun startsOnDanasWhenUnlocked() {
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
     }
 }

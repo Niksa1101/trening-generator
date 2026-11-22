@@ -1,0 +1,387 @@
+package dev.trening.app.feature.danas
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
+import dev.trening.app.di.AppContainer
+import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.Backup
+import dev.trening.app.feature.checkin.CheckIn
+import dev.trening.app.feature.checkin.PostWorkout
+import dev.trening.app.feature.evaluacija.Evaluacija
+import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.test.TestDan
+import dev.trening.app.feature.trening.Trening
+import dev.trening.app.feature.wizard.Wizard
+import dev.trening.app.nav.AppRoute
+import dev.trening.app.nav.TopLevelTab
+import dev.trening.app.time.FakeAppClock
+import dev.trening.data.db.TreningDatabase
+import dev.trening.data.repo.BackupFacts
+import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.AuditEntity
+import dev.trening.engine.model.CycleStatus
+import dev.trening.engine.model.DayType
+import dev.trening.engine.model.InjuryStatus
+import dev.trening.engine.model.MacrocycleStatus
+import dev.trening.engine.model.PainMoment
+import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.SessionStatus
+import dev.trening.engine.model.WeekKind
+import dev.trening.engine.model.WizardStep
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
+
+/**
+ * "Danas" iz stanja baze (T060): svako od 12 pravila D101 daje pravu akciju i pravi ekran, baneri nikad ne zamenjuju
+ * glavnu akciju, a dugme od 56dp ostaje vidljivo i na `fontScale` 2.0.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h800dp")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class DanasScreenTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var database: TreningDatabase
+    private lateinit var fixture: DanasFixture
+    private var opened: DanasDestination? = null
+    private val today = DanasFixture.today
+
+    @Before
+    fun setUp() {
+        database = TreningDatabase.inMemoryBuilder(ApplicationProvider.getApplicationContext()).build()
+        fixture = DanasFixture(database)
+    }
+
+    @After
+    fun tearDown() {
+        compose.activityRule.scenario.close()
+        database.close()
+    }
+
+    private fun arrange(block: suspend DanasFixture.() -> Unit) = runBlocking { fixture.block() }
+
+    private fun show(
+        fontScale: Float = 1f,
+        backup: BackupFacts = FRESH_BACKUP,
+    ) {
+        val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        val dependencies = DanasDependencies(app, SessionContainer(database)) { backup }
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TgTheme {
+                    DanasScreen(dependencies = dependencies, title = "Danas", onOpen = { opened = it })
+                }
+            }
+        }
+    }
+
+    private fun waitFor(
+        description: String,
+        condition: () -> Boolean,
+    ) {
+        val deadline = System.currentTimeMillis() + WAIT_MS
+        while (!condition()) {
+            compose.waitForIdle()
+            if (condition()) break
+            check(System.currentTimeMillis() < deadline) { "Isteklo vreme: $description" }
+            Thread.sleep(20)
+        }
+    }
+
+    private fun waitForText(text: String) =
+        waitFor(
+            "tekst $text",
+        ) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun isShown(text: String): Boolean =
+        compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Prikaže ekran, proveri naslov glavne akcije i tekst dugmeta, pa klikne dugme i proveri odredište. */
+    private fun expect(
+        title: String,
+        cta: String,
+        destination: DanasDestination,
+    ) {
+        show()
+        waitForText(title)
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains(cta)
+        compose.onNodeWithTag(DANAS_ACTION_TAG).performClick()
+        assertEquals(destination, opened)
+    }
+
+    private fun route(route: AppRoute) = DanasDestination.Route(route)
+
+    // --- 12 pravila D101 ---
+
+    @Test
+    fun `pravilo 1 nereseni bezbednosni dogadjaj vodi na uputstvo`() {
+        arrange {
+            world()
+            safetyEvent()
+        }
+        expect("Prekini i pročitaj uputstva", "Pročitaj uputstva", route(PrijaviProblem))
+    }
+
+    @Test
+    fun `pravilo 2 procena povrede`() {
+        arrange {
+            world()
+            injury(InjuryStatus.ASSESSMENT_REQUIRED)
+        }
+        expect("Potrebna je procena", "Počni procenu", route(Lakat))
+    }
+
+    @Test
+    fun `pravilo 3 bez makrociklusa nastavlja podesavanje od prvog koraka`() {
+        expect("Nastavi podešavanje", "Nastavi", route(Wizard(step = "goals")))
+    }
+
+    @Test
+    fun `pravilo 3 nacrt wizarda vodi na korak iz nacrta`() {
+        arrange {
+            world()
+            wizardDraft(WizardStep.STATE)
+        }
+        expect("Nastavi podešavanje", "Nastavi", route(Wizard(step = "state")))
+    }
+
+    @Test
+    fun `pravilo 4 trening u toku se nastavlja`() {
+        arrange {
+            world()
+            session(SessionStatus.IN_PROGRESS)
+        }
+        expect("Nastavi trening", "Nastavi trening", route(Trening(today)))
+    }
+
+    @Test
+    fun `pravilo 5 otvoren predlog ima prednost nad treningom`() {
+        arrange {
+            world()
+            planProposal()
+        }
+        expect("Potvrdi predlog", "Pogledaj predlog", DanasDestination.Tab(TopLevelTab.PLAN))
+    }
+
+    @Test
+    fun `pravilo 6 lakat rezim bez jutarnjeg unosa bola`() {
+        arrange {
+            world()
+            injury()
+            session(SessionStatus.COMPLETED, today.minusDays(1))
+        }
+        expect("Upiši jutarnji bol", "Upiši bol", route(Lakat))
+    }
+
+    @Test
+    fun `pravilo 7 dan treninga bez provere stanja`() {
+        arrange { world() }
+        expect("Proveri stanje pre treninga", "Proveri stanje", route(CheckIn))
+    }
+
+    @Test
+    fun `pravilo 8 dan testa sa proverom stanja vodi na test`() {
+        arrange {
+            world(cycleStatus = CycleStatus.TESTING, dayType = DayType.TEST)
+            checkIn()
+        }
+        expect("Danas su testovi", "Počni testove", route(TestDan(today)))
+    }
+
+    @Test
+    fun `pravilo 9 dan treninga sa proverom stanja nudi pocetak treninga`() {
+        arrange {
+            world()
+            checkIn()
+        }
+        expect("Počni trening: gornji deo", "Počni trening", route(Trening(today)))
+    }
+
+    @Test
+    fun `pravilo 10 zavrsen trening bez unosa posle treninga`() {
+        arrange {
+            world()
+            checkIn()
+            session(SessionStatus.COMPLETED)
+        }
+        expect("Upiši kako je prošlo", "Upiši", route(PostWorkout(today)))
+    }
+
+    @Test
+    fun `pravilo 11 retest nedelja vodi na prvi dan testa`() {
+        arrange {
+            world(cycleStatus = CycleStatus.RETESTING, dayType = DayType.ODMOR, weekKind = WeekKind.RETEST)
+            addDay(today.plusDays(1), DayType.TEST)
+        }
+        expect("Vreme je za retest", "Počni retest", route(TestDan(today.plusDays(1))))
+    }
+
+    @Test
+    fun `pravilo 11 zavrsen ciklus vodi na evaluaciju`() {
+        arrange { world(cycleStatus = CycleStatus.COMPLETED, dayType = DayType.ODMOR) }
+        expect("Kraj ciklusa: pregled", "Pogledaj rezultate", route(Evaluacija(1)))
+    }
+
+    @Test
+    fun `pravilo 11 makrociklus u pregledu vodi na evaluaciju`() {
+        arrange {
+            world(
+                macrocycleStatus = MacrocycleStatus.REVIEW,
+                cycleStatus = CycleStatus.COMPLETED,
+                dayType = DayType.ODMOR,
+            )
+        }
+        expect("Kraj ciklusa: pregled", "Pogledaj rezultate", route(Evaluacija(1)))
+    }
+
+    @Test
+    fun `pravilo 12 dan odmora pokazuje odmor i sledeci trening`() {
+        arrange {
+            world(dayType = DayType.ODMOR)
+            addDay(today.plusDays(2), DayType.UPPER)
+        }
+        show()
+        waitForText("Danas je odmor")
+        waitForText("Sledeći trening: sre 18. nov.")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertTextContains("Pogledaj plan").performClick()
+        assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), opened)
+        assertTrue(isShown("Odmor"))
+    }
+
+    // --- prikaz ---
+
+    @Test
+    fun `cilj, faza i ocekivano trajanje ciklusa su na ekranu`() {
+        arrange { world() }
+        show()
+        waitForText("Povećanje maxa · Zimski")
+        waitForText("Faza: Trening")
+        waitForText("Nedelja 1")
+        waitForText("Do kraja ciklusa: oko 5 nedelja (do 21. dec)")
+    }
+
+    @Test
+    fun `promena dana sa razlogom i brojem serija`() {
+        arrange {
+            world()
+            checkIn()
+            val session = session(SessionStatus.READY)
+            adjustment(ReasonCode.READINESS_YELLOW_SINGLE, session)
+        }
+        show()
+        waitForText("Danas manje serija zbog umora")
+        waitForText("Plan za danas je promenjen.")
+        compose.onNodeWithTag(DANAS_CHANGE_TAG).assertIsDisplayed()
+    }
+
+    // --- baneri i velicina fonta ---
+
+    private fun arrangeAllBanners() =
+        arrange {
+            world()
+            val injury = injury()
+            painLog(today, PainMoment.PRE_TRENINGA, 5, injury)
+            val session = session(SessionStatus.PLANNED)
+            adjustment(ReasonCode.READINESS_YELLOW_SINGLE, session)
+        }
+
+    @Test
+    fun `baneri se prikazuju iznad akcije i nikad je ne zamenjuju`() {
+        arrangeAllBanners()
+        show(backup = BackupFacts(lastSuccess = today.minusDays(40), lastAttemptFailed = true))
+        waitForText("Proveri stanje pre treninga")
+        waitForText("Backup nije uspeo")
+        waitForText("Nisi pravio backup duže od 14 dana")
+        waitForText("Upozorenje za lakat")
+        waitForText("Plan za danas je promenjen.")
+        compose.onNodeWithTag(DANAS_BANNERS_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains("Proveri stanje")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).performClick()
+        assertEquals(route(CheckIn), opened)
+    }
+
+    @Test
+    fun `dugme banera vodi na ekran koji resava upozorenje`() {
+        arrangeAllBanners()
+        show(backup = BackupFacts(lastSuccess = today.minusDays(40), lastAttemptFailed = true))
+        waitForText("Backup nije uspeo")
+        compose.onAllNodes(hasText("Napravi backup")).onFirst().performClick()
+        assertEquals(route(Backup), opened)
+    }
+
+    @Test
+    fun `glavna akcija je vidljiva i visoka najmanje 56dp na fontScale 2`() {
+        arrangeAllBanners()
+        show(fontScale = 2f, backup = BackupFacts(lastSuccess = today.minusDays(40), lastAttemptFailed = true))
+        waitForText("Proveri stanje pre treninga")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+    }
+
+    @Test
+    fun `dugme od 56dp i na obicnoj velicini fonta`() {
+        arrange { world() }
+        show()
+        waitForText("Proveri stanje pre treninga")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertHeightIsAtLeast(56.dp)
+    }
+
+    // --- reconciler kroz ekran ---
+
+    @Test
+    fun `planirani deload dan prebacuje ciklus u deload pre prikaza, ponovno ucitavanje ne dupla prelaz`() {
+        arrange { world(weekKind = WeekKind.DELOAD) }
+        show()
+        waitForText("Faza: Deload")
+        val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        val dependencies = DanasDependencies(app, SessionContainer(database)) { FRESH_BACKUP }
+        runBlocking {
+            dependencies.loader.load()
+            dependencies.loader.load()
+        }
+        val rows = runBlocking { database.auditDao().recentStateTransitions(10) }
+        assertEquals(1, rows.size)
+        assertEquals(AuditEntity.CYCLE, rows.single().entityType)
+        assertEquals(CYCLE_ID, rows.single().entityId)
+    }
+
+    @Test
+    fun `greska pri citanju pokazuje poruku sa dugmetom za ponovni pokusaj`() {
+        compose.setContent {
+            TgTheme { DanasView(content = DanasContent.Failed, title = "Danas", onOpen = {}, onRetry = {}) }
+        }
+        compose.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
+        waitForText("Danas se nije učitao")
+        waitForText("Pokušaj ponovo")
+    }
+
+    private companion object {
+        const val WAIT_MS = 15_000L
+        const val CYCLE_ID = 1L
+        val FRESH_BACKUP = BackupFacts(lastSuccess = LocalDate.of(2026, 11, 14), lastAttemptFailed = false)
+    }
+}

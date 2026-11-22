@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Feature Danas (T060). Ključevi imaju prefiks feature-a. -->
+<!-- Feature Danas (T060). Ključevi imaju prefiks feature-a. Tekst akcija i banera je u format/NextActionText. -->
 <resources>
     <string name="danas_title">Danas</string>
+    <string name="danas_loading">Učitavam…</string>
+    <string name="danas_error_title">Danas se nije učitao</string>
+    <string name="danas_error_body">Podaci trenutno nisu dostupni. Pokušaj ponovo.</string>
+    <string name="danas_retry">Pokušaj ponovo</string>
+    <string name="danas_next_step">Sledeći korak</string>
+    <string name="danas_banner_open">Otvori</string>
+    <string name="danas_cycle_title">Cilj ciklusa</string>
+    <string name="danas_cycle_phase">Faza: %1$s</string>
+    <string name="danas_cycle_week">Nedelja %1$d</string>
+    <string name="danas_cycle_remaining">Do kraja ciklusa: oko %1$s (do %2$s)</string>
+    <string name="danas_cycle_ends_today">Ciklus se završava danas.</string>
+    <string name="danas_cycle_past_end">Planirani kraj ciklusa je prošao (%1$s).</string>
+    <string name="danas_day_title">Današnji dan</string>
+    <string name="danas_change_title">Današnja promena</string>
+    <string name="danas_phase_proposed">Predloženo</string>
+    <string name="danas_phase_testing">Testiranje</string>
+    <string name="danas_phase_calibrating">Kalibracija</string>
+    <string name="danas_phase_training">Trening</string>
+    <string name="danas_phase_deload">Deload</string>
+    <string name="danas_phase_taper">Taper</string>
+    <string name="danas_phase_retesting">Retest</string>
+    <string name="danas_phase_bridge">Prelazna faza</string>
+    <string name="danas_phase_paused">Pauza</string>
+    <string name="danas_phase_assessment">Potrebna procena</string>
+    <string name="danas_phase_completed">Završen</string>
+    <string name="danas_phase_aborted">Prekinut</string>
+    <string name="danas_phase_discarded">Odbačen</string>
 </resources>

@@ -1,0 +1,91 @@
+package dev.trening.app.feature.danas
+
+import dev.trening.app.feature.backup.Backup
+import dev.trening.app.feature.checkin.CheckIn
+import dev.trening.app.feature.checkin.PostWorkout
+import dev.trening.app.feature.evaluacija.Evaluacija
+import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.plan.PlanDay
+import dev.trening.app.feature.test.TestDan
+import dev.trening.app.feature.trening.Trening
+import dev.trening.app.feature.wizard.Wizard
+import dev.trening.app.nav.AppRoute
+import dev.trening.app.nav.TopLevelTab
+import dev.trening.data.repo.TodayView
+import dev.trening.engine.model.WizardStep
+import dev.trening.engine.model.fromCode
+import dev.trening.engine.today.BannerKind
+import dev.trening.engine.today.NextAction
+import dev.trening.engine.today.NextActionArgs
+import dev.trening.engine.today.NextActionKind
+
+/** Kuda vodi dugme na "Danas": ruta ili tab donje trake. */
+internal sealed interface DanasDestination {
+    data class Route(
+        val route: AppRoute,
+    ) : DanasDestination
+
+    data class Tab(
+        val tab: TopLevelTab,
+    ) : DanasDestination
+}
+
+private const val PROPOSAL_PHASE_DECISION = "phase_decision"
+private const val PROPOSAL_RECOVERY_PHASE = "recovery_phase"
+
+/**
+ * Ekran za glavnu akciju (D101). Ekrani koji još ne postoje su placeholderi iz T016 pod istom rutom, pa se
+ * ovde menja samo ruta kad ih tiket oblasti zameni (npr. potvrda predloga u T059, bol u T080).
+ */
+internal fun actionDestination(
+    action: NextAction,
+    view: TodayView,
+): DanasDestination {
+    val today = view.date
+    return when (action.kind) {
+        NextActionKind.SAFETY_INSTRUCTIONS -> route(PrijaviProblem)
+        NextActionKind.ASSESSMENT_REQUIRED -> route(Lakat)
+        NextActionKind.CONTINUE_SETUP -> route(Wizard(step = setupStep(action)))
+        NextActionKind.CONTINUE_SESSION, NextActionKind.START_SESSION -> route(Trening(today))
+        NextActionKind.CONFIRM_PROPOSAL -> proposal(action.args[NextActionArgs.PROPOSAL_KIND])
+        NextActionKind.MORNING_PAIN_LOG -> route(Lakat)
+        NextActionKind.READINESS_CHECK -> route(CheckIn)
+        NextActionKind.TEST -> route(TestDan(today))
+        NextActionKind.POST_WORKOUT -> route(PostWorkout(today))
+        NextActionKind.RETEST_OR_EVALUATION -> retestOrEvaluation(action, view)
+        NextActionKind.REST -> DanasDestination.Tab(TopLevelTab.PLAN)
+    }
+}
+
+/** Dugme banera vodi na ekran koji rešava upozorenje. */
+internal fun bannerDestination(
+    kind: BannerKind,
+    view: TodayView,
+): DanasDestination =
+    when (kind) {
+        BannerKind.BACKUP_FAILED, BannerKind.BACKUP_OVERDUE -> route(Backup)
+        BannerKind.ELBOW_WARNING -> route(Lakat)
+        BannerKind.PLAN_CHANGED -> route(PlanDay(view.date.toString(), view.cycle?.id ?: 0))
+    }
+
+private fun route(route: AppRoute): DanasDestination = DanasDestination.Route(route)
+
+private fun setupStep(action: NextAction): String =
+    action.args[NextActionArgs.STEP]?.takeIf { fromCode<WizardStep>(it) != null } ?: WizardStep.GOALS.code
+
+private fun proposal(kind: String?): DanasDestination =
+    when (kind) {
+        PROPOSAL_PHASE_DECISION, PROPOSAL_RECOVERY_PHASE -> route(Lakat)
+        else -> DanasDestination.Tab(TopLevelTab.PLAN)
+    }
+
+private fun retestOrEvaluation(
+    action: NextAction,
+    view: TodayView,
+): DanasDestination {
+    if (action.args[NextActionArgs.MODE] == NextActionArgs.MODE_RETEST) {
+        return route(TestDan(view.nextTestDate ?: view.date))
+    }
+    return view.evaluationCycleId?.let { route(Evaluacija(it)) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
+}

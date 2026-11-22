@@ -3,10 +3,10 @@ package dev.trening.app
 import android.view.WindowManager
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.lock.UnlockedAppRule
 import dev.trening.app.nav.TopLevelTab
 import dev.trening.app.nav.bottomBarTabTag
-import dev.trening.app.ui.placeholderTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -37,7 +37,7 @@ class MainActivitySecurityTest {
 
     @Test
     fun startPrikazujeDanasSaDonjomTrakom() {
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         TopLevelTab.entries.forEach { composeRule.onNodeWithTag(bottomBarTabTag(it)).assertExists() }
         assertFalse(composeRule.activity.isFinishing)
     }

@@ -16,7 +16,10 @@ import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
+
+import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.WizardDraftRepository
+import dev.trening.data.tx.StateReconciler
 import dev.trening.data.tx.TransitionRunner
 import java.time.Instant
 
@@ -78,6 +81,12 @@ class SessionContainer(
 
     /** Predlog, potvrda i odbijanje revizije plana (T059); use case-ovi su u `domain/revision/`. */
     val planRevisionRepository: PlanRevisionRepository get() = PlanRevisionRepository(requireDatabase())
+
+    /** Činjenice za "Danas" iz jedne read transakcije (T060). */
+    val todayReader: TodayReader get() = TodayReader(requireDatabase())
+
+    /** Prelazi stanja koji zavise od datuma, pre čitanja "Danas" (T060). */
+    val stateReconciler: StateReconciler get() = StateReconciler(requireDatabase())
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)

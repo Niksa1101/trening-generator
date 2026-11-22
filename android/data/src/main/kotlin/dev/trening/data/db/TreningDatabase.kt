@@ -19,6 +19,7 @@ import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
+import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.db.entity.AccessoryProgressEntity
 import dev.trening.data.db.entity.AppMetaEntity
 import dev.trening.data.db.entity.AuditLogEntity
@@ -130,6 +131,8 @@ abstract class TreningDatabase : RoomDatabase() {
     abstract fun auditDao(): AuditDao
 
     abstract fun backupDao(): BackupDao
+
+    abstract fun todayDao(): TodayDao
 
     companion object {
         /** Room verzija; do T088 ostaje 1 (D106). */

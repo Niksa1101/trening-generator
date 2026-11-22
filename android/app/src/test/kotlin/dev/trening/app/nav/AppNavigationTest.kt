@@ -27,6 +27,7 @@ import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.feature.backup.Restore
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
+import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.danas.Danas
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.kljuc.KljucNevazi
@@ -163,6 +164,7 @@ class AppNavigationTest {
             "Trening" -> TRENING_SCREEN_TAG
             "Restore" -> RESTORE_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
+            "Danas" -> DANAS_SCREEN_TAG
             else -> placeholderTag(name)
         }
 
@@ -172,7 +174,7 @@ class AppNavigationTest {
     @Test
     fun startJeDanasSaDonjomTrakom() {
         setShell()
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
         composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.DANAS)).assertIsSelected()
     }
 
@@ -218,7 +220,7 @@ class AppNavigationTest {
         navigate(Trening(day))
         composeRule.onNodeWithText("Nazad").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -229,7 +231,7 @@ class AppNavigationTest {
         composeRule.runOnUiThread { result = navigator.back() }
         composeRule.waitForIdle()
         assertFalse(result)
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
     }
 
     @Test
@@ -259,7 +261,7 @@ class AppNavigationTest {
         composeRule.runOnUiThread { result = navigator.back() }
         composeRule.waitForIdle()
         assertTrue(result)
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertIsDisplayed()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
     }
 
     @Test

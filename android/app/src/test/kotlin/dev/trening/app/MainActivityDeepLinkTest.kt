@@ -14,6 +14,7 @@ import androidx.navigation.compose.DialogNavigator
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.kljuc.KljucNevazi
 import dev.trening.app.lock.UnlockedAppRule
 import dev.trening.app.nav.AppNavigator
@@ -68,7 +69,7 @@ class MainActivityDeepLinkTest {
     fun intentSaDeepLinkExtrasOtvaraDanasAKljucNevaziNe() {
         val controller = Robolectric.buildActivity(MainActivity::class.java, deepLinkIntent()).setup()
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         assertNoPlaceholder("KljucNevazi")
         assertNull(controller.get().intent.extras)
         assertNull(controller.get().intent.data)
@@ -83,7 +84,7 @@ class MainActivityDeepLinkTest {
         assertNull(activity.intent.extras)
         assertNull(activity.intent.data)
         assertNotNull(activity.intent.component)
-        composeRule.onNodeWithTag(placeholderTag("Danas")).assertExists()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         assertNoPlaceholder("KljucNevazi")
     }
 
