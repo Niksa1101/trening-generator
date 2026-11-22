@@ -23,13 +23,14 @@ fun buildPriorityWeeks(
     revision: MacrocycleRevisionEntity?,
 ): List<PriorityWeeks> {
     val targets =
-        revision?.let {
-            mapOf(
-                Goal.MAX to it.priorityMaxPct,
-                Goal.IZDRZLJIVOST to it.priorityIzdrzljivostPct,
-                Goal.IZGLED to it.priorityIzgledPct,
-            )
-        }.orEmpty()
+        revision
+            ?.let {
+                mapOf(
+                    Goal.MAX to it.priorityMaxPct,
+                    Goal.IZDRZLJIVOST to it.priorityIzdrzljivostPct,
+                    Goal.IZGLED to it.priorityIzgledPct,
+                )
+            }.orEmpty()
     return Goal.entries
         .map { goal ->
             val ofGoal = cycles.filter { it.cycle.goal == goal }

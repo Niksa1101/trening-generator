@@ -66,11 +66,18 @@ internal fun NapredakScreen(
     dependencies: NapredakDependencies,
     title: String,
     modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {},
     viewModel: NapredakViewModel =
         viewModel { NapredakViewModel { dependencies.reader.observe(dependencies.today()) } },
 ) {
     val content by viewModel.content.collectAsStateWithLifecycle()
-    NapredakView(content = content, title = title, onRetry = viewModel::retry, modifier = modifier)
+    NapredakView(
+        content = content,
+        title = title,
+        onRetry = viewModel::retry,
+        onOpenHistory = onOpenHistory,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -79,6 +86,7 @@ internal fun NapredakView(
     title: String,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenHistory: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -95,6 +103,13 @@ internal fun NapredakView(
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
+        )
+        // Istorija završenih ciklusa (T065) je dostupna i kad još nema podataka za statistiku.
+        TgButton(
+            text = stringResource(R.string.napredak_history_open),
+            onClick = onOpenHistory,
+            variant = TgButtonVariant.Outline,
+            modifier = Modifier.fillMaxWidth(),
         )
         when (content) {
             NapredakContent.Loading -> Muted(stringResource(R.string.napredak_loading))
@@ -265,7 +280,10 @@ private fun TrainingMaxSection(maxes: List<TrainingMaxSeries>) {
                 Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
                     RowTitle(NapredakText.trainingMaxTitle(series))
                     Text(NapredakText.trainingMaxCurrent(series), style = MaterialTheme.typography.bodyMedium)
-                    NapredakText.trainingMaxHistory(series)?.let { Muted(stringResource(R.string.napredak_tm_history, it)) }
+                    NapredakText
+                        .trainingMaxHistory(
+                            series,
+                        )?.let { Muted(stringResource(R.string.napredak_tm_history, it)) }
                     NapredakText.trainingMaxNotes(series).forEach { Muted(it) }
                 }
             }

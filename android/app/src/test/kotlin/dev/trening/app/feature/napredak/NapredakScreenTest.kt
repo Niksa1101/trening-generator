@@ -22,6 +22,7 @@ import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
+import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
@@ -32,7 +33,6 @@ import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestComparability
 import dev.trening.engine.model.TestProtocol
 import dev.trening.engine.model.TestResultStatus
-import dev.trening.designsystem.theme.TgTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -74,23 +74,31 @@ class NapredakScreenTest {
     private fun show(
         session: SessionContainer = SessionContainer(database),
         today: LocalDate = LocalDate.parse("2026-11-30"),
+        onOpenHistory: () -> Unit = {},
     ) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
         val dependencies = NapredakDependencies(app, session) { today }
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                TgTheme { NapredakScreen(dependencies = dependencies, title = "Napredak") }
+                TgTheme {
+                    NapredakScreen(
+                        dependencies = dependencies,
+                        title = "Napredak",
+                        onOpenHistory = onOpenHistory,
+                    )
+                }
             }
         }
     }
 
     private fun waitForText(text: String) {
-        compose.waitUntil(WAIT_MS) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(
+            WAIT_MS,
+        ) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun assertNoText(text: String) =
-        compose.onAllNodes(hasText(text, substring = true)).assertCountEquals(0)
+    private fun assertNoText(text: String) = compose.onAllNodes(hasText(text, substring = true)).assertCountEquals(0)
 
     private fun assertNoHorizontalScroll() =
         compose
@@ -155,6 +163,15 @@ class NapredakScreenTest {
     }
 
     @Test
+    fun istorijaSeOtvaraIzNapretka() {
+        var opened = false
+        show(onOpenHistory = { opened = true })
+        waitForText("Još nema podataka za napredak")
+        compose.onNodeWithText("Istorija ciklusa").assertIsDisplayed().performClick()
+        assertTrue(opened)
+    }
+
+    @Test
     fun neuspehCitanjaPokazujeGreskuIPonovniPokusaj() {
         show(session = SessionContainer())
         waitForText("Napredak se nije učitao")
@@ -163,7 +180,7 @@ class NapredakScreenTest {
     }
 
     @Test
-    fun AT22_pocetnoPrilagodjenoIUradjenoSuOdvojeniAKorekcijaNijeNeuspeh() {
+    fun at22PocetnoPrilagodjenoIUradjenoSuOdvojeniAKorekcijaNijeNeuspeh() {
         runBlocking { PlanScreenFixture.insert(database) }
         show()
         waitForText("Nedelja 1 · Trening")
@@ -171,7 +188,11 @@ class NapredakScreenTest {
         compose.onNodeWithText("Potisak").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Vuča").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Plan prilagođen").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText("Namerno smanjenje nije neuspeh", substring = true)).performScrollTo().assertIsDisplayed()
+        compose
+            .onNode(
+                hasText("Namerno smanjenje nije neuspeh", substring = true),
+            ).performScrollTo()
+            .assertIsDisplayed()
         assertNoText("propušteno")
         assertNoHorizontalScroll()
     }
@@ -239,7 +260,12 @@ class NapredakScreenTest {
         show()
         waitForText("Bol: lakat")
         compose.onNodeWithText("Poslednji unos: 3 od 10", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("najjači bol je manji (5 → 3 od 10)", substring = true).performScrollTo().assertIsDisplayed()
+        compose
+            .onNodeWithText(
+                "najjači bol je manji (5 → 3 od 10)",
+                substring = true,
+            ).performScrollTo()
+            .assertIsDisplayed()
         assertNoText("izlečen")
         assertNoHorizontalScroll()
     }

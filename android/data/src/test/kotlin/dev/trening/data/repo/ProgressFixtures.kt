@@ -45,7 +45,10 @@ internal class ProgressWorld(
                         MacrocycleFixtures.revision(macro, rule, 1, DecisionStatus.CONFIRMED),
                     )
                 db.macrocycleDao().setCurrentRevision(macro, 1, revision, MacrocycleFixtures.START.plusWeeks(26))
-                val cycle = db.cycleDao().insertCycle(MacrocycleFixtures.cycle(macro, revision, 1, CycleStatus.TRAINING))
+                val cycle =
+                    db.cycleDao().insertCycle(
+                        MacrocycleFixtures.cycle(macro, revision, 1, CycleStatus.TRAINING),
+                    )
                 PlanFixtures.Cycle(rule, macro, cycle)
             }
         version =

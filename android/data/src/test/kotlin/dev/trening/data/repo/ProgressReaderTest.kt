@@ -90,7 +90,9 @@ class ProgressReaderTest {
         val world = ProgressWorld(db)
         world.lockedBattery({ observation(it, TestCode.Z, reps = 10) })
         world.lockedBattery({ observation(it, TestCode.Z, reps = 30, conditions = "cond-2") })
-        world.lockedBattery({ observation(it, TestCode.B, reps = 25, method = TestProtocol.MAX_60S, protocolCode = "max_60s") })
+        world.lockedBattery(
+            { observation(it, TestCode.B, reps = 25, method = TestProtocol.MAX_60S, protocolCode = "max_60s") },
+        )
         world.lockedBattery({ observation(it, TestCode.BEEP_Z, reps = null, level = 9, method = TestProtocol.BEEP) })
         world.lockedBattery({ observation(it, TestCode.BEEP_S, reps = null, level = 14, method = TestProtocol.BEEP) })
         world.lockedBattery({ observation(it, TestCode.BEEP_P, reps = null, level = 6, method = TestProtocol.BEEP) })
@@ -98,7 +100,13 @@ class ProgressReaderTest {
         assertEquals(6, tests.size)
         val z = tests.filter { it.testCode == TestCode.Z }
         assertEquals(setOf(10, 30), z.map { it.record }.toSet())
-        assertEquals(mapOf(TestCode.BEEP_Z to 60, TestCode.BEEP_S to 30, TestCode.BEEP_P to 45), tests.filter { it.isLevel }.associate { it.testCode to it.beepIntervalSec })
+        assertEquals(
+            mapOf(TestCode.BEEP_Z to 60, TestCode.BEEP_S to 30, TestCode.BEEP_P to 45),
+            tests.filter { it.isLevel }.associate {
+                it.testCode to
+                    it.beepIntervalSec
+            },
+        )
         assertTrue(tests.filter { it.isLevel }.all { it.record != null && it.points.single().estimatedMax == null })
         assertEquals(TestProtocol.MAX_60S, tests.single { it.testCode == TestCode.B }.method)
     }
@@ -145,12 +153,26 @@ class ProgressReaderTest {
         runBlocking {
             val tests = db.testDao()
             tests.insertTrainingMaxRevision(
-                MacrocycleFixtures.trainingMax(rule, TestCode.Z, 18, DecisionStatus.CONFIRMED, LocalDate.parse("2026-11-16")),
+                MacrocycleFixtures.trainingMax(
+                    rule,
+                    TestCode.Z,
+                    18,
+                    DecisionStatus.CONFIRMED,
+                    LocalDate.parse("2026-11-16"),
+                ),
             )
             tests.insertTrainingMaxRevision(
-                MacrocycleFixtures.trainingMax(rule, TestCode.Z, 21, DecisionStatus.CONFIRMED, LocalDate.parse("2026-12-14")),
+                MacrocycleFixtures.trainingMax(
+                    rule,
+                    TestCode.Z,
+                    21,
+                    DecisionStatus.CONFIRMED,
+                    LocalDate.parse("2026-12-14"),
+                ),
             )
-            tests.insertTrainingMaxRevision(MacrocycleFixtures.trainingMax(rule, TestCode.Z, 40, DecisionStatus.PROPOSED))
+            tests.insertTrainingMaxRevision(
+                MacrocycleFixtures.trainingMax(rule, TestCode.Z, 40, DecisionStatus.PROPOSED),
+            )
         }
         val snapshot = read()
         val max = snapshot.trainingMaxes.single()
@@ -184,7 +206,12 @@ class ProgressReaderTest {
     @Test
     fun `AT22 baseline, adjusted i actual se razlikuju, korekcija nije neuspeh`() {
         volumeWorld()
-        val week = read().volume.single().weeks.single()
+        val week =
+            read()
+                .volume
+                .single()
+                .weeks
+                .single()
         assertEquals(4, week.baseline.getValue(Pattern.VUCA).sets)
         assertEquals(3, week.adjusted.getValue(Pattern.VUCA).sets)
         assertEquals(3, week.actual.getValue(Pattern.VUCA).sets)
@@ -210,11 +237,20 @@ class ProgressReaderTest {
     fun `nedelja koja traje ne racuna ostvarenost, buduca se ne prikazuje`() {
         volumeWorld()
         val duringWeek = runBlocking { reader.read(LocalDate.parse("2026-11-18")) }
-        val week = duringWeek.volume.single().weeks.single()
+        val week =
+            duringWeek.volume
+                .single()
+                .weeks
+                .single()
         assertTrue(week.inProgress)
         assertNull(week.actualOfAdjustedPct)
         val before = runBlocking { reader.read(LocalDate.parse("2026-11-10")) }
-        assertTrue(before.volume.single().weeks.isEmpty())
+        assertTrue(
+            before.volume
+                .single()
+                .weeks
+                .isEmpty(),
+        )
     }
 
     @Test
@@ -229,7 +265,12 @@ class ProgressReaderTest {
             listOf(BlockSpec("zgib", sets = 4, reps = 5)),
             done = mapOf(0 to 2),
         )
-        val week = read().volume.single().weeks.single()
+        val week =
+            read()
+                .volume
+                .single()
+                .weeks
+                .single()
         assertFalse(week.planChanged)
         assertEquals(50, week.actualOfAdjustedPct)
         assertEquals(1, week.sessions.partial)

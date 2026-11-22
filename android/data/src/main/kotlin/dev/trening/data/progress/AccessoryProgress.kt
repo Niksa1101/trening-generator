@@ -60,4 +60,8 @@ private fun accessoryChange(
     return AccessoryChange(AccessoryChangeKind.NONE, Trend.SAME)
 }
 
-private fun List<AccessoryPoint>.sameWork(): Boolean = all { it.loadG == first().loadG && it.avgRepsPerSet == first().avgRepsPerSet }
+private fun List<AccessoryPoint>.sameWork(): Boolean =
+    all {
+        it.loadG == first().loadG &&
+            it.avgRepsPerSet == first().avgRepsPerSet
+    }

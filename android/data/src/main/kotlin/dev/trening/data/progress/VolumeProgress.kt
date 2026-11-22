@@ -173,7 +173,11 @@ fun buildCycleVolume(
                     weekKind = week.weekKind,
                     startDate = week.startDate,
                     endDate = week.endDate,
-                    baseline = input.baselineDays.filter(inWeek).map(::plannedDayDose).merge(),
+                    baseline =
+                        input.baselineDays
+                            .filter(inWeek)
+                            .map(::plannedDayDose)
+                            .merge(),
                     adjusted = adjustedDays.map(::plannedDayDose).merge(),
                     actual =
                         snapshots

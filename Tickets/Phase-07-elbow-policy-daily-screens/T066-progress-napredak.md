@@ -1,7 +1,7 @@
 # T066 — Napredak (progress)
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T052, T054
@@ -22,12 +22,18 @@ The Napredak tab, filling T016's placeholder:
 - Progress and stagnation are shown only for comparable data; no predicted healing dates.
 
 ## Acceptance criteria
-- [ ] AT22: planned and adjusted doses differ → the stats show baseline, adjusted and actual, and the correction isn't counted as a failure.
-- [ ] No PR is derived from an estimated value (test).
-- [ ] Fixture-based tests; works at `fontScale` 2.0; colours always come with text.
-- [ ] Definition of done (README §4).
+- [x] AT22: planned and adjusted doses differ → the stats show baseline, adjusted and actual, and the correction isn't counted as a failure.
+- [x] No PR is derived from an estimated value (test).
+- [x] Fixture-based tests; works at `fontScale` 2.0; colours always come with text.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-22, branch ticket/T066-napredak
 
-_(filled in by the agent when done)_
+- Built: `:data` `ProgressDao` + `repo/ProgressReader` (one read transaction, `observe(today)`), pure logic in `:data` `progress/` (`TestProgress`, `BodyProgress`, `VolumeProgress`, `AccessoryProgress`, `PriorityProgress`, `ProgressModels`); `:app` `feature/napredak/` (`NapredakScreen`, `NapredakViewModel`, `NapredakText`, `strings_napredak.xml`), `SessionContainer.progressReader`. Entry "Istorija ciklusa" opens `Istorija` (T065).
+- Extension points: add a section by extending `ProgressSnapshot` + a `build*` function + a card in `NapredakScreens.kt`. Pass `today` through `NapredakDependencies` (test override).
+- Decisions: D190 (series grouping, PR rule, three volume layers, density, accessories, priorities).
+- Deviations: none from the docs. Density is the planned average rest per set (actual rest is not stored). Stomak/HIIT are excluded from the three families. No new Room tables (schema unchanged, only a new DAO).
+- AT22 covered by `ProgressReaderTest` (baseline 7 / adjusted 6 / actual 6 sets, 100% of adjusted, 85% of baseline) and `NapredakScreenTest`. "No PR from estimate": `ProgressReaderTest` (`rekord je najbolja posmatrana vrednost...`, `procena veca od posmatrane...`) and the screen test.
+- Follow-ups: charts/sparklines were not built (text trends only); muscle-group volume view (PRD F20.4) not included; instrumented/emulator run not needed for this ticket.
+- Verify: `cd android && ./gradlew :data:testDebugUnitTest --tests '*ProgressReaderTest*' :app:testDebugUnitTest --tests '*NapredakScreenTest*' && ./gradlew preCommit`.

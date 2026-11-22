@@ -19,8 +19,8 @@ import dev.trening.data.progress.TrainingMaxSeries
 import dev.trening.data.progress.Trend
 import dev.trening.data.progress.WeekVolume
 import dev.trening.engine.model.ExerciseCode
-import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.PainMoment
+import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.TestProtocol
 import dev.trening.engine.model.TmReason
 import dev.trening.engine.model.fromCode
@@ -82,7 +82,11 @@ internal object NapredakText {
         return "Rezultati (${unit(series)}): " + recent.joinToString(" → ")
     }
 
-    fun lastDate(series: TestSeries): String? = series.points.lastOrNull()?.date?.let(::date)
+    fun lastDate(series: TestSeries): String? =
+        series.points
+            .lastOrNull()
+            ?.date
+            ?.let(::date)
 
     fun record(series: TestSeries): String =
         when {
@@ -123,7 +127,10 @@ internal object NapredakText {
     }
 
     fun trainingMaxHistory(series: TrainingMaxSeries): String? =
-        series.points.takeIf { it.size > 1 }?.takeLast(RECENT_POINTS)?.joinToString(" → ") { it.value.toString() }
+        series.points
+            .takeIf { it.size > 1 }
+            ?.takeLast(RECENT_POINTS)
+            ?.joinToString(" → ") { it.value.toString() }
 
     fun trainingMaxNotes(series: TrainingMaxSeries): List<String> =
         listOfNotNull(
@@ -258,7 +265,12 @@ internal object NapredakText {
     }
 
     fun accessoryLoads(series: AccessorySeries): String? {
-        val loads = series.points.takeLast(RECENT_POINTS).mapNotNull { point -> point.loadG?.let { decimal(it / GRAMS_PER_KG) } }
+        val loads =
+            series.points.takeLast(RECENT_POINTS).mapNotNull { point ->
+                point.loadG?.let {
+                    decimal(it / GRAMS_PER_KG)
+                }
+            }
         return loads.takeIf { it.size > 1 }?.joinToString(" → ", prefix = "Težina (kg): ")
     }
 

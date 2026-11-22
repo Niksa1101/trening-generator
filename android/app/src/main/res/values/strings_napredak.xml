@@ -9,6 +9,7 @@
     <string name="napredak_empty_title">Još nema podataka za napredak</string>
     <string name="napredak_empty_body">Rezultati testova, bol, serije i dodatne vežbe pojaviće se ovde kad ih uneseš. Prikazuju se samo uporedivi podaci.</string>
     <string name="napredak_intro">Prikazuju se samo uporedivi podaci: isti test, uslovi i protokol. Procena nije rekord, a datumi oporavka se ne predviđaju.</string>
+    <string name="napredak_history_open">Istorija ciklusa</string>
     <string name="napredak_show_all">Prikaži sve (%1$d)</string>
     <string name="napredak_show_less">Prikaži manje</string>
 

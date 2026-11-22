@@ -24,7 +24,14 @@ data class Change(
     val from: Int,
     val to: Int,
 ) {
-    val trend: Trend get() = if (to > from) Trend.UP else if (to < from) Trend.DOWN else Trend.SAME
+    val trend: Trend get() =
+        if (to > from) {
+            Trend.UP
+        } else if (to < from) {
+            Trend.DOWN
+        } else {
+            Trend.SAME
+        }
     val delta: Int get() = to - from
 }
 

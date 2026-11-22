@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import dev.trening.app.R
+import dev.trening.app.feature.istorija.Istorija
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -23,6 +24,7 @@ fun NavGraphBuilder.napredakDestinations(context: FeatureContext) {
         NapredakScreen(
             dependencies = dependencies,
             title = stringResource(R.string.napredak_title),
+            onOpenHistory = { context.navigator.navigate(Istorija) },
         )
     }
 }
