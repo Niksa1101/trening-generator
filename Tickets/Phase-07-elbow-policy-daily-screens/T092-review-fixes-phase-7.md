@@ -1,7 +1,7 @@
 # T092 — Review fixes for phase 7 (T058–T067)
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T058, T059, T060, T061, T062, T063, T064, T065, T066, T067
@@ -49,4 +49,4 @@ Clear the tracked preparation when discarding it. On ViewModel clearance, discar
 - [ ] Definition of done (README §4), including `./gradlew preCommit`.
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-22, branch ticket/T092-review-fixes-phase-7
