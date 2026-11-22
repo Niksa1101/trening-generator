@@ -27,6 +27,7 @@ fun NavGraphBuilder.danasDestinations(context: FeatureContext) {
                 when (destination) {
                     is DanasDestination.Route -> context.navigator.navigate(destination.route)
                     is DanasDestination.Tab -> context.navigator.openTab(destination.tab)
+                    is DanasDestination.Revision -> Unit // list otvara sam ekran (DanasScreen)
                 }
             },
         )

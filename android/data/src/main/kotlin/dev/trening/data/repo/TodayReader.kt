@@ -53,6 +53,7 @@ class TodayReader(
         val testDone = planDay?.dayType == DayType.TEST && cycle != null && testBatteryLocked(cycle)
         val retestLocked = cycle?.status == CycleStatus.RETESTING && retestBatteryLocked(cycle)
         val adjustments = adjustmentsOf(planDay, session)
+        val openPlan = cycle?.let { db.planDao().openProposal(it.id) }
 
         val sessionStatus = session?.status ?: SessionStatus.COMPLETED.takeIf { testDone }
         val snapshot =
@@ -88,6 +89,7 @@ class TodayReader(
                 nextTestDate = cycle?.let { nextDay(it, on.minusDays(1), listOf(DayType.TEST)) },
                 evaluationCycleId = (cycle?.takeIf { retestLocked } ?: ended)?.id,
                 macrocyclePlannedEnd = macrocycle?.plannedEndDate ?: macrocycle?.targetEndDate,
+                openPlanVersionId = openPlan?.id,
             )
         return TodayState(snapshot, view)
     }

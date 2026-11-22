@@ -65,6 +65,8 @@ data class TodayView(
     /** Ciklus za evaluaciju: aktivan ciklus u retestu ili poslednji završen ciklus makrociklusa. */
     val evaluationCycleId: Long?,
     val macrocyclePlannedEnd: LocalDate?,
+    /** Otvoren predlog plana aktivnog ciklusa (`plan_version`); list "Potvrdi promenu" ga otvara (T059). */
+    val openPlanVersionId: Long? = null,
 )
 
 /** Rezultat jednog čitanja: činjenice za resolver i prikaz, iz iste transakcije. */

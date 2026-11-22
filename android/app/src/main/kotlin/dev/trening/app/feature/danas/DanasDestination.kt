@@ -29,14 +29,20 @@ internal sealed interface DanasDestination {
     data class Tab(
         val tab: TopLevelTab,
     ) : DanasDestination
+
+    /** List "Potvrdi promenu" (T059) za otvoren predlog plana; ekran ga otvara sam, bez rute. */
+    data class Revision(
+        val planVersionId: Long,
+    ) : DanasDestination
 }
 
 private const val PROPOSAL_PHASE_DECISION = "phase_decision"
 private const val PROPOSAL_RECOVERY_PHASE = "recovery_phase"
+private const val PROPOSAL_PLAN_VERSION = "plan_version"
 
 /**
  * Ekran za glavnu akciju (D101). Ekrani koji još ne postoje su placeholderi iz T016 pod istom rutom, pa se
- * ovde menja samo ruta kad ih tiket oblasti zameni (npr. potvrda predloga u T059, bol u T080).
+ * ovde menja samo ruta kad ih tiket oblasti zameni (npr. bol u T080); predlog plana otvara list T059 na samom ekranu.
  */
 internal fun actionDestination(
     action: NextAction,
@@ -48,7 +54,7 @@ internal fun actionDestination(
         NextActionKind.ASSESSMENT_REQUIRED -> route(Lakat)
         NextActionKind.CONTINUE_SETUP -> route(Wizard(step = setupStep(action)))
         NextActionKind.CONTINUE_SESSION, NextActionKind.START_SESSION -> route(Trening(today))
-        NextActionKind.CONFIRM_PROPOSAL -> proposal(action.args[NextActionArgs.PROPOSAL_KIND])
+        NextActionKind.CONFIRM_PROPOSAL -> proposal(action.args[NextActionArgs.PROPOSAL_KIND], view)
         NextActionKind.MORNING_PAIN_LOG -> route(Lakat)
         NextActionKind.READINESS_CHECK -> route(CheckIn)
         NextActionKind.TEST -> route(TestDan(today))
@@ -74,9 +80,14 @@ private fun route(route: AppRoute): DanasDestination = DanasDestination.Route(ro
 private fun setupStep(action: NextAction): String =
     action.args[NextActionArgs.STEP]?.takeIf { fromCode<WizardStep>(it) != null } ?: WizardStep.GOALS.code
 
-private fun proposal(kind: String?): DanasDestination =
+private fun proposal(
+    kind: String?,
+    view: TodayView,
+): DanasDestination =
     when (kind) {
         PROPOSAL_PHASE_DECISION, PROPOSAL_RECOVERY_PHASE -> route(Lakat)
+        PROPOSAL_PLAN_VERSION ->
+            view.openPlanVersionId?.let { DanasDestination.Revision(it) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
         else -> DanasDestination.Tab(TopLevelTab.PLAN)
     }
 

@@ -24,6 +24,7 @@ class DanasDestinationTest {
     private fun view(
         nextTestDate: LocalDate? = null,
         evaluationCycleId: Long? = null,
+        openPlanVersionId: Long? = null,
     ) = TodayView(
         date = today,
         cycle = null,
@@ -33,6 +34,7 @@ class DanasDestinationTest {
         nextTestDate = nextTestDate,
         evaluationCycleId = evaluationCycleId,
         macrocyclePlannedEnd = null,
+        openPlanVersionId = openPlanVersionId,
     )
 
     private fun destination(
@@ -42,16 +44,17 @@ class DanasDestinationTest {
     ) = actionDestination(NextAction(kind, args), view)
 
     @Test
-    fun `predlozi faze lakta i oporavka vode na Lakat, ostali na Plan`() {
-        fun proposal(kind: String) =
-            destination(
-                NextActionKind.CONFIRM_PROPOSAL,
-                mapOf(NextActionArgs.PROPOSAL_KIND to kind),
-            )
+    fun `predlozi faze lakta i oporavka vode na Lakat, predlog plana na list, ostali na Plan`() {
+        fun proposal(
+            kind: String,
+            view: TodayView = view(),
+        ) = destination(NextActionKind.CONFIRM_PROPOSAL, mapOf(NextActionArgs.PROPOSAL_KIND to kind), view)
 
+        assertEquals(DanasDestination.Revision(9), proposal("plan_version", view(openPlanVersionId = 9)))
+        assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal("plan_version"))
         assertEquals(DanasDestination.Route(Lakat), proposal("phase_decision"))
         assertEquals(DanasDestination.Route(Lakat), proposal("recovery_phase"))
-        listOf("plan_version", "training_max_revision", "accessory_progress", "macrocycle_revision").forEach {
+        listOf("training_max_revision", "accessory_progress", "macrocycle_revision").forEach {
             assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal(it))
         }
     }

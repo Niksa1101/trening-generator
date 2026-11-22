@@ -12,6 +12,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -22,6 +25,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.feature.revision.RevisionDependencies
+import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.ActionText
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
@@ -65,13 +70,34 @@ internal fun DanasScreen(
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val content by viewModel.content.collectAsStateWithLifecycle()
+    var sheetPlanVersion by remember { mutableStateOf<Long?>(null) }
+    val revision = remember(dependencies) { RevisionDependencies(dependencies.app, dependencies.session) }
     DanasView(
         content = content,
         title = title,
-        onOpen = onOpen,
+        onOpen = { destination ->
+            if (destination is DanasDestination.Revision) {
+                sheetPlanVersion = destination.planVersionId
+            } else {
+                onOpen(
+                    destination,
+                )
+            }
+        },
         onRetry = viewModel::refresh,
         modifier = modifier,
     )
+    sheetPlanVersion?.let { id ->
+        RevisionSheetHost(
+            dependencies = revision,
+            planVersionId = id,
+            onDismiss = { sheetPlanVersion = null },
+            onDecide = {
+                sheetPlanVersion = null
+                viewModel.refresh()
+            },
+        )
+    }
 }
 
 @Composable

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
@@ -22,6 +23,7 @@ import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.revision.REVISION_SHEET_TAG
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.Trening
 import dev.trening.app.feature.wizard.Wizard
@@ -180,12 +182,18 @@ class DanasScreenTest {
     }
 
     @Test
-    fun `pravilo 5 otvoren predlog ima prednost nad treningom`() {
+    fun `pravilo 5 otvoren predlog ima prednost nad treningom i otvara list za potvrdu`() {
         arrange {
             world()
             planProposal()
         }
-        expect("Potvrdi predlog", "Pogledaj predlog", DanasDestination.Tab(TopLevelTab.PLAN))
+        show()
+        waitForText("Potvrdi predlog")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains("Pogledaj predlog")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).performClick()
+        waitFor("list za potvrdu") {
+            compose.onAllNodes(hasTestTag(REVISION_SHEET_TAG)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     @Test

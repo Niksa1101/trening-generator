@@ -153,6 +153,7 @@ class TodayReaderTest {
             ),
             proposals,
         )
+        assertTrue(read().view.openPlanVersionId != null)
     }
 
     @Test

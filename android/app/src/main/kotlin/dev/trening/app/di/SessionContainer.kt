@@ -17,7 +17,6 @@ import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
-
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.StateReconciler

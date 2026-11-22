@@ -53,10 +53,10 @@ Claimed 2026-11-21, branch ticket/T060-danas-screen
 **Odstupanja / napomene.**
 - Baneri backupa su povezani odmah (ticket ih je ostavio za T069), jer su činjenice već u preferences-ima.
 - Predlozi TM i dodatne vežbe nemaju `based_on_version`, pa ih reconciler ne ističe.
-- Potvrda predloga vodi na tab Plan dok T059 ne doda svoj ekran; "Jutarnji unos bola" i faza lakta vode na `Lakat` (placeholder do T080).
+- `CONFIRM_PROPOSAL` za `plan_version` otvara T059 `RevisionSheetHost` na samom Danas ekranu (bez recomputer-a; po odluci se ekran osvežava), ostali predlozi (TM, dodatna vežba, makrociklus) vode na tab Plan; "Jutarnji unos bola" i faza lakta vode na `Lakat` (placeholder do T080).
 - `retesting` se ulazi datumom (retest nedelja) sa spremnošću `standard`; dnevna provera spremnosti ostaje na danu testa (T063).
 
-**Follow-ups.** T059: zameniti rutu za `CONFIRM_PROPOSAL` u `DanasDestination.kt`. T069: dopuniti backup banere. T080/T079: rute `Lakat`/`PrijaviProblem`. T063/T082/T086/T087: kraj testa se prepoznaje po zaključanoj bateriji ciklusa (`initial_battery_id` / `retest_battery_id`).
+**Follow-ups.** T080/T081/T083/T085: zameniti rutu za svoju vrstu predloga u `DanasDestination.kt` (faza lakta i oporavak vode na `Lakat`). T062: `StateReconciler` ne zatvara sesije, pa ne poziva `TimerController.endSession()`. T069: dopuniti backup banere. T080/T079: rute `Lakat`/`PrijaviProblem`. T063/T082/T086/T087: kraj testa se prepoznaje po zaključanoj bateriji ciklusa (`initial_battery_id` / `retest_battery_id`).
 
 **How to verify (iz `android/`).** `./gradlew preCommit`; `./gradlew :data:testDebugUnitTest --tests "dev.trening.data.repo.TodayReaderTest" --tests "dev.trening.data.tx.StateReconcilerTest"`; `./gradlew :app:testDebugUnitTest --tests "dev.trening.app.feature.danas.*"` (12 pravila D101, baneri, fontScale 2.0, reconciler kroz ekran); emulator: `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.trening.app.feature.danas.DanasPerformanceInstrumentedTest`, rezultat u `adb logcat -s DanasPerf`.
 
