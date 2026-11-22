@@ -4,7 +4,7 @@
 **Status:** ready-for-agent
 **Run:** PARALLEL
 **Owner:** agent
-**Blocked by:** T053, T060
+**Blocked by:** T053, T060, T092
 **Covers:** PRD F11 (Backup), F12.3–F12.6, §9; TECH §7.3–7.5, §8.5; DB §7.1; D75, D87; AT34
 
 ## What to build

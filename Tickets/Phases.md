@@ -1,11 +1,11 @@
 # Phases
 
-**12 phases, 91 tickets** (87 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
+**12 phases, 93 tickets** (89 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
 
 ## How the order works
 
-- Phases run in order 1 → 12. Every ticket's blockers are in an earlier phase, except in Phase 12, which is one chain (T086 → T087 → T088 → T089).
-- Inside a phase, all tickets can run at the same time, up to 4 agents at once.
+- Phases run in order 1 → 12. T092 follows the other Phase 7 tickets. Phase 12 runs as one chain (T086 → T087 → T093 → T088 → T089).
+- Inside a phase, eligible tickets can run at the same time, up to 4 agents at once.
 - The real gate is each ticket's `Blocked by` line. A ticket may start as soon as its blockers are merged, even if earlier phases still have open tickets. So phases overlap in practice.
 - Only **T088** runs **ALONE** (no other ticket in progress). Every other ticket is PARALLEL, because the setup tickets T001, T004, T006, T009 and T016 create the shared places up front (D105).
 - Manual tickets (👤, Owner: user) never block agent tickets.
@@ -20,13 +20,13 @@
 | 4 | Engine logic, data areas & lock | 17 | T020–T036 | A0, A1, A2, S0, S1 |
 | 5 | Safety engine & schema freeze | 9 | T037–T045 | A1, A2, S0, S1 |
 | 6 | Adaptation engine & app plumbing | 12 | T046–T057 | A1, A2, S1, S2, S3 |
-| 7 | Elbow policy & daily screens | 10 | T058–T067 | A1, A2, S1 |
+| 7 | Elbow policy & daily screens | 11 | T058–T067, T092 | A1, A2, S1 |
 | 8 | Legacy generator & resilience | 5 | T068–T072 | A1, A2, S2 |
 | 9 | Week builder & onboarding | 5 | T073–T077 | A1, S0, S1, S2 |
 | 10 | Plan generation & injury flows | 4 | T078–T081 | A2, S0, S1 |
 | 11 | Test week, training max, reminders, accessories | 4 | T082–T085 | A2, S2, S3 |
-| 12 | Cycle closure & release | 4 | T086–T089 | S1, S2, release |
-| | **Total** | **91** | | |
+| 12 | Cycle closure & release | 5 | T086–T089, T093 | S1, S2, release |
+| | **Total** | **93** | | |
 
 ## Phase by phase
 
@@ -49,8 +49,8 @@ T037 Blocks II · T038 Injury engine & hard stop · T039 Final validator & round
 ### Phase 6: Adaptation engine & app plumbing (12)
 T046 ABS/HIIT library · T047 Readiness engine · T048 Retest readiness · T049 Incline/decline rebalance · T050 Accessories engine · T051 Transition runner · T052 Plan browsing UI · T053 Backup export & escrow · T054 Training execution screen · T055 Timer screens, sound & vibration · T056 Settings hub · T057 Wizard I.
 
-### Phase 7: Elbow policy & daily screens (10)
-T058 Elbow modifiers, substitutions & policy · T059 Revision proposal & confirmation · T060 Danas screen & state reconciler · T061 Restore pipeline · T062 Training ↔ timer integration · T063 Test day UI · T064 Wizard II · T065 History · T066 Progress · T067 Plan timeline & cycle abort.
+### Phase 7: Elbow policy & daily screens (11)
+T058 Elbow modifiers, substitutions & policy · T059 Revision proposal & confirmation · T060 Danas screen & state reconciler · T061 Restore pipeline · T062 Training ↔ timer integration · T063 Test day UI · T064 Wizard II · T065 History · T066 Progress · T067 Plan timeline & cycle abort · T092 Review fixes for phase 7.
 
 ### Phase 8: Legacy generator & resilience (5)
 T068 Legacy generator & cycle parity · T069 Backup scheduling, settings & banners · T070 Key invalidation, first-start restore & delete all · T071 Check-in & session snapshot · 👤 T072 Phone: rest timer on locked screen.
@@ -64,12 +64,12 @@ T078 Cycle plan generation · T079 Report problem & hard stop flow · T080 Pain 
 ### Phase 11: Test week, training max, reminders, accessories (4)
 T082 Test week flow: lock results → plan · T083 Training max revisions · T084 Reminders · T085 Accessories & specialization in the app.
 
-### Phase 12: Cycle closure & release (4, one after another)
-T086 Retest & continuation → T087 Cycle evaluation & next-cycle recommendation → T088 ⛔ Release hardening & full E2E (**ALONE**) → 👤 T089 Phone: full cycle walkthrough.
+### Phase 12: Cycle closure & release (5, one after another)
+T086 Retest & continuation → T087 Cycle evaluation & next-cycle recommendation → T093 Next cycle after abort → T088 ⛔ Release hardening & full E2E (**ALONE**) → 👤 T089 Phone: full cycle walkthrough.
 
 ## Critical path
 
-T001 → T004 → T010/T011 → T020 → T037 → T046 → T058 → T068 → T074 → T078 → T082 → T086 → T087 → T088 → T089.
+T001 → T004 → T010/T011 → T020 → T037 → T046 → T058 → T068 → T074 → T078 → T082 → T086 → T087 → T093 → T088 → T089.
 
 Engine tickets on this path should be picked first when the frontier offers a choice. The Android app track (T006 → T019 → T034 …, T007 → T016 …) runs alongside it and fills the waiting time.
 

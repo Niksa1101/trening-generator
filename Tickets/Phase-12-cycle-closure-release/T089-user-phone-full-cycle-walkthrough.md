@@ -16,8 +16,11 @@ Your acceptance run on the real phone with the first real release. Agents don't 
 
 ## Checks
 - [ ] Unlock → wizard (goals, state, schedule, horizon) → proposal → backup folder and password.
+- [ ] In the wizard, enter a fractional dumbbell weight in kg with the decimal keyboard and verify the chosen start date in the start-date field.
 - [ ] Test week: enter results, lock them → the plan appears; Danas always offers one clear next step.
+- [ ] On TestDan, hear the beep test cues and verify that stopping the test automatically records the last completed level.
 - [ ] A few training days: one-tap sets, the rest timer on a locked screen, check-in before, a short entry after.
+- [ ] Walk through Danas, Trening, TestDan and the wizard with TalkBack. Check that controls have meaningful announcements and touch targets of at least 48 dp.
 - [ ] In elbow mode: the morning pain entry; "Prijavi problem" stops affected sets immediately (then resolve it).
 - [ ] Danas feels instant after unlock (< 1 s).
 - [ ] The backup shows up in Drive after turning airplane mode off; the status in Settings is correct.

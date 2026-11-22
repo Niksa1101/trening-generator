@@ -4,7 +4,7 @@
 **Status:** ready-for-agent
 **Run:** PARALLEL
 **Owner:** agent
-**Blocked by:** T034, T061
+**Blocked by:** T034, T061, T092
 **Covers:** PRD §9, F12.7, F11 (Podaci: brisanje); TECH §6.2 ("Imam backup"), §6.4, §6.7; DB §7.3; D86; AT32
 
 ## What to build
