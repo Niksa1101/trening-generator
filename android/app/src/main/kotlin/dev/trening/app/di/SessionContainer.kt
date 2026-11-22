@@ -16,7 +16,9 @@ import dev.trening.data.db.dao.ProgressDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
+import dev.trening.data.repo.CycleLifecycleRepository
 import dev.trening.data.repo.HistoryRepository
+import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.ProgressReader
@@ -99,6 +101,15 @@ class SessionContainer(
 
     /** Prelazi stanja koji zavise od datuma, pre čitanja "Danas" (T060). */
     val stateReconciler: StateReconciler get() = StateReconciler(requireDatabase())
+
+    /** Vremenska linija makrociklusa za tab Plan (T067). */
+    val macrocycleTimelineRepository: MacrocycleTimelineRepository get() =
+        MacrocycleTimelineRepository(
+            requireDatabase(),
+        )
+
+    /** Prekid ciklusa i odbacivanje okvirnih ciklusa kroz reviziju makrociklusa (T067). */
+    val cycleLifecycleRepository: CycleLifecycleRepository get() = CycleLifecycleRepository(requireDatabase())
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)

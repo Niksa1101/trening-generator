@@ -46,17 +46,15 @@ data class PlanDay(
 
 /** Registruje pregled sačuvanog plana u tabu Plan. */
 fun NavGraphBuilder.planDestinations(context: FeatureContext) {
-    val dependencies = PlanDependencies(context.session)
+    val dependencies = PlanDependencies(context.app, context.session)
 
     fun onWeek(readOnly: Boolean): (Long, Int) -> Unit =
         { cycleId, index -> context.navigator.navigate(PlanWeek(cycleId, index, readOnly)) }
     composable<Plan> {
-        PlanCycleScreen(
-            title = stringResource(R.string.plan_title),
-            state = planContent("activePlan", source = { dependencies.repository.observeCycle() }),
-            onWeek = onWeek(false),
+        PlanTimelineRoute(
+            dependencies = dependencies,
+            onOpenCycle = { context.navigator.navigate(PlanCycle(it)) },
             onHistory = { context.navigator.navigate(Istorija) },
-            routeName = "Plan",
         )
     }
     composable<PlanCycle> { entry ->

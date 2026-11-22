@@ -47,5 +47,17 @@ object TransitionKeys {
         "propose:plan_version:$cycleId:v$basedOnVersion:" +
             "${inputsHash.take(HASH_PREFIX)}:${outputHash.take(HASH_PREFIX)}"
 
+    /** Prekid ciklusa (T067): isti ciklus i ista verzija daju isti ključ, pa dupli tap ne prekida dvaput. */
+    fun abortCycle(
+        cycleId: Long,
+        version: Int,
+    ): String = "abort:${Machine.CYCLE.code}:$cycleId:v$version"
+
+    /** Odbacivanje okvirnog ciklusa kroz reviziju makrociklusa (T067), vezano za prvi odbačen ciklus. */
+    fun discardProvisionalCycle(
+        cycleId: Long,
+        version: Int,
+    ): String = "discard:${Machine.CYCLE.code}:$cycleId:v$version"
+
     private const val HASH_PREFIX = 16
 }

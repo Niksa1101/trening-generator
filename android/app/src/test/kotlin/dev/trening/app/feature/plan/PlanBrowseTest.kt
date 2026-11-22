@@ -57,7 +57,7 @@ class PlanBrowseTest {
 
     @Test
     fun sacuvanaNedeljaSedamDanaISlojeviPlanaSaFontom2() {
-        show(Plan)
+        show(PlanCycle(cycleId))
         waitForText("Nedelja 1 · Trening")
         compose.onNodeWithText("Nedelja 1 · Trening").performScrollTo().performClick()
         waitForText("Ponedeljak, 16. novembar")
