@@ -1,5 +1,7 @@
 package dev.trening.app.feature.wizard
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -9,13 +11,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -133,17 +135,11 @@ internal fun <T> WizardChipChoice(
         options.forEach { option ->
             val label = optionLabel(option)
             val isSelected = option == selected
-            FilterChip(
+            WizardChip(
+                label = label,
                 selected = isSelected,
                 onClick = { onSelect(option) },
-                label = { Text(label, style = MaterialTheme.typography.bodyLarge) },
-                leadingIcon =
-                    if (isSelected) {
-                        { TgIcon(icon = TgIcons.check, contentDescription = null, size = 18.dp) }
-                    } else {
-                        null
-                    },
-                modifier = Modifier.semantics { contentDescription = "$groupLabel: $label" },
+                description = "$groupLabel: $label",
             )
         }
     }
@@ -177,3 +173,35 @@ internal fun WizardRemovableRow(
         )
     }
 }
+
+/** Jedan cip: najmanje 48dp visine, izabran ima kvačicu i obojenu pozadinu, a tekst je uvek prisutan. */
+@Composable
+private fun WizardChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    description: String,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.small
+    val container = if (selected) scheme.secondaryContainer else scheme.surface
+    val content = if (selected) scheme.onSecondaryContainer else scheme.onSurface
+    Row(
+        modifier =
+            Modifier
+                .heightIn(min = TgTheme.spacing.touchTarget)
+                .clip(shape)
+                .background(container)
+                .border(1.dp, if (selected) scheme.secondary else scheme.outline, shape)
+                .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+                .semantics { contentDescription = description }
+                .padding(horizontal = TgTheme.spacing.md, vertical = TgTheme.spacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (selected) TgIcon(icon = TgIcons.check, contentDescription = null, tint = content, size = CHIP_ICON)
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = content)
+    }
+}
+
+private val CHIP_ICON = 18.dp
