@@ -106,4 +106,11 @@
     <string name="trening_rehab_state_pending">%1$s: nije označeno</string>
     <string name="trening_rehab_name_rehab">Rehab</string>
     <string name="trening_rehab_name_prehab">Prehab</string>
+    <string name="trening_emom_start">Pokreni EMOM</string>
+    <string name="trening_emom_resume">Nastavi EMOM</string>
+    <string name="trening_emom_done">EMOM odrađen</string>
+    <string name="trening_beep_start">Pokreni beep test</string>
+    <string name="trening_timer_running">Tajmer u toku: %1$s</string>
+    <string name="trening_timer_show">Prikaži tajmer</string>
+    <string name="trening_beep_result">Beep test: poslednji završeni nivo je %1$d. Upiši ga u rezultate testa.</string>
 </resources>

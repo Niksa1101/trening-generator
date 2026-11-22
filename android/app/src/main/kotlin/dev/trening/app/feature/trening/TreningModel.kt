@@ -3,6 +3,8 @@ package dev.trening.app.feature.trening
 import dev.trening.app.format.Labels
 import dev.trening.app.format.Notation
 import dev.trening.app.format.text
+import dev.trening.app.timer.logic.RestBlock
+import dev.trening.app.timer.logic.RestItem
 import dev.trening.data.db.entity.RehabLogEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
@@ -19,6 +21,9 @@ import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
+import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.TestProtocol
+import dev.trening.engine.model.fromCode
 import dev.trening.engine.session.DayProgress
 import dev.trening.engine.session.SessionBlock
 import dev.trening.engine.session.SessionDay
@@ -83,6 +88,8 @@ internal data class ItemModel(
     /** Kaznena serija se broji brojacem, ne kvadraticima (F5.3, D70). */
     val penalty: Boolean,
     val cancelledCount: Int,
+    /** Podaci stavke koje cita tajmer (T062): sema ponavljanja i da li je kaznena. */
+    val restItem: RestItem = RestItem(),
 ) {
     val key: ItemKey get() = ItemKey(blockPosition, position)
     val squares: List<SquareModel> get() = groups.flatten()
@@ -109,6 +116,10 @@ internal data class BlockModel(
     val text: String?,
     val rehab: RehabModel?,
     val items: List<ItemModel>,
+    /** Podaci bloka koje cita tajmer (T062): vrsta i trajanje pauze, EMOM interval, `meta`. */
+    val restBlock: RestBlock,
+    /** Beep test blok (`test` sa protokolom `beep`): kod testa, ili `null`. */
+    val beepTest: TestCode? = null,
 )
 
 internal data class DayModel(
@@ -235,8 +246,26 @@ internal object TreningMapper {
             text = if (kind == null) block.text else null,
             rehab = kind?.let { RehabModel(it, log?.done == true, log?.minutes, log?.doseNote) },
             items = items,
+            restBlock =
+                RestBlock(
+                    kind = block.kind,
+                    restKind = block.restKind,
+                    restSec = block.restSec,
+                    restPerRepSec = block.restPerRepSec,
+                    emomIntervalSec = block.emomIntervalSec,
+                    sets = block.sets,
+                    meta = block.meta,
+                ),
+            beepTest = beepCode(block),
         )
     }
+
+    private fun beepCode(block: GeneratedBlock): TestCode? =
+        if (block.kind == BlockKind.TEST && block.meta.text(MetaKeys.PROTOCOL) == TestProtocol.BEEP.code) {
+            block.meta.text(MetaKeys.TEST_CODE)?.let { fromCode<TestCode>(it) }
+        } else {
+            null
+        }
 
     private fun rehabKind(block: GeneratedBlock): RehabKind? =
         if (block.kind == BlockKind.TEKST) block.meta.text(MetaKeys.EXERCISE_CODE)?.let(rehabCodes::get) else null
@@ -301,6 +330,7 @@ internal object TreningMapper {
             groups = groupLists.map { group -> group.map(squares::get) },
             penalty = penalty,
             cancelledCount = squares.count { it.status == SquareStatus.CANCELLED },
+            restItem = RestItem(repsScheme = scheme, optional = penalty),
         )
     }
 

@@ -18,6 +18,7 @@ import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
 import dev.trening.app.lock.SessionManager
+import dev.trening.app.lock.TrainingLockDeferral
 import dev.trening.app.notification.NotificationChannels
 import dev.trening.app.time.AppClock
 import dev.trening.app.time.SystemAppClock
@@ -63,6 +64,8 @@ class AppContainer(
     /** Testovi prosleđuju lažne signale; bez njih rade pravi SoundPool i vibrator (T055). */
     timerSound: TimerSound? = null,
     timerVibration: TimerVibration? = null,
+    /** Testovi prosleđuju kontroler sa lažnim satom i servisom (T062). */
+    controllerOverride: TimerController? = null,
 ) {
     val appContext: Context = context.applicationContext
 
@@ -89,13 +92,18 @@ class AppContainer(
 
     /** Otvara i zatvara sesiju, auto-lock (T034, TECH 6.2); `AutoLockObserver` ga hrani događajima procesa. */
     val sessionManager: SessionManager by lazy {
-        sessionManagerFactory?.invoke(this) ?: SessionManager(
-            opener = sessionOpener,
-            screenLock = KeyguardScreenLockCheck(appContext),
-            lockTimeouts = preferences.lockTimeout,
-            elapsedTime = ElapsedTime.System,
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-        )
+        val manager =
+            sessionManagerFactory?.invoke(this) ?: SessionManager(
+                opener = sessionOpener,
+                screenLock = KeyguardScreenLockCheck(appContext),
+                lockTimeouts = preferences.lockTimeout,
+                elapsedTime = ElapsedTime.System,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
+        // Dok tajmer servis aktivnog treninga radi, auto-lock čeka kraj sesije, najviše 3 h (TECH 6.2, T062).
+        val deferralScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        TrainingLockDeferral.install(manager, timerController.sessionRunning, deferralScope)
+        manager
     }
 
     /** Podešavanja zvuka i vibracije za signale tajmera (T055); prate DataStore. */
@@ -113,7 +121,10 @@ class AppContainer(
 
     /** Tajmer radi i kad je baza zaključana. Pokretanje treninga dolazi iz prvog plana (T062). */
     val timerController: TimerController by lazy {
-        TimerController(preferences, { Moment(SystemClock.elapsedRealtime(), clock.now().toEpochMilli()) }) {
+        controllerOverride ?: TimerController(
+            preferences,
+            { Moment(SystemClock.elapsedRealtime(), clock.now().toEpochMilli()) },
+        ) {
             val intent = Intent(appContext, TimerService::class.java).setAction(TimerService.ACTION_START_SESSION)
             ContextCompat.startForegroundService(appContext, intent)
         }

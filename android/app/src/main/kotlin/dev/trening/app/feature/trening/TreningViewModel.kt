@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.domain.IdempotencyKeys
+import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.data.db.SetPerformance
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SkipReason
@@ -46,6 +47,7 @@ internal class TreningViewModel(
     private val repository: TreningRepository,
     private val keys: IdempotencyKeys,
     private val setChecked: SetCheckedListener,
+    private val timers: TreningTimers,
 ) : ViewModel() {
     private val mutableContent = MutableStateFlow<TreningContent>(TreningContent.Loading)
     val content: StateFlow<TreningContent> = mutableContent.asStateFlow()
@@ -58,12 +60,29 @@ internal class TreningViewModel(
     /** Samo glavna nit: kljucevi komandi koje su u toku. */
     private val inFlight = mutableSetOf<String>()
 
+    /** Serije upisane u komandi koja je u toku; tajmer se pokrece tek posle ponovnog citanja dana (T062). */
+    private val checkedInCommand = mutableListOf<CheckedSet>()
+
+    private class CheckedSet(
+        val key: ItemKey,
+        val index: Int,
+        val edit: Boolean,
+        val dayCompleted: Boolean,
+    )
+
     init {
         refresh()
     }
 
     fun refresh() {
-        viewModelScope.launch { mutex.withLock { reload() } }
+        viewModelScope.launch {
+            mutex.withLock {
+                reload()
+                (mutableContent.value as? TreningContent.Ready)?.day?.takeIf { it.closed }?.let {
+                    timers.onDayClosed(it, closedHere = false)
+                }
+            }
+        }
     }
 
     fun dismissMessage() {
@@ -182,6 +201,39 @@ internal class TreningViewModel(
         CommandResult.APPLIED
     }
 
+    /** EMOM ekran: cekira serije intervala [intervalIndex]; vec cekirane i prekinute serije se ne diraju. */
+    fun onEmomCheck(
+        timer: EmomTimerState,
+        intervalIndex: Int,
+    ) = command("emom:${timer.id}:$intervalIndex") { day ->
+        val interval = timer.intervals.getOrNull(intervalIndex)
+        if (interval == null) {
+            null
+        } else {
+            for (set in interval.sets) {
+                val item = day.item(ItemKey(timer.blockId.toInt(), set.planItemId.toInt())) ?: continue
+                val square = item.squares.getOrNull(set.setIndex) ?: continue
+                if (!square.isLocked) recordSet(day, item, set.setIndex, SetPerformance(), edit = false)
+            }
+            timers.markEmomChecked(intervalIndex)
+            CommandResult.APPLIED
+        }
+    }
+
+    /** Dugme bloka: pokrece EMOM od prvog neuradjenog intervala. */
+    fun onStartEmom(blockPosition: Int) =
+        command("start_emom:$blockPosition") { day ->
+            val block = day.blocks.firstOrNull { it.position == blockPosition }
+            if (block == null || day.closed || !timers.startEmom(day, block)) null else CommandResult.APPLIED
+        }
+
+    /** Dugme beep test bloka (F6.3): priprema od 10 s pa nivoi. */
+    fun onStartBeep(blockPosition: Int) =
+        command("start_beep:$blockPosition") { day ->
+            val block = day.blocks.firstOrNull { it.position == blockPosition }
+            if (block == null || day.closed || !timers.startBeep(day, block)) null else CommandResult.APPLIED
+        }
+
     private suspend fun recordSet(
         day: DayModel,
         item: ItemModel,
@@ -190,6 +242,7 @@ internal class TreningViewModel(
         edit: Boolean,
     ): CommandResult {
         val outcome = repository.record(day, item.id, index, performance)
+        checkedInCommand += CheckedSet(item.key, index, edit, outcome.dayCompleted)
         setChecked.onSetChecked(
             SetChecked(
                 sessionId = outcome.log.sessionId,
@@ -216,14 +269,28 @@ internal class TreningViewModel(
                 mutex.withLock {
                     mutableMessage.value = null
                     val day = (mutableContent.value as? TreningContent.Ready)?.day
+                    checkedInCommand.clear()
                     val result = if (day == null) null else execute { block(day) }
                     reload()
+                    afterCommand(wasClosed = day?.closed == true)
                     result?.let(::announce)
                 }
             } finally {
                 inFlight.remove(id)
             }
         }
+    }
+
+    /** Tajmer posle upisa: pauza za cekirane serije, a zatvoren dan zavrsava sesiju tajmera (T062). */
+    private suspend fun afterCommand(wasClosed: Boolean) {
+        val day = (mutableContent.value as? TreningContent.Ready)?.day
+        if (day != null) {
+            for (checked in checkedInCommand) {
+                timers.onSetChecked(day, checked.key, checked.index, checked.edit, checked.dayCompleted)
+            }
+            if (day.closed && !wasClosed) timers.onDayClosed(day)
+        }
+        checkedInCommand.clear()
     }
 
     private suspend fun execute(block: suspend () -> CommandResult?): CommandResult? =

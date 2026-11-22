@@ -19,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,16 +83,22 @@ internal fun TreningScreen(
                 repository = dependencies.repository,
                 keys = IdempotencyKeys(createSavedStateHandle()),
                 setChecked = dependencies.setChecked,
+                timers = dependencies.timers,
             )
         },
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val content by viewModel.content.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val presentation =
+        rememberTimerPresentation(dependencies.timers, (content as? TreningContent.Ready)?.day?.planDayId)
+    var beepLevel by rememberSaveable { mutableStateOf<Int?>(null) }
     TreningView(
         content = content,
         message = message,
         title = title,
+        beepLevel = beepLevel,
+        timerSlot = { TimerBar(presentation) },
         callbacks =
             TreningCallbacks(
                 onBack = onBack,
@@ -107,8 +114,20 @@ internal fun TreningScreen(
                 onSkipDay = viewModel::onSkipDay,
                 onFinish = viewModel::onFinish,
                 onRehab = viewModel::onRehab,
+                onStartEmom = viewModel::onStartEmom,
+                onStartBeep = {
+                    beepLevel = null
+                    viewModel.onStartBeep(it)
+                },
             ),
         modifier = modifier,
+    )
+    TreningTimerHost(
+        app = dependencies.app,
+        presentation = presentation,
+        onSafetyStop = onSafetyStop,
+        onCheckInterval = viewModel::onEmomCheck,
+        onBeepResult = { _, level -> beepLevel = level },
     )
 }
 
@@ -127,6 +146,8 @@ internal class TreningCallbacks(
     val onSkipDay: (SkipReason?) -> Unit,
     val onFinish: () -> Unit,
     val onRehab: (RehabKind, Boolean, Int?, String?) -> Unit,
+    val onStartEmom: (Int) -> Unit = {},
+    val onStartBeep: (Int) -> Unit = {},
 )
 
 @Composable
@@ -136,6 +157,8 @@ internal fun TreningView(
     title: String,
     callbacks: TreningCallbacks,
     modifier: Modifier = Modifier,
+    beepLevel: Int? = null,
+    timerSlot: @Composable () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -145,6 +168,7 @@ internal fun TreningView(
                 .testTag(TRENING_SCREEN_TAG),
     ) {
         TopBar(callbacks)
+        timerSlot()
         when (content) {
             TreningContent.Loading ->
                 Text(
@@ -169,7 +193,7 @@ internal fun TreningView(
                         )
                     },
                 )
-            is TreningContent.Ready -> DayContent(content.day, message, title, callbacks)
+            is TreningContent.Ready -> DayContent(content.day, message, beepLevel, title, callbacks)
         }
     }
 }
@@ -240,6 +264,7 @@ private sealed interface ReasonTarget {
 private fun ColumnScope.DayContent(
     day: DayModel,
     message: TreningMessage?,
+    beepLevel: Int?,
     title: String,
     callbacks: TreningCallbacks,
 ) {
@@ -253,6 +278,8 @@ private fun ColumnScope.DayContent(
                 onPenaltyStep = callbacks.onPenaltyStep,
                 onRehabToggle = { kind, done -> callbacks.onRehab(kind, done, null, null) },
                 onRehabDose = { overlay = Overlay.Dose(it) },
+                onStartEmom = callbacks.onStartEmom,
+                onStartBeep = callbacks.onStartBeep,
             )
         }
     Column(
@@ -265,6 +292,7 @@ private fun ColumnScope.DayContent(
     ) {
         Header(day, title)
         message?.let { MessageBanner(it, callbacks.onDismissMessage) }
+        beepLevel?.let { TgAlert(title = stringResource(R.string.trening_beep_result, it)) }
         ClosedBanner(day)
         day.notes.forEach {
             Text(

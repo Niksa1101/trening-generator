@@ -2,6 +2,7 @@ package dev.trening.app.timer.service
 
 import dev.trening.app.timer.logic.ActiveTimer
 import dev.trening.app.timer.logic.ClockMode
+import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.app.timer.logic.Moment
 import dev.trening.app.timer.logic.TimerClock
 import dev.trening.app.timer.logic.countdownEndElapsed
@@ -105,6 +106,15 @@ class TimerController internal constructor(
         changeTimer(eventId) { current, _, now ->
             current.copy(timer = null, eventId = null, idleSince = now, finished = false)
         }
+
+    /** Ekran EMOM-a: intervali do [intervalIndex] (uključivo) su čekirani; broj se nikad ne smanjuje (T062). */
+    suspend fun markEmomChecked(
+        intervalIndex: Int,
+        eventId: String? = null,
+    ) = changeTimer(eventId) { current, timer, _ ->
+        if (timer !is EmomTimerState || timer.checked > intervalIndex) return@changeTimer current
+        current.copy(timer = timer.copy(checked = intervalIndex + 1))
+    }
 
     suspend fun endSession() {
         mutex.withLock {

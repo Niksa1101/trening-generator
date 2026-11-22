@@ -36,6 +36,7 @@ import dev.trening.designsystem.component.TgSheet
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgIcons
 import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SkipReason
 
@@ -62,7 +63,12 @@ internal class TreningActions(
     val onPenaltyStep: (ItemKey, Int) -> Unit,
     val onRehabToggle: (RehabKind, Boolean) -> Unit,
     val onRehabDose: (RehabKind) -> Unit,
+    val onStartEmom: (Int) -> Unit = {},
+    val onStartBeep: (Int) -> Unit = {},
 )
+
+const val TRENING_EMOM_START_TAG = "trening_emom_start"
+const val TRENING_BEEP_START_TAG = "trening_beep_start"
 
 @Composable
 internal fun BlockCard(
@@ -98,8 +104,47 @@ internal fun BlockCard(
                 )
             }
         }
+        BlockTimerButton(block, day, actions)
         block.items.forEach { item -> ItemSection(item, day, actions) }
     }
+}
+
+/** Dugme tajmera bloka (F6.2, F6.3): EMOM od prvog neuradjenog intervala, beep test sa pripremom. */
+@Composable
+private fun BlockTimerButton(
+    block: BlockModel,
+    day: DayModel,
+    actions: TreningActions,
+) {
+    if (day.closed) return
+    if (block.beepTest != null) {
+        TgButton(
+            text = stringResource(R.string.trening_beep_start),
+            onClick = { actions.onStartBeep(block.position) },
+            size = TgButtonSize.Large,
+            modifier = Modifier.fillMaxWidth().testTag(TRENING_BEEP_START_TAG),
+        )
+        return
+    }
+    val interval = block.restBlock.emomIntervalSec ?: return
+    if (block.kind != BlockKind.EMOM || interval <= 0 || block.items.isEmpty()) return
+    val squares = block.items.flatMap { it.squares }
+    val finished = squares.none { it.status == SquareStatus.PENDING }
+    val started = squares.any { it.status == SquareStatus.DONE }
+    TgButton(
+        text =
+            stringResource(
+                when {
+                    finished -> R.string.trening_emom_done
+                    started -> R.string.trening_emom_resume
+                    else -> R.string.trening_emom_start
+                },
+            ),
+        onClick = { actions.onStartEmom(block.position) },
+        enabled = !finished,
+        size = TgButtonSize.Large,
+        modifier = Modifier.fillMaxWidth().testTag(TRENING_EMOM_START_TAG),
+    )
 }
 
 @Composable
