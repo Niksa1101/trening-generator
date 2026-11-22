@@ -14,6 +14,7 @@ import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
+import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
 
@@ -59,6 +60,7 @@ class SessionContainer(
     val injuryDao: InjuryDao get() = requireDatabase().injuryDao()
     val auditDao: AuditDao get() = requireDatabase().auditDao()
     val backupDao: BackupDao get() = requireDatabase().backupDao()
+    val todayDao: TodayDao get() = requireDatabase().todayDao()
     // endregion
 
     val recordSet: RecordSet get() = RecordSet(requireDatabase())
