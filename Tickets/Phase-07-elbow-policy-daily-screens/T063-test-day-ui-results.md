@@ -1,7 +1,7 @@
 # T063 — Test day UI & result entry
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T018, T028, T043, T055
@@ -32,4 +32,4 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-22, branch ticket/T063-test-day-ui-results
