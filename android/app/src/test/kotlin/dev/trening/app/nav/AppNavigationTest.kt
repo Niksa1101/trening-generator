@@ -23,6 +23,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.Backup
+import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.feature.backup.Restore
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
@@ -160,6 +161,7 @@ class AppNavigationTest {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
             "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji" -> podesavanjaScreenTag(name)
             "Trening" -> TRENING_SCREEN_TAG
+            "Restore" -> RESTORE_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
             else -> placeholderTag(name)
         }

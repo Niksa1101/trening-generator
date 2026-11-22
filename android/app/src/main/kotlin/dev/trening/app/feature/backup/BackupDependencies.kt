@@ -17,4 +17,7 @@ class BackupDependencies(
     /** Izvoz i promena lozinke žive u `AppContainer`-u (rade i bez ekrana); ovde su za ViewModel-e T069. */
     val exportBackup: ExportBackupUseCase get() = app.exportBackup
     val changeBackupPassword: ChangeBackupPasswordUseCase get() = app.changeBackupPassword
+
+    /** Restore iz backupa (T061); radi u opsegu procesa i preživljava zamenu sesije. */
+    val restoreBackup: RestoreBackupUseCase get() = app.restoreBackup
 }

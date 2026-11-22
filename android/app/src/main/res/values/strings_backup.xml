@@ -3,4 +3,45 @@
 <resources>
     <string name="backup_title">Backup</string>
     <string name="backup_restore_title">Vraćanje iz backupa</string>
+
+    <!-- T061: Vraćanje iz backupa -->
+    <string name="restore_intro">Izaberi šifrovan backup fajl (.tgbak) koji si ranije napravio. Vraćanje zamenjuje sve podatke u aplikaciji podacima iz backupa.</string>
+    <string name="restore_choose_file">Izaberi backup fajl</string>
+    <string name="restore_inspecting_title">Proveravam fajl</string>
+    <string name="restore_inspecting_body">Čitam samo zaglavlje fajla. Lokalni podaci se ne menjaju.</string>
+    <string name="restore_file_heading">Izabrani backup</string>
+    <string name="restore_file_created">Backup je napravljen: %1$s</string>
+    <string name="restore_file_schema">Verzija podataka: %1$d</string>
+    <string name="restore_password_label">Lozinka backupa</string>
+    <string name="restore_password_hint">Lozinka koju si postavio kad je backup napravljen. Ne može da se povrati.</string>
+    <string name="restore_password_show">Prikaži lozinku</string>
+    <string name="restore_password_hide">Sakrij lozinku</string>
+    <string name="restore_continue">Nastavi</string>
+    <string name="restore_other_file">Izaberi drugi fajl</string>
+    <string name="restore_working_title">Proveravam backup</string>
+    <string name="restore_working_body">Otključavam i proveravam podatke. To može da potraje nekoliko sekundi. Lokalni podaci se ne menjaju.</string>
+    <string name="restore_preview_heading">Pregled backupa</string>
+    <string name="restore_preview_created">Datum backupa: %1$s</string>
+    <string name="restore_preview_schema">Verzija podataka: %1$d</string>
+    <string name="restore_preview_cycles">Broj ciklusa: %1$d</string>
+    <string name="restore_preview_last_training">Poslednji trening: %1$s</string>
+    <string name="restore_preview_no_training">Poslednji trening: još nema</string>
+    <string name="restore_preview_warning_title">Ovo zamenjuje sve podatke u aplikaciji</string>
+    <string name="restore_preview_warning_body">Trenutni podaci se brišu i zamenjuju onima iz backupa. Za potvrdu treba otisak prsta, lice ili PIN telefona. Posle toga treba ponovo da izabereš folder za backup.</string>
+    <string name="restore_confirm">Vrati podatke</string>
+    <string name="restore_cancel">Odustani</string>
+    <string name="restore_restoring_title">Vraćam podatke</string>
+    <string name="restore_restoring_body">Ne zatvaraj aplikaciju. Posle uspeha otvara se Danas sa vraćenim podacima.</string>
+    <string name="restore_prompt_title">Potvrdi vraćanje iz backupa</string>
+    <string name="restore_prompt_subtitle">Zamenjuje sve podatke u aplikaciji</string>
+    <string name="restore_failed_title">Vraćanje nije uspelo</string>
+    <string name="restore_retry">Pokušaj ponovo</string>
+    <string name="restore_error_newer">Backup je napravila novija verzija aplikacije, ažuriraj aplikaciju.</string>
+    <string name="restore_error_wrong_password">Pogrešna lozinka ili oštećen fajl.</string>
+    <string name="restore_error_unreadable">Fajl ne može da se pročita. Proveri da li je još dostupan i izaberi ga ponovo.</string>
+    <string name="restore_error_invalid">Sadržaj backupa nije ispravan ili ga ova verzija aplikacije ne može da vrati. Lokalni podaci nisu promenjeni.</string>
+    <string name="restore_error_storage">Nema dovoljno mesta ili fajlovi ne mogu da se zamene. Lokalni podaci nisu promenjeni.</string>
+    <string name="restore_error_busy">Aplikacija je trenutno zauzeta. Pokušaj ponovo za nekoliko sekundi.</string>
+    <string name="restore_error_not_authenticated">Potvrda nije završena. Lokalni podaci nisu promenjeni.</string>
+    <string name="restore_error_key">Ključ aplikacije trenutno nije dostupan. Lokalni podaci nisu promenjeni.</string>
 </resources>

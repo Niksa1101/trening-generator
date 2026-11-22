@@ -12,6 +12,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.AppShell
 import dev.trening.app.time.FakeAppClock
@@ -63,7 +64,11 @@ class PodesavanjaHubTest {
     }
 
     private fun screenTag(routeName: String): String =
-        if (routeName in realScreens) podesavanjaScreenTag(routeName) else placeholderTag(routeName)
+        when {
+            routeName == "Restore" -> RESTORE_SCREEN_TAG
+            routeName in realScreens -> podesavanjaScreenTag(routeName)
+            else -> placeholderTag(routeName)
+        }
 
     @Test
     fun hubNavodiSvihDvanaestPodekranaIzTech55() {

@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import dev.trening.designsystem.theme.TgTheme
 
 private const val DISABLED_ALPHA = 0.38f
@@ -35,6 +36,8 @@ fun TgTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingContent: (@Composable () -> Unit)? = null,
+    /** `PasswordVisualTransformation()` za lozinke (T061, T069); podrazumevano tekst je vidljiv. */
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val scheme = MaterialTheme.colorScheme
     val disabled = scheme.onSurface.copy(alpha = DISABLED_ALPHA)
@@ -56,6 +59,7 @@ fun TgTextField(
         isError = errorText != null,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
+        visualTransformation = visualTransformation,
         singleLine = singleLine,
         shape = MaterialTheme.shapes.medium,
         colors =

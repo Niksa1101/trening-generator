@@ -18,6 +18,8 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
 import java.io.IOException
 
 private const val STORE_NAME = "trening_prefs"
@@ -192,6 +194,34 @@ class AppPreferences(
                         ?: JSON.encodeToString(ReminderPlan.serializer(), ReminderPlan()),
                 ),
         )
+    }
+
+    /**
+     * Restore (T061, DB 7.2.6): primenjuje `preferences` iz backupa. Primaju se samo poznati ključevi iz
+     * [PreferenceKeys.BACKED_UP] i samo ispravnog tipa i opsega (ostalo se preskače i ostaje kako jeste, pa
+     * novija ili oštećena vrednost ne ruši restore). SAF dozvola ne prelazi na drugi telefon, pa se izabrani
+     * folder za backup briše: korisnik ga bira ponovo.
+     */
+    suspend fun applyRestored(restored: Map<String, JsonElement>) {
+        store.edit { prefs ->
+            fun primitive(key: Preferences.Key<*>): JsonPrimitive? = restored[key.name] as? JsonPrimitive
+
+            primitive(PreferenceKeys.LOCK_TIMEOUT_MIN)?.intOrNull?.let { minutes ->
+                if (LockTimeout.entries.any { it.minutes == minutes }) prefs[PreferenceKeys.LOCK_TIMEOUT_MIN] = minutes
+            }
+            primitive(PreferenceKeys.SOUND_ENABLED)?.booleanOrNull?.let { prefs[PreferenceKeys.SOUND_ENABLED] = it }
+            primitive(PreferenceKeys.VIBRATION_ENABLED)?.booleanOrNull?.let {
+                prefs[PreferenceKeys.VIBRATION_ENABLED] = it
+            }
+            primitive(PreferenceKeys.KEEP_SCREEN_ON)?.booleanOrNull?.let { prefs[PreferenceKeys.KEEP_SCREEN_ON] = it }
+            primitive(PreferenceKeys.SOUND_USAGE_ALARM)?.booleanOrNull?.let {
+                prefs[PreferenceKeys.SOUND_USAGE_ALARM] = it
+            }
+            primitive(PreferenceKeys.REMINDER_PLAN)?.takeIf { it.isString }?.content?.let { raw ->
+                if (decode(raw, ReminderPlan.serializer()) != null) prefs[PreferenceKeys.REMINDER_PLAN] = raw
+            }
+            prefs.remove(PreferenceKeys.BACKUP_FOLDER_URI)
+        }
     }
 
     /** Brisanje svih podešavanja (TECH 6.7 "Obriši sve podatke"). */

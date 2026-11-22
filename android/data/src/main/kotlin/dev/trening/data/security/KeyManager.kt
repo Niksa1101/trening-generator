@@ -61,6 +61,9 @@ class KeyManager(
 
     fun hasWrappedKey(): Boolean = keyFileStore.exists()
 
+    /** Putanja `db_key.bin` (restore T061 odatle izvodi `db_key.bin.new`). */
+    val keyFile: File get() = keyFileStore.file
+
     /**
      * Pravi (ili zamenjuje) KEK sa parametrima iz [policy]. StrongBox ako postoji, inače TEE.
      * Zahteva postavljeno zaključavanje ekrana kad je potvrda obavezna (`KeyguardManager.isDeviceSecure`).
@@ -93,10 +96,14 @@ class KeyManager(
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, kek) }
         }
 
-    /** Umotava [dbKey] potvrđenim [cipher]-om i atomski upisuje `db_key.bin`. Ne briše [dbKey]. */
+    /**
+     * Umotava [dbKey] potvrđenim [cipher]-om i atomski upisuje `db_key.bin` ([target] je `db_key.bin.new` pri
+     * restore-u, T061). Ne briše [dbKey].
+     */
     fun wrap(
         cipher: Cipher,
         dbKey: ByteArray,
+        target: DbKeyFileStore = keyFileStore,
     ): OpenResult<Unit> {
         require(dbKey.size == DbKeyFile.DB_KEY_SIZE) { "Ključ baze mora imati ${DbKeyFile.DB_KEY_SIZE} B" }
         return keystoreCall {
@@ -104,17 +111,20 @@ class KeyManager(
             val ciphertext = cipher.doFinal(dbKey)
             val keyFile = DbKeyFile(iv = cipher.iv, ciphertext = ciphertext)
             try {
-                keyFileStore.write(keyFile)
+                target.write(keyFile)
             } catch (_: IOException) {
                 return OpenResult.Failure(DbOpenFailure.KeyFileWriteFailed)
             }
         }
     }
 
-    /** [Cipher] za odmotavanje postojećeg `db_key.bin`; posle potvrde ide u [unwrap]. */
-    fun decryptCipher(): OpenResult<Cipher> {
+    /**
+     * [Cipher] za odmotavanje postojećeg `db_key.bin` ([source] je `db_key.bin.new` pri oporavku restore-a);
+     * posle potvrde ide u [unwrap].
+     */
+    fun decryptCipher(source: DbKeyFileStore = keyFileStore): OpenResult<Cipher> {
         val keyFile =
-            when (val read = readKeyFile()) {
+            when (val read = readKeyFile(source)) {
                 is OpenResult.Success -> read.value
                 is OpenResult.Failure -> return read
             }
@@ -127,9 +137,12 @@ class KeyManager(
     }
 
     /** Odmotava ključ baze potvrđenim [cipher]-om. Pozivalac predaje rezultat `DatabaseOpener.open`-u (on ga briše). */
-    fun unwrap(cipher: Cipher): OpenResult<ByteArray> {
+    fun unwrap(
+        cipher: Cipher,
+        source: DbKeyFileStore = keyFileStore,
+    ): OpenResult<ByteArray> {
         val keyFile =
-            when (val read = readKeyFile()) {
+            when (val read = readKeyFile(source)) {
                 is OpenResult.Success -> read.value
                 is OpenResult.Failure -> return read
             }
@@ -160,9 +173,9 @@ class KeyManager(
         keyFileStore.delete()
     }
 
-    private fun readKeyFile(): OpenResult<DbKeyFile> =
+    private fun readKeyFile(source: DbKeyFileStore): OpenResult<DbKeyFile> =
         try {
-            keyFileStore.read()?.let { OpenResult.Success(it) } ?: OpenResult.Failure(DbOpenFailure.KeyFileMissing)
+            source.read()?.let { OpenResult.Success(it) } ?: OpenResult.Failure(DbOpenFailure.KeyFileMissing)
         } catch (_: DbKeyFileCorruptException) {
             OpenResult.Failure(DbOpenFailure.KeyFileCorrupt)
         } catch (_: IOException) {

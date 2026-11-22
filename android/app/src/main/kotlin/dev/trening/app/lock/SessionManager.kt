@@ -52,6 +52,15 @@ class SessionLease internal constructor(
 }
 
 /**
+ * Ishod zamene baze ([SessionManager.replaceDatabase], restore T061): [session] je nova otvorena sesija ili `null`
+ * (ostaje zaključano, korisnik otključava normalnim putem), a [value] je ono što pozivalac vraća dalje.
+ */
+class SessionSwap<T>(
+    val session: SessionContainer?,
+    val value: T,
+)
+
+/**
  * Otvara i zatvara sesiju (TECH 5.2, 6.2). Živi u `AppContainer`-u koliko i proces.
  *
  * - **Stanje:** [state]; kapija i ekrani reaguju na njega. Samo [LockState.Unlocked] nosi [SessionContainer].
@@ -292,6 +301,54 @@ class SessionManager(
         } finally {
             lease.release()
         }
+    }
+
+    // endregion
+
+    // region zamena baze (restore, T061)
+
+    /**
+     * Zatvara tekuću sesiju (ako je ima) i čeka da se baza zatvori, pa izvršava [block] dok je baza **zatvorena**
+     * i dok je kapija zauzeta ([busy]: lock ekran u tom trenutku ne pokreće otključavanje). [block] menja fajlove
+     * baze i vraća novu sesiju, koja odmah postaje [LockState.Unlocked], ili `null` kad treba ostati zaključano.
+     * Vraća `null` bez ikakve promene ako je kapija već zauzeta ili se baza nije zatvorila ([LockState.CloseFailed]).
+     * Zatvaranje čeka pozajmice najviše [LEASE_WAIT] (kao [lock]). Ne zvati iz ViewModel-a sesije: zaključavanje
+     * ga briše, pa posao mora da živi u opsegu van sesije.
+     */
+    suspend fun <T> replaceDatabase(block: suspend () -> SessionSwap<T>): T? {
+        synchronized(monitor) {
+            if (mutableBusy.value) return null
+            mutableBusy.value = true
+        }
+        try {
+            lock(LockReason.MANUAL)
+            awaitClosed()
+            if (mutableState.value is LockState.CloseFailed) return null
+            val swap = block()
+            val session = swap.session
+            synchronized(monitor) {
+                if (session != null && screenLock.isDeviceSecure()) {
+                    backgroundedAtMs = null
+                    mutableState.value = LockState.Unlocked(session)
+                } else {
+                    // Zaključavanje ekrana je u međuvremenu uklonjeno: sesija se ne otvara (kao u [finishOpen]).
+                    if (session != null) {
+                        session.destroyViewModels()
+                        closeDatabase(session)
+                    }
+                    mutableState.value = idleState()
+                }
+            }
+            return swap.value
+        } finally {
+            mutableBusy.value = false
+        }
+    }
+
+    /** Čeka da se završi zatvaranje baze koje je već u toku ([lock]); odmah vraća ako ga nema. */
+    suspend fun awaitClosed() {
+        val pending = synchronized(monitor) { closing }
+        pending?.await()
     }
 
     // endregion

@@ -9,7 +9,10 @@ import dev.trening.app.feature.backup.BackupStorage
 import dev.trening.app.feature.backup.ChangeBackupPasswordUseCase
 import dev.trening.app.feature.backup.ExportBackupUseCase
 import dev.trening.app.feature.backup.KeyManagerDbKeyProvider
+import dev.trening.app.feature.backup.KeyManagerRestoreKeys
 import dev.trening.app.feature.backup.ManagerBackupSessionAccess
+import dev.trening.app.feature.backup.ManagerRestoreSessionGate
+import dev.trening.app.feature.backup.RestoreBackupUseCase
 import dev.trening.app.feature.backup.SafBackupStorage
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
@@ -29,6 +32,10 @@ import dev.trening.app.timer.sound.SignalSettings
 import dev.trening.app.timer.sound.WaveformTimerVibration
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.AppPreferences
+import dev.trening.data.restore.RestoreFiles
+import dev.trening.data.restore.RestoreStaging
+import dev.trening.data.restore.RestoreSwap
+import dev.trening.data.restore.SqlCipherRestoreDatabases
 import dev.trening.data.security.BackupPasswordStore
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.DbKeyEscrowStore
@@ -37,6 +44,7 @@ import dev.trening.data.security.MigrationCopies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.util.UUID
 
 /**
  * Ručni DI za ceo proces (TECH 5.2, D84). Živi u [dev.trening.app.TreningApp] koliko i proces;
@@ -67,10 +75,22 @@ class AppContainer(
     /** Ključ baze (T019): `noBackupFilesDir/keys/db_key.bin` + Keystore KEK. */
     val keyManager: KeyManager by lazy { KeyManager.production(appContext) }
 
+    /** Fajlovi restore-a: živa baza, `db_key.bin` i privremeni fajlovi pored njih (T061, D127). */
+    val restoreFiles: RestoreFiles by lazy {
+        RestoreFiles(appContext.getDatabasePath(TreningDatabase.FILE_NAME), keyManager.keyFile)
+    }
+
+    /** Zamena baze i ključa otporna na pad; `KeystoreSessionOpener` sređuje prekinut restore pri startu (T061). */
+    val restoreSwap: RestoreSwap by lazy { RestoreSwap(restoreFiles) }
+
+    private val sessionOpener: KeystoreSessionOpener by lazy {
+        KeystoreSessionOpener(keyManager, DatabaseOpener(appContext), Dispatchers.IO, restoreSwap = restoreSwap)
+    }
+
     /** Otvara i zatvara sesiju, auto-lock (T034, TECH 6.2); `AutoLockObserver` ga hrani događajima procesa. */
     val sessionManager: SessionManager by lazy {
         sessionManagerFactory?.invoke(this) ?: SessionManager(
-            opener = KeystoreSessionOpener(keyManager, DatabaseOpener(appContext), Dispatchers.IO),
+            opener = sessionOpener,
             screenLock = KeyguardScreenLockCheck(appContext),
             lockTimeouts = preferences.lockTimeout,
             elapsedTime = ElapsedTime.System,
@@ -136,6 +156,33 @@ class AppContainer(
             passwordStore = backupPasswordStore,
             escrowStore = dbKeyEscrowStore,
             clock = clock,
+            io = Dispatchers.IO,
+        )
+    }
+
+    /**
+     * Restore iz backupa (T061, TECH 7.6). Radi u opsegu procesa, jer zatvaranje sesije briše ViewModel-e ekrana
+     * koji ga je pokrenuo.
+     */
+    val restoreBackup: RestoreBackupUseCase by lazy {
+        RestoreBackupUseCase(
+            storage = backupStorage,
+            stager =
+                RestoreStaging(
+                    databases = SqlCipherRestoreDatabases(appContext, restoreFiles),
+                    schemas = { path -> appContext.assets.open(path) },
+                    newInstallationId = { UUID.randomUUID().toString() },
+                ),
+            swap = restoreSwap,
+            keys = KeyManagerRestoreKeys(keyManager, restoreSwap),
+            sessions = ManagerRestoreSessionGate(sessionManager),
+            openSession = sessionOpener::openWithKey,
+            preferences = preferences,
+            passwordStore = backupPasswordStore,
+            escrowStore = dbKeyEscrowStore,
+            newDbKey = keyManager::generateDbKey,
+            clock = clock,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             io = Dispatchers.IO,
         )
     }

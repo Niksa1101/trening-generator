@@ -1,9 +1,12 @@
 package dev.trening.data.backup
 
+import dev.trening.engine.model.EngineStorageJson
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromStream
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -78,6 +81,76 @@ object BackupContainer {
         password: String,
         supportedSchemaVersion: Int,
     ): BackupHeader {
+        val opened = openDecrypting(input, password, supportedSchemaVersion)
+        try {
+            GZIPInputStream(opened.decrypting).use { gunzip -> LimitedInputStream(gunzip).drain() }
+            // gzip se završava pre kraja toka (trailer); tek čitanje do EOF proverava GCM tag.
+            opened.decrypting.drain()
+        } catch (_: IOException) {
+            throw BackupException.WrongPasswordOrCorrupt()
+        }
+        return opened.header
+    }
+
+    /**
+     * Čita header iz toka, bez lozinke i bez čitanja tela (pregled pre unosa lozinke, PRD F12.7). Isti ishodi kao
+     * [readHeader] nad nizom bajtova. [input] se ne zatvara. Header je ovde još neautentifikovan.
+     */
+    fun readHeader(
+        input: InputStream,
+        supportedSchemaVersion: Int,
+    ): BackupHeader {
+        val fixed = readFully(input, FIXED_PREFIX)
+        val headerBytes = readFully(input, headerLengthOf(fixed))
+        return decodeHeader(fixed, headerBytes, supportedSchemaVersion)
+    }
+
+    /**
+     * Dešifruje i dekodira payload iz toka, bez kopije celog fajla ni celog plaintext-a u memoriji (D114, restore
+     * T061): GCM, gunzip i JSON se čitaju redom ([EngineStorageJson], D121), a u memoriji ostaje samo rezultat.
+     * Plaintext stiže pre provere GCM taga, pa se payload vraća **tek posle** čitanja do kraja toka (tag, gzip
+     * trailer). Redosled provera isti kao u [read]; greške su [BackupException]. [input] se ne zatvara.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun readFrom(
+        input: InputStream,
+        password: String,
+        supportedSchemaVersion: Int,
+    ): BackupPayload {
+        val opened = openDecrypting(input, password, supportedSchemaVersion)
+        val payload =
+            try {
+                val decoded =
+                    GZIPInputStream(opened.decrypting).use { gunzip ->
+                        val limited = LimitedInputStream(gunzip)
+                        EngineStorageJson.decodeFromStream(BackupPayload.serializer(), limited).also {
+                            limited.drain()
+                        }
+                    }
+                opened.decrypting.drain()
+                decoded
+            } catch (_: IOException) {
+                throw BackupException.WrongPasswordOrCorrupt()
+            } catch (_: SerializationException) {
+                throw BackupException.WrongPasswordOrCorrupt()
+            } catch (_: IllegalArgumentException) {
+                throw BackupException.WrongPasswordOrCorrupt()
+            }
+        checkPayload(payload, opened.header)
+        return payload
+    }
+
+    private class Opened(
+        val header: BackupHeader,
+        val decrypting: GcmDecryptingInputStream,
+    )
+
+    /** Header, KDF i GCM tok za telo; zajedničko za [verify] i [readFrom]. */
+    private fun openDecrypting(
+        input: InputStream,
+        password: String,
+        supportedSchemaVersion: Int,
+    ): Opened {
         val fixed = readFully(input, FIXED_PREFIX)
         val headerLength = headerLengthOf(fixed)
         val headerBytes = readFully(input, headerLength)
@@ -99,23 +172,42 @@ object BackupContainer {
             } finally {
                 key.fill(0)
             }
-        try {
-            GZIPInputStream(decrypting).use { gunzip ->
-                val buffer = ByteArray(64 * 1024)
-                var total = 0L
-                while (true) {
-                    val n = gunzip.read(buffer)
-                    if (n < 0) break
-                    total += n
-                    if (total > BackupFormat.MAX_PLAINTEXT_BYTES) throw BackupException.WrongPasswordOrCorrupt()
-                }
-            }
-            // gzip se završava pre kraja toka (trailer); tek čitanje do EOF proverava GCM tag.
-            decrypting.drain()
-        } catch (_: IOException) {
-            throw BackupException.WrongPasswordOrCorrupt()
+        return Opened(header, decrypting)
+    }
+
+    /** Raspakovani tok sa gornjom granicom ([BackupFormat.MAX_PLAINTEXT_BYTES], zaštita od gzip bombe). */
+    private class LimitedInputStream(
+        private val source: InputStream,
+    ) : InputStream() {
+        private var total = 0L
+
+        override fun read(): Int {
+            val one = ByteArray(1)
+            return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
         }
-        return header
+
+        override fun read(
+            b: ByteArray,
+            off: Int,
+            len: Int,
+        ): Int {
+            val n = source.read(b, off, len)
+            if (n > 0) {
+                total += n
+                if (total > BackupFormat.MAX_PLAINTEXT_BYTES) throw BackupException.WrongPasswordOrCorrupt()
+            }
+            return n
+        }
+
+        fun drain() {
+            val buffer = ByteArray(8 * 1024)
+            while (read(buffer) >= 0) {
+                // samo čitanje do EOF (gzip CRC i dužina)
+            }
+        }
+
+        /** Zatvaranje pripada pozivaocu: [source] zatvara `use` iznad. */
+        override fun close() = Unit
     }
 
     /**
@@ -161,6 +253,14 @@ object BackupContainer {
                 key.fill(0)
             }
         val payload = decodePayload(gunzip(compressed))
+        checkPayload(payload, header)
+        return payload
+    }
+
+    private fun checkPayload(
+        payload: BackupPayload,
+        header: BackupHeader,
+    ) {
         if (payload.format != BackupFormat.PAYLOAD_FORMAT_ID) throw BackupException.WrongPasswordOrCorrupt()
         if (payload.formatVersion > BackupFormat.CURRENT_FORMAT) {
             throw BackupException.NewerFormat(payload.formatVersion, BackupFormat.CURRENT_FORMAT)
@@ -169,7 +269,6 @@ object BackupContainer {
         if (payload.schemaVersion != header.schemaVersion) {
             throw BackupException.HeaderMismatch(header.schemaVersion, payload.schemaVersion)
         }
-        return payload
     }
 
     /** Bez provera payload-a; testovi preko njega prave i neispravne kombinacije (npr. neslaganje šeme). */

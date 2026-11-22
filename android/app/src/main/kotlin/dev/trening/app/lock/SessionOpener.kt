@@ -2,6 +2,8 @@ package dev.trening.app.lock
 
 import dev.trening.app.di.SessionContainer
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.restore.RestoreSwap
+import dev.trening.data.restore.SettleResult
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.DbOpenFailure
 import dev.trening.data.security.KeyManager
@@ -46,14 +48,25 @@ interface SessionOpener {
  * Produkcijski [SessionOpener] preko [KeyManager]-a (T019) i [DatabaseOpener]-a. Blokirajuće operacije idu na
  * [io]; potvrda identiteta se čeka van njega. Ključ baze se briše posle upotrebe (`DatabaseOpener.open` ga
  * preuzima i briše). Greške su [DbOpenFailure], nikad izuzetak.
+ *
+ * [restoreSwap] (T061, D127): pre svakog ispitivanja i otključavanja sređuje ostatke prekinutog restore-a.
+ * Jedini slučaj koji traži ključ je zamena koja je stala posle preimenovanja baze: tada se nova baza proba ključem
+ * iz `db_key.bin.new` (jedan prompt), a ako se ne otvori vraća se stara baza i ide običan tok sa `db_key.bin`.
  */
 class KeystoreSessionOpener(
     private val keyManager: KeyManager,
     private val databaseOpener: DatabaseOpener,
     private val io: CoroutineDispatcher,
     private val containerFactory: (TreningDatabase) -> SessionContainer = ::SessionContainer,
+    private val restoreSwap: RestoreSwap? = null,
 ) : SessionOpener {
-    override fun hasStoredKey(): Boolean = keyManager.hasWrappedKey() || databaseOpener.databaseExists()
+    override fun hasStoredKey(): Boolean {
+        restoreSwap?.settle()
+        return keyManager.hasWrappedKey() || databaseOpener.databaseExists()
+    }
+
+    /** Otvara bazu ključem [dbKey] (preuzima ga i briše) i pravi sesiju; restore otvara novu bazu bez ponovnog prompta. */
+    fun openWithKey(dbKey: ByteArray): OpenResult<SessionContainer> = open(dbKey)
 
     override suspend fun create(authenticator: CipherAuthenticator): OpenResult<SessionContainer> {
         val prepared =
@@ -79,6 +92,9 @@ class KeystoreSessionOpener(
     }
 
     override suspend fun unlock(authenticator: CipherAuthenticator): OpenResult<SessionContainer> {
+        if (restoreSwap != null && restoreSwap.settle() == SettleResult.NEEDS_KEY_PROBE) {
+            unlockPendingRestore(restoreSwap, authenticator)?.let { return it }
+        }
         val prepared =
             when (val cipher = withContext(io) { keyManager.decryptCipher() }) {
                 is OpenResult.Failure -> return cipher
@@ -96,6 +112,54 @@ class KeystoreSessionOpener(
             }
         }
     }
+
+    /**
+     * Prekinut restore posle zamene baze (D127): nova baza je na mestu, a `db_key.bin` još pokazuje na stari ključ.
+     * Proba se nova baza ključem iz `db_key.bin.new`; uspeh ga proglašava važećim ([RestoreSwap.confirmNew]).
+     * `null` znači da je nova baza neupotrebljiva i da je vraćena stara ([RestoreSwap.rollback]), pa pozivalac
+     * nastavlja običnim otključavanjem. Otkazan prompt i prolazne greške se vraćaju kao greška, bez vraćanja
+     * stare baze: nova se probava pri sledećem pokušaju.
+     */
+    private suspend fun unlockPendingRestore(
+        swap: RestoreSwap,
+        authenticator: CipherAuthenticator,
+    ): OpenResult<SessionContainer>? {
+        val pending = swap.files.pendingKeyStore
+        val prepared =
+            when (val cipher = withContext(io) { keyManager.decryptCipher(pending) }) {
+                is OpenResult.Failure -> return rollbackUnlessTransient(swap, cipher.failure)
+                is OpenResult.Success -> cipher.value
+            }
+        val confirmed =
+            when (val outcome = authenticator.authenticate(prepared)) {
+                is AuthOutcome.Success -> outcome.cipher
+                AuthOutcome.Failed -> return OpenResult.Failure(DbOpenFailure.NotAuthenticated)
+            }
+        return withContext(io) {
+            when (val unwrapped = keyManager.unwrap(confirmed, pending)) {
+                is OpenResult.Failure -> rollbackUnlessTransient(swap, unwrapped.failure)
+                is OpenResult.Success ->
+                    when (val opened = databaseOpener.open(unwrapped.value)) {
+                        is OpenResult.Success -> {
+                            swap.confirmNew()
+                            OpenResult.Success(containerFactory(opened.value))
+                        }
+                        is OpenResult.Failure -> rollbackUnlessTransient(swap, opened.failure)
+                    }
+            }
+        }
+    }
+
+    private fun rollbackUnlessTransient(
+        swap: RestoreSwap,
+        failure: DbOpenFailure,
+    ): OpenResult<SessionContainer>? =
+        if (failure.needsRecovery) {
+            swap.rollback()
+            null
+        } else {
+            OpenResult.Failure(failure)
+        }
 
     private fun createCipher(): OpenResult<Cipher> =
         when (val created = keyManager.createKek()) {
