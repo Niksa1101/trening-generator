@@ -26,4 +26,26 @@ object TransitionKeys {
         val key = "auto:${machine.code}:$id:to_${target.code}:$date"
         return if (version == null) key else "$key:v$version"
     }
+
+    /** Odbijanje predloga (T059): isti oblik kao [confirm], pa dupli tap nosi isti ključ. */
+    fun reject(
+        machine: Machine,
+        id: Long,
+        version: Int,
+    ): String = "reject:${machine.code}:$id:v$version"
+
+    /**
+     * Predlog revizije plana (T059): isti ciklus, ista osnova i isti ulaz i izlaz daju isti ključ, pa ponovljen
+     * pokušaj (dupli tap, ponovljen posao, retry posle pada) ne pravi drugu reviziju. Heševi su skraćeni.
+     */
+    fun proposePlanVersion(
+        cycleId: Long,
+        basedOnVersion: Int,
+        inputsHash: String,
+        outputHash: String,
+    ): String =
+        "propose:plan_version:$cycleId:v$basedOnVersion:" +
+            "${inputsHash.take(HASH_PREFIX)}:${outputHash.take(HASH_PREFIX)}"
+
+    private const val HASH_PREFIX = 16
 }

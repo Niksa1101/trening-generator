@@ -15,6 +15,7 @@ import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.repo.PlanRepository
+import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.TransitionRunner
 import java.time.Instant
@@ -74,6 +75,9 @@ class SessionContainer(
     }
 
     val planRepository: PlanRepository get() = PlanRepository(requireDatabase())
+
+    /** Predlog, potvrda i odbijanje revizije plana (T059); use case-ovi su u `domain/revision/`. */
+    val planRevisionRepository: PlanRevisionRepository get() = PlanRevisionRepository(requireDatabase())
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)

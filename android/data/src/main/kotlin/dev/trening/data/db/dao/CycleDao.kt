@@ -144,4 +144,25 @@ interface CycleDao {
             "WHERE c.id = :cycleId ORDER BY o.id",
     )
     suspend fun initialObservations(cycleId: Long): List<TestObservationEntity>
+
+    /** DB 5.4 korak 2: ciklus se potvrđuje samo na verziji na kojoj je predlog računat; 0 redova = `stale`. */
+    @Query("UPDATE cycle SET version = version + 1 WHERE id = :id AND version = :expectedVersion")
+    suspend fun bumpVersion(
+        id: Long,
+        expectedVersion: Int,
+    ): Int
+
+    /**
+     * DB 5.4 korak 8: važeća revizija plana i planirani kraj iz rezultata. Radi se u istoj transakciji posle
+     * [bumpVersion], pa ne podiže `version` drugi put.
+     */
+    @Query(
+        "UPDATE cycle SET current_plan_version_id = :planVersionId, planned_end_date = :plannedEndDate " +
+            "WHERE id = :id",
+    )
+    suspend fun applyRevisedPlan(
+        id: Long,
+        planVersionId: Long,
+        plannedEndDate: LocalDate,
+    ): Int
 }

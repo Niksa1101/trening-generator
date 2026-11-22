@@ -115,4 +115,15 @@ interface MacrocycleDao {
         openMarker: Int?,
         decidedAt: Instant,
     ): Int
+
+    /** Posledica revizije plana ciklusa (DB 5.4 korak 8): novi planirani kraj makrociklusa; 0 = `stale`. */
+    @Query(
+        "UPDATE macrocycle SET planned_end_date = :plannedEndDate, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun shiftPlannedEnd(
+        id: Long,
+        version: Int,
+        plannedEndDate: LocalDate,
+    ): Int
 }

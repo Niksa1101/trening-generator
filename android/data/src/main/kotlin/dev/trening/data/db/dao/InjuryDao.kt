@@ -12,11 +12,14 @@ import dev.trening.data.db.entity.RecoveryPhaseEntity
 import dev.trening.data.db.entity.SafetyEventEntity
 import dev.trening.data.db.entity.SpecializationTargetEntity
 import dev.trening.engine.model.BodyRegion
+import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.PhaseKind
+import dev.trening.engine.model.RecoveryStatus
 import dev.trening.engine.model.RomStatus
 import dev.trening.engine.model.Side
 import kotlinx.coroutines.flow.Flow
@@ -334,4 +337,63 @@ interface InjuryDao {
         exerciseCode: String,
         variantCode: String,
     ): List<AccessoryProgressEntity>
+
+    // --- uzrok revizije plana (T059, DB 5.4 korak 9) ---
+
+    /** Predlog faze pokazuje na reviziju plana koja ga sprovodi; samo dok je otvoren. */
+    @Query("UPDATE phase_decision SET plan_version_id = :planVersionId WHERE id = :id AND status = 'proposed'")
+    suspend fun linkPhaseDecisionToPlan(
+        id: Long,
+        planVersionId: Long,
+    ): Int
+
+    /**
+     * Odluka o predlogu faze (potvrda, odbijanje, zastarelost): status, marker, trenutak, ko, reviziju plana i
+     * `effective_from` (ostaje ako je već zadat) u jednom upisu; 0 = `stale`.
+     */
+    @Query(
+        "UPDATE phase_decision SET status = :status, open_marker = NULL, decided_at = :now, decided_by = :by, " +
+            "plan_version_id = COALESCE(:planVersionId, plan_version_id), " +
+            "effective_from = COALESCE(effective_from, :effectiveFrom), version = version + 1 " +
+            "WHERE id = :id AND version = :expectedVersion AND status = 'proposed'",
+    )
+    suspend fun decidePhaseDecision(
+        id: Long,
+        expectedVersion: Int,
+        status: DecisionStatus,
+        now: Instant,
+        by: ChangeSource,
+        planVersionId: Long?,
+        effectiveFrom: LocalDate?,
+    ): Int
+
+    /** Predlog prelazne faze pokazuje na reviziju plana koja ga sprovodi; samo dok je otvoren. */
+    @Query("UPDATE recovery_phase SET plan_version_id = :planVersionId WHERE id = :id AND status = 'proposed'")
+    suspend fun linkRecoveryPhaseToPlan(
+        id: Long,
+        planVersionId: Long,
+    ): Int
+
+    /** Odluka o predlogu prelazne faze (`scheduled`, `rejected`, `cancelled`); 0 = `stale`. */
+    @Query(
+        "UPDATE recovery_phase SET status = :status, open_marker = NULL, decided_at = :now, decided_by = :by, " +
+            "plan_version_id = COALESCE(:planVersionId, plan_version_id), version = version + 1 " +
+            "WHERE id = :id AND version = :expectedVersion AND status = 'proposed'",
+    )
+    suspend fun decideRecoveryPhase(
+        id: Long,
+        expectedVersion: Int,
+        status: RecoveryStatus,
+        now: Instant,
+        by: ChangeSource,
+        planVersionId: Long?,
+    ): Int
+
+    /** Predlozi faze vezani za reviziju plana (uzrok revizije, DB 5.4 korak 9). */
+    @Query("SELECT * FROM phase_decision WHERE plan_version_id = :planVersionId ORDER BY id")
+    suspend fun phaseDecisionsOfPlan(planVersionId: Long): List<PhaseDecisionEntity>
+
+    /** Prelazne faze vezane za reviziju plana (uzrok revizije, DB 5.4 korak 9). */
+    @Query("SELECT * FROM recovery_phase WHERE plan_version_id = :planVersionId ORDER BY id")
+    suspend fun recoveryPhasesOfPlan(planVersionId: Long): List<RecoveryPhaseEntity>
 }

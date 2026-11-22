@@ -249,4 +249,31 @@ interface SessionDao {
         skipReason: SkipReason?,
         now: Instant,
     ): Int
+
+    // --- potvrda revizije plana (T059, DB 5.4 korak 7) ---
+
+    /** Sesije ciklusa na datumima od [from] (uključivo), po datumu. */
+    @Query("SELECT * FROM session WHERE cycle_id = :cycleId AND local_date >= :from ORDER BY local_date")
+    suspend fun sessionsFrom(
+        cycleId: Long,
+        from: LocalDate,
+    ): List<SessionEntity>
+
+    /**
+     * Neodrađena sesija (`planned`/`ready`/`adjusted`) se vraća na `planned` i pokazuje na nov važeći dan; snapshot
+     * se briše posebno ([deleteSnapshot]). Check-in ostaje (`readiness_log_id`), a ocena spremnosti se računa
+     * ponovo pri otvaranju. Vraća 0 kad je `version` zastareo ili je sesija u međuvremenu započeta.
+     */
+    @Query(
+        "UPDATE session SET plan_day_id = :planDayId, status = 'planned', readiness_status = NULL, " +
+            "readiness_reasons_json = '[]', engine_version = NULL, rule_config_id = NULL, updated_at = :now, " +
+            "version = version + 1 WHERE id = :id AND version = :expectedVersion " +
+            "AND status IN ('planned','ready','adjusted')",
+    )
+    suspend fun resetOpenSession(
+        id: Long,
+        expectedVersion: Int,
+        planDayId: Long,
+        now: Instant,
+    ): Int
 }

@@ -15,10 +15,12 @@ import dev.trening.data.db.mapper.DayPlacement
 import dev.trening.data.db.mapper.toEntity
 import dev.trening.data.db.relation.PlanDayWithBlocks
 import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.GeneratedDay
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
+import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TrainingDayRole
 import java.time.Instant
 import java.time.LocalDate
@@ -208,6 +210,7 @@ interface PlanDao {
         dayRole: TrainingDayRole? = null,
         modifications: List<Modification> = emptyList(),
         source: PlanDayWithBlocks? = null,
+        trainingMaxRevisions: Map<TestCode, Long> = emptyMap(),
     ): Long {
         val provenance = DayModifications.of(modifications, LocalDateIso.parse(day.date))
         val dayId = insertPlanDay(day.toEntity(placement, dayRole, provenance.day))
@@ -220,6 +223,7 @@ interface PlanDao {
                 insertPlanItem(
                     item.toEntity(
                         planBlockId = blockId,
+                        trainingMaxRevisionId = item.baseCode?.let { trainingMaxRevisions[it] },
                         provenance = provenance.forItem(block.position, item.position),
                         sourceItemId = sourceItem?.id,
                     ),
@@ -241,12 +245,23 @@ interface PlanDao {
         cycleId: Long,
         roles: Map<String, TrainingDayRole> = emptyMap(),
         modifications: List<Modification> = emptyList(),
+        trainingMaxRevisions: Map<TestCode, Long> = emptyMap(),
+        recoveryPhases: Map<Int, Long> = emptyMap(),
     ): List<Long> {
-        val weekIds = plan.weeks.associate { it.weekIndex to insertPlanWeek(it.toEntity(planVersionId, cycleId)) }
+        val weekIds =
+            plan.weeks.associate {
+                it.weekIndex to insertPlanWeek(it.toEntity(planVersionId, cycleId, recoveryPhases[it.weekIndex]))
+            }
         return plan.days.map { day ->
             val weekId =
                 requireNotNull(weekIds[day.weekIndex]) { "Plan nema nedelju ${day.weekIndex} za dan ${day.date}" }
-            insertDayTree(day, DayPlacement(cycleId, planVersionId, weekId), roles[day.date], modifications)
+            insertDayTree(
+                day,
+                DayPlacement(cycleId, planVersionId, weekId),
+                roles[day.date],
+                modifications,
+                trainingMaxRevisions = trainingMaxRevisions,
+            )
         }
     }
 
@@ -266,4 +281,42 @@ interface PlanDao {
         versionId: Long,
         date: LocalDate,
     ): PlanDayWithBlocks?
+
+    // --- predlog i potvrda revizije (T059, DB 5.4) ---
+
+    /** Najveći `revision_no` ciklusa (0 = ciklus nema ni baseline). Nova revizija je `max + 1`. */
+    @Query("SELECT COALESCE(MAX(revision_no), 0) FROM plan_version WHERE cycle_id = :cycleId")
+    suspend fun maxRevisionNo(cycleId: Long): Int
+
+    /** Važeći dani ciklusa od datuma (uključivo) sa blokovima i stavkama, po datumu. */
+    @Transaction
+    @Query(
+        "SELECT * FROM plan_day WHERE cycle_id = :cycleId AND layer = 'plan' AND current_marker = 1 " +
+            "AND date >= :from ORDER BY date",
+    )
+    suspend fun currentPlanDayTreesFrom(
+        cycleId: Long,
+        from: LocalDate,
+    ): List<PlanDayWithBlocks>
+
+    /**
+     * Odluka o predlogu revizije koja nije potvrda (`rejected`, `obsolete`, `expired`): status, marker i trenutak
+     * odluke u jednom upisu, samo dok je predlog otvoren. Vraća 0 kad je `version` zastareo ili predlog nije otvoren.
+     */
+    @Query(
+        "UPDATE plan_version SET status = :status, open_marker = NULL, decided_at = :now, decided_by = :by, " +
+            "version = version + 1 WHERE id = :id AND version = :expectedVersion AND status = 'proposed'",
+    )
+    suspend fun decideOpenPlanVersion(
+        id: Long,
+        expectedVersion: Int,
+        status: DecisionStatus,
+        now: Instant,
+        by: ChangeSource,
+    ): Int
+
+    /** Dani jedne revizije iz sloja `plan` sa blokovima i stavkama, po datumu. */
+    @Transaction
+    @Query("SELECT * FROM plan_day WHERE plan_version_id = :planVersionId AND layer = 'plan' ORDER BY date")
+    suspend fun dayTreesOfVersion(planVersionId: Long): List<PlanDayWithBlocks>
 }

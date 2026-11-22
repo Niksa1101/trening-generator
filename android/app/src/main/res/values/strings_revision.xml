@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- List "Potvrdi promenu" (T059). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="revision_title">Potvrdi promenu</string>
+    <string name="revision_loading">Učitavanje predloga…</string>
+    <string name="revision_missing">Ovaj predlog više ne postoji.</string>
+    <string name="revision_reason_heading">Zašto</string>
+    <string name="revision_diff_heading">Pre → posle</string>
+    <string name="revision_diff_unreadable">Sažetak razlike nije dostupan za ovaj predlog.</string>
+    <string name="revision_confirm">Potvrdi</string>
+    <string name="revision_reject">Odbij predlog</string>
+    <string name="revision_reject_hint">Ako odbiješ, plan ostaje kakav jeste.</string>
+    <string name="revision_failed">Nešto nije uspelo. Pokušaj ponovo.</string>
+    <string name="revision_stale_title">Stanje se promenilo</string>
+    <string name="revision_stale_body">Ovaj predlog više ne važi jer se plan ili stanje promenilo. Plan ostaje kakav jeste.</string>
+    <string name="revision_recompute">Izračunaj ponovo</string>
+    <string name="revision_recompute_failed">Novi predlog trenutno nije moguć. Plan ostaje kakav jeste.</string>
+    <string name="revision_confirmed_title">Promena je potvrđena</string>
+    <string name="revision_confirmed_body">Plan od izabranog dana važi u novom obliku. Prošli i započeti dani se ne menjaju.</string>
+    <string name="revision_rejected_title">Predlog je odbijen</string>
+    <string name="revision_rejected_body">Plan ostaje isti.</string>
+</resources>
