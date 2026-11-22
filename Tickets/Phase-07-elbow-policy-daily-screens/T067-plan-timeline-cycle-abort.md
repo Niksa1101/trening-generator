@@ -1,7 +1,7 @@
 # T067 — Plan timeline (macrocycle) & cycle abort
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T027, T051, T052
@@ -25,4 +25,4 @@ The Plan tab root becomes a macrocycle timeline:
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-22, branch ticket/T067-plan-timeline
