@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.istorija.Istorija
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -18,6 +19,8 @@ data object Plan : AppRoute
 @Serializable
 data class PlanCycle(
     val id: Long,
+    /** Arhivski prikaz (Istorija, T065): bez akcija izmene. */
+    val readOnly: Boolean = false,
 ) : AppRoute
 
 /** Ruta `PlanWeek` (TECH 5.5); datumi su ISO stringovi, id-jevi su Room `Long`. */
@@ -25,6 +28,7 @@ data class PlanCycle(
 data class PlanWeek(
     val cycleId: Long,
     val index: Int,
+    val readOnly: Boolean = false,
 ) : AppRoute
 
 /** Ruta `PlanDay` (TECH 5.5); datumi su ISO stringovi, id-jevi su Room `Long`. */
@@ -32,6 +36,7 @@ data class PlanWeek(
 data class PlanDay(
     val date: String,
     val cycleId: Long = 0,
+    val readOnly: Boolean = false,
 ) : AppRoute {
     constructor(date: LocalDate) : this(date.toString())
 
@@ -42,12 +47,15 @@ data class PlanDay(
 /** Registruje pregled sačuvanog plana u tabu Plan. */
 fun NavGraphBuilder.planDestinations(context: FeatureContext) {
     val dependencies = PlanDependencies(context.session)
-    val onWeek: (Long, Int) -> Unit = { cycleId, index -> context.navigator.navigate(PlanWeek(cycleId, index)) }
+
+    fun onWeek(readOnly: Boolean): (Long, Int) -> Unit =
+        { cycleId, index -> context.navigator.navigate(PlanWeek(cycleId, index, readOnly)) }
     composable<Plan> {
         PlanCycleScreen(
             title = stringResource(R.string.plan_title),
             state = planContent("activePlan", source = { dependencies.repository.observeCycle() }),
-            onWeek = onWeek,
+            onWeek = onWeek(false),
+            onHistory = { context.navigator.navigate(Istorija) },
             routeName = "Plan",
         )
     }
@@ -56,8 +64,9 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
         PlanCycleScreen(
             title = stringResource(R.string.plan_cycle_title),
             state = planContent("planCycle:${route.id}", source = { dependencies.repository.observeCycle(route.id) }),
-            onWeek = onWeek,
+            onWeek = onWeek(route.readOnly),
             onBack = { context.navigator.back() },
+            readOnly = route.readOnly,
         )
     }
     composable<PlanWeek> { entry ->
@@ -67,8 +76,9 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
                 planContent("planWeek:${route.cycleId}:${route.index}", source = {
                     dependencies.repository.observeWeek(route.cycleId, route.index)
                 }),
-            onDay = { context.navigator.navigate(it) },
+            onDay = { context.navigator.navigate(it.copy(readOnly = route.readOnly)) },
             onBack = { context.navigator.back() },
+            readOnly = route.readOnly,
         )
     }
     composable<PlanDay> { entry ->
@@ -79,6 +89,7 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
                     dependencies.repository.observeDay(route.localDate, route.cycleId.takeIf { it > 0 })
                 }),
             onBack = { context.navigator.back() },
+            readOnly = route.readOnly,
         )
     }
 }

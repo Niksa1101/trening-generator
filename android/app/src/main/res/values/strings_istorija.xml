@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature Istorija (T065). Ključevi imaju prefiks feature-a. -->
+<resources>
+    <string name="istorija_title">Istorija</string>
+    <string name="istorija_loading">Učitavanje istorije…</string>
+    <string name="istorija_unavailable">Istorija trenutno nije dostupna.</string>
+    <string name="istorija_empty_title">Još nema završenih ciklusa</string>
+    <string name="istorija_empty_description">Završeni i prekinuti ciklusi pojaviće se ovde.</string>
+    <string name="istorija_macrocycle">Makrociklus · %1$s</string>
+    <string name="istorija_macro_active">U toku</string>
+    <string name="istorija_macro_completed">Završen</string>
+    <string name="istorija_macro_archived">Arhiviran</string>
+    <string name="istorija_cycle_completed">Završen</string>
+    <string name="istorija_cycle_aborted">Prekinut</string>
+    <string name="istorija_elbow_badge">Lakat režim</string>
+    <string name="istorija_elbow_on">Lakat režim: uključen</string>
+    <string name="istorija_elbow_off">Lakat režim: isključen</string>
+    <string name="istorija_cycle_title">%1$s · %2$s</string>
+    <string name="istorija_dates">Datumi: %1$s</string>
+    <string name="istorija_priorities">Prioriteti: Max %1$d %% · Izdržljivost %2$d %% · Izgled %3$d %%</string>
+    <string name="istorija_priorities_unknown">Prioriteti: nisu sačuvani</string>
+    <string name="istorija_dev_weeks">Razvojne nedelje: %1$s</string>
+    <string name="istorija_dev_weeks_goal">%1$s %2$d</string>
+    <string name="istorija_sets_heading">Odrađene serije</string>
+    <string name="istorija_sets_baseline">Prema početnom planu: %1$s</string>
+    <string name="istorija_sets_adjusted">Prema prilagođenom planu: %1$s</string>
+    <string name="istorija_sets_actual">Prema započetim treninzima: %1$s</string>
+    <string name="istorija_results_heading">Rezultati pre i posle</string>
+    <string name="istorija_results_empty">Nema sačuvanih rezultata testova.</string>
+    <string name="istorija_result_compared">%1$s: %2$s</string>
+    <string name="istorija_result_new_reference">%1$s: nova referenca %2$d (protokol se promenio, ranije %3$d)</string>
+    <string name="istorija_result_no_start">%1$s: nova referenca %2$d (nema početne vrednosti)</string>
+    <string name="istorija_result_not_retested">%1$s: %2$s (nije ponovo testirano)</string>
+    <string name="istorija_open_cycle">Otvori ciklus za pregled</string>
+</resources>

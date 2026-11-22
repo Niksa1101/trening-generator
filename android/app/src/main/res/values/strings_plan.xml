@@ -33,4 +33,6 @@
     <string name="plan_done">Zabeleženo</string>
     <string name="plan_not_done">Neizvedeno</string>
     <string name="plan_set_result">Serija %1$d · %2$s</string>
+    <string name="plan_history_open">Istorija ciklusa</string>
+    <string name="plan_read_only">Arhiviran ciklus: samo za pregled, bez izmena.</string>
 </resources>

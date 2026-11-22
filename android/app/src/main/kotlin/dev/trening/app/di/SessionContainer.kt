@@ -15,6 +15,7 @@ import dev.trening.data.db.dao.ProfileDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
+import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.TodayReader
@@ -79,6 +80,9 @@ class SessionContainer(
     }
 
     val planRepository: PlanRepository get() = PlanRepository(requireDatabase())
+
+    /** Istorija završenih ciklusa, samo čitanje (T065). */
+    val historyRepository: HistoryRepository get() = HistoryRepository(requireDatabase())
 
     /** Predlog, potvrda i odbijanje revizije plana (T059); use case-ovi su u `domain/revision/`. */
     val planRevisionRepository: PlanRevisionRepository get() = PlanRevisionRepository(requireDatabase())

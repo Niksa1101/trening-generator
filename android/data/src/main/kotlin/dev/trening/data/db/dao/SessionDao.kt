@@ -276,4 +276,8 @@ interface SessionDao {
         planDayId: Long,
         now: Instant,
     ): Int
+
+    /** Sve sesije ciklusa po datumu (istorija, T065). */
+    @Query("SELECT * FROM session WHERE cycle_id = :cycleId ORDER BY local_date")
+    suspend fun sessionsOfCycle(cycleId: Long): List<SessionEntity>
 }

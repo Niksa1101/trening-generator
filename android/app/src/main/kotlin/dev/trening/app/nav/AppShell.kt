@@ -27,6 +27,7 @@ import dev.trening.app.feature.checkin.checkinDestinations
 import dev.trening.app.feature.danas.Danas
 import dev.trening.app.feature.danas.danasDestinations
 import dev.trening.app.feature.evaluacija.evaluacijaDestinations
+import dev.trening.app.feature.istorija.istorijaDestinations
 import dev.trening.app.feature.kljuc.kljucDestinations
 import dev.trening.app.feature.lakat.lakatDestinations
 import dev.trening.app.feature.napredak.Napredak
@@ -102,7 +103,10 @@ internal fun buildAppGraph(
 ): NavGraph =
     navController.createGraph(startDestination = DanasGraph) {
         navigation<DanasGraph>(startDestination = Danas) { danasDestinations(context) }
-        navigation<PlanGraph>(startDestination = Plan) { planDestinations(context) }
+        navigation<PlanGraph>(startDestination = Plan) {
+            planDestinations(context)
+            istorijaDestinations(context)
+        }
         navigation<NapredakGraph>(startDestination = Napredak) { napredakDestinations(context) }
         navigation<PodesavanjaGraph>(startDestination = Podesavanja) {
             podesavanjaDestinations(context)

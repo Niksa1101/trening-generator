@@ -33,6 +33,8 @@ import kotlinx.coroutines.flow.Flow
 
 internal fun planScreenTag(route: String): String = "plan_screen_$route"
 
+internal const val PLAN_READ_ONLY_TAG = "plan_read_only"
+
 @Composable
 internal fun PlanCycleScreen(
     title: String,
@@ -41,8 +43,18 @@ internal fun PlanCycleScreen(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     routeName: String = "PlanCycle",
+    /** Otvara Istoriju (samo na tabu Plan, T065). */
+    onHistory: (() -> Unit)? = null,
+    readOnly: Boolean = false,
 ) {
-    PlanPage(title, routeName, modifier, onBack) {
+    PlanPage(title, routeName, modifier, onBack, readOnly) {
+        if (onHistory != null) {
+            TgButton(
+                text = stringResource(R.string.plan_history_open),
+                variant = TgButtonVariant.Outline,
+                onClick = onHistory,
+            )
+        }
         PlanResult(state, stringResource(R.string.plan_cycle_empty)) { overview ->
             val cycle = overview.cycle
             PlanHeading(Labels.template(cycle.templateId))
@@ -85,8 +97,9 @@ internal fun PlanWeekScreen(
     onDay: (PlanDay) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
 ) {
-    PlanPage(stringResource(R.string.plan_week_title), "PlanWeek", modifier, onBack) {
+    PlanPage(stringResource(R.string.plan_week_title), "PlanWeek", modifier, onBack, readOnly) {
         PlanResult(state, stringResource(R.string.plan_week_empty)) { overview ->
             val week = overview.week
             PlanHeading(weekTitle(week.weekIndex, Labels.weekKind(week.weekKind)))
@@ -108,7 +121,7 @@ internal fun PlanWeekScreen(
                                 status,
                             ).distinct().joinToString("\n"),
                         modifier = Modifier.semantics { stateDescription = status },
-                        onClick = { onDay(PlanDay(date.toString(), week.cycleId)) },
+                        onClick = { onDay(PlanDay(date.toString(), week.cycleId, readOnly)) },
                     )
                 }
             }
@@ -122,6 +135,10 @@ internal fun PlanPage(
     routeName: String,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    /** Arhivski prikaz (Istorija): traka "samo za pregled" i bez [editActions]. */
+    readOnly: Boolean = false,
+    /** Akcije izmene plana; prikazuju se samo kad nije [readOnly] (F10, T065). */
+    editActions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -141,7 +158,16 @@ internal fun PlanPage(
             )
         }
         PlanHeading(title, screenTitle = true)
+        if (readOnly) {
+            Text(
+                text = stringResource(R.string.plan_read_only),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag(PLAN_READ_ONLY_TAG),
+            )
+        }
         content()
+        if (!readOnly) editActions?.invoke(this)
     }
 }
 

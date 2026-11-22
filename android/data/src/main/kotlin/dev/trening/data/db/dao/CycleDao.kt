@@ -165,4 +165,11 @@ interface CycleDao {
         planVersionId: Long,
         plannedEndDate: LocalDate,
     ): Int
+
+    /** Završeni ciklusi (`completed`, `aborted`), najnoviji makrociklus i najviši redni broj prvi (istorija, T065). */
+    @Query(
+        "SELECT * FROM cycle WHERE status IN ('completed', 'aborted') " +
+            "ORDER BY macrocycle_id DESC, sequence_no DESC, id DESC",
+    )
+    suspend fun closedCycles(): List<CycleEntity>
 }

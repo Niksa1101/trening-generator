@@ -43,8 +43,9 @@ internal fun PlanDayScreen(
     state: PlanContent<StoredPlanDay>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    readOnly: Boolean = false,
 ) {
-    PlanPage(stringResource(R.string.plan_day_title), "PlanDay", modifier, onBack) {
+    PlanPage(stringResource(R.string.plan_day_title), "PlanDay", modifier, onBack, readOnly) {
         PlanResult(state, stringResource(R.string.plan_day_empty)) { stored ->
             PlanDayDetails(stored)
         }
