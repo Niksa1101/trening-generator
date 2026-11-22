@@ -20,6 +20,7 @@ import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.ProgressReader
+import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.StateReconciler
@@ -101,6 +102,9 @@ class SessionContainer(
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)
+
+    /** Upis rezultata test nedelje (T063, DB 3.4). */
+    val testObservationRepository: TestObservationRepository get() = TestObservationRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

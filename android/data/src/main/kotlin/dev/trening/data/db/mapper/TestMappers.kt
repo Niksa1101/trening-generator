@@ -42,6 +42,7 @@ fun TestRecord.toObservationEntity(
         observedLevel = observedLevel,
         reportedRir = reportedRir,
         estimatedMax = observedReps?.let { reps -> reportedRir?.let { reps + it } },
+        bandLabel = bandLabel,
         conditionsHash = conditionsKey ?: NO_CONDITIONS_HASH,
         observedAt = observedAt,
         createdAt = createdAt,
@@ -59,6 +60,7 @@ fun TestObservationEntity.toTestRecord(date: LocalDate): TestRecord =
         reportedRir = reportedRir,
         observedLevel = observedLevel,
         conditionsKey = conditionsHash.takeIf { it != NO_CONDITIONS_HASH },
+        bandLabel = bandLabel,
     )
 
 /** Važeći training max po bazi (ulaz za plan): `base_code` -> `value`; kasniji red iste baze pobeđuje. */

@@ -174,6 +174,31 @@ interface TestDao {
         decidedAt: Instant,
     ): Int
 
+    // Test dan (T063): baterija po datumu, prethodni zapis i prethodna zakljucana baterija
+
+    /** Najnovija baterija koja nije otkazana i cije se razdoblje `[start_date, end_date]` poklapa sa datumom. */
+    @Query(
+        "SELECT * FROM test_battery WHERE start_date <= :date AND end_date >= :date AND status <> 'cancelled' " +
+            "ORDER BY id DESC LIMIT 1",
+    )
+    suspend fun batteryCovering(date: LocalDate): TestBatteryEntity?
+
+    /** Poslednja zakljucana baterija pre [batteryId]: izvor ponovne upotrebe rezultata (F19.3 PK). */
+    @Query(
+        "SELECT * FROM test_battery WHERE id < :batteryId AND status = 'locked' ORDER BY id DESC LIMIT 1",
+    )
+    suspend fun latestLockedBatteryBefore(batteryId: Long): TestBatteryEntity?
+
+    /** Poslednji uradjeni zapis testa u ranijim baterijama: referenca za uporedivost (F19.1). */
+    @Query(
+        "SELECT o.* FROM test_observation o WHERE o.test_code = :testCode AND o.result_status = 'observed' " +
+            "AND o.battery_id < :batteryId ORDER BY o.battery_id DESC, o.id DESC LIMIT 1",
+    )
+    suspend fun previousObservedObservation(
+        testCode: TestCode,
+        batteryId: Long,
+    ): TestObservationEntity?
+
     private companion object {
         const val CURRENT_TRAINING_MAXES =
             "SELECT t.* FROM training_max_revision t WHERE t.status = 'confirmed' AND t.effective_from <= :date " +
