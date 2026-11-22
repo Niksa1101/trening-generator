@@ -36,6 +36,7 @@ import dev.trening.app.feature.trening.TreningTimerHost
 import dev.trening.app.feature.trening.rememberTimerPresentation
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Labels
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgBadge
@@ -96,7 +97,7 @@ internal fun TestDanScreen(
     val content by viewModel.content.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val batteryId = (content as? TestDanContent.Ready)?.model?.batteryId
-    val presentation = rememberTimerPresentation(dependencies.timers, batteryId)
+    val presentation = rememberTimerPresentation(dependencies.timers, batteryId, TimerOwner.TEST_BATTERY)
     TestDanView(
         content = content,
         message = message,

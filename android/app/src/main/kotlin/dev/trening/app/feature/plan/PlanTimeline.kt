@@ -47,6 +47,7 @@ internal data class TimelineCycle(
     val phases: List<TimelinePhase>,
     /** Ciklus je u toku (od testa do procene); samo takav se prekida. */
     val running: Boolean,
+    val hasSessionInProgress: Boolean,
     /** Koliko okvirnih ciklusa uklanja odbacivanje ovog (on i svi posle njega); 0 = ne može. */
     val discardCount: Int,
 )
@@ -201,6 +202,7 @@ internal object PlanTimelineBuilder {
             actualEnd = entity.endDate,
             phases = phases(item, start, today, provisional),
             running = entity.activeMarker != null,
+            hasSessionInProgress = item.hasSessionInProgress,
             discardCount = discardCount,
         )
     }

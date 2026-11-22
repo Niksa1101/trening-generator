@@ -89,6 +89,7 @@
     <string name="plan_action_discard">Odbaci okvirni ciklus %1$d</string>
     <string name="plan_abort_title">Prekinuti ciklus?</string>
     <string name="plan_abort_message">Ciklus %1$d (%2$s) se prekida danas. Odrađeni treninzi ostaju u istoriji, a neodrađeni dani ovog ciklusa se više ne nastavljaju. Ovo ne možeš da poništiš.</string>
+    <string name="plan_abort_in_progress">Trening u toku biće zatvoren kao delimičan.</string>
     <string name="plan_abort_confirm">Prekini ciklus</string>
     <string name="plan_abort_dismiss">Ne, nastavi</string>
     <string name="plan_discard_title">Odbaciti okvirni ciklus?</string>

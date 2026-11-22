@@ -55,6 +55,7 @@ internal object TreningFixture {
     suspend fun insert(
         database: TreningDatabase,
         blocks: Boolean = true,
+        planDayId: Long = 0,
     ): Ids {
         val rule = database.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "fixture", createdAt = now))
         val macrocycles = database.macrocycleDao()
@@ -149,7 +150,7 @@ internal object TreningFixture {
                 dayRole = TrainingDayRole.PERFORMANCE,
                 title = "Gornji deo tela",
             )
-        val dayId = plan.insertPlanDay(day)
+        val dayId = plan.insertPlanDay(day.copy(id = planDayId))
         plan.insertPlanDay(
             day.copy(date = restDate, title = "Odmor", dayType = DayType.ODMOR, dayRole = TrainingDayRole.REST),
         )

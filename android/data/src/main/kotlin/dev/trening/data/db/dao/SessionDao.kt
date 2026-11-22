@@ -280,4 +280,7 @@ interface SessionDao {
     /** Sve sesije ciklusa po datumu (istorija, T065). */
     @Query("SELECT * FROM session WHERE cycle_id = :cycleId ORDER BY local_date")
     suspend fun sessionsOfCycle(cycleId: Long): List<SessionEntity>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM session WHERE cycle_id = :cycleId AND status = 'in_progress')")
+    suspend fun hasSessionInProgress(cycleId: Long): Boolean
 }

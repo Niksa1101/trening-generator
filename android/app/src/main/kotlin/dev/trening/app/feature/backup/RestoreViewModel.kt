@@ -140,7 +140,7 @@ internal class RestoreViewModel(
     }
 
     override fun onCleared() {
-        (mutableState.value as? RestoreUiState.Preview)?.let { restore.discard(it.prepared) }
+        restore.discardCurrent()
         password = ""
     }
 

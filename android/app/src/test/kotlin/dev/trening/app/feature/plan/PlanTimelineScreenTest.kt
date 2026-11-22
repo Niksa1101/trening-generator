@@ -19,11 +19,20 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.InMemoryPreferencesStore
 import dev.trening.app.nav.AppShell
+import dev.trening.app.testing.UI_WAIT_MS
+import dev.trening.app.testing.awaitTag
+import dev.trening.app.testing.awaitText
+import dev.trening.app.timer.logic.Moment
+import dev.trening.app.timer.logic.RestTimerState
+import dev.trening.app.timer.logic.TimerClock
+import dev.trening.app.timer.service.TimerController
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.CycleEntity
 import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.PlanWeekEntity
+import dev.trening.data.prefs.AppPreferences
 import dev.trening.designsystem.component.TG_CONFIRM_BUTTON_TAG
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.AuditEntity
@@ -32,12 +41,14 @@ import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TemplateId
 import dev.trening.engine.model.TrainingDayRole
 import dev.trening.engine.model.WeekKind
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -98,7 +109,7 @@ class PlanTimelineScreenTest {
     fun okvirniCiklusJeOznacenTekstomAPozicijaJePrikazanaSaFontom2() {
         show()
         waitForText("Ciklus 2 · Zimski")
-        compose.onNodeWithTag(PLAN_POSITION_TAG).assertExists()
+        compose.awaitTag(PLAN_POSITION_TAG)
         compose.onNodeWithText("Ciklus 1 od 2", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Okvirni ciklus").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Okvirni datumi", substring = true).performScrollTo().assertIsDisplayed()
@@ -117,22 +128,34 @@ class PlanTimelineScreenTest {
         // retest je odložen: ciklus 1 dobija još jednu nedelju, okvirni ciklus 2 počinje nedelju dana kasnije
         val before = textOf("Okvirni datumi")
         runBlocking { addWeek(index = 2, WeekKind.RETEST) }
-        compose.waitUntil(15_000) { textOf("Okvirni datumi") != before }
+        compose.waitUntil(UI_WAIT_MS) { textOf("Okvirni datumi") != before }
         assertTrue(textOf("Okvirni datumi").contains("23. nov"))
     }
 
     @Test
     fun prekidTraziTacnoJednuPotvrduIUpisujePrelaz() {
-        show()
+        val moment = Moment(10_000, now.toEpochMilli())
+        val timer = TimerController(AppPreferences(InMemoryPreferencesStore()), { moment }, {})
+        runBlocking {
+            val sessions = database.sessionDao()
+            val session = checkNotNull(sessions.sessionOn(PlanScreenFixture.date))
+            sessions.updateSession(session.copy(status = SessionStatus.IN_PROGRESS, startedAt = now))
+            timer.start(RestTimerState("rest", session.planDayId, "Pauza", TimerClock.countdown(moment, 90_000)))
+        }
+        show(timer)
         waitForText("Prekini ciklus 1")
         compose.onNodeWithText("Prekini ciklus 1").performScrollTo().performClick()
         waitForText("Prekinuti ciklus?")
+        waitForText("Trening u toku biće zatvoren kao delimičan.", substring = true)
+        assertTrue(timer.sessionRunning.value)
         // pre potvrde se ništa ne upisuje
         assertEquals(CycleStatus.TRAINING, cycle(cycleId).status)
         assertEquals(0, runBlocking { database.auditDao().recentStateTransitions(10) }.size)
 
         compose.onNodeWithTag(TG_CONFIRM_BUTTON_TAG).performClick()
         waitForText("Ciklus je prekinut.")
+        assertNull(timer.state.value)
+        assertFalse(timer.sessionRunning.value)
 
         compose.onAllNodes(hasText("Prekinuti ciklus?")).assertCountEquals(0)
         assertEquals(CycleStatus.ABORTED, cycle(cycleId).status)
@@ -154,7 +177,9 @@ class PlanTimelineScreenTest {
         waitForText("Ne, nastavi")
         compose.onNodeWithText("Ne, nastavi").performClick()
 
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Prekinuti ciklus?")).fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(
+            UI_WAIT_MS,
+        ) { compose.onAllNodes(hasText("Prekinuti ciklus?")).fetchSemanticsNodes().isEmpty() }
         assertEquals(CycleStatus.TRAINING, cycle(cycleId).status)
         assertEquals(0, runBlocking { database.auditDao().recentStateTransitions(10) }.size)
     }
@@ -221,8 +246,8 @@ class PlanTimelineScreenTest {
             ?.joinToString("") { it.text }
             .orEmpty()
 
-    private fun show() {
-        val app = AppContainer(ApplicationProvider.getApplicationContext())
+    private fun show(timer: TimerController? = null) {
+        val app = AppContainer(ApplicationProvider.getApplicationContext(), controllerOverride = timer)
         val session = SessionContainer(database)
         lateinit var controller: NavHostController
         compose.setContent {
@@ -241,9 +266,5 @@ class PlanTimelineScreenTest {
     private fun waitForText(
         text: String,
         substring: Boolean = false,
-    ) {
-        compose.waitUntil(15_000) {
-            compose.onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty()
-        }
-    }
+    ) = compose.awaitText(text, substring)
 }

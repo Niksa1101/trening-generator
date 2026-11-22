@@ -24,8 +24,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.InMemoryPreferencesStore
 import dev.trening.app.time.FakeAppClock
+import dev.trening.app.timer.logic.Moment
+import dev.trening.app.timer.logic.TimerOwner
+import dev.trening.app.timer.service.TimerController
+import dev.trening.app.timer.ui.TIMER_SAFETY_TAG
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.prefs.AppPreferences
 import dev.trening.designsystem.component.tgScaleTag
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.Goal
@@ -57,6 +63,7 @@ class TestDanScreenTest {
 
     private lateinit var database: TreningDatabase
     private lateinit var dependencies: TestDanDependencies
+    private lateinit var timer: TimerController
     private var batteryId = 0L
     private var backs = 0
     private var safetyStops = 0
@@ -65,9 +72,14 @@ class TestDanScreenTest {
     @Before
     fun setUp() {
         database = TreningDatabase.inMemoryBuilder(ApplicationProvider.getApplicationContext()).build()
+        timer = TimerController(AppPreferences(InMemoryPreferencesStore()), { Moment(10_000, 1_700_000_010_000) }, {})
         dependencies =
             TestDanDependencies(
-                AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock()),
+                AppContainer(
+                    ApplicationProvider.getApplicationContext(),
+                    clock = FakeAppClock(),
+                    controllerOverride = timer,
+                ),
                 SessionContainer(database),
             )
     }
@@ -84,7 +96,7 @@ class TestDanScreenTest {
         status: TestBatteryStatus = TestBatteryStatus.PLANNED,
         elbow: Boolean = false,
     ) {
-        batteryId = runBlocking { TestDanFixture.insert(database, goal, status, elbow) }
+        batteryId = runBlocking { TestDanFixture.insert(database, goal, status, elbow, batteryId = 3) }
     }
 
     private lateinit var viewModel: TestDanViewModel
@@ -250,7 +262,12 @@ class TestDanScreenTest {
         seed(goal = Goal.IZDRZLJIVOST)
         show(TestDanFixture.monday.plusDays(5))
         waitForText("Beep zgib")
-        tag(testBeepStartTag("BEEP_Z")).performScrollTo().assertHeightIsAtLeast(56.dp)
+        tag(testBeepStartTag("BEEP_Z")).performScrollTo().assertHeightIsAtLeast(56.dp).performClick()
+        waitFor("tajmer pripada bateriji 3") {
+            timer.state.value?.let { it.owner == TimerOwner.TEST_BATTERY && it.dayId == 3L } == true
+        }
+        tag(TIMER_SAFETY_TAG).assertExists()
+        runBlocking { timer.stopTimer() }
 
         // Tajmer javlja "Nisam stigao" na nivou 7 (poslednji zavrseni nivo): upis je automatski.
         compose.runOnUiThread { viewModel.onBeepResult(TestCode.BEEP_Z, 7) }

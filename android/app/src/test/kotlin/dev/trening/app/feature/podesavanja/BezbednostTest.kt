@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import dev.trening.app.lock.LockState
+import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.data.prefs.LockTimeout
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,7 +49,7 @@ class BezbednostTest {
         compose.showAtFontScale2 {
             BezbednostScreen(fixture.dependencies(), title = "Bezbednost")
         }
-        compose.waitUntil(5_000) {
+        compose.waitUntil(UI_WAIT_MS) {
             compose
                 .onAllNodes(
                     SemanticsMatcher.keyIsDefined(SemanticsProperties.Selected),
@@ -83,7 +84,7 @@ class BezbednostTest {
         for (option in listOf(LockTimeout.FIFTEEN_MINUTES, LockTimeout.IMMEDIATELY, LockTimeout.ONE_MINUTE)) {
             compose.onNodeWithTag(lockTimeoutTag(option)).performScrollTo().performClick()
             compose.awaitPreference { fixture.preferences.lockTimeout.first() == option }
-            compose.waitUntil(5_000) {
+            compose.waitUntil(UI_WAIT_MS) {
                 runCatching { compose.onNodeWithTag(lockTimeoutTag(option)).assertIsSelected() }.isSuccess
             }
         }

@@ -1,9 +1,12 @@
 package dev.trening.data.restore
 
+import dev.trening.data.security.BackupPasswordStore
+import dev.trening.data.security.DbKeyEscrow
 import dev.trening.data.security.DbKeyFileStore
 import dev.trening.data.security.MigrationCopies
 import java.io.File
 import java.io.IOException
+import java.io.UncheckedIOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
@@ -27,6 +30,11 @@ class RestoreFiles(
 
     val pendingKeyStore: DbKeyFileStore = DbKeyFileStore(pendingKey)
 
+    val escrow: File = File(keyFile.parentFile, DbKeyEscrow.FILE_NAME)
+    val password: File = File(keyFile.parentFile, BackupPasswordStore.FILE_NAME)
+    val pendingEscrow: File = File(escrow.path + NEW_KEY_SUFFIX)
+    val pendingPassword: File = File(password.path + NEW_KEY_SUFFIX)
+
     companion object {
         const val TEMP_SUFFIX = ".restore-tmp"
         const val PRE_RESTORE_SUFFIX = ".pre-restore"
@@ -44,6 +52,9 @@ enum class SwapStep {
 
     /** `db_key.bin.new` je preimenovan u `db_key.bin`. */
     KEY_PROMOTED,
+
+    /** Pripremljeni escrow i umotana backup lozinka preimenovani su u važeće fajlove. */
+    SECRETS_PROMOTED,
 }
 
 /** Šta je ostalo posle [RestoreSwap.settle]. */
@@ -61,11 +72,11 @@ enum class SettleResult {
 /**
  * Redosled zamene baze i ključa otporan na pad (TECH 7.6.6, D127). Ključ i baza se ne menjaju atomski zajedno,
  * pa se prave ovim redom, a stanje na disku uvek govori šta je sledeće:
- * 1. pozivalac upisuje `db_key.bin.new` (novi ključ umotan Keystore ključem);
- * 2. [swap]: živa baza → `.pre-restore`, privremena → živa, `db_key.bin.new` → `db_key.bin`, brisanje `.pre-restore`.
+ * 1. Pozivalac priprema `db_key.bin.new`, zatim novi escrow i umotanu backup lozinku u `.new` fajlovima.
+ * 2. [swap] premešta živu bazu u `.pre-restore`, privremenu bazu na njeno mesto, zatim ključ i tajne.
  *
  * Pri sledećem startu [settle] čita stanje:
- * - nema `.new`: ostaje samo otpad (privremena baza ili stari `.pre-restore` posle uspele zamene) i briše se;
+ * - nema novog ključa: premešta preostale `.new` tajne i briše privremenu bazu i stari `.pre-restore`;
  * - `.new` bez `.pre-restore`: pad pre zamene, `.new` i privremena baza se brišu, živi fajlovi su netaknuti;
  * - `.new` + `.pre-restore`, živa baza nema: pad između dva preimenovanja, `.pre-restore` se vraća;
  * - `.new` + `.pre-restore`, živa baza postoji: nova je na mestu, ključ još nije: [SettleResult.NEEDS_KEY_PROBE].
@@ -79,24 +90,24 @@ class RestoreSwap(
 ) {
     private val monitor = Any()
 
-    @Volatile private var active = false
+    private var active = false
 
     /** Ovaj proces trenutno priprema ili izvršava restore: [settle] ne sme da dira njegove fajlove. */
     fun markActive(value: Boolean) {
-        active = value
+        synchronized(monitor) { active = value }
     }
 
-    /** Briše privremenu bazu (i `.pre-v<n>` kopije koje je Room napravio pri migraciji) i `db_key.bin.new`. */
+    /** Briše privremenu bazu sa kopijama nastalim pri migraciji i sve `.new` fajlove. */
     fun discardPrepared() {
         synchronized(monitor) {
             deleteTemp()
-            deletePendingKey()
+            deletePendingSecretsAndKey()
         }
     }
 
-    /** Briše samo `db_key.bin.new` (umotavanje ključa nije uspelo ili je odloženo); privremena baza ostaje. */
+    /** Briše pripremljene tajne i `db_key.bin.new`; privremena baza ostaje za ponovnu potvrdu. */
     fun discardPendingKey() {
-        synchronized(monitor) { deletePendingKey() }
+        synchronized(monitor) { deletePendingSecretsAndKey() }
     }
 
     /**
@@ -126,6 +137,13 @@ class RestoreSwap(
                 throw e
             }
             afterStep(SwapStep.KEY_PROMOTED)
+            try {
+                promoteSecrets()
+            } catch (e: IOException) {
+                // Ključ je već važeći. Oporavak mora da zadrži preostale .new fajlove.
+                throw UncheckedIOException(e)
+            }
+            afterStep(SwapStep.SECRETS_PROMOTED)
             deleteSet(files.preRestore)
             deleteTemp()
         }
@@ -138,19 +156,21 @@ class RestoreSwap(
             val pending = files.pendingKey.isFile
             val old = files.preRestore.isFile
             val live = files.database.isFile
+            if (!pending) promoteSecrets()
             when {
                 pending && old && live -> return SettleResult.NEEDS_KEY_PROBE
                 pending && old -> {
                     moveSet(files.preRestore, files.database)
-                    deletePendingKey()
+                    deletePendingSecretsAndKey()
                 }
-                pending -> deletePendingKey()
+                pending -> deletePendingSecretsAndKey()
                 old && live -> deleteSet(files.preRestore)
                 old -> moveSet(files.preRestore, files.database)
                 else -> Unit
             }
             deleteTemp()
-            deleteOrphans()
+            File(files.keyFile.path + ".tmp").delete()
+            deletePendingWriteTemps()
             SettleResult.CLEAN
         }
 
@@ -158,6 +178,7 @@ class RestoreSwap(
     fun confirmNew() {
         synchronized(monitor) {
             move(files.pendingKey, files.keyFile)
+            promoteSecrets()
             deleteSet(files.preRestore)
             deleteTemp()
         }
@@ -173,7 +194,7 @@ class RestoreSwap(
             deleteSet(files.database)
             moveSet(files.preRestore, files.database)
         }
-        deletePendingKey()
+        deletePendingSecretsAndKey()
         deleteTemp()
     }
 
@@ -183,15 +204,24 @@ class RestoreSwap(
         File(files.temp.path + ".new").delete()
     }
 
-    private fun deletePendingKey() {
-        files.pendingKey.delete()
-        File(files.pendingKey.path + ".tmp").delete()
+    private fun deletePendingSecretsAndKey() {
+        // Tajne bez .new ključa označavaju uspešnu promociju ključa. Očuvaj to i ako brisanje ne uspe.
+        Files.deleteIfExists(files.pendingEscrow.toPath())
+        Files.deleteIfExists(files.pendingPassword.toPath())
+        Files.deleteIfExists(files.pendingKey.toPath())
+        deletePendingWriteTemps()
     }
 
-    /** Privremeni fajlovi atomskog upisa ključeva koje je pad ostavio ([dev.trening.data.security.AtomicFiles]). */
-    private fun deleteOrphans() {
-        File(files.keyFile.path + ".tmp").delete()
+    private fun promoteSecrets() {
+        if (files.pendingEscrow.isFile) move(files.pendingEscrow, files.escrow)
+        if (files.pendingPassword.isFile) move(files.pendingPassword, files.password)
+    }
+
+    /** Privremeni fajlovi atomskog upisa pripremljenih tajni i ključa. */
+    private fun deletePendingWriteTemps() {
         File(files.pendingKey.path + ".tmp").delete()
+        File(files.pendingEscrow.path + ".tmp").delete()
+        File(files.pendingPassword.path + ".tmp").delete()
     }
 
     /** Preimenuje [from] i njegove prateće fajlove (`-journal`, `-wal`, `-shm`) u [to]. */

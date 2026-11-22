@@ -10,12 +10,12 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import dev.trening.app.testing.awaitText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -55,7 +55,7 @@ class ZvukTest {
         compose.showAtFontScale2 {
             ZvukIVibracijaScreen(fixture.dependencies(), title = "Zvuk i vibracija")
         }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Vibracija")).fetchSemanticsNodes().isNotEmpty() }
+        compose.awaitText("Vibracija")
     }
 
     private fun awaitPreference(condition: suspend () -> Boolean) = compose.awaitPreference(condition)
@@ -99,7 +99,7 @@ class ZvukTest {
     @Test
     fun izborAlarmIliObavestenjeSeMenjaICuva() {
         show()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Kao alarm")).fetchSemanticsNodes().isNotEmpty() }
+        compose.awaitText("Kao alarm")
         compose
             .onNodeWithTag(USAGE_ALARM_TAG)
             .performScrollTo()

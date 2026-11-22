@@ -27,12 +27,16 @@ class RestoreSwapTest {
         fun oldWorld() {
             files.database.writeText("stara baza")
             files.keyFile.writeText("stari kljuc")
+            files.escrow.writeText("stari escrow")
+            files.password.writeText("stara lozinka")
         }
 
         /** Korak 1 i priprema: privremena nova baza i `db_key.bin.new`. */
         fun prepared() {
             files.temp.writeText("nova baza")
             files.pendingKey.writeText("novi kljuc")
+            files.pendingEscrow.writeText("novi escrow")
+            files.pendingPassword.writeText("nova lozinka")
         }
 
         fun state(): Pair<String?, String?> =
@@ -40,11 +44,15 @@ class RestoreSwapTest {
 
         fun assertOld() {
             assertEquals("stara baza" to "stari kljuc", state())
+            assertEquals("stari escrow", files.escrow.readText())
+            assertEquals("stara lozinka", files.password.readText())
             assertNoLeftovers()
         }
 
         fun assertNew() {
             assertEquals("nova baza" to "novi kljuc", state())
+            assertEquals("novi escrow", files.escrow.readText())
+            assertEquals("nova lozinka", files.password.readText())
             assertNoLeftovers()
         }
 
@@ -52,6 +60,8 @@ class RestoreSwapTest {
             assertFalse(files.temp.exists(), "privremena baza")
             assertFalse(files.preRestore.exists(), ".pre-restore")
             assertFalse(files.pendingKey.exists(), "db_key.bin.new")
+            assertFalse(files.pendingEscrow.exists(), "db_key_escrow.bin.new")
+            assertFalse(files.pendingPassword.exists(), "backup_pw.bin.new")
         }
     }
 
@@ -171,6 +181,39 @@ class RestoreSwapTest {
     }
 
     @Test
+    fun `pad posle promocije tajni zadrzava novu bazu i sve nove tajne`(
+        @TempDir dir: File,
+    ) {
+        val layout =
+            Layout(dir).apply {
+                oldWorld()
+                prepared()
+            }
+        assertThrows(SimulatedCrash::class.java) { crashingAt(layout, SwapStep.SECRETS_PROMOTED).swap() }
+
+        assertTrue(layout.files.preRestore.isFile)
+        assertEquals(SettleResult.CLEAN, restart(layout).settle())
+        layout.assertNew()
+    }
+
+    @Test
+    fun `tajne bez novog kljuca se unapredjuju i bez stare baze`(
+        @TempDir dir: File,
+    ) {
+        val layout =
+            Layout(dir).apply {
+                oldWorld()
+                prepared()
+            }
+        layout.files.database.writeText("nova baza")
+        layout.files.keyFile.writeText("novi kljuc")
+        assertTrue(layout.files.pendingKey.delete())
+
+        assertEquals(SettleResult.CLEAN, restart(layout).settle())
+        layout.assertNew()
+    }
+
+    @Test
     fun `I-O greska pre preimenovanja kljuca vraca staro stanje i baca izuzetak`(
         @TempDir dir: File,
     ) {
@@ -212,7 +255,7 @@ class RestoreSwapTest {
         assertEquals(SettleResult.CLEAN, restart(layout).settle())
         layout.assertOld()
         assertEquals(listOf("trening.db"), layout.databases.list()?.toList())
-        assertEquals(listOf("db_key.bin"), layout.keys.list()?.toList())
+        assertEquals(setOf("db_key.bin", "db_key_escrow.bin", "backup_pw.bin"), layout.keys.list()?.toSet())
     }
 
     @Test
@@ -243,8 +286,10 @@ class RestoreSwapTest {
                 oldWorld()
                 prepared()
             }
+        val liveKeyWrite = File(layout.files.keyFile.path + ".tmp").apply { writeText("upis živog ključa") }
         RestoreSwap(layout.files).discardPrepared()
         layout.assertOld()
+        assertTrue(liveKeyWrite.isFile)
     }
 
     @Test
@@ -278,8 +323,8 @@ class RestoreSwapTest {
         withLive.assertOld()
 
         val withoutLive = Layout(File(dir, "b"))
-        withoutLive.files.keyFile.writeText("stari kljuc")
-        withoutLive.files.preRestore.writeText("stara baza")
+        withoutLive.oldWorld()
+        assertTrue(withoutLive.files.database.renameTo(withoutLive.files.preRestore))
         assertEquals(SettleResult.CLEAN, restart(withoutLive).settle())
         withoutLive.assertOld()
     }

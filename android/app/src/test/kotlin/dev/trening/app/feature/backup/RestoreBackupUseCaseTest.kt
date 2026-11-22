@@ -62,6 +62,8 @@ class RestoreBackupUseCaseTest {
     private lateinit var storage: FakeBackupStorage
     private lateinit var preferences: AppPreferences
     private lateinit var passwordStore: BackupPasswordStore
+    private lateinit var wrapper: TestSecretWrapper
+    private var onStage: () -> Unit = {}
     private lateinit var escrowStore: DbKeyEscrowStore
     private lateinit var backupUri: String
     private var generatedKey = ByteArray(32) { (it + 5).toByte() }
@@ -83,6 +85,7 @@ class RestoreBackupUseCaseTest {
                 stageFailure?.let { throw it }
                 files.temp.writeText("nova baza")
                 events += "stage"
+                onStage()
                 return RestorePreview(
                     Instant.ofEpochMilli(payload.createdAtEpochMs),
                     payload.schemaVersion,
@@ -130,6 +133,7 @@ class RestoreBackupUseCaseTest {
                 events += "close"
                 assertEquals("stara baza", files.database.readText())
                 assertTrue(files.pendingKey.isFile)
+                assertTrue(files.pendingEscrow.isFile)
                 if (removeTempBeforeSwap) files.temp.delete()
                 return block().value
             }
@@ -144,7 +148,8 @@ class RestoreBackupUseCaseTest {
         files.keyFile.writeText("stari kljuc")
         storage = FakeBackupStorage()
         preferences = AppPreferences(InMemoryPreferencesStore())
-        passwordStore = BackupPasswordStore(File(keysDir, "backup_pw.bin"), TestSecretWrapper())
+        wrapper = TestSecretWrapper()
+        passwordStore = BackupPasswordStore(files.password, wrapper)
         escrowStore = DbKeyEscrowStore(File(keysDir, "db_key_escrow.bin"))
         backupUri = storage.add("trening-backup.tgbak", backupBytes())
     }
@@ -177,8 +182,12 @@ class RestoreBackupUseCaseTest {
             sessions = gate,
             openSession = { OpenResult.Success(SessionContainer()) },
             preferences = preferences,
-            passwordStore = passwordStore,
-            escrowStore = escrowStore,
+            pendingPasswordStore = BackupPasswordStore(files.pendingPassword, wrapper),
+            pendingEscrowStore = DbKeyEscrowStore(files.pendingEscrow),
+            endTimer = {
+                assertEquals("stara baza", files.database.readText())
+                events += "endTimer"
+            },
             newDbKey = { generatedKey },
             clock = FakeAppClock(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
@@ -283,7 +292,7 @@ class RestoreBackupUseCaseTest {
 
         assertEquals(RestoreCommit.Done, runBlocking { useCase.commit(prepared, authenticator) })
 
-        assertEquals(listOf("stage", "wrap", "finalize", "close"), events)
+        assertEquals(listOf("stage", "wrap", "finalize", "close", "endTimer"), events)
         assertEquals("nova baza", files.database.readText())
         assertEquals("novi kljuc", files.keyFile.readText())
         assertFalse(files.preRestore.exists())
@@ -311,6 +320,7 @@ class RestoreBackupUseCaseTest {
         assertEquals("stari kljuc", files.keyFile.readText())
         assertFalse(files.pendingKey.exists())
         assertFalse(prepared.dbKey.isWiped())
+        assertFalse("endTimer" in events)
 
         keyFailure = DbOpenFailure.KeystoreUnavailable
         assertEquals(
@@ -319,6 +329,7 @@ class RestoreBackupUseCaseTest {
                 useCase.commit(prepared, authenticator)
             },
         )
+        assertFalse("endTimer" in events)
         keyFailure = null
         assertEquals(RestoreCommit.Done, runBlocking { useCase.commit(prepared, authenticator) })
         assertEquals("nova baza", files.database.readText())
@@ -367,7 +378,49 @@ class RestoreBackupUseCaseTest {
 
         assertEquals(RestoreCommit.Failed(RestoreError.BUSY), runBlocking { useCase.commit(prepared, authenticator) })
 
+        assertFalse("endTimer" in events)
         assertLocalUntouched()
+    }
+
+    @Test
+    fun `neuspeh upisa escrow-a ostavlja stare podatke i tajne`() {
+        val useCase = useCase()
+        val prepared = prepared(useCase)
+        val oldPassword = "prethodna backup lozinka"
+        val oldKey = ByteArray(32) { 3 }
+        escrowStore.write(DbKeyEscrow.create(oldPassword, oldKey, FAST_KDF))
+        passwordStore.set(oldPassword)
+        assertTrue(File(files.pendingEscrow.path + ".tmp").mkdir())
+
+        assertEquals(
+            RestoreCommit.Failed(RestoreError.STORAGE),
+            runBlocking { useCase.commit(prepared, authenticator) },
+        )
+
+        assertEquals("stara baza" to "stari kljuc", files.database.readText() to files.keyFile.readText())
+        assertArrayEquals(oldKey, DbKeyEscrow.open(checkNotNull(escrowStore.read()), oldPassword))
+        assertEquals(oldPassword, (passwordStore.read() as PasswordRead.Present).password)
+        assertFalse(files.temp.exists())
+        assertFalse(files.pendingKey.exists())
+        assertFalse(files.pendingEscrow.exists())
+        assertFalse(files.pendingPassword.exists())
+        assertFalse("close" in events)
+        assertFalse("endTimer" in events)
+    }
+
+    @Test
+    fun `napustanje ekrana tokom pripreme oslobadja privremene fajlove`() {
+        val swap = RestoreSwap(files)
+        val useCase = useCase(swap)
+        onStage = useCase::discardCurrent
+
+        assertEquals(RestorePreparation.Failed(RestoreError.BUSY), runBlocking { useCase.prepare(backupUri, password) })
+
+        assertLocalUntouched()
+        assertTrue(generatedKey.isWiped())
+        files.temp.writeText("zaostala baza")
+        assertEquals(SettleResult.CLEAN, swap.settle())
+        assertFalse(files.temp.exists())
     }
 
     @Test
@@ -380,8 +433,14 @@ class RestoreBackupUseCaseTest {
             files.database.writeText("stara baza")
             files.keyFile.writeText("stari kljuc")
             escrowStore = DbKeyEscrowStore(File(keysDir, "db_key_escrow.bin"))
-            passwordStore = BackupPasswordStore(File(keysDir, "backup_pw.bin"), TestSecretWrapper())
+            wrapper = TestSecretWrapper()
+            passwordStore = BackupPasswordStore(files.password, wrapper)
             generatedKey = ByteArray(32) { (it + 5).toByte() }
+            val restoredKey = generatedKey.copyOf()
+            val oldKey = ByteArray(32) { 3 }
+            val oldPassword = "prethodna backup lozinka"
+            escrowStore.write(DbKeyEscrow.create(oldPassword, oldKey, FAST_KDF))
+            passwordStore.set(oldPassword)
             crashAt = step
             val useCase = useCase(RestoreSwap(files) { if (it == crashAt) throw SimulatedCrash() })
             val prepared = prepared(useCase)
@@ -401,6 +460,12 @@ class RestoreBackupUseCaseTest {
             val expected =
                 if (step == SwapStep.OLD_MOVED) "stara baza" to "stari kljuc" else "nova baza" to "novi kljuc"
             assertEquals("korak $step", expected, state)
+            val expectedPassword = if (step == SwapStep.OLD_MOVED) oldPassword else password
+            val expectedKey = if (step == SwapStep.OLD_MOVED) oldKey else restoredKey
+            assertArrayEquals(expectedKey, DbKeyEscrow.open(checkNotNull(escrowStore.read()), expectedPassword))
+            assertEquals(expectedPassword, (passwordStore.read() as PasswordRead.Present).password)
+            assertFalse(files.pendingEscrow.exists())
+            assertFalse(files.pendingPassword.exists())
             assertFalse(files.temp.exists())
             assertFalse(files.preRestore.exists())
             assertFalse(files.pendingKey.exists())

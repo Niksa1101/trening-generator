@@ -61,7 +61,7 @@ internal class PlanTimelineViewModel(
             mutableNotice.value =
                 try {
                     when (command()) {
-                        CycleActionResult.Applied -> success
+                        is CycleActionResult.Applied -> success
                         CycleActionResult.Stale, CycleActionResult.Missing -> TimelineNotice.STALE
                         is CycleActionResult.NotAllowed -> TimelineNotice.NOT_ALLOWED
                     }

@@ -33,6 +33,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.domain.IdempotencyKeys
+import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.SetPerformance
 import dev.trening.data.db.TreningDatabase
@@ -118,7 +119,7 @@ class TreningScreenTest {
         description: String,
         condition: () -> Boolean,
     ) {
-        val deadline = System.currentTimeMillis() + 15_000
+        val deadline = System.currentTimeMillis() + UI_WAIT_MS
         while (!condition()) {
             compose.waitForIdle()
             if (condition()) break

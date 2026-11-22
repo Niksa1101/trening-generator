@@ -18,12 +18,14 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.testing.awaitText
 import dev.trening.app.time.FakeAppClock
 import dev.trening.app.timer.logic.BeepTest
 import dev.trening.app.timer.logic.BeepTimerState
 import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.app.timer.logic.Moment
 import dev.trening.app.timer.logic.RestTimerState
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.app.timer.logic.clockState
 import dev.trening.app.timer.service.TimerController
 import dev.trening.app.timer.ui.TIMER_CHECK_TAG
@@ -79,7 +81,7 @@ class TreningTimerTest {
     @Before
     fun setUp() {
         database = TreningDatabase.inMemoryBuilder(ApplicationProvider.getApplicationContext()).build()
-        ids = runBlocking { TreningFixture.insert(database) }
+        ids = runBlocking { TreningFixture.insert(database, planDayId = 3) }
         scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val store = PreferenceDataStoreFactory.create(scope = scope) { File(directory.root, "t.preferences_pb") }
         controller = TimerController(AppPreferences(store), { now }, { serviceStarts++ })
@@ -230,6 +232,22 @@ class TreningTimerTest {
         waitForTag(TIMER_SAFETY_TAG)
         compose.onNodeWithTag(TIMER_SAFETY_TAG).assertIsDisplayed().performClick()
         assertEquals(1, safetyStops)
+    }
+
+    @Test
+    fun `trening ne prikazuje i ne zatvara beep baterije sa istim ID-jem`() {
+        val timers = TreningTimers(controller)
+        runBlocking { assertTrue(timers.startBeepTest(TestCode.BEEP_Z, 3, TimerOwner.TEST_BATTERY, "Beep zgib")) }
+
+        show()
+        waitForTag(treningSquareTag(0, 0, 0))
+        compose.onNodeWithTag(TIMER_SAFETY_TAG).assertDoesNotExist()
+
+        compose.onNodeWithTag(TRENING_SKIP_DAY_TAG).performClick()
+        compose.onNodeWithText("Drugo").performClick()
+        compose.awaitText("Dan je preskočen")
+        assertEquals(TimerOwner.TEST_BATTERY, controller.state.value?.owner)
+        assertTrue(controller.sessionRunning.value)
     }
 
     @Test

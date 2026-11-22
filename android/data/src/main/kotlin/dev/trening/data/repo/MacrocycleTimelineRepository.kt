@@ -20,6 +20,7 @@ data class StoredTimelineCycle(
     val planned: PlannedCycle?,
     /** Važeće nedelje plana (prazno dok ciklus nema plan, npr. okvirni ciklus). */
     val weeks: List<PlanWeekEntity>,
+    val hasSessionInProgress: Boolean = false,
 )
 
 data class StoredTimeline(
@@ -38,12 +39,20 @@ class MacrocycleTimelineRepository(
     private val macrocycles = database.macrocycleDao()
     private val cycles = database.cycleDao()
     private val plan = database.planDao()
+    private val sessions = database.sessionDao()
 
     /** Aktivan makrociklus, a kad ga nema, poslednji (završen ili arhiviran); `null` bez ijednog. */
     fun observe(): Flow<StoredTimeline?> =
         database.invalidationTracker
-            .createFlow("macrocycle", "macrocycle_revision", "cycle", "plan_week", "plan_day", "plan_version")
-            .map { database.withTransaction { read() } }
+            .createFlow(
+                "macrocycle",
+                "macrocycle_revision",
+                "cycle",
+                "plan_week",
+                "plan_day",
+                "plan_version",
+                "session",
+            ).map { database.withTransaction { read() } }
             .distinctUntilChanged()
 
     private suspend fun read(): StoredTimeline? {
@@ -52,7 +61,12 @@ class MacrocycleTimelineRepository(
         val planned = revision?.let(::plannedCycles).orEmpty().associateBy { it.ordinal }
         val stored =
             cycles.plannedCyclesOf(macrocycle.id).map { cycle ->
-                StoredTimelineCycle(cycle, planned[cycle.sequenceNo], plan.currentPlanWeeks(cycle.id))
+                StoredTimelineCycle(
+                    cycle,
+                    planned[cycle.sequenceNo],
+                    plan.currentPlanWeeks(cycle.id),
+                    sessions.hasSessionInProgress(cycle.id),
+                )
             }
         return StoredTimeline(macrocycle, revision, stored)
     }

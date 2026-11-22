@@ -41,6 +41,7 @@ import dev.trening.data.security.BackupPasswordStore
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.DbKeyEscrowStore
 import dev.trening.data.security.KeyManager
+import dev.trening.data.security.KeystoreSecretWrapper
 import dev.trening.data.security.MigrationCopies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -189,8 +190,9 @@ class AppContainer(
             sessions = ManagerRestoreSessionGate(sessionManager),
             openSession = sessionOpener::openWithKey,
             preferences = preferences,
-            passwordStore = backupPasswordStore,
-            escrowStore = dbKeyEscrowStore,
+            pendingPasswordStore = BackupPasswordStore(restoreFiles.pendingPassword, KeystoreSecretWrapper()),
+            pendingEscrowStore = DbKeyEscrowStore(restoreFiles.pendingEscrow),
+            endTimer = timerController::endSession,
             newDbKey = keyManager::generateDbKey,
             clock = clock,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),

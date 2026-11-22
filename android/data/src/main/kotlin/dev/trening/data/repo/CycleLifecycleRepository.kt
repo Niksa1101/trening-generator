@@ -22,6 +22,8 @@ import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryStatus
+import dev.trening.engine.model.SessionEndReason
+import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.periodization.PlannedCycle
 import dev.trening.engine.state.Events
@@ -37,7 +39,9 @@ import java.time.LocalDate
 /** Ishod komande nad ciklusom (T067); ekran ga pretvara u poruku, a nikad ne vidi izuzetak guard-a. */
 sealed interface CycleActionResult {
     /** Primenjeno, ili sačuvan rezultat iste komande (dupli tap). */
-    data object Applied : CycleActionResult
+    data class Applied(
+        val closedPlanDayIds: List<Long> = emptyList(),
+    ) : CycleActionResult
 
     /** Ciklus ili makrociklus se promenio posle prikaza; pregled se osvežava. */
     data object Stale : CycleActionResult
@@ -64,13 +68,14 @@ class CycleLifecycleRepository(
     private val macrocycles = db.macrocycleDao()
     private val plans = db.planDao()
     private val injury = db.injuryDao()
+    private val sessions = db.sessionDao()
     private val audit = db.auditDao()
     private val runner = TransitionRunner(db)
 
     /**
      * Prekida ciklus: `aborted`, marker aktivnosti se skida, `end_date` je danas (ne pre početka). Otvoren
      * predlog plana i otvoren predlog prelazne faze tog ciklusa se zatvaraju, jer se nikad neće primeniti.
-     * Odrađene sesije, serije i plan ostaju netaknuti. [expectedVersion] je `cycle.version` koji je ekran prikazao.
+     * Sesije u toku se zatvaraju kao delimične. [expectedVersion] je `cycle.version` koji je ekran prikazao.
      */
     suspend fun abort(
         cycleId: Long,
@@ -107,17 +112,43 @@ class CycleLifecycleRepository(
                             endDate = cycle.startDate?.let { maxOf(it, today) } ?: today,
                         )
                     },
-                    effects = { closeOpenProposals(cycleId, now) },
+                    effects = { closeOpenProposals(cycleId, now) + closeInProgressSessions(cycleId, now) },
                 )
             } catch (_: StaleStateException) {
                 return CycleActionResult.Stale
             }
         return if (stored.status == CommandStatus.APPLIED) {
-            CycleActionResult.Applied
+            CycleActionResult.Applied(audit.planDaysClosedByCycleAbort(stored.id, SESSION_CLOSED_EVENT))
         } else {
             CycleActionResult.NotAllowed(stored.reasonCode ?: ReasonCode.TRANSITION_NOT_ALLOWED)
         }
     }
+
+    private suspend fun closeInProgressSessions(
+        cycleId: Long,
+        now: Instant,
+    ): List<AuditedChange> =
+        sessions.sessionsOfCycle(cycleId).filter { it.status == SessionStatus.IN_PROGRESS }.map { session ->
+            check(
+                sessions.transitionSession(
+                    id = session.id,
+                    expectedVersion = session.version,
+                    status = SessionStatus.PARTIAL,
+                    endedAt = now,
+                    endReason = SessionEndReason.USER_STOP,
+                    skipReason = null,
+                    now = now,
+                ) == 1,
+            )
+            AuditedChange(
+                AuditEntity.SESSION,
+                session.id,
+                SESSION_CLOSED_EVENT,
+                from = State(SessionStatus.IN_PROGRESS.code),
+                to = State(SessionStatus.PARTIAL.code),
+                details = AuditDetails.of { id("cycle_id", cycleId) },
+            )
+        }
 
     private suspend fun closeOpenProposals(
         cycleId: Long,
@@ -198,7 +229,7 @@ class CycleLifecycleRepository(
         today: LocalDate,
     ): CycleActionResult {
         val key = TransitionKeys.discardProvisionalCycle(cycleId, expectedVersion)
-        if (audit.stateTransitionByKey(key) != null) return CycleActionResult.Applied
+        if (audit.stateTransitionByKey(key) != null) return CycleActionResult.Applied()
 
         val cycle = cycles.cycle(cycleId) ?: return CycleActionResult.Missing
         if (cycle.version != expectedVersion) return CycleActionResult.Stale
@@ -285,7 +316,7 @@ class CycleLifecycleRepository(
         ) {
             throw Refused(stored.reasonCode ?: ReasonCode.TRANSITION_NOT_ALLOWED)
         }
-        return CycleActionResult.Applied
+        return CycleActionResult.Applied()
     }
 
     private suspend fun applyDiscard(
@@ -373,6 +404,7 @@ class CycleLifecycleRepository(
     ) : RuntimeException("Odbijeno")
 
     private companion object {
+        const val SESSION_CLOSED_EVENT = "session_closed_by_cycle_abort"
         const val FIRST_VERSION = 1
         const val DISCARD_EXPLANATION = "Okvirni ciklusi su odbačeni po tvom izboru. Prošlost se ne menja."
     }

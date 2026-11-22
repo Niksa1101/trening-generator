@@ -83,4 +83,13 @@ interface AuditDao {
 
     @Query("SELECT COUNT(*) FROM audit_log")
     suspend fun auditLogCount(): Long
+
+    @Query(
+        "SELECT s.plan_day_id FROM audit_log a JOIN session s ON s.id = a.entity_id " +
+            "WHERE a.state_transition_id = :transitionId AND a.entity_type = 'session' AND a.event = :event ORDER BY a.id",
+    )
+    suspend fun planDaysClosedByCycleAbort(
+        transitionId: Long,
+        event: String,
+    ): List<Long>
 }

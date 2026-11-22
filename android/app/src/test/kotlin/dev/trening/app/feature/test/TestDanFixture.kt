@@ -46,6 +46,7 @@ internal object TestDanFixture {
         goal: Goal = Goal.MAX,
         status: TestBatteryStatus = TestBatteryStatus.PLANNED,
         elbow: Boolean = false,
+        batteryId: Long = 0,
     ): Long {
         val rule = database.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "fixture", createdAt = now))
         val macrocycles = database.macrocycleDao()
@@ -116,6 +117,7 @@ internal object TestDanFixture {
             .testDao()
             .insertTestBattery(
                 TestBatteryEntity(
+                    id = batteryId,
                     cycleId = cycle,
                     kind = TestBatteryKind.INITIAL,
                     status = TestBatteryStatus.PLANNED,

@@ -6,6 +6,7 @@ import dev.trening.app.timer.logic.BeepTest
 import dev.trening.app.timer.logic.BeepTimerState
 import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.app.timer.logic.ROUND_BLOCK_KINDS
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.app.timer.logic.emomIntervals
 import dev.trening.app.timer.logic.onSetChecked
 import dev.trening.app.timer.logic.perRepReferenceIndex
@@ -47,7 +48,7 @@ internal class TreningTimers(
         dayCompleted: Boolean,
     ) {
         if (dayCompleted) {
-            endSession()
+            onDayClosed(day)
             return
         }
         if (!startSession()) return
@@ -114,17 +115,18 @@ internal class TreningTimers(
         block: BlockModel,
     ): Boolean {
         val code = block.beepTest ?: return false
-        return startBeepTest(code, day.planDayId, block.title)
+        return startBeepTest(code, day.planDayId, TimerOwner.PLAN_DAY, block.title)
     }
 
-    /** Beep test bez plan bloka (ekran TestDan, T063): [ownerId] je dan kome tajmer pripada, [title] je natpis. */
+    /** Beep test može pripadati danu plana ili bateriji testova (TestDan, T063). */
     suspend fun startBeepTest(
         code: TestCode,
         ownerId: Long,
+        owner: TimerOwner,
         title: String,
     ): Boolean {
         val clock = BeepTest.clock(code, controller.now(), LEAD_IN_MS) ?: return false
-        return startSession() && start(BeepTimerState(newId(), ownerId, title, clock, code))
+        return startSession() && start(BeepTimerState(newId(), ownerId, title, clock, code, owner))
     }
 
     suspend fun markEmomChecked(intervalIndex: Int) = controller.markEmomChecked(intervalIndex)
@@ -137,9 +139,9 @@ internal class TreningTimers(
         day: DayModel,
         closedHere: Boolean = true,
     ) {
-        val active = controller.state.value
-        val ours = if (closedHere) active == null || active.dayId == day.planDayId else active?.dayId == day.planDayId
-        if (controller.sessionRunning.value && ours) endSession()
+        controller.endSessionIf { active ->
+            if (active == null) closedHere else active.owner == TimerOwner.PLAN_DAY && active.dayId == day.planDayId
+        }
     }
 
     suspend fun endSession() = controller.endSession()

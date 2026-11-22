@@ -123,6 +123,12 @@ class TimerController internal constructor(
         }
     }
 
+    internal suspend fun endSessionIf(matches: (ActiveTimer?) -> Boolean) {
+        mutex.withLock {
+            if (run.value.running && matches(run.value.timer)) save(TimerRun())
+        }
+    }
+
     internal suspend fun restore() {
         mutex.withLock { restoreLocked() }
     }

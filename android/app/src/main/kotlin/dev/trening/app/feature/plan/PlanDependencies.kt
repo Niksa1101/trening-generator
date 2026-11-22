@@ -34,7 +34,7 @@ class PlanDependencies(
 
     internal val timeline: PlanTimelineData by lazy {
         val timelineRepository = session.macrocycleTimelineRepository
-        val abort = AbortCycleUseCase(session, app.clock)
+        val abort = AbortCycleUseCase(session, app.clock, app.timerController)
         val discard = DiscardProvisionalCycleUseCase(session, app.clock)
         object : PlanTimelineData {
             override fun observe() = timelineRepository.observe()

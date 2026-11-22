@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.feature.trening.TreningTimers
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,7 +80,7 @@ internal class TestDanViewModel(
     fun startBeep(card: TestCard) {
         val model = (content.value as? TestDanContent.Ready)?.model ?: return
         viewModelScope.launch {
-            if (!timers.startBeepTest(card.code, model.batteryId, card.title)) {
+            if (!timers.startBeepTest(card.code, model.batteryId, TimerOwner.TEST_BATTERY, card.title)) {
                 mutableMessage.value = TestDanMessage.BEEP_FAILED
             }
         }

@@ -28,13 +28,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.ProviderException
 import java.time.Instant
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 
 /** Zašto restore nije uspeo. Svaki ishod pre zamene ostavlja lokalne podatke netaknutim (TECH 7.6.6). */
@@ -154,7 +154,7 @@ class KeyManagerRestoreKeys(
  *   migracije do tekuće verzije ([RestoreStager]); vraća pregled. Do ovde se ništa lokalno ne menja, osim
  *   privremenih fajlova koje [discard] ili sledeći start brišu.
  * - [commit]: potvrda identiteta, `db_key.bin.new`, `app_meta.restored_*` i audit u privremenoj bazi, pa zatvaranje
- *   sesije i zamena fajlova ([RestoreSwap.swap]), novi escrow, `preferences`, ponovni izbor foldera za backup.
+ *   nov escrow i umotana lozinka, zatvaranje sesije i tajmera, zamena fajlova ([RestoreSwap.swap]) i `preferences`.
  *   Posao radi u [scope] procesa jer zatvaranje sesije briše ViewModel-e ekrana koji ga je pokrenuo.
  *
  * Lozinka iz backupa postaje i backup lozinka aplikacije (escrow i automatski izvoz rade odmah); korisnik je
@@ -168,8 +168,9 @@ class RestoreBackupUseCase(
     private val sessions: RestoreSessionGate,
     private val openSession: (ByteArray) -> OpenResult<SessionContainer>,
     private val preferences: AppPreferences,
-    private val passwordStore: BackupPasswordStore,
-    private val escrowStore: DbKeyEscrowStore,
+    private val pendingPasswordStore: BackupPasswordStore,
+    private val pendingEscrowStore: DbKeyEscrowStore,
+    private val endTimer: suspend () -> Unit,
     private val newDbKey: () -> ByteArray,
     private val clock: AppClock,
     private val scope: CoroutineScope,
@@ -177,10 +178,11 @@ class RestoreBackupUseCase(
     private val supportedSchemaVersion: Int = TreningDatabase.VERSION,
     private val kdf: KdfParams = KdfParams.PRODUCTION,
 ) {
-    private val committing = AtomicBoolean(false)
-
-    /** Poslednja uspešna priprema; nova priprema je odbacuje (briše njen ključ). */
-    @Volatile private var current: PreparedRestore? = null
+    private val monitor = Any()
+    private var preparing = false
+    private var committing = false
+    private var discardRequested = false
+    private var current: PreparedRestore? = null
 
     /** Korak 1: zaglavlje. Lokalni podaci se ne diraju; lozinka još nije potrebna. */
     suspend fun inspect(uri: String): RestoreInspection =
@@ -208,21 +210,28 @@ class RestoreBackupUseCase(
         password: String,
     ): RestorePreparation =
         withContext(io) {
-            if (committing.get()) return@withContext RestorePreparation.Failed(RestoreError.BUSY)
-            current?.dbKey?.wipe()
-            current = null
-            swap.markActive(true)
-            swap.discardPrepared()
-            val dbKey = newDbKey()
-            var keep = false
+            synchronized(monitor) {
+                if (preparing || committing) return@withContext RestorePreparation.Failed(RestoreError.BUSY)
+                preparing = true
+                current?.dbKey?.wipe()
+                current = null
+                swap.markActive(true)
+            }
+            var dbKey: ByteArray? = null
             try {
+                swap.discardPrepared()
+                val key = newDbKey()
+                dbKey = key
                 val payload =
                     storage.openInput(uri).use { BackupContainer.readFrom(it, password, supportedSchemaVersion) }
-                val preview = stager.stage(payload, dbKey, clock.now().toEpochMilli())
-                keep = true
-                val prepared = PreparedRestore(preview, payload.preferences, dbKey, password)
-                current = prepared
-                RestorePreparation.Ready(prepared)
+                val preview = stager.stage(payload, key, clock.now().toEpochMilli())
+                ensureActive()
+                synchronized(monitor) {
+                    if (discardRequested) return@withContext RestorePreparation.Failed(RestoreError.BUSY)
+                    val prepared = PreparedRestore(preview, payload.preferences, key, password)
+                    current = prepared
+                    RestorePreparation.Ready(prepared)
+                }
             } catch (e: BackupException) {
                 RestorePreparation.Failed(errorOf(e))
             } catch (e: RestoreException) {
@@ -235,27 +244,51 @@ class RestoreBackupUseCase(
                 Logx.w(TAG, "restore_read_denied", e)
                 RestorePreparation.Failed(RestoreError.UNREADABLE)
             } finally {
-                if (!keep) {
-                    // Ostaje i pri otkazivanju (CancellationException): privremena baza i ključ ne preživljavaju.
-                    swap.discardPrepared()
-                    swap.markActive(false)
-                    dbKey.wipe()
+                synchronized(monitor) {
+                    preparing = false
+                    if (current == null || discardRequested) {
+                        dbKey?.wipe()
+                        clearPreparation()
+                    }
+                    discardRequested = false
                 }
             }
         }
 
     /** Korisnik odustaje posle pregleda ili se ekran zatvara: privremena baza i ključ nestaju. */
     fun discard(prepared: PreparedRestore) {
-        if (committing.get()) return
-        swap.discardPrepared()
-        swap.markActive(false)
-        prepared.dbKey.wipe()
+        synchronized(monitor) {
+            if (!preparing && !committing && current === prepared) clearPreparation()
+        }
+    }
+
+    /** Ako priprema još piše privremenu bazu, njen finally je briše čim završi. */
+    fun discardCurrent() {
+        synchronized(monitor) {
+            if (preparing || committing) {
+                discardRequested = true
+            } else if (current != null) {
+                clearPreparation()
+            }
+        }
+    }
+
+    private fun clearPreparation() {
+        current?.dbKey?.wipe()
+        current = null
+        try {
+            swap.discardPrepared()
+        } catch (e: IOException) {
+            Logx.w(TAG, "restore_discard_failed", e)
+        } finally {
+            swap.markActive(false)
+        }
     }
 
     /**
      * Koraci 6-7 (potvrđeno). Nastavlja da radi u [scope] i kad ekran nestane (zaključavanje briše ViewModel-e).
-     * Pre zamene su svi neuspesi bez posledica; posle zamene nema povratka, a preostali koraci (escrow, lozinka,
-     * podešavanja) ne poništavaju uspeh. Otkazana potvrda ili nedostupan ključ ([RestoreError.NOT_AUTHENTICATED],
+     * Pre zamene su svi neuspesi bez posledica; posle zamene preostaje primena podešavanja.
+     * Otkazana potvrda ili nedostupan ključ ([RestoreError.NOT_AUTHENTICATED],
      * [RestoreError.KEY_UNAVAILABLE]) ostavljaju pripremu važećom, pa se [commit] može ponoviti; svaki drugi
      * neuspeh je konačan i briše pripremu. [recreateKek] samo za `KljucNevazi` ([RestoreKeyWrapper.cipher]).
      */
@@ -264,7 +297,10 @@ class RestoreBackupUseCase(
         authenticator: CipherAuthenticator,
         recreateKek: Boolean = false,
     ): RestoreCommit {
-        if (!committing.compareAndSet(false, true)) return RestoreCommit.Failed(RestoreError.BUSY)
+        synchronized(monitor) {
+            if (preparing || committing || current !== prepared) return RestoreCommit.Failed(RestoreError.BUSY)
+            committing = true
+        }
         return scope.async { runCommit(prepared, authenticator, recreateKek) }.await()
     }
 
@@ -286,33 +322,39 @@ class RestoreBackupUseCase(
             terminal = true
 
             val restoredAt = clock.now()
-            val escrow =
-                try {
-                    withContext(io) {
-                        stager.finalize(
-                            prepared.dbKey,
-                            prepared.preview.schemaVersion,
-                            prepared.preview.backupCreatedAt,
-                            restoredAt,
-                            clock.zone(),
-                        )
-                        DbKeyEscrow.create(prepared.password(), prepared.dbKey, kdf)
-                    }
-                } catch (e: RestoreException) {
-                    Logx.w(TAG, "restore_finalize_failed:${e.failure.logCode()}")
-                    return RestoreCommit.Failed(errorOf(e.failure))
+            try {
+                withContext(io) {
+                    stager.finalize(
+                        prepared.dbKey,
+                        prepared.preview.schemaVersion,
+                        prepared.preview.backupCreatedAt,
+                        restoredAt,
+                        clock.zone(),
+                    )
+                    stageSecrets(prepared)
                 }
+            } catch (e: RestoreException) {
+                Logx.w(TAG, "restore_finalize_failed:${e.failure.logCode()}")
+                return RestoreCommit.Failed(errorOf(e.failure))
+            } catch (e: IOException) {
+                Logx.w(TAG, "restore_escrow_stage_failed", e)
+                return RestoreCommit.Failed(RestoreError.STORAGE)
+            }
 
             val outcome =
                 sessions.replaceDatabase {
-                    val replaced = withContext(io) { replaceFiles() }
+                    val replaced =
+                        withContext(io) {
+                            endTimer()
+                            replaceFiles()
+                        }
                     val session =
                         if (replaced) (openSession(prepared.dbKey.copyOf()) as? OpenResult.Success)?.value else null
                     SessionSwap(session, replaced)
                 }
             if (outcome == null) return RestoreCommit.Failed(RestoreError.BUSY)
             if (!outcome) return RestoreCommit.Failed(RestoreError.STORAGE)
-            withContext(io) { finishAfterSwap(prepared, escrow) }
+            withContext(io) { finishAfterSwap(prepared) }
             return RestoreCommit.Done
         } catch (e: Throwable) {
             // Neočekivan prekid usred zamene: fajlovi se ne diraju (kao da je proces ubijen), a prvi sledeći
@@ -320,13 +362,17 @@ class RestoreBackupUseCase(
             unexpected = true
             throw e
         } finally {
-            if (terminal && !unexpected) {
-                // Posle uspešne zamene fajlova više nema (swap ih je obrisao); posle greške ne ostaje otpad.
-                swap.discardPrepared()
-                prepared.dbKey.wipe()
-                swap.markActive(false)
+            synchronized(monitor) {
+                if (unexpected) {
+                    prepared.dbKey.wipe()
+                    current = null
+                    swap.markActive(false)
+                } else if (terminal || discardRequested) {
+                    clearPreparation()
+                }
+                discardRequested = false
+                committing = false
             }
-            committing.set(false)
         }
     }
 
@@ -362,18 +408,10 @@ class RestoreBackupUseCase(
             false
         }
 
-    /** Korak 6.4 i posle: escrow, backup lozinka, `preferences`. Greške se beleže, uspeh restore-a ostaje. */
-    private suspend fun finishAfterSwap(
-        prepared: PreparedRestore,
-        escrow: ByteArray,
-    ) {
+    private fun stageSecrets(prepared: PreparedRestore) {
+        pendingEscrowStore.write(DbKeyEscrow.create(prepared.password(), prepared.dbKey, kdf))
         try {
-            escrowStore.write(escrow)
-        } catch (e: IOException) {
-            Logx.w(TAG, "restore_escrow_failed", e)
-        }
-        try {
-            passwordStore.set(prepared.password())
+            pendingPasswordStore.set(prepared.password())
         } catch (e: IOException) {
             Logx.w(TAG, "restore_password_store_failed", e)
         } catch (e: GeneralSecurityException) {
@@ -381,6 +419,9 @@ class RestoreBackupUseCase(
         } catch (e: ProviderException) {
             Logx.w(TAG, "restore_password_store_failed", e)
         }
+    }
+
+    private suspend fun finishAfterSwap(prepared: PreparedRestore) {
         try {
             preferences.applyRestored(prepared.preferences)
         } catch (e: CancellationException) {

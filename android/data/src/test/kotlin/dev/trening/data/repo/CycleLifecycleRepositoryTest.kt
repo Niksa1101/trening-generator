@@ -15,6 +15,8 @@ import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.Goal
 import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.SessionEndReason
+import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.periodization.PlannedCycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -113,7 +115,7 @@ class CycleLifecycleRepositoryTest {
 
     @Test
     fun `prekid ciklusa upisuje prelaz, audit i skida marker aktivnosti`() {
-        assertEquals(CycleActionResult.Applied, abort())
+        assertEquals(CycleActionResult.Applied(), abort())
 
         val aborted = cycle(0)
         assertEquals(CycleStatus.ABORTED, aborted.status)
@@ -137,12 +139,72 @@ class CycleLifecycleRepositoryTest {
     @Test
     fun `dupli tap vraca sacuvan rezultat bez drugog prelaza`() {
         val version = cycle(0).version
-        assertEquals(CycleActionResult.Applied, abort(version = version))
-        assertEquals(CycleActionResult.Applied, abort(version = version))
+        assertEquals(CycleActionResult.Applied(), abort(version = version))
+        assertEquals(CycleActionResult.Applied(), abort(version = version))
 
         assertEquals(1, transitions().size)
         assertEquals(1, audit().size)
         assertEquals(2, cycle(0).version)
+    }
+
+    @Test
+    fun `prekid zatvara svaku zapocetu sesiju jednom i cuva ostale`() {
+        val base = PlanFixtures.Cycle(ruleId, macroId, cycleIds[0])
+        val statuses =
+            listOf(
+                SessionStatus.IN_PROGRESS,
+                SessionStatus.PLANNED,
+                SessionStatus.READY,
+                SessionStatus.IN_PROGRESS,
+                SessionStatus.ADJUSTED,
+            )
+        val sessions =
+            runBlocking {
+                val plan = db.planDao()
+                val version = plan.insertPlanVersion(PlanFixtures.newVersion(base, status = DecisionStatus.CONFIRMED))
+                val week = plan.insertPlanWeek(PlanFixtures.newWeek(version, base.cycle))
+                statuses.mapIndexed { index, status ->
+                    val date = PlanFixtures.DAY1.plusDays(index.toLong())
+                    val day = plan.insertPlanDay(PlanFixtures.newDay(version, week, base.cycle, date))
+                    val session =
+                        PlanFixtures.newSession(base, day, date).copy(
+                            status = status,
+                            startedAt = now.takeIf { status == SessionStatus.IN_PROGRESS },
+                        )
+                    session.copy(id = db.sessionDao().insertSession(session))
+                }
+            }
+        val open = sessions.filter { it.status == SessionStatus.IN_PROGRESS }
+        val version = cycle(0).version
+        val expected = CycleActionResult.Applied(open.map { it.planDayId })
+        assertEquals(expected, abort(version = version))
+        assertEquals(expected, abort(version = version))
+
+        val actual = runBlocking { db.sessionDao().sessionsOfCycle(base.cycle) }
+        assertEquals(
+            sessions.map {
+                if (it.status == SessionStatus.IN_PROGRESS) {
+                    it.copy(
+                        status = SessionStatus.PARTIAL,
+                        endedAt = now,
+                        endReason = SessionEndReason.USER_STOP,
+                        updatedAt = now,
+                        version = it.version + 1,
+                    )
+                } else {
+                    it
+                }
+            },
+            actual,
+        )
+        val rows = audit().filter { it.event == "session_closed_by_cycle_abort" }
+        assertEquals(open.map { it.id }.sorted(), rows.map { it.entityId }.sorted())
+        assertTrue(
+            rows.all {
+                it.entityType == AuditEntity.SESSION && it.fromState == "in_progress" &&
+                    it.toState == "partial"
+            },
+        )
     }
 
     @Test
@@ -181,7 +243,7 @@ class CycleLifecycleRepositoryTest {
 
     @Test
     fun `odbacivanje okvirnog ciklusa pravi potvrdjenu reviziju makrociklusa bez njega`() {
-        assertEquals(CycleActionResult.Applied, discard(2))
+        assertEquals(CycleActionResult.Applied(), discard(2))
 
         assertEquals(CycleStatus.DISCARDED, cycle(2).status)
         assertNull(cycle(2).planMarker)
@@ -206,7 +268,7 @@ class CycleLifecycleRepositoryTest {
 
     @Test
     fun `odbacivanje prvog okvirnog ciklusa odbacuje i sve posle njega`() {
-        assertEquals(CycleActionResult.Applied, discard(1))
+        assertEquals(CycleActionResult.Applied(), discard(1))
 
         assertEquals(CycleStatus.DISCARDED, cycle(1).status)
         assertEquals(CycleStatus.DISCARDED, cycle(2).status)
@@ -221,7 +283,7 @@ class CycleLifecycleRepositoryTest {
     fun `dupli tap odbacivanja ne pravi drugu reviziju`() {
         val version = cycle(2).version
         discard(2, version)
-        assertEquals(CycleActionResult.Applied, discard(2, version))
+        assertEquals(CycleActionResult.Applied(), discard(2, version))
 
         assertEquals(2, runBlocking { db.macrocycleDao().revisionsOf(macroId) }.size)
         assertEquals(1, transitions().size)
@@ -245,7 +307,7 @@ class CycleLifecycleRepositoryTest {
                 )
             }
 
-        assertEquals(CycleActionResult.Applied, discard(2))
+        assertEquals(CycleActionResult.Applied(), discard(2))
 
         val revisions = runBlocking { db.macrocycleDao().revisionsOf(macroId) }
         assertEquals(DecisionStatus.OBSOLETE, revisions.first { it.id == open }.status)

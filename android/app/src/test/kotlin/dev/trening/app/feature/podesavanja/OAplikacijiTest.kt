@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
+import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.engine.ENGINE_VERSION
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -96,7 +97,7 @@ class OAplikacijiTest {
                 ).assertHeightIsAtLeast(56.dp)
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
                 .performClick()
-            compose.waitUntil(5_000) {
+            compose.waitUntil(UI_WAIT_MS) {
                 compose
                     .onAllNodes(hasAnyAncestor(hasTestTag(licenseTextTag(id))) and hasText(marker, substring = true))
                     .fetchSemanticsNodes()

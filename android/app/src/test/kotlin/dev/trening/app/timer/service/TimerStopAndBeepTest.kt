@@ -5,6 +5,7 @@ import dev.trening.app.timer.logic.ActiveTimerCodec
 import dev.trening.app.timer.logic.BeepTest
 import dev.trening.app.timer.logic.BeepTimerState
 import dev.trening.app.timer.logic.Moment
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,7 @@ class TimerStopAndBeepTest {
     @Test
     fun `beep tajmer prolazi kroz kodek i cuva se bez naziva`() =
         runTest {
-            val timer = beep()
+            val timer = beep().copy(owner = TimerOwner.TEST_BATTERY)
             assertEquals(timer, ActiveTimerCodec.decode(ActiveTimerCodec.encode(timer)))
 
             val preferences =
@@ -54,6 +55,11 @@ class TimerStopAndBeepTest {
             val json = requireNotNull(saved.activeTimerJson)
             assertTrue(json.contains("\"beep\""))
             assertFalse(json.contains("Beep Z"))
+            assertEquals(TimerOwner.TEST_BATTERY, saved.restore(start)?.timer?.owner)
+
+            val legacy = saved.copy(activeTimerJson = json.replace(",\"owner\":\"TEST_BATTERY\"", ""))
+            assertFalse(checkNotNull(legacy.activeTimerJson).contains("\"owner\""))
+            assertEquals(TimerOwner.PLAN_DAY, legacy.restore(start)?.timer?.owner)
         }
 
     @Test

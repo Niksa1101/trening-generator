@@ -116,9 +116,12 @@ internal fun PlanTimelineScreen(
     }
     val target = timeline?.cycles?.firstOrNull { it.id == cycleId }
     if (target != null && action == ACTION_ABORT && target.running) {
+        val message = stringResource(R.string.plan_abort_message, target.ordinal, Labels.template(target.template))
+        val trainingWarning =
+            if (target.hasSessionInProgress) "\n\n" + stringResource(R.string.plan_abort_in_progress) else ""
         TgConfirmDialog(
             title = stringResource(R.string.plan_abort_title),
-            message = stringResource(R.string.plan_abort_message, target.ordinal, Labels.template(target.template)),
+            message = message + trainingWarning,
             confirmLabel = stringResource(R.string.plan_abort_confirm),
             dismissLabel = stringResource(R.string.plan_abort_dismiss),
             destructive = true,

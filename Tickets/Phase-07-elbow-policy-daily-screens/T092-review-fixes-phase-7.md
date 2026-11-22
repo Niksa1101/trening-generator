@@ -1,7 +1,7 @@
 # T092 — Review fixes for phase 7 (T058–T067)
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T058, T059, T060, T061, T062, T063, T064, T065, T066, T067
@@ -40,13 +40,25 @@ Clear the tracked preparation when discarding it. On ViewModel clearance, discar
 
 ## Acceptance criteria
 
-- [ ] Aborting closes and audits each in-progress session once, preserves other sessions, and stops only the matching timer. The dialog explains partial closure.
-- [ ] Legacy timer records still load. A TestDan beep timer stays separate from a plan day with the same ID and survives that day's closure.
-- [ ] Restore stops the timer exactly once when replacement starts. Escrow staging failure preserves the old local data. Clearing the ViewModel abandons unused preparation.
-- [ ] Crash recovery after every swap step, including `SECRETS_PROMOTED`, recovers the correct files. After `KEY_PROMOTED`, the backup password opens escrow for the new key. Startup also discards an unstarted replacement with staged key and secrets.
-- [ ] Run `CycleLifecycleRepositoryTest`, `RestoreSwapTest`, `RestoreBackupUseCaseTest`, `TreningTimerTest`, `TestDanScreenTest` and `PlanTimelineScreenTest`. Run the four formerly unstable classes three times while a separate `gradlew test --rerun-tasks` is running.
-- [ ] Extend and run `RestoreSwapInstrumentedTest` on `Pixel_9_Pro_XL`.
-- [ ] Definition of done (README §4), including `./gradlew preCommit`.
+- [x] Aborting closes and audits each in-progress session once, preserves other sessions, and stops only the matching timer. The dialog explains partial closure.
+- [x] Legacy timer records still load. A TestDan beep timer stays separate from a plan day with the same ID and survives that day's closure.
+- [x] Restore stops the timer exactly once when replacement starts. Escrow staging failure preserves the old local data. Clearing the ViewModel abandons unused preparation.
+- [x] Crash recovery after every swap step, including `SECRETS_PROMOTED`, recovers the correct files. After `KEY_PROMOTED`, the backup password opens escrow for the new key. Startup also discards an unstarted replacement with staged key and secrets.
+- [x] Run `CycleLifecycleRepositoryTest`, `RestoreSwapTest`, `RestoreBackupUseCaseTest`, `TreningTimerTest`, `TestDanScreenTest` and `PlanTimelineScreenTest`. Run the four formerly unstable classes three times while a separate `gradlew test --rerun-tasks` is running.
+- [x] Extend and run `RestoreSwapInstrumentedTest` on `Pixel_9_Pro_XL`.
+- [x] Definition of done (README §4), including `./gradlew preCommit`.
 
 ## Completion notes
 Claimed 2026-11-22, branch ticket/T092-review-fixes-phase-7
+
+- Cycle abort closes and audits each running training session in the same transaction. The timeline warns about partial closure, and the app stops the matching plan-day timer.
+- Timer ownership separates TestDan from Trening. Saved records without an owner still load. Restore clears the timer before swapping databases and releases unused staging when the screen closes.
+- Restore stages escrow and the wrapped backup password beside the pending key. Startup completes secret promotion after key promotion. D195 records the remaining preferences crash window.
+- Decisions D193–D195 cover cycle abort, timer ownership, and secret promotion. T093 tracks the follow-up flow after abort.
+
+**Verification (from `android/`)**
+
+- `./gradlew preCommit` passed.
+- The targeted data and app test classes passed, including the legacy timer persistence check in `TimerStopAndBeepTest`.
+- `ZvukTest`, `BezbednostTest`, `OAplikacijiTest` and `PlanTimelineScreenTest` passed three forced reruns while `./gradlew test --rerun-tasks` ran from the main checkout. The parallel full test also passed.
+- `RestoreSwapInstrumentedTest` passed all three tests on `Pixel_9_Pro_XL`, including simulated process stops at every swap step.

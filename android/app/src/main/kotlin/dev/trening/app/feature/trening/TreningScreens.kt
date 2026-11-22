@@ -39,6 +39,7 @@ import dev.trening.app.R
 import dev.trening.app.domain.IdempotencyKeys
 import dev.trening.app.feature.test.SaveOutcome
 import dev.trening.app.format.DateFormat
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgBadge
@@ -94,7 +95,11 @@ internal fun TreningScreen(
     val content by viewModel.content.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val presentation =
-        rememberTimerPresentation(dependencies.timers, (content as? TreningContent.Ready)?.day?.planDayId)
+        rememberTimerPresentation(
+            dependencies.timers,
+            (content as? TreningContent.Ready)?.day?.planDayId,
+            TimerOwner.PLAN_DAY,
+        )
     var beepLevel by rememberSaveable { mutableStateOf<Int?>(null) }
     var beepSaved by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()

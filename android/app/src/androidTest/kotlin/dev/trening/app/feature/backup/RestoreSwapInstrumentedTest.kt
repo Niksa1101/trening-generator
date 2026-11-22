@@ -25,6 +25,7 @@ import dev.trening.data.restore.SqlCipherRestoreDatabases
 import dev.trening.data.restore.SwapStep
 import dev.trening.data.security.BackupPasswordStore
 import dev.trening.data.security.DatabaseOpener
+import dev.trening.data.security.DbKeyEscrow
 import dev.trening.data.security.DbKeyEscrowStore
 import dev.trening.data.security.DbKeyFile
 import dev.trening.data.security.DbKeyFileStore
@@ -32,12 +33,14 @@ import dev.trening.data.security.KekPolicy
 import dev.trening.data.security.KeyManager
 import dev.trening.data.security.KeystoreSecretWrapper
 import dev.trening.data.security.OpenResult
+import dev.trening.data.security.PasswordRead
 import dev.trening.data.security.wipe
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -231,8 +234,9 @@ class RestoreSwapInstrumentedTest {
                 },
             openSession = sessionOpener::openWithKey,
             preferences = preferences,
-            passwordStore = passwordStore,
-            escrowStore = escrowStore,
+            pendingPasswordStore = BackupPasswordStore(files.pendingPassword, wrapper),
+            pendingEscrowStore = DbKeyEscrowStore(files.pendingEscrow),
+            endTimer = {},
             newDbKey = keyManager::generateDbKey,
             clock = SystemAppClock(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -245,6 +249,8 @@ class RestoreSwapInstrumentedTest {
         assertFalse("privremena baza", files.temp.exists())
         assertFalse(".pre-restore", files.preRestore.exists())
         assertFalse("db_key.bin.new", files.pendingKey.exists())
+        assertFalse("db_key_escrow.bin.new", files.pendingEscrow.exists())
+        assertFalse("backup_pw.bin.new", files.pendingPassword.exists())
     }
 
     private fun assertRestoredData(db: TreningDatabase) {
@@ -319,7 +325,15 @@ class RestoreSwapInstrumentedTest {
             session.closeDatabase()
 
             val db = open(liveName, unwrapLiveKey())
-            if (step == SwapStep.OLD_MOVED) assertOldData(db) else assertRestoredData(db)
+            if (step == SwapStep.OLD_MOVED) {
+                assertOldData(db)
+                assertFalse(escrowStore.exists())
+                assertFalse(passwordStore.exists())
+            } else {
+                assertRestoredData(db)
+                assertArrayEquals(unwrapLiveKey(), DbKeyEscrow.open(checkNotNull(escrowStore.read()), password))
+                assertEquals(password, (passwordStore.read() as PasswordRead.Present).password)
+            }
             assertNoLeftovers()
             assertEquals(SettleResult.CLEAN, RestoreSwap(files).settle())
             db.close()

@@ -25,6 +25,7 @@ import dev.trening.app.timer.logic.ActiveTimer
 import dev.trening.app.timer.logic.BeepTimerState
 import dev.trening.app.timer.logic.EmomTimerState
 import dev.trening.app.timer.logic.RestTimerState
+import dev.trening.app.timer.logic.TimerOwner
 import dev.trening.app.timer.ui.ConnectedBeepTestScreen
 import dev.trening.app.timer.ui.ConnectedEmomTimerScreen
 import dev.trening.app.timer.ui.ConnectedRestTimerSheet
@@ -56,11 +57,12 @@ internal class TimerPresentation(
 @Composable
 internal fun rememberTimerPresentation(
     timers: TreningTimers,
-    planDayId: Long?,
+    ownerId: Long?,
+    owner: TimerOwner,
 ): TimerPresentation {
     val timer by timers.timer.collectAsStateWithLifecycle()
     var hiddenId by rememberSaveable { mutableStateOf<String?>(null) }
-    val active = timer?.takeIf { planDayId != null && it.dayId == planDayId }
+    val active = timer?.takeIf { it.owner == owner && it.dayId == ownerId }
     return TimerPresentation(active, hiddenId) { hiddenId = it }
 }
 

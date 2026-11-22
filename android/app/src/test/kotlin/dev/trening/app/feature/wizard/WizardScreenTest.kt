@@ -18,7 +18,6 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +31,8 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.testing.UI_WAIT_MS
+import dev.trening.app.testing.awaitText
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.TreningDatabase
 import dev.trening.designsystem.component.tgScaleTag
@@ -113,13 +114,13 @@ class WizardScreenTest {
     private fun draft() = runBlocking { database.profileDao().wizardDraft() }
 
     private fun waitForDraft(condition: (WizardStep, WizardPayload) -> Boolean) {
-        compose.waitUntil(15_000) {
+        compose.waitUntil(UI_WAIT_MS) {
             draft()?.let { condition(it.step, WizardPayloadCodec.decode(it.payloadJson)) } == true
         }
     }
 
     private fun waitForText(text: String) {
-        compose.waitUntil(15_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        compose.awaitText(text)
     }
 
     private fun answer(

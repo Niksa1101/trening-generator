@@ -34,9 +34,13 @@ data class EmomIntervalView(
 )
 
 @Serializable
+enum class TimerOwner { PLAN_DAY, TEST_BATTERY }
+
+@Serializable
 sealed interface ActiveTimer {
     val id: String
     val dayId: Long
+    val owner: TimerOwner
 
     /** Naziv bloka ("Ravne serije", "Talas"). */
     val title: String
@@ -60,6 +64,7 @@ data class RestTimerState(
     val variant: RestVariant = RestVariant.REST,
     /** Napomena ispod tajmera ("Zadrzaj: 4s gore", "Sledeci deo: 3"). */
     val note: String? = null,
+    override val owner: TimerOwner = TimerOwner.PLAN_DAY,
 ) : ActiveTimer {
     override fun withClock(clock: TimerClock): RestTimerState = copy(clock = clock)
 }
@@ -83,6 +88,7 @@ data class EmomTimerState(
     val perRound: Int = 1,
     /** Koliko intervala je vec cekirano. */
     val checked: Int = 0,
+    override val owner: TimerOwner = TimerOwner.PLAN_DAY,
 ) : ActiveTimer {
     override fun withClock(clock: TimerClock): EmomTimerState = copy(clock = clock)
 }
@@ -97,6 +103,7 @@ data class BeepTimerState(
     override val clock: TimerClock,
     /** `BEEP_Z`, `BEEP_S` ili `BEEP_P`. */
     val testCode: TestCode,
+    override val owner: TimerOwner = TimerOwner.PLAN_DAY,
 ) : ActiveTimer {
     override fun withClock(clock: TimerClock): BeepTimerState = copy(clock = clock)
 }
