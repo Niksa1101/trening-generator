@@ -1,7 +1,7 @@
 # T064 — Wizard II: equipment, muscles, schedule & horizon
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T057
@@ -25,4 +25,6 @@ The next wizard steps, using T057's framework (autosave and resume included):
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-22, branch ticket/T064-wizard-equipment-muscles-schedule-horizon
+
 _(filled in by the agent when done)_
