@@ -1,7 +1,7 @@
 # T065 — Istorija (history)
 
 **Phase:** 07 — Elbow policy & daily screens
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T052
@@ -26,4 +26,6 @@ A history screen, reachable from Napredak or Plan (route chosen and noted).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-22, branch ticket/T065-history
+
 _(filled in by the agent when done)_
