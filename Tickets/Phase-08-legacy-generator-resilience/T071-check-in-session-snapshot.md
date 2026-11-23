@@ -1,7 +1,7 @@
 # T071 — Check-in & session snapshot
 
 **Phase:** 08 — Legacy generator & resilience
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T047, T054, T060
@@ -32,4 +32,4 @@ Morning heart rate is optional, hidden under "Više". The extended questionnaire
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-23, branch ticket/T071-check-in-session-snapshot
