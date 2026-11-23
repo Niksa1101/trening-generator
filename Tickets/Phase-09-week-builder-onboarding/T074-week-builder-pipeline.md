@@ -1,7 +1,7 @@
 # T074 — Week builder pipeline (buildWeek)
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T029, T038, T039, T040, T041, T049, T050, T068
@@ -34,4 +34,6 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-23, branch ticket/T074-week-builder-pipeline
+
 _(filled in by the agent when done)_
