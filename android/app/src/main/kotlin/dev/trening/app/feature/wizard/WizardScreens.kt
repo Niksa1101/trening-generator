@@ -14,7 +14,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -44,10 +46,19 @@ internal fun WizardScreen(
     onBack: () -> Unit = {},
     model: WizardViewModel =
         viewModel(key = "wizard") {
-            WizardViewModel(dependencies.draftRepository, dependencies.app.clock, WizardFlow.parse(route.step))
+            WizardViewModel(
+                dependencies.draftRepository,
+                dependencies.app.clock,
+                WizardFlow.parse(route.step),
+                dependencies.completionRepository,
+                dependencies::enableFolderBackup,
+            )
         },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val exit by rememberUpdatedState(onBack)
+    val complete = state == WizardUiState.Complete
+    LaunchedEffect(complete) { if (complete) exit() }
     WizardContent(
         state = state,
         title = title,
@@ -55,6 +66,7 @@ internal fun WizardScreen(
         onNext = model::next,
         onBack = model::back,
         onExit = onBack,
+        backupContent = { busy -> WizardBackupStep(dependencies.backup, busy, model::finishBackup) },
         modifier = modifier,
     )
 }
@@ -68,6 +80,7 @@ internal fun WizardContent(
     onBack: () -> Unit,
     onExit: () -> Unit,
     modifier: Modifier = Modifier,
+    backupContent: @Composable (Boolean) -> Unit = {},
 ) {
     val spacing = TgTheme.spacing
     Column(
@@ -80,9 +93,9 @@ internal fun WizardContent(
         verticalArrangement = Arrangement.spacedBy(spacing.md),
     ) {
         when (state) {
-            WizardUiState.Loading -> WizardBodyText(stringResource(R.string.wizard_loading))
+            WizardUiState.Loading, WizardUiState.Complete -> WizardBodyText(stringResource(R.string.wizard_loading))
             WizardUiState.Unavailable -> UnavailableContent(title, onExit)
-            is WizardUiState.Ready -> ReadyContent(state, title, onUpdate, onNext, onBack, onExit)
+            is WizardUiState.Ready -> ReadyContent(state, title, onUpdate, onNext, onBack, onExit, backupContent)
         }
     }
 }
@@ -127,6 +140,7 @@ private fun ColumnScope.ReadyContent(
     onNext: () -> Unit,
     onBack: () -> Unit,
     onExit: () -> Unit,
+    backupContent: @Composable (Boolean) -> Unit,
 ) {
     val spacing = TgTheme.spacing
     // Sistemsko "nazad" vraća na prethodni korak; na prvom koraku ostaje podrazumevano ponašanje.
@@ -148,18 +162,30 @@ private fun ColumnScope.ReadyContent(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.semantics { heading() },
         )
-        WizardStepContent(state, onUpdate)
+        if (state.failed) WizardBodyText(stringResource(R.string.wizard_completion_failed))
+        if (state.step == WizardStep.BACKUP) backupContent(state.busy) else WizardStepContent(state, onUpdate)
     }
+    if (state.step == WizardStep.BACKUP) return
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
         // Jedna glavna akcija po koraku: "Dalje". "Nazad" je sporedno dugme (na prvom koraku izlazi iz wizarda).
         TgButton(
             text = stringResource(R.string.common_back),
             onClick = if (state.hasPrevious) onBack else onExit,
+            enabled = !state.busy,
             variant = if (state.hasPrevious) TgButtonVariant.Outline else TgButtonVariant.Ghost,
             modifier = Modifier.weight(1f).testTag(WIZARD_BACK_TAG),
         )
         TgButton(
-            text = stringResource(R.string.wizard_next),
+            text =
+                stringResource(
+                    if (state.step ==
+                        WizardStep.PROPOSAL
+                    ) {
+                        R.string.wizard_proposal_confirm
+                    } else {
+                        R.string.wizard_next
+                    },
+                ),
             onClick = onNext,
             enabled = state.hasNext,
             size = TgButtonSize.Large,
@@ -183,9 +209,8 @@ private fun WizardStepContent(
         WizardStep.MUSCLES -> MusclesStep(state.payload, onUpdate)
         WizardStep.SCHEDULE -> ScheduleStep(state.payload, onUpdate)
         WizardStep.HORIZON -> HorizonStep(state.payload, state.today, onUpdate)
-        WizardStep.PROPOSAL,
-        WizardStep.BACKUP,
-        -> WizardBodyText(stringResource(R.string.wizard_step_soon))
+        WizardStep.PROPOSAL -> ProposalStep(state, onUpdate)
+        WizardStep.BACKUP -> Unit
     }
 }
 

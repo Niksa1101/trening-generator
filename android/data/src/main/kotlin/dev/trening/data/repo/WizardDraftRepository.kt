@@ -36,7 +36,9 @@ class WizardDraftRepository(
         database.withTransaction {
             val at = now()
             val existing = profile.wizardDraft()
+            if (existing?.macrocycleId != null) return@withTransaction existing
             if (existing == null) {
+                check(database.macrocycleDao().activeMacrocycle() == null) { "Podešavanje je već završeno" }
                 val created =
                     WizardDraftEntity(
                         step = step,

@@ -31,6 +31,7 @@ data class MacrocycleInput(
     val transitionWeeks: Int? = null,
     /** Opcioni ciljni datum (PRD F13.2): zadnji dan do kog plan treba da stane, uz horizont (AT27). */
     val targetDate: LocalDate? = null,
+    val firstGoal: Goal? = null,
 )
 
 /** Jedan planirani ciklus; samo prvi ima konkretan plan, ostali su `provisional` (F14.2). */

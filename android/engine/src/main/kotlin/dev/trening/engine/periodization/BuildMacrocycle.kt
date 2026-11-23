@@ -31,7 +31,7 @@ fun buildMacrocycle(
     val elbowAfter = if (input.elbowMode) config.elbow.deloadAfterDevelopmentWeeks else 0
     val (available, limitedByTarget) = availableWeeks(input)
 
-    val selection = chooseCycles(priorities, input.mostImportant, transition, elbowAfter, available)
+    val selection = chooseCycles(priorities, input.mostImportant, transition, elbowAfter, available, input.firstGoal)
     val cycles = placeCycles(selection.fitting, input.startDate)
     val weeks = timeline(selection.fitting, input.startDate, elbowAfter)
     val warning =
@@ -108,6 +108,7 @@ private fun chooseCycles(
     transition: Int,
     elbowAfter: Int,
     available: Int,
+    firstGoal: Goal?,
 ): Selection {
     val eligible = Goal.entries.filter { priorities.getValue(it) > 0 }
     val planned = Goal.entries.associateWith { 0 }.toMutableMap()
@@ -118,7 +119,7 @@ private fun chooseCycles(
     while (requiredCount == 0 || totalWeeks(shapes) <= available) {
         val total = planned.values.sum()
         val goal =
-            eligible
+            firstGoal?.takeIf { shapes.isEmpty() && it in eligible } ?: eligible
                 .sortedWith(
                     compareByDescending<Goal> {
                         priorities.getValue(it) * (total + nextBlockWeeks) -

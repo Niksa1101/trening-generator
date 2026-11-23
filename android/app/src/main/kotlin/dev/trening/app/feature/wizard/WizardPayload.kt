@@ -39,6 +39,8 @@ data class WizardPayload(
     val muscles: MuscleAnswers = MuscleAnswers(),
     val schedule: Map<ScheduleDay, ScheduleSlot> = ScheduleCheck.default,
     val horizon: HorizonAnswers = HorizonAnswers(),
+    val firstGoal: Goal? = null,
+    val extendHorizon: Boolean = false,
 ) {
     /** Prioriteti koji idu u plan: izmene korisnika ili predlog iz odgovora (PRD F13.2). */
     val priorities: Map<Goal, Int> get() = priorityEdits ?: WizardPriorities.suggested(goals)

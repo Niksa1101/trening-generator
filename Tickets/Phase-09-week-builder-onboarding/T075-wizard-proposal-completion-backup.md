@@ -1,7 +1,7 @@
 # T075 — Wizard III: proposal, completion & backup step
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T027, T028, T051, T064, T069
@@ -30,14 +30,17 @@ The draft then moves to the `backup` step.
 Danas then shows "Test".
 
 ## Acceptance criteria
-- [ ] Completion creates exactly the F13.3 PK set (profile, three priorities, macrocycle, first-cycle proposal) and one next action.
-- [ ] A double confirm is idempotent; killing the process during completion leaves either nothing or everything (test).
-- [ ] AT01 end to end: first start → wizard → resume after a kill → the first test day.
-- [ ] "Kasnije" → the 14-day backup warning logic applies (T069).
-- [ ] A denied notification permission only disables notifications; reminders stay in the app.
-- [ ] Definition of done (README §4).
+- [x] Completion creates exactly the F13.3 PK set (profile, three priorities, macrocycle, first-cycle proposal) and one next action.
+- [x] A double confirm is idempotent; killing the process during completion leaves either nothing or everything (test).
+- [x] AT01 end to end: first start → wizard → resume after a kill → the first test day.
+- [x] "Kasnije" → the 14-day backup warning logic applies (T069).
+- [x] A denied notification permission only disables notifications; reminders stay in the app.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-23, branch ticket/T075-wizard-proposal-completion-backup
 
-_(filled in by the agent when done)_
+- The proposal shows the selected first cycle, provisional sequence, actual dates, and horizon choices. Selecting an alternative preserves the priorities and recomputes the proposed dates.
+- One Room transaction with the saved completion key creates the setup records, confirms the first revision, activates the macrocycle and cycle, creates the initial battery, and moves the draft to backup. Elbow onboarding records both initial phase decisions.
+- The backup step reuses the T069 folder picker and password form. Finishing with “Kasnije” hands off to Danas and its existing backup reminders. Notification permission affects OS notifications. The initial test is driven by its scheduled battery before plan generation (T078).
+- Decision D204. `WizardCompletionTest` and `WizardScreenTest` verify the transactional rollback and replay, resumed backup step, denied notifications, warning handoff and first test (AT01). After separate checks of the existing workout screen tests, the full `./gradlew preCommit --max-workers=2` passed on current local main.

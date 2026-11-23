@@ -26,6 +26,7 @@ import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
+import dev.trening.data.repo.WizardCompletionRepository
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.StateReconciler
 import dev.trening.data.tx.TransitionRunner
@@ -115,6 +116,8 @@ class SessionContainer(
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)
+
+    val wizardCompletionRepository: WizardCompletionRepository get() = WizardCompletionRepository(requireDatabase())
 
     /** Nedeljna retencija revizija plana i `VACUUM` uz backup (T069, DB 7.1). */
     val retentionJob: RetentionRunner get() = RetentionJob(requireDatabase())

@@ -20,6 +20,8 @@ object WizardFlow {
             WizardStep.MUSCLES,
             WizardStep.SCHEDULE,
             WizardStep.HORIZON,
+            WizardStep.PROPOSAL,
+            WizardStep.BACKUP,
         )
 
     val first: WizardStep = WizardStep.GOALS

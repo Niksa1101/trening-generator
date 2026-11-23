@@ -4,15 +4,18 @@ import dev.trening.app.di.SessionContainer
 import dev.trening.app.time.AppClock
 import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.toProfile
+import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.db.mapper.toTestRecord
 import dev.trening.data.repo.TestResultDraft
 import dev.trening.data.repo.TestResultOutcome
+import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DataSource
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestProtocol
+import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.templates.TEST_DEFS
@@ -65,6 +68,17 @@ internal class TestDayRepository(
         val battery = observations.batteryOn(date) ?: return TestDayLoad.NoBattery
         val cycle = session.cycleDao.cycle(battery.cycleId) ?: return TestDayLoad.NoBattery
         val profile = session.profileDao.trainingProfile()
+        if (profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED) {
+            return TestDayLoad.Problem
+        }
+        val safety =
+            SafetyConstraints(restrictions = session.profileDao.activeUserRestrictions(date).map { it.toRestriction() })
+        val storedCodes = parseRequiredCodes(battery.requiredCodesJson) ?: TEST_DEFS.keys
+        val allowed =
+            storedCodes.filterTo(mutableSetOf()) { code ->
+                TEST_DEFS[code]?.let { !safety.forbids(it.exercise) } ==
+                    true
+            }
         val config: RuleConfig =
             runCatching { profile?.toProfile()?.ruleOverrides?.applyTo(RuleConfigs.current) }.getOrNull()
                 ?: RuleConfigs.current
@@ -85,7 +99,7 @@ internal class TestDayRepository(
             TestDayInput(
                 date = date,
                 battery = battery,
-                requiredCodes = parseRequiredCodes(battery.requiredCodesJson),
+                requiredCodes = allowed,
                 goal = cycle.goal,
                 nextGoal = null,
                 elbowMode = injury != null,
@@ -148,6 +162,14 @@ internal class TestDayRepository(
         entry: ResultEntry,
     ): SaveOutcome {
         val battery = observations.batteryOn(date) ?: return SaveOutcome.NO_BATTERY
+        val profile = session.profileDao.trainingProfile()
+        val safety =
+            SafetyConstraints(restrictions = session.profileDao.activeUserRestrictions(date).map { it.toRestriction() })
+        if (profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED ||
+            safety.forbids(exercise)
+        ) {
+            return SaveOutcome.INVALID
+        }
         val draft =
             try {
                 TestResultDraft(

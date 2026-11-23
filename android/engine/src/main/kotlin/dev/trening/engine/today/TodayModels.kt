@@ -48,6 +48,8 @@ data class TodaySnapshot(
     val backupFailed: Boolean = false,
     val lastBackupSuccess: LocalDate? = null,
     val planChangedToday: Boolean = false,
+    /** Početni test iz baterije dok još nema numeričkog plana. */
+    val initialTestScheduled: Boolean = false,
 )
 
 /** Glavna akcija "Danas", jedna (D101, pravila 1-12 redom). */

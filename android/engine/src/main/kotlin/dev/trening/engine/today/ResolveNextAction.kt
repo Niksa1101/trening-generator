@@ -84,6 +84,7 @@ private fun mainAction(
         // 6: lakat rezim, nedostaje jutarnji bol log (AT12)
         s.elbowMode && missing.isNotEmpty() ->
             act(NextActionKind.MORNING_PAIN_LOG, NextActionArgs.DATES to missing.joinToString(","))
+        s.initialTestScheduled && testDay && sessionOpen -> act(NextActionKind.TEST, NextActionArgs.DAY_TYPE to dayArg)
         // 7: check-in pre treninga ili testa
         (trainingDay || testDay) && sessionOpen && !s.checkInDone ->
             act(NextActionKind.READINESS_CHECK, NextActionArgs.DAY_TYPE to dayArg)

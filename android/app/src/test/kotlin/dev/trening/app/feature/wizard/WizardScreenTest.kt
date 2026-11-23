@@ -1,5 +1,9 @@
 package dev.trening.app.feature.wizard
 
+import android.Manifest
+import android.app.Application
+import android.content.pm.PackageManager
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -16,7 +20,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertWidthIsAtLeast
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -31,10 +35,12 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.danas.TodayLoader
 import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.app.testing.awaitText
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.repo.BackupFacts
 import dev.trening.designsystem.component.tgScaleTag
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.ExerciseCode
@@ -43,7 +49,9 @@ import dev.trening.engine.model.ScheduleDay
 import dev.trening.engine.model.ScheduleSlot
 import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.WizardStep
+import dev.trening.engine.today.BannerKind
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -54,6 +62,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -63,7 +72,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class WizardScreenTest {
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
     private lateinit var database: TreningDatabase
     private lateinit var app: AppContainer
     private var session by mutableStateOf(SessionContainer())
@@ -415,10 +424,55 @@ class WizardScreenTest {
         clickText("Vrati na sledeći ponedeljak")
         waitForDraft { _, payload -> payload.horizon.startDateText == null }
         compose.onNodeWithTag(WIZARD_START_DATE_TAG).performScrollTo().assertTextContains("23.11.2026.")
-        // Sledeći korak (predlog) dolazi u T075.
+        // Stari nacrt bez odgovora na ciljeve traži proveru prethodnih koraka.
         next()
         waitForText("Korak 8 od 9")
-        compose.onNodeWithText("Ovaj korak stiže uskoro. Sve dosad uneto je sačuvano.").assertExists()
+        compose.onNodeWithText("Proveri ciljeve, datum početka i raspored u prethodnim koracima.").assertExists()
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun potvrdaPrezivljavaPrekidIOdbijenaObavestenjaDozvoljavajuZavrsetak() {
+        val shadow = Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>())
+        shadow.denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        seed(WizardStep.PROPOSAL, readyWizardPayload())
+        show()
+        waitForText("Predlog plana")
+        next()
+        waitForDraft { step, _ -> step == WizardStep.BACKUP }
+        killProcess()
+        waitForText("Sigurnosna kopija")
+        clickText("Kasnije")
+        clickText("Potvrdi za kasnije")
+        compose.runOnIdle {
+            val request = checkNotNull(Shadows.shadowOf(compose.activity).lastRequestedPermission)
+            assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions.toList())
+            compose.activity.onRequestPermissionsResult(
+                request.requestCode,
+                request.requestedPermissions,
+                intArrayOf(PackageManager.PERMISSION_DENIED),
+            )
+        }
+        compose.waitUntil(UI_WAIT_MS) { draft() == null }
+        compose.runOnIdle { assertTrue("Wizard did not leave the screen", exited) }
+        assertEquals(
+            PackageManager.PERMISSION_DENIED,
+            compose.activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
+        )
+        runBlocking {
+            var trackingStarted = false
+            val loader =
+                TodayLoader(
+                    reconciler = { session.stateReconciler },
+                    reader = { session.todayReader },
+                    clock = app.clock,
+                    backup = { BackupFacts() },
+                    onOnboarded = { trackingStarted = true },
+                )
+            val danas = withTimeout(UI_WAIT_MS) { loader.load() }
+            assertTrue(BannerKind.BACKUP_OVERDUE in danas.action.banners)
+            assertTrue(trackingStarted)
+        }
     }
 
     @Test

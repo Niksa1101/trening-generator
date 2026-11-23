@@ -2174,3 +2174,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - Odluka: `WeekInput.weekIndex` počinje od 1. Opcioni `calendarWeekIndex` čuva poziciju šablona kad se umetne pauza ili deload. TM baze su eksplicitne u snapshotu. Relativni plafoni koriste istu polaznu dozu, a finalni validator primenjuje najstrože apsolutne plafone za projektovanu fazu svakog dana.
 - Oporavak koristi stvarno izvršene i potvrđeno tolerisane nedelje. Ako doza oporavka ne može bezbedno da se izračuna, rezultat je nedelja pauze sa razlogom i statusom oporavka.
 - Fajlovi: `week/BuildWeek.kt`, `week/WeekModels.kt`, `legacy/LegacyGenerator.kt`, `validation/ValidatePlan.kt`.
+
+## D204-ui: potvrda predloga i završetak podešavanja (T075)
+
+- Kontekst: D103 traži ponovljivu potvrdu predloga i nastavak na korak za backup. Početna baterija je potrebna pre numeričkog plana u T078.
+- Odluka: Room transakcija preko ključa iz nacrta aktivira prvi ciklus i makrociklus uz dnevnik prelaza, pa prebacuje nacrt na backup. Izbor drugog prvog ciklusa čuva potvrđene procente. Produženje horizonta ponovo računa okvirne datume.
+- Danas koristi početnu bateriju za datum i akciju testa. Medicinska procena ima prednost kad profil odlaže testove. Sistem za obaveštenja obrađuje dozvolu, a čuvanje i podsetnici u aplikaciji funkcionišu nezavisno od odgovora.
+- Fajlovi: `WizardProposal.kt`, `WizardCompletionRepository.kt`, `WizardFinalSteps.kt`, `TodayReader.kt`.

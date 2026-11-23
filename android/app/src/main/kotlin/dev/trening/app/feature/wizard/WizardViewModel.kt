@@ -3,6 +3,7 @@ package dev.trening.app.feature.wizard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.time.AppClock
+import dev.trening.data.repo.WizardCompletionRepository
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.engine.model.WizardStep
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,8 @@ import java.time.LocalDate
 internal sealed interface WizardUiState {
     data object Loading : WizardUiState
 
+    data object Complete : WizardUiState
+
     /** Nacrt se nije mogao procitati ili upisati (npr. zakljucano); ekran nudi izlaz. */
     data object Unavailable : WizardUiState
 
@@ -28,12 +31,25 @@ internal sealed interface WizardUiState {
         val step: WizardStep,
         val payload: WizardPayload,
         val today: LocalDate,
+        val busy: Boolean = false,
+        val failed: Boolean = false,
     ) : WizardUiState {
         val position: Int get() = WizardFlow.position(step, payload)
         val total: Int get() = WizardFlow.total(payload)
-        val hasPrevious: Boolean get() = WizardFlow.previous(step, payload) != null
+        val hasPrevious: Boolean get() = step != WizardStep.BACKUP && WizardFlow.previous(step, payload) != null
+        val proposal: WizardProposal? by lazy {
+            if (step ==
+                WizardStep.PROPOSAL
+            ) {
+                runCatching { payload.proposal(today) }.getOrNull()
+            } else {
+                null
+            }
+        }
         val canProceed: Boolean get() = WizardFlow.canProceed(step, payload, today)
-        val hasNext: Boolean get() = canProceed && WizardFlow.next(step, payload) != null
+        val hasNext: Boolean get() =
+            !busy &&
+                (proposal?.canConfirm == true || (canProceed && WizardFlow.next(step, payload) != null))
     }
 }
 
@@ -47,6 +63,8 @@ internal class WizardViewModel(
     private val repository: WizardDraftRepository,
     private val clock: AppClock,
     private val initialStep: WizardStep = WizardFlow.first,
+    private val completion: WizardCompletionRepository? = null,
+    private val setupAutomaticBackup: suspend () -> Unit = {},
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<WizardUiState>(WizardUiState.Loading)
     val state: StateFlow<WizardUiState> = mutableState.asStateFlow()
@@ -75,13 +93,24 @@ internal class WizardViewModel(
     fun update(transform: (WizardPayload) -> WizardPayload) {
         val changed =
             mutableState.updateReady { ready ->
+                if (ready.busy || ready.step == WizardStep.BACKUP) return@updateReady ready
                 val payload = transform(ready.payload)
-                if (payload == ready.payload) ready else ready.copy(payload = payload, today = clock.today())
+                if (payload ==
+                    ready.payload
+                ) {
+                    ready
+                } else {
+                    ready.copy(payload = payload, today = clock.today(), failed = false)
+                }
             }
         if (changed) persist()
     }
 
     fun next() {
+        if ((mutableState.value as? WizardUiState.Ready)?.step == WizardStep.PROPOSAL) {
+            confirm()
+            return
+        }
         val changed =
             mutableState.updateReady { ready ->
                 val target = WizardFlow.next(ready.step, ready.payload)
@@ -106,10 +135,56 @@ internal class WizardViewModel(
     fun back() {
         val changed =
             mutableState.updateReady { ready ->
+                if (ready.busy || !ready.hasPrevious) return@updateReady ready
                 val target = WizardFlow.previous(ready.step, ready.payload)
                 if (target == null) ready else ready.copy(step = target, today = clock.today())
             }
         if (changed) persist()
+    }
+
+    private fun confirm() {
+        val ready = mutableState.value as? WizardUiState.Ready ?: return
+        val completer = completion ?: return
+        if (ready.busy) return
+        val proposal = ready.proposal?.takeIf { it.canConfirm } ?: return
+        completeStep(ready) {
+            val payloadJson = WizardPayloadCodec.encode(ready.payload)
+            val draft = repository.save(WizardStep.PROPOSAL, payloadJson)
+            completer.complete(ready.payload.confirmation(draft, proposal, clock.now(), ready.today, clock.zone().id))
+            mutableState.value = ready.copy(step = WizardStep.BACKUP, busy = false, failed = false)
+        }
+    }
+
+    fun finishBackup(configured: Boolean) {
+        val ready = mutableState.value as? WizardUiState.Ready ?: return
+        val completer = completion ?: return
+        if (ready.busy || ready.step != WizardStep.BACKUP) return
+        completeStep(ready) {
+            val draft = repository.load()
+            if (draft != null) {
+                if (configured) setupAutomaticBackup()
+                completer.finishBackup(draft.completionKey)
+            }
+            mutableState.value = WizardUiState.Complete
+        }
+    }
+
+    private fun completeStep(
+        ready: WizardUiState.Ready,
+        action: suspend () -> Unit,
+    ) {
+        mutableState.value = ready.copy(busy = true, failed = false)
+        viewModelScope.launch {
+            writeLock.withLock {
+                try {
+                    action()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    mutableState.value = ready.copy(busy = false, failed = true)
+                }
+            }
+        }
     }
 
     private fun persist() {
@@ -118,6 +193,7 @@ internal class WizardViewModel(
             withContext(NonCancellable) {
                 writeLock.withLock {
                     val ready = mutableState.value as? WizardUiState.Ready ?: return@withLock
+                    if (ready.step == WizardStep.BACKUP) return@withLock
                     try {
                         repository.save(ready.step, WizardPayloadCodec.encode(ready.payload))
                     } catch (_: Exception) {

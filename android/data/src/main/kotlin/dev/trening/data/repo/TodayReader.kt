@@ -8,19 +8,27 @@ import dev.trening.data.db.entity.MacrocycleEntity
 import dev.trening.data.db.entity.PlanAdjustmentEntity
 import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.SessionEntity
+import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.afterDose
 import dev.trening.data.db.mapper.beforeDose
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.EngineStorageJson
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TestBatteryStatus
+import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.WeekKind
+import dev.trening.engine.templates.TestWeekKind
+import dev.trening.engine.templates.TestWeekOptions
+import dev.trening.engine.templates.TestWeekTemplate
 import dev.trening.engine.today.OpenProposal
 import dev.trening.engine.today.TodaySnapshot
+import kotlinx.serialization.builtins.ListSerializer
 import java.time.LocalDate
 
 /**
@@ -45,12 +53,18 @@ class TodayReader(
         val macrocycle = db.macrocycleDao().activeMacrocycle()
         val cycle = db.cycleDao().activeCycle()
         val injuries = db.todayDao().activeInjuries()
+        val wizard = db.profileDao().wizardDraft()
+        val profile = db.profileDao().trainingProfile()
+        val deferred =
+            profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED
         val elbow = injuries.firstOrNull { it.region == BodyRegion.ELBOW }
         val planDay = cycle?.let { db.planDao().currentPlanDay(it.id, on) }
+        val testDates = if (cycle != null && !deferred) initialTestDates(cycle, elbow != null) else emptyList()
+        val initialTest = planDay == null && on in testDates
         val session = db.sessionDao().sessionOn(on)
         val week = cycle?.let { c -> planDay?.let { db.planDao().currentPlanWeek(c.id, it.weekIndex) } }
         val ended = lastEndedCycle(macrocycle, cycle)
-        val testDone = planDay?.dayType == DayType.TEST && cycle != null && testBatteryLocked(cycle)
+        val testDone = planDay?.dayType == DayType.TEST && testBatteryLocked(checkNotNull(cycle))
         val retestLocked = cycle?.status == CycleStatus.RETESTING && retestBatteryLocked(cycle)
         val adjustments = adjustmentsOf(planDay, session)
         val openPlan = cycle?.let { db.planDao().openProposal(it.id) }
@@ -59,11 +73,12 @@ class TodayReader(
         val snapshot =
             TodaySnapshot(
                 unresolvedSafetyEvent = db.injuryDao().unresolvedSafetyEventCount() > 0,
-                assessmentRequired = injuries.any { it.status == InjuryStatus.ASSESSMENT_REQUIRED },
+                assessmentRequired =
+                    injuries.any { it.status == InjuryStatus.ASSESSMENT_REQUIRED } || (deferred && wizard == null),
                 macrocycleStatus = macrocycle?.status,
                 cycleStatus = cycle?.status ?: ended?.status?.takeIf { it == CycleStatus.COMPLETED },
-                wizardStep = db.profileDao().wizardDraft()?.step,
-                todayDayType = planDay?.dayType,
+                wizardStep = wizard?.step,
+                todayDayType = planDay?.dayType ?: DayType.TEST.takeIf { initialTest },
                 todaySessionStatus = sessionStatus,
                 openProposals = openProposals(macrocycle, cycle, injuries),
                 elbowMode = elbow?.status == InjuryStatus.ACTIVE,
@@ -74,10 +89,11 @@ class TodayReader(
                 postWorkoutDone = testDone || session?.let { postWorkoutDone(it) } == true,
                 retestReady = cycle?.status == CycleStatus.RETESTING && !retestLocked,
                 cycleEndPending = retestLocked || (cycle == null && macrocycle != null && ended != null),
-                nextTrainingDate = cycle?.let { nextDay(it, on, TRAINING_TYPES) },
+                nextTrainingDate = cycle?.let { nextDay(it, on, TRAINING_TYPES) } ?: testDates.firstOrNull { it > on },
                 backupFailed = backup.lastAttemptFailed,
                 lastBackupSuccess = backup.lastSuccess,
                 planChangedToday = adjustments.isNotEmpty(),
+                initialTestScheduled = initialTest,
             )
         val view =
             TodayView(
@@ -86,12 +102,57 @@ class TodayReader(
                 day = planDay?.let { TodayDay(it.id, it.dayType, it.title, sessionStatus) },
                 adjustments = adjustments,
                 nextTrainingDate = snapshot.nextTrainingDate,
-                nextTestDate = cycle?.let { nextDay(it, on.minusDays(1), listOf(DayType.TEST)) },
+                nextTestDate =
+                    cycle?.let { nextDay(it, on.minusDays(1), listOf(DayType.TEST)) }
+                        ?: testDates.firstOrNull { it >= on },
                 evaluationCycleId = (cycle?.takeIf { retestLocked } ?: ended)?.id,
                 macrocyclePlannedEnd = macrocycle?.plannedEndDate ?: macrocycle?.targetEndDate,
                 openPlanVersionId = openPlan?.id,
             )
         return TodayState(snapshot, view)
+    }
+
+    /** Iz početne baterije čitamo kalendar testova dok ciklus još nema sačuvani plan. */
+    private suspend fun initialTestDates(
+        cycle: CycleEntity,
+        elbowMode: Boolean,
+    ): List<LocalDate> {
+        if (cycle.currentPlanVersionId != null ||
+            cycle.status !in setOf(CycleStatus.TESTING, CycleStatus.CALIBRATING)
+        ) {
+            return emptyList()
+        }
+        val battery = cycle.initialBatteryId?.let { db.testDao().battery(it) } ?: return emptyList()
+        if (battery.status !in setOf(TestBatteryStatus.PLANNED, TestBatteryStatus.IN_PROGRESS)) return emptyList()
+        return runCatching {
+            val codes =
+                EngineStorageJson
+                    .decodeFromString(
+                        ListSerializer(TestCode.serializer()),
+                        battery.requiredCodesJson,
+                    ).toSet()
+            val schedule = cycle.scheduleSnapshotJson?.let(ScheduleJson::decode)
+            val specs =
+                TestWeekTemplate.days(
+                    TestWeekOptions(
+                        kind = TestWeekKind.TEST,
+                        goal = cycle.goal,
+                        elbowMode = elbowMode,
+                        schedule = schedule,
+                    ),
+                )
+            (0L..6L).mapNotNull { offset ->
+                val date = battery.startDate.plusDays(offset)
+                val index = if (elbowMode) date.dayOfWeek.value - 1 else offset.toInt()
+                date.takeIf {
+                    specs
+                        .getOrNull(index)
+                        ?.tests
+                        .orEmpty()
+                        .any { it in codes }
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 
     /** Poslednji završen ili prekinut ciklus aktivnog makrociklusa (za evaluaciju), ako nema aktivnog ciklusa. */
