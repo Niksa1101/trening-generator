@@ -31,6 +31,7 @@ import dev.trening.engine.model.VolumeQuery
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.setFormulas
 import dev.trening.engine.testing.Fixtures
+import dev.trening.engine.testing.Golden
 import dev.trening.engine.testing.JsonComparator
 import dev.trening.engine.testing.Parity
 import kotlinx.serialization.json.JsonNull
@@ -47,6 +48,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /** Lakat politika (`elbowPolicyFactory`): parity vektori, ugovor i F7 PK provere na generisanim L0 danima. */
+@Golden
 class ElbowPolicyTest {
     // --- parity: policy.phasesFor / scheduleOptions / transformDay + minEmom
 

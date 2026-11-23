@@ -21,6 +21,7 @@ import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.ToleratedVolume
 import dev.trening.engine.model.VolumeQuery
 import dev.trening.engine.model.peak
+import dev.trening.engine.testing.Golden
 import dev.trening.engine.testing.Parity
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,6 +39,7 @@ import kotlin.math.round
 import kotlin.math.sqrt
 
 /** Modifikatori L/P faza (Sistem 13.3, F7.4): parity vektori `elbow.json` + svojstva iz `elbow.test.ts`. */
+@Golden
 class ElbowModifiersTest {
     private val constants: JsonObject = ElbowVectors.root.getValue("constants").jsonObject
 

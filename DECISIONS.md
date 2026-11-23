@@ -2161,3 +2161,9 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **"Danas":** baner `BACKUP_FAILED` nosi razlog (`BackupFacts.failureReason`) i dugme popravke (`BackupText.failureFix`: izaberi folder, postavi lozinku ili napravi backup, sve vodi na ekran Backup); `BACKUP_OVERDUE` razlikuje "nikad napravljen" od "duže od 14 dana". Kartica "Sačuvaj nedeljni backup" (`BackupFacts.fileDue`) stoji ispod banera, iznad kartice akcije, ne menja glavnu akciju i ne blokira trening; dodir otvara picker, upis ide kroz `BackupExportRunner`, neuspeh se pokazuje na kartici. Engine (`BannerKind`) nije menjan: razlog i kartica su činjenice aplikacije (`DanasData.backup`), ne pravila D101.
 - **Razlog:** Jedna komponenta lozinke i foldera za ekran i wizard; razlozi ostaju uz postojeće D101 baner pravilo.
 - **Fajlovi:** `app/.../feature/backup/{BackupScreens,BackupViewModel,BackupPasswordForm,BackupPickers,BackupDependencies,BackupNavigation}.kt`, `feature/danas/{DanasScreens,DanasViewModel,DanasDependencies,TodayLoader}.kt`, `data/.../repo/TodayState.kt`, `res/values/strings_backup.xml`, testovi `BackupScreenTest`, `BackupViewModelTest`, `DanasScreenTest`, `DanasBackupSaveTest`, `PodesavanjaHubTest`, `AppNavigationTest` (T069).
+
+## D202-engine: golden provera podataka i izuzetaka (T073)
+
+- Kontekst: JSON iz T002 sadrži originalni plan i očekivani izlaz zamrznutog TS generatora.
+- Odluka: Kotlin poredi ceo normalizovan blok sa očekivanim izlazom, pa nezavisno proverava da se on iz originalnog plana dobija samo primenom upisanih izuzetaka. Brojevna odstupanja dozvoljena su samo za ±1 na označenoj poziciji. Raspored, lakat i tabela bola imaju postojeće direktne testove, a globalni i paketni Kover pragovi ostaju 90%.
+- Fajlovi: `LegacyGoldenTest.kt`, `SistemExamplesTest.kt` i postojeći testovi rasporeda i lakta.

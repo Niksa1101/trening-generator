@@ -35,6 +35,7 @@ import dev.trening.engine.model.ToFailure
 import dev.trening.engine.model.VolumeQuery
 import dev.trening.engine.model.blockKind
 import dev.trening.engine.testing.Fixtures
+import dev.trening.engine.testing.Golden
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +54,7 @@ import org.junit.jupiter.api.assertThrows
  * Port `schedule.test.ts`. Sabloni (T012-T014) jos nisu portovani, pa se nedelje citaju iz `parity/templates (json)`;
  * `expandBlock` (T020) nije tu, pa se pravila ispituju nad specifikacijama blokova i hook-om `capPct`.
  */
+@Golden
 class ScheduleTest {
     private val slotUp = ScheduleSlot.UPPER
     private val slotLegs = ScheduleSlot.NOGE

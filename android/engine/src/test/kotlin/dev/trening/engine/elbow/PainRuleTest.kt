@@ -13,6 +13,7 @@ import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.Side
 import dev.trening.engine.testing.Fixtures
+import dev.trening.engine.testing.Golden
 import dev.trening.engine.testing.JsonComparator
 import dev.trening.engine.testing.Parity
 import kotlinx.serialization.SerializationException
@@ -32,6 +33,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestFactory
 
 /** Pravilo bola i `proposePhase`: vektori `elbow.json` i `units.json`, po jedan slucaj za svaki red Sistema 13.4. */
+@Golden
 class PainRuleTest {
     private fun logsOf(
         i: JsonObject,
