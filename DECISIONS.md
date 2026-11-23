@@ -2126,6 +2126,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Proširenje:** T069 (zakazani backup) i T084 (alarmi podsetnika) dodaju svoje korake u `cancelSteps` u `AppContainer.dataEraser`, ako `cancelAllWork` i `cancelAll` ne pokrivaju njihove poslove.
 - **Razlog:** Isti tok za oba ulaza znači jednu proveru da "sledeći start je prazna instalacija"; baza prvo ne dozvoljava da neuspelo brisanje ostavi korisnika bez ključa.
 - **Fajlovi:** `android/data/src/main/kotlin/dev/trening/data/security/{LocalDataWipe,KeyManager}.kt`, `android/app/src/main/kotlin/dev/trening/app/feature/kljuc/DataEraser.kt`, `feature/podesavanja/{DeleteAllDataUseCase,DeleteAllViewModel,DeleteAllSection,PodaciScreen,PodesavanjaDependencies}.kt`, `di/AppContainer.kt`, `res/values/strings_kljuc.xml`, testovi `LocalDataWipeTest`, `AppDataEraserTest`, `DeleteAllDataUseCaseTest`, `DeleteAllSectionTest`, instrumentovani `KljucNevaziInstrumentedTest` (T070).
+
 ## D199-backup: raspored, posao u pozadini, obaveštenja i pravila 7/14 dana (T069)
 
 - **Kontekst:** TECH 7.3-7.5 opisuju nedeljni WorkManager posao, izvoz pri otključavanju, karticu "fajl po fajl" i upozorenje na 14 dana, ali ne i tačne pragove, ko drži pravila i šta se dešava kad backup nije podešen.

@@ -3,8 +3,6 @@ package dev.trening.app.feature.danas
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.feature.backup.BackupFeatureWorld
 import dev.trening.data.repo.BackupFacts
-import dev.trening.data.repo.TodayReader
-import dev.trening.data.tx.StateReconciler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -38,8 +36,10 @@ class DanasBackupSaveTest {
         world.passwordStore.set("tačna konjska baterija")
         val loader =
             TodayLoader(
-                reconciler = { StateReconciler(world.db) },
-                reader = { TodayReader(world.db) },
+                // Bez baze: osvežavanje "Danas" ovde nije predmet testa, a pozadinski upit posle zatvaranja baze
+                // bi procurio kao neuhvaćen izuzetak u druge testove. ViewModel hvata IllegalStateException.
+                reconciler = { error("bez baze") },
+                reader = { error("bez baze") },
                 clock = world.clock,
                 backup = { BackupFacts() },
             )
