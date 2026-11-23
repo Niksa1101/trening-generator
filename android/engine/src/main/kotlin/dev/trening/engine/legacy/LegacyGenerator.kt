@@ -13,12 +13,14 @@ import dev.trening.engine.calendar.weekdayOf
 import dev.trening.engine.canonical.Canonical
 import dev.trening.engine.elbow.DayExpander
 import dev.trening.engine.elbow.ElbowDayContext
+import dev.trening.engine.elbow.ElbowModifierEnv
 import dev.trening.engine.elbow.ElbowPolicy
 import dev.trening.engine.elbow.ElbowPolicyFactory
 import dev.trening.engine.elbow.ElbowPolicyInput
 import dev.trening.engine.elbow.ElbowWeekContext
 import dev.trening.engine.elbow.ProjectionWeek
 import dev.trening.engine.elbow.defaultElbowPolicyFactory
+import dev.trening.engine.elbow.projectedEnvironment
 import dev.trening.engine.model.BlockSpec
 import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.DEFAULT_FIXED_ITEMS
@@ -42,10 +44,13 @@ import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.TemplateDay
 import dev.trening.engine.model.TemplateId
 import dev.trening.engine.model.TemplateWeek
+import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.TestInput
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.metaOf
 import dev.trening.engine.schedule.MapWeekOptions
 import dev.trening.engine.schedule.MappedDay
+import dev.trening.engine.schedule.MappedWeek
 import dev.trening.engine.schedule.composeModifiers
 import dev.trening.engine.schedule.enforceMinEmom
 import dev.trening.engine.schedule.mapWeek
@@ -173,6 +178,7 @@ private class CoreResult(
 private class CoreContext(
     val template: TemplateId,
     val maxes: MaxTable,
+    val observedMaxes: MaxTable,
     val input: CycleInput,
     val settings: FixedItemSettings,
     val policy: ElbowPolicy,
@@ -183,57 +189,12 @@ private fun generateCore(
     history: List<PhaseHistoryEntry>,
     policyFactory: ElbowPolicyFactory,
 ): CoreResult {
-    assertCycleOrdinal(input.cycleOrdinal)
-    val template = resolveTemplate(input)
-    validateSchedule(input.schedule, input.elbowMode)
-    // Korak 1: efektivni maxevi; nedostajuce obavezne baze su greska ulaza.
-    val resolved = resolveMaxes(input.tests, ResolveOptions(template, input.elbowMode, input.previousMaxes))
-    if (resolved.missing.isNotEmpty()) {
-        throw EngineException("missing_max", "Nedostaju maxevi: ${resolved.missing.joinToString(", ") { it.code }}")
-    }
-    val trainingTemplate = Templates.getTemplate(template)
-    val weeks = if (resolved.bezAZ) withoutAZ(trainingTemplate) else trainingTemplate
-    val deloadWeeks = Templates.getDeload(template)
-    val deload = if (resolved.bezAZ) withoutAZ(deloadWeeks) else deloadWeeks
-    val calendar = buildCalendar(input.startDate, weeks, deload, input.elbowMode)
-    // Politika ima stanje (rast <= 15%): nova za svako generisanje, dani se racunaju hronoloski.
-    val policy =
-        policyFactory(
-            ElbowPolicyInput(
-                elbowMode = input.elbowMode,
-                startPhases = input.startPhases,
-                tolerated = input.tolerated,
-                maxes = resolved.values,
-                trainingStart = addDays(input.startDate, DAYS_IN_WEEK),
-                calendar = calendar.map { ProjectionWeek(it.startDate, it.weekKind) },
-            ),
-            history,
-        )
-    val core = CoreContext(template, resolved.values, input, input.settings ?: DEFAULT_FIXED_ITEMS, policy)
+    val (core, calendar) = prepareCore(input, history, policyFactory)
     val days = mutableListOf<GeneratedDay>()
     val out = mutableListOf<GeneratedWeek>()
     for (cw in calendar) {
         if (cw.weekKind == WeekKind.TEST) continue // dani test nedelje: `generateTestWeek`
-        val r =
-            if (cw.weekKind == WeekKind.RETEST) {
-                val wctx = weekContext(core, cw)
-                val retest =
-                    testWeekDays(
-                        TestWeekDaysOptions(
-                            kind = TestWeekKind.RETEST,
-                            weekIndex = cw.weekIndex,
-                            startDate = cw.startDate,
-                            goal = input.nextGoal ?: input.goal,
-                            elbowMode = input.elbowMode,
-                            schedule = input.schedule,
-                            maxes = resolved.values,
-                            phasesFor = { date -> phasesOf(core, wctx, date) },
-                        ),
-                    )
-                retest.days to retest.week
-            } else {
-                trainingWeekDays(core, cw)
-            }
+        val r = calendarWeekDays(core, cw)
         days += r.first
         out += r.second
     }
@@ -241,8 +202,153 @@ private fun generateCore(
         days = days,
         weeks = out,
         endDate = addDays(calendar.last().startDate, DAYS_IN_WEEK - 1),
-        trainingWeeks = Templates.trainingWeeks.getValue(template),
+        trainingWeeks = Templates.trainingWeeks.getValue(core.template),
     )
+}
+
+private fun prepareCore(
+    input: CycleInput,
+    history: List<PhaseHistoryEntry>,
+    policyFactory: ElbowPolicyFactory,
+    selection: LegacyWeekRequest? = null,
+): Pair<CoreContext, List<CalendarWeek>> {
+    assertCycleOrdinal(input.cycleOrdinal)
+    val template = resolveTemplate(input)
+    validateSchedule(input.schedule, input.elbowMode)
+    // Korak 1: efektivni maxevi; nedostajuce obavezne baze su greska ulaza.
+    val trainingMaxes = selection?.trainingMaxes.orEmpty()
+    val tests =
+        input.tests.map { test ->
+            if (test.value == null &&
+                test.code in trainingMaxes
+            ) {
+                test.copy(value = trainingMaxes.getValue(test.code))
+            } else {
+                test
+            }
+        }
+    val knownCodes = tests.map { it.code }.toSet()
+    val supplied = trainingMaxes.filterKeys { it !in knownCodes }.map { (code, value) -> TestInput(code, value) }
+    val resolved = resolveMaxes(tests + supplied, ResolveOptions(template, input.elbowMode, input.previousMaxes))
+    if (resolved.missing.isNotEmpty()) {
+        throw EngineException("missing_max", "Nedostaju maxevi: ${resolved.missing.joinToString(", ") { it.code }}")
+    }
+    val trainingTemplate = Templates.getTemplate(template)
+    val weeks = if (resolved.bezAZ) withoutAZ(trainingTemplate) else trainingTemplate
+    val deloadWeeks = Templates.getDeload(template)
+    val deload = if (resolved.bezAZ) withoutAZ(deloadWeeks) else deloadWeeks
+    val originalCalendar = buildCalendar(input.startDate, weeks, deload, input.elbowMode)
+    val calendar = if (selection == null) originalCalendar else alignCalendar(originalCalendar, selection)
+    val maxes =
+        resolved.values.mapValues { (code, max) ->
+            trainingMaxes[code]?.let { max.copy(value = it) } ?: max
+        }
+    // Politika ima stanje (rast <= 15%): nova za svako generisanje, dani se racunaju hronoloski.
+    val policy =
+        policyFactory(
+            ElbowPolicyInput(
+                elbowMode = input.elbowMode,
+                startPhases = input.startPhases,
+                tolerated = input.tolerated,
+                maxes = maxes,
+                trainingStart = calendar[1].startDate,
+                calendar = calendar.map { ProjectionWeek(it.startDate, it.weekKind) },
+            ),
+            history,
+        )
+    return CoreContext(template, maxes, resolved.values, input, input.settings ?: DEFAULT_FIXED_ITEMS, policy) to
+        calendar
+}
+
+internal data class LegacyWeekRequest(
+    val index: Int,
+    val start: String,
+    val trainingMaxes: Map<TestCode, Int>,
+    val phaseHistory: List<PhaseHistoryEntry>,
+    val captureReference: Boolean,
+)
+
+internal data class LegacyWeekSlice(
+    val days: List<GeneratedDay>,
+    val week: GeneratedWeek,
+    val referenceBlocks: Map<String, List<GeneratedBlock>>,
+    val elbowEnvironments: Map<String, ElbowModifierEnv>,
+)
+
+/** Ista ekspanzija kao u legacy ciklusu; prethodni dani se rade samo zbog stanja lakat politike. */
+internal fun generateLegacyWeek(
+    input: CycleInput,
+    request: LegacyWeekRequest,
+    mapper: (TemplateWeek, MapWeekOptions) -> MappedWeek,
+): LegacyWeekSlice {
+    for (phase in request.phaseHistory) toDayNumber(phase.effectiveFrom)
+    val (core, calendar) = prepareCore(input, request.phaseHistory, defaultElbowPolicyFactory, request)
+    val target = calendar[request.index]
+    if (input.elbowMode) {
+        for (prior in calendar.subList(1, request.index)) trainingWeekDays(core, prior)
+    }
+    val reference = mutableMapOf<String, List<GeneratedBlock>>()
+    val record =
+        if (request.captureReference) {
+            {
+                date: String,
+                blocks: List<GeneratedBlock>,
+                ->
+                reference[date] = blocks
+            }
+        } else {
+            null
+        }
+    val (days, week) = calendarWeekDays(core, target, mapper, record)
+    val phases =
+        buildMap {
+            for (day in days) {
+                val elbow = day.elbowPhase ?: continue
+                val dips = day.dipsPhase ?: continue
+                core.policy.projectedEnvironment(day.date, ElbowPhases(elbow, dips))?.let { put(day.date, it) }
+            }
+        }
+    return LegacyWeekSlice(days, week, reference, phases)
+}
+
+private fun alignCalendar(
+    original: List<CalendarWeek>,
+    request: LegacyWeekRequest,
+): List<CalendarWeek> {
+    val target =
+        original.getOrNull(request.index)
+            ?: throw EngineException("invalid_input", "Nedelja je izvan kalendara ciklusa")
+    val delay = toDayNumber(request.start) - toDayNumber(target.startDate)
+    if (delay < 0) throw EngineException("invalid_input", "Pocetak nedelje je pre njenog mesta u kalendaru")
+    if (delay == 0) return original
+    return original.map { week ->
+        if (week.weekIndex < target.weekIndex) week else week.copy(startDate = addDays(week.startDate, delay))
+    }
+}
+
+private fun calendarWeekDays(
+    core: CoreContext,
+    week: CalendarWeek,
+    mapper: ((TemplateWeek, MapWeekOptions) -> MappedWeek)? = null,
+    recordReference: ((String, List<GeneratedBlock>) -> Unit)? = null,
+): Pair<List<GeneratedDay>, GeneratedWeek> {
+    if (week.weekKind != WeekKind.RETEST) return trainingWeekDays(core, week, mapper, recordReference)
+    val context = weekContext(core, week)
+    val input = core.input
+    val result =
+        testWeekDays(
+            TestWeekDaysOptions(
+                kind = TestWeekKind.RETEST,
+                weekIndex = week.weekIndex,
+                startDate = week.startDate,
+                goal = input.nextGoal ?: input.goal,
+                elbowMode = input.elbowMode,
+                schedule = input.schedule,
+                maxes = core.observedMaxes,
+                phasesFor = { phasesOf(core, context, it) },
+            ),
+        )
+    return result.days to result.week
 }
 
 private fun weekContext(
@@ -268,21 +374,19 @@ private fun phasesOf(
 private fun trainingWeekDays(
     core: CoreContext,
     cw: CalendarWeek,
+    mapper: ((TemplateWeek, MapWeekOptions) -> MappedWeek)? = null,
+    recordReference: ((String, List<GeneratedBlock>) -> Unit)? = null,
 ): Pair<List<GeneratedDay>, GeneratedWeek> {
     val tw = checkNotNull(cw.templateWeek) { "Nedelja bez sablona" }
     val wctx = weekContext(core, cw)
     val weekPhases = phasesOf(core, wctx, cw.startDate)
     val scheduleOptions = core.policy.scheduleOptions(wctx, weekPhases)
-    val mapped =
-        mapWeek(
-            tw,
-            core.input.schedule,
-            cw.weekIndex,
-            MapWeekOptions(
-                weekStart = weekdayOf(cw.startDate),
-                elbowSlot3EmomOnly = scheduleOptions.elbowSlot3EmomOnly == true,
-            ),
+    val options =
+        MapWeekOptions(
+            weekStart = weekdayOf(cw.startDate),
+            elbowSlot3EmomOnly = scheduleOptions.elbowSlot3EmomOnly == true,
         )
+    val mapped = mapper?.invoke(tw, options) ?: mapWeek(tw, core.input.schedule, cw.weekIndex, options)
     val days =
         (0 until DAYS_IN_WEEK).map { i ->
             val date = addDays(cw.startDate, i)
@@ -309,7 +413,7 @@ private fun trainingWeekDays(
                     blocks = emptyList(),
                 )
             } else {
-                trainingDay(DayInput(core, cw, tw, wctx, date, md, tday, role, slot, phases))
+                trainingDay(DayInput(core, cw, tw, wctx, date, md, tday, role, slot, phases), recordReference)
             }
         }
     val week =
@@ -337,7 +441,10 @@ private class DayInput(
     val phases: ElbowPhases?,
 )
 
-private fun trainingDay(d: DayInput): GeneratedDay {
+private fun trainingDay(
+    d: DayInput,
+    recordReference: ((String, List<GeneratedBlock>) -> Unit)?,
+): GeneratedDay {
     val core = d.core
     var tday = d.mappedDay
     if (core.template == TemplateId.BEAST && d.cw.weekKind != WeekKind.DELOAD && d.role == DayRole.UPPER) {
@@ -364,8 +471,12 @@ private fun trainingDay(d: DayInput): GeneratedDay {
     val slotMods = slotModifiers(d.md.caps)
     val minEmom = maxOf(d.md.minEmomIntervalSec ?: 0, dctx?.let { core.policy.minEmomIntervalSec(it) } ?: 0)
     val specs = tday.blocks + fixedItems(d.md, core.settings)
+
     // Koraci 5-12 sa modifikatorima po bloku (plafon slota + lakat politika).
-    val expand: DayExpander = { modsFor ->
+    fun expandSpecs(
+        minInterval: Int,
+        modsFor: (Int, BlockSpec) -> PartialModifiers,
+    ): List<GeneratedBlock> =
         specs.mapIndexed { position, spec ->
             val ectx =
                 ExpandContext(
@@ -384,9 +495,12 @@ private fun trainingDay(d: DayInput): GeneratedDay {
                 } else {
                     expandBlock(spec, core.maxes, ectx)
                 }
-            if (minEmom > 0) enforceMinEmom(block, minEmom) else block
+            if (minInterval > 0) enforceMinEmom(block, minInterval) else block
         }
+    if (recordReference != null) {
+        recordReference(d.date, expandSpecs(d.md.minEmomIntervalSec ?: 0) { _, _ -> PartialModifiers.NONE })
     }
+    val expand: DayExpander = { mods -> expandSpecs(minEmom, mods) }
     val blocks: List<GeneratedBlock> =
         dctx?.let { core.policy.expandDay(it, specs, expand) }
             ?: run {

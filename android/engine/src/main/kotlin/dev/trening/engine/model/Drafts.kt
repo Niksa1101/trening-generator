@@ -23,6 +23,8 @@ data class DraftDay(
     val elbowPhase: ElbowPhase? = null,
     val dipsPhase: DipsPhase? = null,
     val blocks: List<GeneratedBlock>,
+    val title: String? = null,
+    val notes: String? = null,
 )
 
 /** Nacrt jednog mikrociklusa (ulaz i izlaz koraka 6, `applySpecialization`). */

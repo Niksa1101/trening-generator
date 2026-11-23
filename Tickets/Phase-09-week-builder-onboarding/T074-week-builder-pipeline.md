@@ -1,7 +1,7 @@
 # T074 — Week builder pipeline (buildWeek)
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T029, T038, T039, T040, T041, T049, T050, T068
@@ -26,14 +26,17 @@
 - v2 `inputsHash` comes from T009.
 
 ## Acceptance criteria
-- [ ] AT24: with no overlays active, the output equals the legacy golden days for Letnji, Beast and Zimski.
-- [ ] AT26: the same input, version and date give the same result, reason codes and `Modification` order (property).
-- [ ] AT28 end to end: no forbidden movement survives in ABS/HIIT, active rest, superset or accessories.
-- [ ] Property tests (TECH §10.4): no item above its cap; modifiers never increase a dose; zero doses dropped; valid structure.
-- [ ] A full cycle (all weeks) builds in < 2 s in a JVM benchmark test (result in completion notes).
-- [ ] Definition of done (README §4).
+- [x] AT24: with no overlays active, the output equals the legacy golden days for Letnji, Beast and Zimski.
+- [x] AT26: the same input, version and date give the same result, reason codes and `Modification` order (property).
+- [x] AT28 end to end: no forbidden movement survives in ABS/HIIT, active rest, superset or accessories.
+- [x] Property tests (TECH §10.4): no item above its cap; modifiers never increase a dose; zero doses dropped; valid structure.
+- [x] A full cycle (all weeks) builds in < 2 s in a JVM benchmark test (result in completion notes).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-23, branch ticket/T074-week-builder-pipeline
 
-_(filled in by the agent when done)_
+- `Engine.buildWeek` builds one week through legacy expansion with TM bases, v2 slot roles, injury constraints, specialization, recovery, budget and the final fixed-point validator. The snapshot carries the engine stamp, ordered modifications and TM base codes.
+- `WeekInput` accepts confirmed phase history, recovery phases and actual completed weeks. `calendarWeekIndex` lets T078 keep the original template position when an inserted week shifts the visible week number.
+- `BuildWeekTest` checks exact Kotlin legacy output and TS golden parity for all three templates in normal and elbow mode, targets AT28 across hidden blocks and accessories, and checks deterministic capped output in 1,000 cases. A warmed JVM built the full Zimski elbow cycle in 29 ms on this machine.
+- Decision D203. `./gradlew preCommit :engine:koverXmlReport --max-workers=2` passed after rebasing on local main. Kover measured 10,994 of 11,109 lines (98.96%) and all package gates passed.

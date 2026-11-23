@@ -4,6 +4,7 @@ import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.Dose
+import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ItemRef
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.PipelineStage
@@ -26,8 +27,15 @@ internal fun validatePlan(
     constraints: SafetyConstraints,
     config: RuleConfig,
     capReference: PlanDraft,
+): ValidationOutcome = validatePlan(draft, config, capReference) { constraints }
+
+internal fun validatePlan(
+    draft: PlanDraft,
+    config: RuleConfig,
+    capReference: PlanDraft,
+    constraintsForDay: (DraftDay) -> SafetyConstraints,
 ): ValidationOutcome =
-    validateToFixedPoint(draft, config) { current -> safetyPass(current, capReference, constraints, config) }
+    validateToFixedPoint(draft, config) { current -> safetyPass(current, capReference, config, constraintsForDay) }
 
 internal data class ValidationPass(
     val draft: PlanDraft,

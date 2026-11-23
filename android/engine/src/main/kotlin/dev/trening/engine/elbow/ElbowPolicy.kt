@@ -183,6 +183,11 @@ private class PhaseState(
 
 private fun round2(x: Double): Double = jsRound(x * 100) / 100
 
+internal fun ElbowPolicy.projectedEnvironment(
+    date: String,
+    phases: ElbowPhases,
+): ElbowModifierEnv? = (this as? LegacyElbowPolicy)?.environment(date, phases)
+
 private class LegacyElbowPolicy(
     private val input: ElbowPolicyInput,
     private val history: List<PhaseHistoryEntry>,
@@ -211,13 +216,18 @@ private class LegacyElbowPolicy(
         return PhaseState(p.elbow.phase, p.elbow.weekInPhase, p.dips.phase, p.dips.weekInPhase)
     }
 
-    private fun envOf(ctx: ElbowDayContext): ElbowModifierEnv {
-        val p = project(ctx.date)
+    private fun envOf(ctx: ElbowDayContext): ElbowModifierEnv = environment(ctx.date, ctx.phases)
+
+    fun environment(
+        date: String,
+        phases: ElbowPhases,
+    ): ElbowModifierEnv {
+        val p = project(date)
         return ElbowModifierEnv(
-            elbow = ctx.phases.elbow,
-            elbowWeek = if (p.elbow == ctx.phases.elbow) p.elbowWeek else 0,
-            dips = ctx.phases.dips,
-            dipsWeek = if (p.dips == ctx.phases.dips) p.dipsWeek else 0,
+            elbow = phases.elbow,
+            elbowWeek = if (p.elbow == phases.elbow) p.elbowWeek else 0,
+            dips = phases.dips,
+            dipsWeek = if (p.dips == phases.dips) p.dipsWeek else 0,
             maxes = input.maxes,
             tolerated = input.tolerated,
         )

@@ -35,14 +35,15 @@ import kotlin.math.ceil
 internal fun safetyPass(
     current: PlanDraft,
     original: PlanDraft,
-    constraints: SafetyConstraints,
     config: RuleConfig,
+    constraintsForDay: (DraftDay) -> SafetyConstraints,
 ): ValidationPass {
     val changes = mutableListOf<Modification>()
     val verdicts = mutableListOf<ItemVerdict>()
     val pullDaysByWeek = mutableMapOf<Int, Int>()
     val days =
         current.days.mapIndexed { dayIndex, day ->
+            val constraints = constraintsForDay(day)
             val baseline = original.days.getOrNull(dayIndex) ?: day
             val consumed = mutableMapOf<dev.trening.engine.model.ExerciseCode, Int>()
             val pullDayOverCap =

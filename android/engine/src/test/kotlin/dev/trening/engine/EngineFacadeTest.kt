@@ -12,31 +12,10 @@ import dev.trening.engine.today.NextActionKind
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
-import org.junit.jupiter.api.DynamicTest
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.TestFactory
-import org.junit.jupiter.api.assertThrows
 
-/**
- * Fasada (TECH 4.4, D105): svaki stub baca `NotImplementedError` sa tiketom koji ga implementira, a
- * `applySpecialization` je identitet. Kad tiket zameni stub, brise svoj red iz `stubs` (i dodaje svoje testove).
- */
 class EngineFacadeTest {
     private val s = V2Samples
-
-    private val stubs: List<Triple<String, String, () -> Any>> =
-        listOf(
-            Triple("buildWeek", "T074") { Engine.buildWeek(s.weekInput, config, on) },
-        )
-
-    @TestFactory
-    fun `stub baca NotImplementedError sa tiketom`(): List<DynamicTest> =
-        stubs.map { (name, ticket, call) ->
-            DynamicTest.dynamicTest("$name -> $ticket") {
-                val e = assertThrows<NotImplementedError> { call() }
-                assertTrue(e.message.orEmpty().endsWith(ticket), "$name: ${e.message}")
-            }
-        }
 
     @Test
     fun `resolveNextAction delegira na today resolver`() {

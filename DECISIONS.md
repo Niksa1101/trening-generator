@@ -2167,3 +2167,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - Kontekst: JSON iz T002 sadrži originalni plan i očekivani izlaz zamrznutog TS generatora.
 - Odluka: Kotlin poredi ceo normalizovan blok sa očekivanim izlazom, pa nezavisno proverava da se on iz originalnog plana dobija samo primenom upisanih izuzetaka. Brojevna odstupanja dozvoljena su samo za ±1 na označenoj poziciji. Raspored, lakat i tabela bola imaju postojeće direktne testove, a globalni i paketni Kover pragovi ostaju 90%.
 - Fajlovi: `LegacyGoldenTest.kt`, `SistemExamplesTest.kt` i postojeći testovi rasporeda i lakta.
+
+## D203-engine: izgradnja i validacija jednog mikrociklusa (T074)
+
+- Kontekst: v2 gradi nedelju iz istog šablona koji koristi legacy generator, a izmena plana može da pomeri raspored i doda ograničenja.
+- Odluka: `WeekInput.weekIndex` počinje od 1. Opcioni `calendarWeekIndex` čuva poziciju šablona kad se umetne pauza ili deload. TM baze su eksplicitne u snapshotu. Relativni plafoni koriste istu polaznu dozu, a finalni validator primenjuje najstrože apsolutne plafone za projektovanu fazu svakog dana.
+- Oporavak koristi stvarno izvršene i potvrđeno tolerisane nedelje. Ako doza oporavka ne može bezbedno da se izračuna, rezultat je nedelja pauze sa razlogom i statusom oporavka.
+- Fajlovi: `week/BuildWeek.kt`, `week/WeekModels.kt`, `legacy/LegacyGenerator.kt`, `validation/ValidatePlan.kt`.

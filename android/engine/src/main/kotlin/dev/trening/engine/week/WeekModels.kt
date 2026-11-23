@@ -9,15 +9,19 @@ import dev.trening.engine.model.EngineStamp
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.OmittedDay
+import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.WeekKind
+import dev.trening.engine.recovery.ExecutedWeek
+import dev.trening.engine.recovery.RecoveryDisposition
+import dev.trening.engine.recovery.RecoveryPhase
 import dev.trening.engine.specialization.SpecializationInput
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
-// Ugovor `buildWeek` (PRD F15, pipeline koraci 3-11). Stub (T009); T074 ga implementira i sme da doda polja.
+// Ugovor `buildWeek` (PRD F15, pipeline koraci 3-11).
 
 @Serializable
 data class WeekInput(
@@ -32,6 +36,13 @@ data class WeekInput(
     val specialization: SpecializationInput? = null,
     /** Aktivna prelazna faza te nedelje (korak 7). */
     val recovery: RecoveryPhaseType? = null,
+    val phaseHistory: List<PhaseHistoryEntry> = emptyList(),
+    val recoveryPhases: List<RecoveryPhase> = emptyList(),
+    val actualWeeks: List<ExecutedWeek> = emptyList(),
+    val previousWeekMissed: Boolean = false,
+    val taperAllowed: Boolean = true,
+    /** Pozicija u izvornom kalendaru (1 = test), kad je dodatna pauza/deload pomerila stvarni indeks. */
+    val calendarWeekIndex: Int? = null,
 )
 
 /** Baseline doza jednog mikrociklusa, vec proverena validatorom. */
@@ -45,4 +56,8 @@ data class WeekPlan(
     /** Sve izmene koraka 4-10, redom (`seq`). */
     val modifications: List<Modification> = emptyList(),
     val stamp: EngineStamp,
+    /** Baze koje je generator racunao kao TM, za snapshot i prikaz procenata. */
+    val trainingMaxBases: Set<TestCode> = emptySet(),
+    /** Kada prelazna doza nije bezbedno izracunljiva, izlaz nema trening dozu. */
+    val recoveryDisposition: RecoveryDisposition? = null,
 )
