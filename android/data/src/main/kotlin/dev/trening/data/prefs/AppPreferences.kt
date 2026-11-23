@@ -92,6 +92,21 @@ class AppPreferences(
                 }
             }.distinctUntilChanged()
 
+    /** Automatski nedeljni backup (TECH 7.5); podrazumevano uključen. */
+    val backupAutoEnabled: Flow<Boolean> = bool(PreferenceKeys.BACKUP_AUTO_ENABLED, DEFAULT_BACKUP_AUTO)
+
+    /** Poslednja lokacija iz pickera za "fajl po fajl" backup (kao `EXTRA_INITIAL_URI`); null dok je nema. */
+    val backupLastLocationUri: Flow<String?> =
+        data.map { it[PreferenceKeys.BACKUP_LAST_LOCATION_URI] }.distinctUntilChanged()
+
+    /** Trenutak (epoch ms) od kojeg se prati backup posle onboarding-a; null dok onboarding nije gotov. */
+    val backupTrackingSince: Flow<Long?> =
+        data.map { it[PreferenceKeys.BACKUP_TRACKING_SINCE] }.distinctUntilChanged()
+
+    val retentionLastRunAt: Flow<Long?> = data.map { it[PreferenceKeys.RETENTION_LAST_RUN_AT] }.distinctUntilChanged()
+
+    val vacuumPending: Flow<Boolean> = bool(PreferenceKeys.VACUUM_PENDING, DEFAULT_VACUUM_PENDING)
+
     /** Stanje aktivnog tajmera; null kad tajmer ne radi. */
     val timerState: Flow<TimerState?> =
         data.map { decode(it[PreferenceKeys.TIMER_STATE], TimerState.serializer()) }.distinctUntilChanged()
@@ -131,6 +146,29 @@ class AppPreferences(
 
     suspend fun setBackupDue(value: Boolean) {
         store.edit { it[PreferenceKeys.BACKUP_DUE] = value }
+    }
+
+    suspend fun setBackupAutoEnabled(value: Boolean) {
+        store.edit { it[PreferenceKeys.BACKUP_AUTO_ENABLED] = value }
+    }
+
+    suspend fun setBackupLastLocationUri(value: String?) {
+        store.edit { setOrRemove(it, PreferenceKeys.BACKUP_LAST_LOCATION_URI, value) }
+    }
+
+    /** Upisuje početak praćenja samo prvi put; kasniji pozivi ne pomeraju trenutak. */
+    suspend fun markBackupTrackingStart(atEpochMs: Long) {
+        store.edit {
+            if (it[PreferenceKeys.BACKUP_TRACKING_SINCE] == null) it[PreferenceKeys.BACKUP_TRACKING_SINCE] = atEpochMs
+        }
+    }
+
+    suspend fun setRetentionLastRunAt(atEpochMs: Long) {
+        store.edit { it[PreferenceKeys.RETENTION_LAST_RUN_AT] = atEpochMs }
+    }
+
+    suspend fun setVacuumPending(value: Boolean) {
+        store.edit { it[PreferenceKeys.VACUUM_PENDING] = value }
     }
 
     /** Uspešan backup: upisuje i poslednji uspeh i poslednji pokušaj, i skida `backupDue`, u jednom upisu. */
@@ -272,6 +310,8 @@ class AppPreferences(
         const val DEFAULT_KEEP_SCREEN_ON = true
         const val DEFAULT_SOUND_USAGE_ALARM = true
         const val DEFAULT_BACKUP_DUE = false
+        const val DEFAULT_BACKUP_AUTO = true
+        const val DEFAULT_VACUUM_PENDING = false
 
         private val JSON = Json { ignoreUnknownKeys = true }
 

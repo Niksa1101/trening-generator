@@ -2,6 +2,8 @@ package dev.trening.app.feature.danas
 
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.BackupDocuments
+import dev.trening.app.feature.backup.BackupExportRunner
 
 /**
  * Fabrika zavisnosti feature-a (D105): use case-ovi feature-a se prave ovde iz [session]
@@ -22,7 +24,13 @@ class DanasDependencies internal constructor(
             reconciler = { session.stateReconciler },
             reader = { session.todayReader },
             clock = app.clock,
-            backup = backupOverride ?: PreferenceBackupFacts(app.preferences, app.clock::zone),
+            backup = backupOverride ?: PreferenceBackupFacts(app.backupStatus, app.clock),
+            onOnboarded = { now -> app.preferences.markBackupTrackingStart(now.toEpochMilli()) },
         )
     }
+
+    /** Kartica "Sačuvaj nedeljni backup" (režim "fajl po fajl", T069): predlog imena i čuvanje u izabrani dokument. */
+    internal val documents: BackupDocuments by lazy { BackupDocuments(app.preferences, app.clock) }
+
+    internal val runner: BackupExportRunner get() = app.backupRunner
 }

@@ -22,6 +22,8 @@ import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.ProgressReader
+import dev.trening.data.repo.RetentionJob
+import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.WizardDraftRepository
@@ -113,6 +115,9 @@ class SessionContainer(
 
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)
+
+    /** Nedeljna retencija revizija plana i `VACUUM` uz backup (T069, DB 7.1). */
+    val retentionJob: RetentionRunner get() = RetentionJob(requireDatabase())
 
     /** Upis rezultata test nedelje (T063, DB 3.4). */
     val testObservationRepository: TestObservationRepository get() = TestObservationRepository(requireDatabase())

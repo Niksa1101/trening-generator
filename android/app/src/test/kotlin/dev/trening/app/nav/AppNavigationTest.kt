@@ -22,6 +22,7 @@ import androidx.navigation.toRoute
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.BACKUP_SCREEN_TAG
 import dev.trening.app.feature.backup.Backup
 import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.feature.backup.Restore
@@ -166,6 +167,7 @@ class AppNavigationTest {
             "Trening" -> TRENING_SCREEN_TAG
             "TestDan" -> TEST_DAN_SCREEN_TAG
             "Restore" -> RESTORE_SCREEN_TAG
+            "Backup" -> BACKUP_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
             "Danas" -> DANAS_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG

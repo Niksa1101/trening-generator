@@ -135,6 +135,7 @@ dependencies {
     testImplementation(composeBom)
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.room.testing)
+    testImplementation(libs.androidx.work.testing)
 
     androidTestImplementation(composeBom)
     androidTestImplementation(libs.compose.ui.test.junit4)

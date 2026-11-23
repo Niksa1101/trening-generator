@@ -1,8 +1,10 @@
 package dev.trening.app.feature.danas
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -52,6 +54,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDate
@@ -89,8 +92,10 @@ class DanasScreenTest {
     private fun show(
         fontScale: Float = 1f,
         backup: BackupFacts = FRESH_BACKUP,
+        saveRequested: Boolean = false,
     ) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        if (saveRequested) app.backupSaveRequests.request()
         val dependencies = DanasDependencies(app, SessionContainer(database)) { backup }
         compose.setContent {
             val density = LocalDensity.current
@@ -340,6 +345,116 @@ class DanasScreenTest {
         waitForText("Backup nije uspeo")
         compose.onAllNodes(hasText("Napravi backup")).onFirst().performClick()
         assertEquals(route(Backup), opened)
+    }
+
+    // --- backup baneri i kartica "fajl po fajl" (T069) ---
+
+    @Test
+    fun `baner neuspeha nosi razlog i dugme popravke vodi na Backup`() {
+        arrange { world() }
+        show(
+            backup =
+                BackupFacts(
+                    lastSuccess = today.minusDays(3),
+                    lastAttemptFailed = true,
+                    failureReason = "permission_revoked",
+                ),
+        )
+        waitForText("Folder za backup nije dostupan. Izaberi ga ponovo.")
+        compose.onAllNodes(hasText("Izaberi folder")).onFirst().performClick()
+        assertEquals(route(Backup), opened)
+        // Zdrav sledeci korak ostaje glavna akcija.
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains("Proveri stanje")
+    }
+
+    @Test
+    fun `backup koji nikad nije napravljen posle onboardinga ima poseban tekst`() {
+        arrange { world() }
+        show(backup = BackupFacts(lastSuccess = null))
+        waitForText("Backup još nije napravljen.")
+        compose.onAllNodes(hasText("Podesi backup")).onFirst().performClick()
+        assertEquals(route(Backup), opened)
+    }
+
+    @Test
+    fun `stariji od 14 dana ima tekst sa brojem dana i dugme Napravi backup`() {
+        arrange { world() }
+        show(backup = BackupFacts(lastSuccess = today.minusDays(15)))
+        waitForText("Nisi pravio backup duže od 14 dana.")
+        compose.onAllNodes(hasText("Napravi backup")).onFirst().assertIsDisplayed()
+    }
+
+    @Test
+    fun `kartica fajl po fajl nudi cuvanje i ne menja glavnu akciju`() {
+        arrange { world() }
+        show(backup = BackupFacts(lastSuccess = today.minusDays(8), fileDue = true))
+        waitForText("Sačuvaj nedeljni backup")
+        compose.onNodeWithTag(DANAS_BACKUP_CARD_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(DANAS_BACKUP_SAVE_TAG).assertIsDisplayed().assertTextContains("Sačuvaj backup")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains("Proveri stanje")
+    }
+
+    @Test
+    fun `kartica fajl po fajl otvara create document sa datiranim imenom`() {
+        arrange { world() }
+        show(backup = BackupFacts(lastSuccess = today.minusDays(8), fileDue = true))
+        waitForText("Sačuvaj nedeljni backup")
+
+        compose.onNodeWithTag(DANAS_BACKUP_SAVE_TAG).performClick()
+
+        var started: Intent? = null
+        // `nextStartedActivityForResult` vadi događaj iz reda, pa se čita samo jednom.
+        waitFor("picker za dokument") {
+            started = Shadows.shadowOf(compose.activity).nextStartedActivityForResult?.intent
+            started != null
+        }
+        val intent = requireNotNull(started)
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, intent.action)
+        assertEquals("trening-backup-20261116-0900.tgbak", intent.getStringExtra(Intent.EXTRA_TITLE))
+    }
+
+    @Test
+    fun `tap na obavestenje otvara picker cim se Danas ucita, uz dospelu karticu`() {
+        arrange { world() }
+        show(backup = BackupFacts(lastSuccess = today.minusDays(8), fileDue = true), saveRequested = true)
+
+        var started: Intent? = null
+        waitFor("picker za dokument") {
+            started = Shadows.shadowOf(compose.activity).nextStartedActivityForResult?.intent
+            started != null
+        }
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, requireNotNull(started).action)
+        assertEquals(
+            "trening-backup-20261116-0900.tgbak",
+            requireNotNull(started).getStringExtra(Intent.EXTRA_TITLE),
+        )
+    }
+
+    @Test
+    fun `tap na obavestenje bez dospele kartice ne otvara picker`() {
+        arrange { world() }
+        show(backup = FRESH_BACKUP, saveRequested = true)
+        waitForText("Proveri stanje pre treninga")
+        compose.waitForIdle()
+
+        assertEquals(null, Shadows.shadowOf(compose.activity).nextStartedActivityForResult)
+    }
+
+    @Test
+    fun `kartice nema kad backup nije dospeo`() {
+        arrange { world() }
+        show(backup = FRESH_BACKUP)
+        waitForText("Proveri stanje pre treninga")
+        compose.onAllNodes(hasTestTag(DANAS_BACKUP_CARD_TAG)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `kartica ima dugme od najmanje 48dp i na fontScale 2`() {
+        arrange { world() }
+        show(fontScale = 2f, backup = BackupFacts(lastSuccess = today.minusDays(8), fileDue = true))
+        waitForText("Sačuvaj nedeljni backup")
+        compose.onNodeWithTag(DANAS_BACKUP_SAVE_TAG).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertHeightIsAtLeast(56.dp)
     }
 
     @Test

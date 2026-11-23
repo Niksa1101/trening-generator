@@ -190,6 +190,23 @@ interface PlanDao {
     @Query("DELETE FROM plan_day WHERE plan_version_id = :planVersionId AND layer = 'plan'")
     suspend fun deleteDaysOfVersion(planVersionId: Long): Int
 
+    /**
+     * Revizije za retenciju (DB 7.1, T069): odbijene, istekle ili zastarele, odlučene najkasnije u [cutoff], čiji dani
+     * još nisu obrisani. Potvrđene i otvorene se nikad ne biraju.
+     */
+    @Query(
+        "SELECT id FROM plan_version WHERE status IN ('rejected', 'expired', 'obsolete') AND pruned_at IS NULL " +
+            "AND COALESCE(decided_at, proposed_at) <= :cutoff ORDER BY id",
+    )
+    suspend fun prunablePlanVersionIds(cutoff: Instant): List<Long>
+
+    /** Posle brisanja dana: nedelje revizije bez ijednog dana (zaglavlje ostaje, DB 7.1). */
+    @Query(
+        "DELETE FROM plan_week WHERE plan_version_id = :planVersionId " +
+            "AND NOT EXISTS (SELECT 1 FROM plan_day d WHERE d.plan_week_id = plan_week.id)",
+    )
+    suspend fun deleteEmptyWeeksOfVersion(planVersionId: Long): Int
+
     @Query("UPDATE plan_version SET pruned_at = :now WHERE id = :id")
     suspend fun markPlanVersionPruned(
         id: Long,

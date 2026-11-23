@@ -6,8 +6,10 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import dev.trening.app.di.AppContainer
 import dev.trening.app.lock.LockGate
 import dev.trening.app.nav.AppShell
+import dev.trening.app.notification.ACTION_SAVE_BACKUP
 import dev.trening.designsystem.theme.TgTheme
 
 /**
@@ -23,12 +25,13 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         intent = withoutDeepLink(intent)
+        val app = (application as TreningApp).container
+        takeBackupAction(intent, app)
         if (BuildConfig.SECURE_SCREENS) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             setRecentsScreenshotEnabled(false)
         }
         enableEdgeToEdge()
-        val app = (application as TreningApp).container
         setContent {
             TgTheme {
                 LockGate(app) { entry ->
@@ -47,6 +50,7 @@ class MainActivity : FragmentActivity() {
         val sanitized = withoutDeepLink(intent)
         super.onNewIntent(sanitized)
         setIntent(sanitized)
+        takeBackupAction(sanitized, (application as TreningApp).container)
     }
 
     override fun onStart() {
@@ -62,6 +66,14 @@ class MainActivity : FragmentActivity() {
     override fun setRecentsScreenshotEnabled(enabled: Boolean) {
         super.setRecentsScreenshotEnabled(enabled)
         recentsScreenshotEnabled = enabled
+    }
+
+    /** Jedina akcija obaveštenja koju aplikacija prihvata: "Sačuvaj nedeljni backup" (T069, bez extras). */
+    private fun takeBackupAction(
+        intent: Intent,
+        app: AppContainer,
+    ) {
+        if (intent.action == ACTION_SAVE_BACKUP) app.backupSaveRequests.request()
     }
 
     private companion object {

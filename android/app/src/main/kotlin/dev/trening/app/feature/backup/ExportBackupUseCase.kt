@@ -76,6 +76,16 @@ class ManagerBackupSessionAccess(
 }
 
 /**
+ * Isto što [ManagerBackupSessionAccess], ali manager se traži tek pri upotrebi: `AppContainer` tako povezuje
+ * održavanje i raspored backupa bez kružnog pravljenja (`SessionManager` → hook → raspored → održavanje).
+ */
+class LazyBackupSessionAccess(
+    private val manager: () -> SessionManager,
+) : BackupSessionAccess {
+    override suspend fun <T> withSession(block: suspend (SessionContainer) -> T): T? = manager().withSession(block)
+}
+
+/**
  * Izvoz šifrovanog backupa (TECH 7.1–7.5, PRD F12.2–F12.5):
  * 1. pozajmljuje sesiju ([BackupSessionAccess]);
  * 2. čita sve tabele u jednoj transakciji i ne-tajna podešavanja;

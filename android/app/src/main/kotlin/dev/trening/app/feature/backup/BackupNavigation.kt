@@ -28,6 +28,7 @@ fun NavGraphBuilder.backupDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.backup_title),
             onBack = { context.navigator.back() },
+            onOpenRestore = { context.navigator.navigate(Restore) },
         )
     }
     composable<Restore> {

@@ -211,6 +211,11 @@ class AppPreferencesTest {
             p.setBackupFolderUri("content://tree/x")
             p.setBackupMode(BackupMode.FILE_BY_FILE)
             p.setBackupDue(true)
+            p.setBackupAutoEnabled(false)
+            p.setBackupLastLocationUri("content://doc/last")
+            p.markBackupTrackingStart(9)
+            p.setRetentionLastRunAt(10)
+            p.setVacuumPending(true)
             p.recordBackupFailure(5, "razlog", "ime.tgbak")
             p.recordBackupSuccess(6, "ime.tgbak")
             p.recordBackupFailure(7, "razlog", "ime.tgbak")
@@ -227,6 +232,26 @@ class AppPreferencesTest {
             assertTrue(PreferenceKeys.BACKED_UP.all { it in PreferenceKeys.ALL })
             assertFalse(PreferenceKeys.BACKUP_FOLDER_URI in PreferenceKeys.BACKED_UP)
             assertFalse(PreferenceKeys.TIMER_STATE in PreferenceKeys.BACKED_UP)
+        }
+
+    @Test
+    fun `podrazumevane vrednosti backup rasporeda - automatika ukljucena, nista nije zakazano`() =
+        runTest {
+            val p = AppPreferences(dataStore())
+            assertTrue(p.backupAutoEnabled.first())
+            assertNull(p.backupLastLocationUri.first())
+            assertNull(p.backupTrackingSince.first())
+            assertNull(p.retentionLastRunAt.first())
+            assertFalse(p.vacuumPending.first())
+        }
+
+    @Test
+    fun `pocetak pracenja backupa se upisuje samo prvi put`() =
+        runTest {
+            val p = AppPreferences(dataStore())
+            p.markBackupTrackingStart(100)
+            p.markBackupTrackingStart(500)
+            assertEquals(100L, p.backupTrackingSince.first())
         }
 
     /** `DataStore` čiji tok čitanja odmah baca zadati izuzetak. */

@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,14 +26,18 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.feature.backup.rememberBackupDocumentPicker
 import dev.trening.app.feature.revision.RevisionDependencies
 import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.ActionText
+import dev.trening.app.format.BackupText
+import dev.trening.app.format.BannerText
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
 import dev.trening.app.format.Labels
 import dev.trening.app.format.NextActionText
 import dev.trening.app.format.ReasonText
+import dev.trening.data.repo.BackupFacts
 import dev.trening.data.repo.TodayCycle
 import dev.trening.data.repo.TodayView
 import dev.trening.designsystem.component.TgAlert
@@ -52,6 +57,8 @@ const val DANAS_ACTION_TAG = "danas_action"
 const val DANAS_BANNERS_TAG = "danas_banners"
 const val DANAS_CYCLE_TAG = "danas_cycle"
 const val DANAS_CHANGE_TAG = "danas_change"
+const val DANAS_BACKUP_CARD_TAG = "danas_backup_card"
+const val DANAS_BACKUP_SAVE_TAG = "danas_backup_save"
 
 /** Najviše izmena dana koje se nabrajaju (ostale su na ekranu dana). */
 private const val MAX_CHANGES_SHOWN = 3
@@ -66,10 +73,26 @@ internal fun DanasScreen(
     title: String,
     modifier: Modifier = Modifier,
     onOpen: (DanasDestination) -> Unit = {},
-    viewModel: DanasViewModel = viewModel { DanasViewModel(dependencies.loader) },
+    viewModel: DanasViewModel =
+        viewModel { DanasViewModel(dependencies.loader, dependencies.documents, dependencies.runner) },
 ) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val content by viewModel.content.collectAsStateWithLifecycle()
+    val backupSave by viewModel.backupSave.collectAsStateWithLifecycle()
+    val saveRequested by dependencies.app.backupSaveRequests.pending
+        .collectAsStateWithLifecycle()
+    val ready = content as? DanasContent.Ready
+    LaunchedEffect(saveRequested, ready?.data?.backup?.fileDue) {
+        // Tap na obaveštenje: picker se otvara tek kad je "Danas" učitan i kartica stvarno dospela.
+        if (saveRequested && ready != null) {
+            dependencies.app.backupSaveRequests.clear()
+            if (ready.data.backup.fileDue) viewModel.saveBackup()
+        }
+    }
+    val pickBackupDocument = rememberBackupDocumentPicker { uri -> viewModel.backupDocumentPicked(uri?.toString()) }
+    (backupSave as? DanasBackupSave.Choosing)?.let { choosing ->
+        LaunchedEffect(choosing) { pickBackupDocument(choosing.request) }
+    }
     var sheetPlanVersion by remember { mutableStateOf<Long?>(null) }
     val revision = remember(dependencies) { RevisionDependencies(dependencies.app, dependencies.session) }
     DanasView(
@@ -85,6 +108,8 @@ internal fun DanasScreen(
             }
         },
         onRetry = viewModel::refresh,
+        backupSave = backupSave,
+        onSaveBackup = viewModel::saveBackup,
         modifier = modifier,
     )
     sheetPlanVersion?.let { id ->
@@ -107,6 +132,8 @@ internal fun DanasView(
     onOpen: (DanasDestination) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    backupSave: DanasBackupSave = DanasBackupSave.Idle,
+    onSaveBackup: () -> Unit = {},
 ) {
     Column(
         modifier =
@@ -129,7 +156,7 @@ internal fun DanasView(
                         )
                     },
                 )
-            is DanasContent.Ready -> ReadyBody(content.data, title, onOpen)
+            is DanasContent.Ready -> ReadyBody(content.data, title, onOpen, backupSave, onSaveBackup)
         }
     }
 }
@@ -164,11 +191,13 @@ private fun ReadyBody(
     data: DanasData,
     title: String,
     onOpen: (DanasDestination) -> Unit,
+    backupSave: DanasBackupSave,
+    onSaveBackup: () -> Unit,
 ) {
     val view = data.state.view
     val action = NextActionText.of(data.action)
     Column(modifier = Modifier.fillMaxSize()) {
-        ScrollContent(data, title, onOpen, Modifier.weight(1f))
+        ScrollContent(data, title, onOpen, backupSave, onSaveBackup, Modifier.weight(1f))
         // Glavna akcija je zakucana uz dno: vidljiva je i kad sadržaj iznad raste (fontScale 2.0, više banera).
         TgButton(
             text = action.cta,
@@ -188,6 +217,8 @@ private fun ScrollContent(
     data: DanasData,
     title: String,
     onOpen: (DanasDestination) -> Unit,
+    backupSave: DanasBackupSave,
+    onSaveBackup: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val view = data.state.view
@@ -204,7 +235,8 @@ private fun ScrollContent(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Banners(data.action.banners, view, onOpen)
+        Banners(data.action.banners, view, data.backup, onOpen)
+        if (data.backup.fileDue) BackupDueCard(backupSave, onSaveBackup)
         ActionCard(NextActionText.of(data.action))
         view.cycle?.let { CycleCard(it, view) }
         DayCard(view)
@@ -216,6 +248,7 @@ private fun ScrollContent(
 private fun Banners(
     banners: List<BannerKind>,
     view: TodayView,
+    backup: BackupFacts,
     onOpen: (DanasDestination) -> Unit,
 ) {
     if (banners.isEmpty()) return
@@ -224,7 +257,7 @@ private fun Banners(
         modifier = Modifier.testTag(DANAS_BANNERS_TAG),
     ) {
         for (kind in banners) {
-            val text = NextActionText.banner(kind)
+            val text = bannerText(kind, backup)
             TgAlert(
                 title = text.message,
                 variant = bannerVariant(kind),
@@ -240,6 +273,55 @@ private fun Banners(
                     },
             )
         }
+    }
+}
+
+/** Baner backupa nosi razlog neuspeha i tekst popravke (T069); ostali baneri su iz `NextActionText`. */
+private fun bannerText(
+    kind: BannerKind,
+    backup: BackupFacts,
+): BannerText =
+    when (kind) {
+        BannerKind.BACKUP_FAILED ->
+            BannerText(BackupText.failureMessage(backup.failureReason), BackupText.failureFix(backup.failureReason))
+        BannerKind.BACKUP_OVERDUE -> {
+            val never = backup.lastSuccess == null
+            BannerText(BackupText.overdueMessage(never), BackupText.overdueFix(never))
+        }
+        else -> NextActionText.banner(kind)
+    }
+
+/**
+ * Kartica režima "fajl po fajl" (TECH 7.3): backup je dospeo, jedan dodir otvara `ACTION_CREATE_DOCUMENT` sa
+ * datiranim imenom. Ne menja glavnu akciju i ne blokira trening.
+ */
+@Composable
+private fun BackupDueCard(
+    save: DanasBackupSave,
+    onSave: () -> Unit,
+) {
+    val saving = save is DanasBackupSave.Saving || save is DanasBackupSave.Choosing
+    TgCard(modifier = Modifier.testTag(DANAS_BACKUP_CARD_TAG)) {
+        Text(
+            text = BackupText.FILE_DUE_TITLE,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            text = BackupText.FILE_DUE_BODY,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (save is DanasBackupSave.Failed) {
+            TgAlert(title = BackupText.failureMessage(save.reasonCode), variant = TgAlertVariant.Destructive)
+        }
+        TgButton(
+            text = stringResource(if (saving) R.string.backup_due_card_saving else R.string.backup_due_card_action),
+            onClick = onSave,
+            enabled = !saving,
+            modifier = Modifier.fillMaxWidth().testTag(DANAS_BACKUP_SAVE_TAG),
+        )
     }
 }
 

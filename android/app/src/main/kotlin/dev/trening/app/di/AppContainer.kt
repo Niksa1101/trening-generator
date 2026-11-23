@@ -7,11 +7,19 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.work.WorkManager
 import dev.trening.app.BuildConfig
+import dev.trening.app.feature.backup.BackupExportRunner
+import dev.trening.app.feature.backup.BackupJobs
+import dev.trening.app.feature.backup.BackupMaintenance
+import dev.trening.app.feature.backup.BackupScheduler
+import dev.trening.app.feature.backup.BackupStatusReader
 import dev.trening.app.feature.backup.BackupStorage
+import dev.trening.app.feature.backup.BackupUnlockHook
+import dev.trening.app.feature.backup.BackupWorkerFactory
 import dev.trening.app.feature.backup.ChangeBackupPasswordUseCase
 import dev.trening.app.feature.backup.ExportBackupUseCase
 import dev.trening.app.feature.backup.KeyManagerDbKeyProvider
 import dev.trening.app.feature.backup.KeyManagerRestoreKeys
+import dev.trening.app.feature.backup.LazyBackupSessionAccess
 import dev.trening.app.feature.backup.ManagerBackupSessionAccess
 import dev.trening.app.feature.backup.ManagerRestoreSessionGate
 import dev.trening.app.feature.backup.RestoreBackupUseCase
@@ -26,6 +34,10 @@ import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
 import dev.trening.app.lock.SessionManager
 import dev.trening.app.lock.TrainingLockDeferral
+import dev.trening.app.notification.BackupAlerts
+import dev.trening.app.notification.BackupNotifier
+import dev.trening.app.notification.BackupSaveRequest
+import dev.trening.app.notification.Charging
 import dev.trening.app.notification.NotificationChannels
 import dev.trening.app.time.AppClock
 import dev.trening.app.time.SystemAppClock
@@ -112,6 +124,10 @@ class AppContainer(
         // Dok tajmer servis aktivnog treninga radi, auto-lock čeka kraj sesije, najviše 3 h (TECH 6.2, T062).
         val deferralScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         TrainingLockDeferral.install(manager, timerController.sessionRunning, deferralScope)
+        // Backup po otključavanju (T069, TECH 7.4); testovi sa lažnim `SessionManager`-om ne diraju WorkManager.
+        if (sessionManagerFactory == null) {
+            BackupUnlockHook.install(manager.state, deferralScope, backupScheduler)
+        }
         manager
     }
 
@@ -220,6 +236,8 @@ class AppContainer(
                     { timerController.endSession() },
                     { WorkManager.getInstance(appContext).cancelAllWork() },
                     { appContext.getSystemService(NotificationManager::class.java)?.cancelAll() },
+                    // Zakazan backup (backup-weekly, backup-unlock) pokriva cancelAllWork; ovde ostaje zahtev iz obaveštenja.
+                    { backupSaveRequests.clear() },
                 ),
             wipe =
                 LocalDataWipe(
@@ -261,6 +279,48 @@ class AppContainer(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     }
+
+    /** Obaveštenja o backupu na kanalu `reminders` (T069, TECH 7.5). */
+    val backupAlerts: BackupAlerts by lazy { BackupNotifier(appContext) }
+
+    /** Činjenice o backupu iz DataStore-a i fajla lozinke (T069). */
+    val backupStatus: BackupStatusReader by lazy { BackupStatusReader(preferences, backupPasswordStore::exists) }
+
+    /** Jedini ulaz za izvoz (ručni, kartica, worker): jedan izvoz odjednom, u opsegu procesa (T069). */
+    val backupRunner: BackupExportRunner by lazy {
+        BackupExportRunner(
+            exportBackup,
+            preferences,
+            backupAlerts,
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+
+    /** Retencija i `VACUUM` uz backup (T069, DB 7.1). */
+    val backupMaintenance: BackupMaintenance by lazy {
+        BackupMaintenance(
+            sessions = LazyBackupSessionAccess { sessionManager },
+            preferences = preferences,
+            isCharging = { Charging.isCharging(appContext) },
+            io = Dispatchers.IO,
+        )
+    }
+
+    /** Šta radi pozadinski posao backupa (T069); `BackupWorker` ga dobija kroz [backupWorkerFactory]. */
+    val backupJobs: BackupJobs by lazy {
+        BackupJobs(backupStatus, backupRunner, backupMaintenance, backupAlerts, preferences, clock, Dispatchers.IO)
+    }
+
+    /** Nedeljni WorkManager posao i izvoz pri otključavanju (T069, TECH 7.5). */
+    val backupScheduler: BackupScheduler by lazy {
+        BackupScheduler({ WorkManager.getInstance(appContext) }, backupStatus, backupMaintenance, clock, Dispatchers.IO)
+    }
+
+    /** Tap na obaveštenje "Sačuvaj nedeljni backup": "Danas" otvara picker kad se prikaže (T069). */
+    val backupSaveRequests: BackupSaveRequest by lazy { BackupSaveRequest() }
+
+    /** Fabrika za `Configuration.Provider` u `TreningApp` (TECH 5.2). */
+    val backupWorkerFactory: BackupWorkerFactory by lazy { BackupWorkerFactory { backupJobs } }
 
     // region Slotovi za kasnije tikete (D105). Tip pripada tiketu u zagradi; ovde se dodaje jedno polje.
     // T084: `val alarmScheduler: AlarmScheduler` (podsetnici)

@@ -17,6 +17,10 @@ import java.time.LocalDate
 data class BackupFacts(
     val lastSuccess: LocalDate? = null,
     val lastAttemptFailed: Boolean = false,
+    /** Kod razloga poslednjeg neuspeha (`BackupFailureReason.code`); samo za tekst banera, ne utiče na pravila. */
+    val failureReason: String? = null,
+    /** "Fajl po fajl": backup je dospeo pa "Danas" nudi karticu "Sačuvaj nedeljni backup" (T069). */
+    val fileDue: Boolean = false,
 )
 
 /** Aktivan ciklus za prikaz na "Danas": cilj, faza i očekivano trajanje (PRD F22). */

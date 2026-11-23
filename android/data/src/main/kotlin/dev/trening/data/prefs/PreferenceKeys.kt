@@ -35,6 +35,21 @@ object PreferenceKeys {
     val LAST_BACKUP_ATTEMPT_FILE = stringPreferencesKey("last_backup_attempt_file")
     val LAST_BACKUP_ATTEMPT_REASON = stringPreferencesKey("last_backup_attempt_reason")
 
+    /** Automatski nedeljni backup (T069); odsustvo ključa znači uključeno. */
+    val BACKUP_AUTO_ENABLED = booleanPreferencesKey("backup_auto_enabled")
+
+    /** Poslednji dokument ili lokacija iz pickera "fajl po fajl" (`EXTRA_INITIAL_URI`, T069). */
+    val BACKUP_LAST_LOCATION_URI = stringPreferencesKey("backup_last_location_uri")
+
+    /** Od kada se prati backup (prvi "Danas" posle onboarding-a); osnova za upozorenje kad backup nikad nije pravljen. */
+    val BACKUP_TRACKING_SINCE = longPreferencesKey("backup_tracking_since")
+
+    /** Poslednji nedeljni prolaz retencije (DB 7.1, T069). */
+    val RETENTION_LAST_RUN_AT = longPreferencesKey("retention_last_run_at")
+
+    /** Posle većeg brisanja `VACUUM` čeka punjač (DB 7.1, T069). */
+    val VACUUM_PENDING = booleanPreferencesKey("vacuum_pending")
+
     /** JSON [TimerState]; odsustvo ključa znači da tajmer ne radi. */
     val TIMER_STATE = stringPreferencesKey("timer_state_json")
 
@@ -55,6 +70,11 @@ object PreferenceKeys {
             LAST_BACKUP_ATTEMPT_OUTCOME,
             LAST_BACKUP_ATTEMPT_FILE,
             LAST_BACKUP_ATTEMPT_REASON,
+            BACKUP_AUTO_ENABLED,
+            BACKUP_LAST_LOCATION_URI,
+            BACKUP_TRACKING_SINCE,
+            RETENTION_LAST_RUN_AT,
+            VACUUM_PENDING,
             TIMER_STATE,
             SOUND_USAGE_ALARM,
         )

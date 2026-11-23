@@ -47,6 +47,19 @@
             android:name=".timer.service.TimerAlarmReceiver"
             android:exported="false" />
 
+        <!-- WorkManager se inicijalizuje na zahtev kroz `TreningApp` (Configuration.Provider, T069): backup posao
+             dobija pristup sesiji preko sopstvene fabrike. Podrazumevani initializer se zato uklanja. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!-- Dijagnostika biblioteka (adb, DUMP) nije potrebna; samo MainActivity je exported (T016).
              SystemJobService ostaje exported jer ga stiti sistemska BIND_JOB_SERVICE (D130).
              profileinstaller je samo runtime zavisnost (Compose), pa ga Lint ne vidi (MissingClass). -->

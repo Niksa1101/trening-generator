@@ -1,38 +1,46 @@
 package dev.trening.app.feature.danas
 
+import dev.trening.app.feature.backup.BackupPolicy
+import dev.trening.app.feature.backup.BackupStatusReader
 import dev.trening.app.time.AppClock
-import dev.trening.data.prefs.AppPreferences
-import dev.trening.data.prefs.BackupOutcome
 import dev.trening.data.repo.BackupFacts
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.TodayState
 import dev.trening.data.tx.StateReconciler
+import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.today.NextAction
+import dev.trening.engine.today.TodaySnapshot
 import dev.trening.engine.today.resolveNextAction
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 /** Činjenice o backupu (DataStore) za dati dan; zaseban šav da testovi ne trebaju prave preference. */
 internal fun interface BackupFactsSource {
     suspend fun facts(today: LocalDate): BackupFacts
 }
 
-/** Backup činjenice iz `AppPreferences` (T053); baneri i dugmad za backup dolaze iz T069. */
+/**
+ * Backup činjenice iz DataStore-a (T053, T069): datum poslednjeg uspeha, razlog neuspeha i da li kartica "fajl po
+ * fajl" treba da se prikaže. Pravila su u [BackupPolicy], pa se isto računa u pozadini i na ekranu.
+ */
 internal class PreferenceBackupFacts(
-    private val preferences: AppPreferences,
-    private val zone: () -> ZoneId,
+    private val status: BackupStatusReader,
+    private val clock: AppClock,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
 ) : BackupFactsSource {
     override suspend fun facts(today: LocalDate): BackupFacts {
-        val success = preferences.lastBackupSuccess.first()
-        val attempt = preferences.lastBackupAttempt.first()
-        val failed =
-            attempt != null && attempt.outcome == BackupOutcome.FAILURE &&
-                (success == null || attempt.atEpochMs >= success.atEpochMs)
+        // Fajl lozinke se proverava van glavne niti.
+        val snapshot = withContext(io) { status.read() }
+        val failure = BackupPolicy.failureReason(snapshot)
         return BackupFacts(
-            lastSuccess = success?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it.atEpochMs), zone()) },
-            lastAttemptFailed = failed,
+            lastSuccess =
+                snapshot.lastSuccessAtMs?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it), clock.zone()) },
+            lastAttemptFailed = failure != null,
+            failureReason = failure?.reason,
+            fileDue = BackupPolicy.fileDue(snapshot, clock.now()),
         )
     }
 }
@@ -41,6 +49,8 @@ internal class PreferenceBackupFacts(
 internal data class DanasData(
     val state: TodayState,
     val action: NextAction,
+    /** Činjenice o backupu iz iste učitane slike: razlog za baner i kartica "fajl po fajl" (T069). */
+    val backup: BackupFacts = BackupFacts(),
 )
 
 /**
@@ -53,12 +63,21 @@ internal class TodayLoader(
     private val reader: () -> TodayReader,
     private val clock: AppClock,
     private val backup: BackupFactsSource,
+    /** Zove se kad je onboarding gotov (prvi put upisuje početak praćenja backupa, T069). */
+    private val onOnboarded: suspend (Instant) -> Unit = {},
 ) {
     suspend fun load(): DanasData {
         val now = clock.now()
         val today = LocalDate.ofInstant(now, clock.zone())
         reconciler().reconcile(today, now)
-        val state = reader().read(today, backup.facts(today))
-        return DanasData(state, resolveNextAction(state.snapshot, today))
+        val facts = backup.facts(today)
+        val state = reader().read(today, facts)
+        if (state.snapshot.isOnboarded()) onOnboarded(now)
+        return DanasData(state, resolveNextAction(state.snapshot, today), facts)
     }
+
+    /** Wizard je završen i makrociklus je aktivan (ili na pregledu): od tada upozorenje o backupu ima smisla. */
+    private fun TodaySnapshot.isOnboarded(): Boolean =
+        wizardStep == null &&
+            (macrocycleStatus == MacrocycleStatus.ACTIVE || macrocycleStatus == MacrocycleStatus.REVIEW)
 }
