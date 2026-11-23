@@ -26,6 +26,7 @@ import dev.trening.app.feature.backup.BACKUP_SCREEN_TAG
 import dev.trening.app.feature.backup.Backup
 import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.feature.backup.Restore
+import dev.trening.app.feature.checkin.CHECKIN_SCREEN_TAG
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
@@ -170,6 +171,7 @@ class AppNavigationTest {
             "Backup" -> BACKUP_SCREEN_TAG
             "Wizard" -> WIZARD_SCREEN_TAG
             "Danas" -> DANAS_SCREEN_TAG
+            "CheckIn" -> CHECKIN_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG
             else -> placeholderTag(name)
         }
@@ -212,7 +214,7 @@ class AppNavigationTest {
     fun dijalogNeSkrivaDonjuTrakuEkranaIspod() {
         setShell()
         navigate(CheckIn)
-        composeRule.onNodeWithTag(placeholderTag("CheckIn")).assertExists()
+        composeRule.onNodeWithTag(CHECKIN_SCREEN_TAG).assertExists()
         assertEquals(true, bottomBarShown())
         navigate(Trening(day))
         navigate(PostWorkout(day))

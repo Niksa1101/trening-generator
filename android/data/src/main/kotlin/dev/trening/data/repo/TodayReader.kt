@@ -108,6 +108,7 @@ class TodayReader(
                 evaluationCycleId = (cycle?.takeIf { retestLocked } ?: ended)?.id,
                 macrocyclePlannedEnd = macrocycle?.plannedEndDate ?: macrocycle?.targetEndDate,
                 openPlanVersionId = openPlan?.id,
+                readiness = db.sessionDao().readinessOn(on)?.status,
             )
         return TodayState(snapshot, view)
     }

@@ -16,6 +16,8 @@
     <string name="danas_cycle_past_end">Planirani kraj ciklusa je prošao (%1$s).</string>
     <string name="danas_day_title">Današnji dan</string>
     <string name="danas_change_title">Današnja promena</string>
+    <string name="danas_readiness_title">Provera spremnosti</string>
+    <string name="danas_readiness_review">Pregled i izmena</string>
     <string name="danas_phase_proposed">Predloženo</string>
     <string name="danas_phase_testing">Testiranje</string>
     <string name="danas_phase_calibrating">Kalibracija</string>

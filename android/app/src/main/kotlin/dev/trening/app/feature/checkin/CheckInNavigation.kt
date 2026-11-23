@@ -1,10 +1,12 @@
 package dev.trening.app.feature.checkin
 
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.dialog
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -32,11 +34,12 @@ data class PostWorkout(
  */
 fun NavGraphBuilder.checkinDestinations(context: FeatureContext) {
     val dependencies = CheckInDependencies(context.app, context.session)
-    dialog<CheckIn> {
+    dialog<CheckIn>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false)) {
         CheckInScreen(
             dependencies = dependencies,
             title = stringResource(R.string.checkin_title),
             onBack = { context.navigator.back() },
+            onReport = { context.navigator.navigate(PrijaviProblem) },
         )
     }
     dialog<PostWorkout> { entry ->

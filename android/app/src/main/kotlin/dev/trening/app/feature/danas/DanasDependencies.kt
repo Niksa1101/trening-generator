@@ -4,6 +4,7 @@ import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.BackupDocuments
 import dev.trening.app.feature.backup.BackupExportRunner
+import dev.trening.app.domain.checkin.ReapplyCheckInUseCase
 
 /**
  * Fabrika zavisnosti feature-a (D105): use case-ovi feature-a se prave ovde iz [session]
@@ -26,6 +27,7 @@ class DanasDependencies internal constructor(
             clock = app.clock,
             backup = backupOverride ?: PreferenceBackupFacts(app.backupStatus, app.clock),
             onOnboarded = { now -> app.preferences.markBackupTrackingStart(now.toEpochMilli()) },
+            reapplyCheckIn = { ReapplyCheckInUseCase(session, app.clock)() },
         )
     }
 

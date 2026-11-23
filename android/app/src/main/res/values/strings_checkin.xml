@@ -3,4 +3,125 @@
 <resources>
     <string name="checkin_title">Provera spremnosti</string>
     <string name="checkin_post_workout_title">Posle treninga</string>
+
+    <!-- Ekran -->
+    <string name="checkin_close">Zatvori</string>
+    <string name="checkin_loading">Učitavam…</string>
+    <string name="checkin_error_title">Provera se nije učitala</string>
+    <string name="checkin_error_body">Podaci trenutno nisu dostupni. Pokušaj ponovo.</string>
+    <string name="checkin_retry">Pokušaj ponovo</string>
+    <string name="checkin_intro">Nekoliko pitanja, oko pola minuta. Odgovori ostaju samo na tvom telefonu.</string>
+    <string name="checkin_save">Sačuvaj proveru</string>
+    <string name="checkin_saving">Čuvam…</string>
+    <string name="checkin_missing">Još nedostaje: %1$s.</string>
+    <string name="checkin_message_failed">Čuvanje nije uspelo. Pokušaj ponovo.</string>
+    <string name="checkin_message_locked">Trening je već počeo, pa se provera više ne menja.</string>
+
+    <!-- Odeljci -->
+    <string name="checkin_section_sleep">San</string>
+    <string name="checkin_sleep_hours">Koliko sati si spavao?</string>
+    <string name="checkin_sleep_hours_low">3 ili manje</string>
+    <string name="checkin_sleep_hours_high">10 ili više</string>
+    <string name="checkin_sleep_hours_value">%1$d h</string>
+    <string name="checkin_sleep_half">I po pola sata</string>
+    <string name="checkin_sleep_quality">Kvalitet sna</string>
+    <string name="checkin_quality_1">Loš</string>
+    <string name="checkin_quality_2">Slab</string>
+    <string name="checkin_quality_3">Srednji</string>
+    <string name="checkin_quality_4">Dobar</string>
+    <string name="checkin_quality_5">Odličan</string>
+
+    <string name="checkin_section_feel">Kako se osećaš</string>
+    <string name="checkin_energy">Energija</string>
+    <string name="checkin_energy_low">Vrlo niska</string>
+    <string name="checkin_energy_high">Vrlo visoka</string>
+    <string name="checkin_fatigue">Umor</string>
+    <string name="checkin_fatigue_low">Nema umora</string>
+    <string name="checkin_fatigue_high">Veliki umor</string>
+    <string name="checkin_stress">Stres</string>
+    <string name="checkin_stress_low">Opušten</string>
+    <string name="checkin_stress_high">Pod velikim stresom</string>
+    <string name="checkin_level_1">Vrlo nisko</string>
+    <string name="checkin_level_2">Nisko</string>
+    <string name="checkin_level_3">Srednje</string>
+    <string name="checkin_level_4">Visoko</string>
+    <string name="checkin_level_5">Vrlo visoko</string>
+
+    <string name="checkin_section_pain">Bol</string>
+    <string name="checkin_pain_switch">Imam bol ili nelagodnost</string>
+    <string name="checkin_pain_switch_desc">Uključi samo ako te nešto danas boli.</string>
+    <string name="checkin_pain_required">Zbog aktivne povrede odgovori za: %1$s.</string>
+    <string name="checkin_pain_none">Nigde me ne boli</string>
+    <string name="checkin_pain_region">Bol: %1$s</string>
+    <string name="checkin_pain_elbow_outer">lakat, spolja</string>
+    <string name="checkin_pain_elbow_inner">lakat, unutra</string>
+    <string name="checkin_pain_low">Bez bola</string>
+    <string name="checkin_pain_high">Najjači bol</string>
+
+    <string name="checkin_section_symptoms">Novi ili neobični simptomi</string>
+    <string name="checkin_symptoms_switch">Imam nove ili neobične simptome</string>
+    <string name="checkin_symptoms_switch_desc">Na primer oštar bol, trnci, otok ili nesvestica.</string>
+    <string name="checkin_symptoms_pick">Šta primećuješ? Izaberi bar jedno.</string>
+    <string name="checkin_symptoms_warning">Ne treniraj dok se to ne smiri. Prijavi problem da dobiješ uputstvo.</string>
+    <string name="checkin_report">Prijavi problem</string>
+    <string name="checkin_symptom_sharp_pain">Oštar bol</string>
+    <string name="checkin_symptom_tingling">Trnci</string>
+    <string name="checkin_symptom_numbness">Utrnulost</string>
+    <string name="checkin_symptom_new_swelling">Novi otok</string>
+    <string name="checkin_symptom_sudden_weakness">Iznenadna slabost</string>
+    <string name="checkin_symptom_progressive_pain">Bol koji raste</string>
+    <string name="checkin_symptom_night_pain">Bol noću</string>
+    <string name="checkin_symptom_chest_pain">Bol u grudima</string>
+    <string name="checkin_symptom_fainting">Nesvestica</string>
+    <string name="checkin_symptom_severe_dyspnea">Jak nedostatak daha</string>
+    <string name="checkin_symptom_palpitations">Lupanje srca</string>
+    <string name="checkin_symptom_acute_illness">Bolest ili temperatura</string>
+
+    <string name="checkin_more_show">Više</string>
+    <string name="checkin_more_hide">Manje</string>
+    <string name="checkin_hr_title">Jutarnji puls (nije obavezno)</string>
+    <string name="checkin_hr_desc">Izmeri ručno 60 sekundi na zglobu, pre ustajanja.</string>
+    <string name="checkin_hr_switch">Izmerio sam puls</string>
+    <string name="checkin_hr_value">Otkucaja u minutu</string>
+
+    <string name="checkin_section_extended">Dodatna pitanja</string>
+    <string name="checkin_extended_intro">Danas ima znakova umora ili bola, pa još nekoliko pitanja.</string>
+    <string name="checkin_unusual_fatigue">Neuobičajeno jak umor ili slabost</string>
+    <string name="checkin_unusual_fatigue_desc">Jači nego što bi trebalo posle sna i odmora.</string>
+    <string name="checkin_function_title">Da li si slabiji ili manje pokretljiv nego inače?</string>
+    <string name="checkin_function_none">Ne</string>
+    <string name="checkin_function_mild">Malo</string>
+    <string name="checkin_function_significant">Mnogo</string>
+    <string name="checkin_hashimoto_unregulated">Štitasta žlezda nije uređena ili imaš nove tegobe: naporan trening i testove odloži i javi se lekaru.</string>
+    <string name="checkin_hashimoto_stable">Hashimoto sam po sebi ne menja opterećenje. Ako se umor ili druge tegobe nagomilavaju, javi se lekaru.</string>
+
+    <!-- Nedostajući odgovori (za poruku ispod dugmeta) -->
+    <string name="checkin_missing_sleep">sati sna</string>
+    <string name="checkin_missing_sleep_quality">kvalitet sna</string>
+    <string name="checkin_missing_energy">energija</string>
+    <string name="checkin_missing_fatigue">umor</string>
+    <string name="checkin_missing_stress">stres</string>
+    <string name="checkin_missing_pain">bol</string>
+    <string name="checkin_missing_symptoms">simptomi</string>
+
+    <!-- Ishod -->
+    <string name="checkin_status_green">Zeleno: trening po planu</string>
+    <string name="checkin_status_yellow_changed">Žuto: smanjen volumen</string>
+    <string name="checkin_status_yellow">Žuto: trening po planu, uz oprez</string>
+    <string name="checkin_status_red">Crveno: bez intenzivnog treninga</string>
+    <string name="checkin_status_missing">Nepotpuno: opterećenje se ne povećava</string>
+    <string name="checkin_badge_green">Zeleno</string>
+    <string name="checkin_badge_yellow">Žuto</string>
+    <string name="checkin_badge_red">Crveno</string>
+    <string name="checkin_badge_missing">Nepotpuno</string>
+    <string name="checkin_red_body">Danas odmor ili vrlo lagan trening. Ako imaš simptome, prijavi problem.</string>
+    <string name="checkin_result_changes">Šta se menja danas</string>
+    <string name="checkin_result_no_changes">Plan za danas ostaje isti.</string>
+    <string name="checkin_result_reasons">Zašto</string>
+    <string name="checkin_result_missing_regions">Nedostaje unos bola za: %1$s.</string>
+    <string name="checkin_result_locked">Trening je počeo, pa se provera više ne menja.</string>
+    <string name="checkin_result_cap">Možeš dodatno da smanjiš ili preskočiš trening, ali ne možeš da pređeš plan.</string>
+    <string name="checkin_reduce">Smanji dodatno</string>
+    <string name="checkin_edit">Izmeni odgovore</string>
+    <string name="checkin_done">U redu</string>
 </resources>

@@ -16,6 +16,7 @@ import dev.trening.data.db.dao.ProgressDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
+import dev.trening.data.repo.CheckInRepository
 import dev.trening.data.repo.CycleLifecycleRepository
 import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.MacrocycleTimelineRepository
@@ -124,6 +125,9 @@ class SessionContainer(
 
     /** Upis rezultata test nedelje (T063, DB 3.4). */
     val testObservationRepository: TestObservationRepository get() = TestObservationRepository(requireDatabase())
+
+    /** Dnevni check-in i session snapshot (T071, DB 5.2). */
+    val checkInRepository: CheckInRepository get() = CheckInRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

@@ -65,11 +65,14 @@ internal class TodayLoader(
     private val backup: BackupFactsSource,
     /** Zove se kad je onboarding gotov (prvi put upisuje početak praćenja backupa, T069). */
     private val onOnboarded: suspend (Instant) -> Unit = {},
+    /** Ponovo računa sačuvanu proveru spremnosti kad je revizija plana uklonila snapshot (T071). */
+    private val reapplyCheckIn: suspend () -> Unit = {},
 ) {
     suspend fun load(): DanasData {
         val now = clock.now()
         val today = LocalDate.ofInstant(now, clock.zone())
         reconciler().reconcile(today, now)
+        reapplyCheckIn()
         val facts = backup.facts(today)
         val state = reader().read(today, facts)
         if (state.snapshot.isOnboarded()) onOnboarded(now)

@@ -54,6 +54,7 @@ import dev.trening.designsystem.component.TgProgress
 import dev.trening.designsystem.theme.TgIcons
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
@@ -318,6 +319,7 @@ private fun ColumnScope.DayContent(
             TgAlert(title = stringResource(text, it))
         }
         ClosedBanner(day)
+        ReadinessBanner(day)
         day.notes.forEach {
             Text(
                 text = it,
@@ -440,6 +442,17 @@ private fun ClosedBanner(day: DayModel) {
             )
         else -> Unit
     }
+}
+
+/** Crvena provera spremnosti (T071, F16.2): bez intenzivnog rada, uz reč, a ne samo boju. */
+@Composable
+private fun ReadinessBanner(day: DayModel) {
+    if (day.readiness != ReadinessStatus.RED || day.closed) return
+    TgAlert(
+        title = stringResource(R.string.checkin_status_red),
+        description = stringResource(R.string.checkin_red_body),
+        variant = TgAlertVariant.Destructive,
+    )
 }
 
 /** Jedna primarna akcija po stanju dana (F22.2); "Gotovo" vraca na prethodni ekran. */

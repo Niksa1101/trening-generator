@@ -3,6 +3,7 @@ package dev.trening.data.repo
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TemplateId
@@ -71,6 +72,8 @@ data class TodayView(
     val macrocyclePlannedEnd: LocalDate?,
     /** Otvoren predlog plana aktivnog ciklusa (`plan_version`); list "Potvrdi promenu" ga otvara (T059). */
     val openPlanVersionId: Long? = null,
+    /** Ocena današnje provere spremnosti (T071); `null` kad check-in nije urađen. */
+    val readiness: ReadinessStatus? = null,
 )
 
 /** Rezultat jednog čitanja: činjenice za resolver i prikaz, iz iste transakcije. */

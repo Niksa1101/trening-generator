@@ -27,6 +27,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
 import dev.trening.app.feature.backup.rememberBackupDocumentPicker
+import dev.trening.app.feature.checkin.CheckIn
+import dev.trening.app.feature.checkin.statusText
 import dev.trening.app.feature.revision.RevisionDependencies
 import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.ActionText
@@ -59,6 +61,8 @@ const val DANAS_CYCLE_TAG = "danas_cycle"
 const val DANAS_CHANGE_TAG = "danas_change"
 const val DANAS_BACKUP_CARD_TAG = "danas_backup_card"
 const val DANAS_BACKUP_SAVE_TAG = "danas_backup_save"
+const val DANAS_READINESS_TAG = "danas_readiness"
+const val DANAS_READINESS_REVIEW_TAG = "danas_readiness_review"
 
 /** Najviše izmena dana koje se nabrajaju (ostale su na ekranu dana). */
 private const val MAX_CHANGES_SHOWN = 3
@@ -241,6 +245,7 @@ private fun ScrollContent(
         view.cycle?.let { CycleCard(it, view) }
         DayCard(view)
         ChangeCard(view)
+        ReadinessCard(view, onOpen)
     }
 }
 
@@ -439,5 +444,28 @@ private fun ChangeCard(view: TodayView) {
         for (change in view.adjustments.take(MAX_CHANGES_SHOWN)) {
             Text(text = ReasonText.of(change.reason, change.args), style = MaterialTheme.typography.bodyMedium)
         }
+    }
+}
+
+/** Ocena današnje provere rečju, sa ulazom u pregled i izmenu pre početka treninga (T071, F16.2). */
+@Composable
+private fun ReadinessCard(
+    view: TodayView,
+    onOpen: (DanasDestination) -> Unit,
+) {
+    val status = view.readiness ?: return
+    TgCard(modifier = Modifier.testTag(DANAS_READINESS_TAG)) {
+        Text(
+            text = stringResource(R.string.danas_readiness_title),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(text = statusText(status, view.adjustments.isNotEmpty()), style = MaterialTheme.typography.titleMedium)
+        TgButton(
+            text = stringResource(R.string.danas_readiness_review),
+            onClick = { onOpen(DanasDestination.Route(CheckIn)) },
+            variant = TgButtonVariant.Outline,
+            modifier = Modifier.testTag(DANAS_READINESS_REVIEW_TAG),
+        )
     }
 }

@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PlanAdjustmentEntity
 import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.PlanItemEntity
@@ -283,4 +284,32 @@ interface SessionDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM session WHERE cycle_id = :cycleId AND status = 'in_progress')")
     suspend fun hasSessionInProgress(cycleId: Long): Boolean
+
+    // --- check-in i snapshot (T071, DB 5.2) ---
+
+    /** Check-in-ovi u opsegu datuma (uključivo), po datumu. */
+    @Query("SELECT * FROM readiness_log WHERE local_date BETWEEN :from AND :to ORDER BY local_date")
+    suspend fun readinessBetween(
+        from: LocalDate,
+        to: LocalDate,
+    ): List<ReadinessLogEntity>
+
+    /** Bol upisan u check-in-u (`pre_treninga`) u opsegu datuma, po datumu. */
+    @Query(
+        "SELECT * FROM pain_log WHERE moment = 'pre_treninga' AND reference_date BETWEEN :from AND :to " +
+            "ORDER BY reference_date, region, location",
+    )
+    suspend fun preTrainingPainBetween(
+        from: LocalDate,
+        to: LocalDate,
+    ): List<PainLogEntity>
+
+    /** Uklanja unos bola iz check-in-a koji u ispravljenom odgovoru više ne postoji. */
+    @Query(
+        "DELETE FROM pain_log WHERE reference_date = :date AND moment = 'pre_treninga' AND id NOT IN (:keepIds)",
+    )
+    suspend fun deletePreTrainingPainExcept(
+        date: LocalDate,
+        keepIds: List<Long>,
+    ): Int
 }
