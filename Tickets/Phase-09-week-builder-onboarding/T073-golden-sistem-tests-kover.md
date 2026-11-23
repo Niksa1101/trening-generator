@@ -1,7 +1,7 @@
 # T073 — Golden & Sistem validation tests, Kover gate
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T068
@@ -45,4 +45,6 @@ The full golden and Sistem test suite on the legacy generator, plus the coverage
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-23, branch ticket/T073-golden-sistem-tests-kover
+
 _(filled in by the agent when done)_
