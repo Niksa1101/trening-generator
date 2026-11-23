@@ -45,15 +45,17 @@ const val CHECKIN_MISSING_TAG = "checkin_missing"
  * razlogom. Ceo ekran je lokalan (bez mreže). [onReport] vodi na bezbednosni tok (`PrijaviProblem`, T079).
  */
 @Composable
-fun CheckInScreen(
+internal fun CheckInScreen(
     dependencies: CheckInDependencies,
     title: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onReport: () -> Unit = {},
+    viewModel: CheckInViewModel =
+        viewModel(
+            key = "checkin",
+        ) { CheckInViewModel(dependencies.actions, IdempotencyKeys(createSavedStateHandle())) },
 ) {
-    val viewModel: CheckInViewModel =
-        viewModel(key = "checkin") { CheckInViewModel(dependencies.actions, IdempotencyKeys(createSavedStateHandle())) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     CheckInView(
         state = state,
