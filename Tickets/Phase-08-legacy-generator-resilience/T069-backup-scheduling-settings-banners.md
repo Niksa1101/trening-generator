@@ -1,7 +1,7 @@
 # T069 — Backup scheduling, settings UI, Danas banners & retention
 
 **Phase:** 08 — Legacy generator & resilience
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T053, T060, T092
@@ -46,4 +46,6 @@ None of this changes the main action or blocks training. Notifications contain n
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-23, branch ticket/T069-backup-scheduling-settings-banners
+
 _(filled in by the agent when done)_
