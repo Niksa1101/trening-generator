@@ -1,7 +1,7 @@
 # T075 — Wizard III: proposal, completion & backup step
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T027, T028, T051, T064, T069
@@ -38,4 +38,6 @@ Danas then shows "Test".
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-23, branch ticket/T075-wizard-proposal-completion-backup
+
 _(filled in by the agent when done)_
