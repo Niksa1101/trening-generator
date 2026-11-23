@@ -49,8 +49,13 @@ internal sealed interface RestoreUiState {
     data object Done : RestoreUiState
 }
 
+/**
+ * [recreateKek]: restore iz `KljucNevazi` (T070) pravi nov Keystore ključ, jer stari više ne važi
+ * ([RestoreBackupUseCase.commit]); iz Podešavanja i pri prvom startu je `false`.
+ */
 internal class RestoreViewModel(
     private val restore: RestoreBackupUseCase,
+    private val recreateKek: Boolean = false,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<RestoreUiState>(RestoreUiState.Idle())
     val state: StateFlow<RestoreUiState> = mutableState.asStateFlow()
@@ -112,7 +117,7 @@ internal class RestoreViewModel(
         mutableState.value = RestoreUiState.Restoring
         viewModelScope.launch {
             mutableState.value =
-                when (val result = restore.commit(preview.prepared, authenticator)) {
+                when (val result = restore.commit(preview.prepared, authenticator, recreateKek)) {
                     RestoreCommit.Done -> RestoreUiState.Done
                     is RestoreCommit.Failed ->
                         if (result.error.keepsPreparation()) {

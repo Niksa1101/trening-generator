@@ -2,4 +2,75 @@
 <!-- Feature KljucNevazi (T070). Ključevi imaju prefiks feature-a. -->
 <resources>
     <string name="kljuc_nevazi_title">Pristup podacima</string>
+
+    <string name="kljuc_intro_key_title">Ključ za tvoje podatke ne važi</string>
+    <string name="kljuc_intro_key_body">Ključ koji čuva podatke na ovom telefonu više ne važi, na primer zato što je zaključavanje ekrana uklonjeno ili je telefon vraćen na fabrička podešavanja. Podaci nisu obrisani. Izaberi kako želiš da nastaviš.</string>
+    <string name="kljuc_intro_database_title">Podaci ne mogu da se otvore</string>
+    <string name="kljuc_intro_database_body">Fajl sa podacima ne može da se otvori, možda je oštećen. Ništa nije obrisano. Izaberi kako želiš da nastaviš.</string>
+    <string name="kljuc_intro_other_title">Pristup podacima nije uspeo</string>
+    <string name="kljuc_intro_other_body">Podaci nisu obrisani. Ako je uzrok bio privremen, vrati se nazad i pokušaj ponovo. Ostali putevi su ispod.</string>
+
+    <string name="kljuc_password_heading">Otključaj lozinkom za backup</string>
+    <string name="kljuc_password_body">Unesi lozinku koju si postavio za backup. Podaci ostaju netaknuti: lozinka otvara sigurnosnu kopiju ključa na ovom telefonu, a aplikacija pravi novi ključ vezan za zaključavanje ekrana.</string>
+    <string name="kljuc_password_label">Lozinka za backup</string>
+    <string name="kljuc_password_show">Prikaži</string>
+    <string name="kljuc_password_hide">Sakrij</string>
+    <string name="kljuc_password_unlock">Otključaj lozinkom</string>
+
+    <string name="kljuc_restore_heading">Vrati iz backupa</string>
+    <string name="kljuc_restore_body">Izaberi fajl backupa (.tgbak) iz Drive-a ili svog foldera. Vraćanje zamenjuje podatke na ovom telefonu podacima iz backupa.</string>
+    <string name="kljuc_restore_button">Vrati iz backupa</string>
+
+    <string name="kljuc_start_over_heading">Počni od nule</string>
+    <string name="kljuc_start_over_body">Briše sve podatke sa ovog telefona: plan, serije, bol, podešavanja i ključeve. Ne može da se vrati. Fajlovi backupa koje si sačuvao ostaju gde jesu.</string>
+    <string name="kljuc_start_over_button">Počni od nule</string>
+    <string name="kljuc_start_over_dialog_title">Obrisati sve podatke?</string>
+    <string name="kljuc_start_over_dialog_body">Ovo briše sve podatke na ovom telefonu i ne može da se poništi. Fajlovi backupa na Drive-u ili u tvom folderu ostaju netaknuti: njih brišeš sam. Za potvrdu ukucaj OBRIŠI.</string>
+    <string name="kljuc_start_over_dialog_confirm">Obriši sve</string>
+
+    <string name="kljuc_working">Radim…</string>
+    <string name="kljuc_prompt_title">Potvrdi svoj identitet</string>
+    <string name="kljuc_prompt_subtitle">Pravi se novi ključ za podatke</string>
+
+    <string name="kljuc_error_title">Nije uspelo</string>
+    <string name="kljuc_error_wrong_password">Pogrešna lozinka ili oštećen fajl ključa. Ništa nije promenjeno.</string>
+    <string name="kljuc_error_no_escrow">Za ovaj telefon nije postavljena lozinka za backup, pa nema čime da se otključa. Probaj restore iz backupa.</string>
+    <string name="kljuc_error_unreadable">Sigurnosna kopija ključa ne može da se pročita. Ništa nije promenjeno. Probaj restore iz backupa.</string>
+    <string name="kljuc_error_not_authenticated">Potvrda identiteta je otkazana. Ništa nije promenjeno.</string>
+    <string name="kljuc_error_key_mismatch">Lozinka je ispravna, ali ključ ne otvara ove podatke. Ništa nije obrisano. Probaj restore iz backupa.</string>
+    <string name="kljuc_error_keystore">Sigurnosni ključ telefona trenutno ne radi. Ništa nije promenjeno, pokušaj ponovo.</string>
+    <string name="kljuc_error_busy">Drugi korak je već u toku. Sačekaj trenutak i pokušaj ponovo.</string>
+    <string name="kljuc_error_erase_database">Fajl sa podacima nije mogao da se obriše. Ključevi su ostali, pa se podaci i dalje mogu otvoriti.</string>
+    <string name="kljuc_error_erase_keys">Podaci su obrisani, ali neki fajl ključa nije. Pokušaj ponovo.</string>
+
+    <!-- Podešavanja, Podaci, "Obriši sve podatke" (T070) -->
+    <string name="obrisi_heading">Brisanje svih podataka</string>
+    <string name="obrisi_opis">Briše sve što je aplikacija sačuvala na ovom telefonu: plan, serije, bol, podešavanja i ključeve. Ne može da se vrati. Fajlovi backupa na Google Drive-u ostaju gde jesu.</string>
+    <string name="obrisi_button">Obriši sve podatke</string>
+    <string name="obrisi_offer_title">Prvo sačuvaj kopiju?</string>
+    <string name="obrisi_offer_body">Posle brisanja podaci ne mogu da se vrate, osim iz backupa koji sačuvaš sada. Šifrovani backup možeš da vratiš na ovom ili novom telefonu.</string>
+    <string name="obrisi_offer_backup">Sačuvaj šifrovani backup</string>
+    <string name="obrisi_offer_json">Izvezi JSON (nešifrovano)</string>
+    <string name="obrisi_offer_continue">Nastavi bez kopije</string>
+    <string name="obrisi_offer_continue_saved">Nastavi na brisanje</string>
+    <string name="obrisi_offer_cancel">Odustani</string>
+    <string name="obrisi_export_writing">Backup se upisuje…</string>
+    <string name="obrisi_export_done_title">Backup je sačuvan</string>
+    <string name="obrisi_export_done_body">Fajl je proveren i sačuvan tamo gde si izabrao. Može da se vrati i posle brisanja.</string>
+    <string name="obrisi_export_failed_title">Backup nije uspeo</string>
+    <string name="obrisi_export_failed_no_password">Lozinka za backup nije postavljena. Postavi je u Backup podešavanjima ili izvezi JSON, pa tek onda briši.</string>
+    <string name="obrisi_export_failed_locked">Aplikacija je u međuvremenu zaključana. Otključaj je i pokušaj ponovo.</string>
+    <string name="obrisi_export_failed_other">Backup nije mogao da se sačuva. Izaberi drugo mesto ili pokušaj ponovo. Ništa nije obrisano.</string>
+    <string name="obrisi_confirm_title">Obrisati sve podatke?</string>
+    <string name="obrisi_confirm_body">Ovo briše sve podatke na ovom telefonu i ne može da se poništi. Fajlovi backupa na Google Drive-u i u tvom folderu ostaju gde jesu: njih brišeš sam. Za potvrdu ukucaj OBRIŠI, pa potvrdi identitet otiskom ili PIN-om.</string>
+    <string name="obrisi_confirm_button">Obriši sve</string>
+    <string name="obrisi_prompt_title">Potvrdi brisanje svih podataka</string>
+    <string name="obrisi_prompt_subtitle">Ovo ne može da se vrati</string>
+    <string name="obrisi_deleting">Brisanje je u toku…</string>
+    <string name="obrisi_failed_title">Brisanje nije završeno</string>
+    <string name="obrisi_failed_not_authenticated">Potvrda identiteta je otkazana. Ništa nije obrisano.</string>
+    <string name="obrisi_failed_key">Identitet ne može da se potvrdi jer sigurnosni ključ telefona ne radi. Ništa nije obrisano. Zaključaj aplikaciju i na ekranu za otključavanje izaberi opciju za oporavak.</string>
+    <string name="obrisi_failed_busy">Drugi korak je već u toku. Ništa nije obrisano, pokušaj ponovo.</string>
+    <string name="obrisi_failed_database">Fajl sa podacima nije mogao da se obriše. Ništa nije promenjeno.</string>
+    <string name="obrisi_failed_keys">Podaci su obrisani, ali neki fajl ključa nije. Pokušaj ponovo.</string>
 </resources>

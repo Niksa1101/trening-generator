@@ -3,10 +3,13 @@ package dev.trening.app.feature.podesavanja
 import dev.trening.app.BuildConfig
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.BackupDestination
+import dev.trening.app.feature.backup.BackupResult
 import dev.trening.app.feature.podesavanja.export.ExportJsonUseCase
 import dev.trening.app.feature.podesavanja.export.JsonExportFileName
 import dev.trening.app.feature.podesavanja.export.JsonExportSnapshot
 import dev.trening.app.feature.podesavanja.export.SafJsonExportDestination
+import dev.trening.data.backup.BackupFileName
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.engine.ENGINE_VERSION
 
@@ -35,6 +38,14 @@ class PodesavanjaDependencies(
 
     /** Predlog imena fajla za sistemski picker. */
     fun suggestedExportName(): String = JsonExportFileName.generate(app.clock.now(), app.clock.zone())
+
+    /** "Obriši sve podatke" (T070, TECH 6.7). */
+    val deleteAllData: DeleteAllDataUseCase get() = app.deleteAllData
+
+    /** Šifrovani backup u dokument koji je korisnik izabrao, pre brisanja (T070). */
+    suspend fun exportBackupTo(uri: String): BackupResult = app.exportBackup.export(BackupDestination.Document(uri))
+
+    fun suggestedBackupName(): String = BackupFileName.generate(app.clock.now(), app.clock.zone(), emptySet())
 
     private companion object {
         fun defaultExportJson(app: AppContainer): ExportJsonUseCase =

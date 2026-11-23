@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.feature.kljuc.DataEraser
 import dev.trening.app.feature.podesavanja.export.JsonExportFailure
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
@@ -37,8 +38,17 @@ internal fun PodaciScreen(
     onBack: () -> Unit = {},
     model: JsonExportViewModel =
         viewModel { JsonExportViewModel(dependencies.exportJson, dependencies::suggestedExportName) },
+    deleteModel: DeleteAllViewModel =
+        viewModel {
+            DeleteAllViewModel(
+                { dependencies.deleteAllData },
+                dependencies::exportBackupTo,
+                dependencies::suggestedBackupName,
+            )
+        },
 ) {
     val state = model.state.collectAsStateWithLifecycle().value
+    val deleteState = deleteModel.state.collectAsStateWithLifecycle().value
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(JSON_MIME_TYPE)) { target ->
             model.filePicked(target)
@@ -60,6 +70,16 @@ internal fun PodaciScreen(
             modifier = Modifier.fillMaxWidth().testTag(EXPORT_BUTTON_TAG),
         )
         ExportStatus(state)
+        DeleteAllSection(
+            state = deleteState,
+            suggestedBackupName = deleteModel::suggestedBackupFileName,
+            onStart = deleteModel::start,
+            onCancel = deleteModel::cancel,
+            onPickBackupFile = deleteModel::backupFilePicked,
+            onExportJson = model::request,
+            onContinue = deleteModel::continueToConfirmation,
+            onConfirm = { deleteModel.confirm(DataEraser.CONFIRMATION_WORD, it) },
+        )
     }
     if (state == JsonExportState.Confirming) {
         TgConfirmDialog(

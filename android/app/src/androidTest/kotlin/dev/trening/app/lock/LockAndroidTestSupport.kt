@@ -23,6 +23,11 @@ private class AlwaysOpensOpener : SessionOpener {
 
     override suspend fun unlock(authenticator: CipherAuthenticator): OpenResult<SessionContainer> = open(authenticator)
 
+    override suspend fun recover(
+        dbKey: ByteArray,
+        authenticator: CipherAuthenticator,
+    ): OpenResult<SessionContainer> = open(authenticator)
+
     private suspend fun open(authenticator: CipherAuthenticator): OpenResult<SessionContainer> =
         when (authenticator.authenticate(Cipher.getInstance("AES/GCM/NoPadding"))) {
             is AuthOutcome.Success -> OpenResult.Success(SessionContainer())

@@ -21,11 +21,14 @@ class FakeSessionOpener(
 ) : SessionOpener {
     var createCalls = 0
     var unlockCalls = 0
+    var recoverCalls = 0
+    val recoveredKeys = mutableListOf<ByteArray>()
     val created = mutableListOf<SessionContainer>()
 
     /** Redom se troše; kad je red prazan, uspeh sa novom praznom sesijom. */
     val createFailures = ArrayDeque<DbOpenFailure>()
     val unlockFailures = ArrayDeque<DbOpenFailure>()
+    val recoverFailures = ArrayDeque<DbOpenFailure>()
 
     override fun hasStoredKey(): Boolean = stored
 
@@ -38,6 +41,17 @@ class FakeSessionOpener(
     override suspend fun unlock(authenticator: CipherAuthenticator): OpenResult<SessionContainer> {
         unlockCalls++
         return open(authenticator, unlockFailures) ?: error("nedostupno")
+    }
+
+    override suspend fun recover(
+        dbKey: ByteArray,
+        authenticator: CipherAuthenticator,
+    ): OpenResult<SessionContainer> {
+        recoverCalls++
+        recoveredKeys += dbKey.copyOf()
+        dbKey.fill(0)
+        return open(authenticator, recoverFailures)?.also { if (it is OpenResult.Success) stored = true }
+            ?: error("nedostupno")
     }
 
     private suspend fun open(

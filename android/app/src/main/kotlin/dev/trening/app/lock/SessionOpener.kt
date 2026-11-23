@@ -42,6 +42,16 @@ interface SessionOpener {
 
     /** Otključavanje: potvrda, odmotavanje ključa, otvaranje baze. */
     suspend fun unlock(authenticator: CipherAuthenticator): OpenResult<SessionContainer>
+
+    /**
+     * Oporavak `KljucNevazi` (T070, opcija a): [dbKey] je ključ iz escrow-a. Proverava se na postojećoj bazi
+     * (ništa se ne menja ako je ne otvara), zatim nov Keystore ključ, potvrda, umotavanje i otvaranje baze.
+     * **Preuzima** [dbKey] (briše ga uvek). Baza se nikad ne briše ni pravi.
+     */
+    suspend fun recover(
+        dbKey: ByteArray,
+        authenticator: CipherAuthenticator,
+    ): OpenResult<SessionContainer>
 }
 
 /**
@@ -110,6 +120,38 @@ class KeystoreSessionOpener(
                 is OpenResult.Failure -> unwrapped
                 is OpenResult.Success -> open(unwrapped.value)
             }
+        }
+    }
+
+    override suspend fun recover(
+        dbKey: ByteArray,
+        authenticator: CipherAuthenticator,
+    ): OpenResult<SessionContainer> {
+        try {
+            if (!databaseOpener.databaseExists()) return OpenResult.Failure(DbOpenFailure.DatabaseCorrupt)
+            // Prvo provera da ključ iz escrow-a zaista otvara bazu; do tada Keystore i `db_key.bin` ostaju kakvi jesu.
+            when (val probe = withContext(io) { databaseOpener.open(dbKey.copyOf()) }) {
+                is OpenResult.Failure -> return probe
+                is OpenResult.Success -> withContext(io) { probe.value.close() }
+            }
+            val prepared =
+                when (val cipher = withContext(io) { createCipher() }) {
+                    is OpenResult.Failure -> return cipher
+                    is OpenResult.Success -> cipher.value
+                }
+            val confirmed =
+                when (val outcome = authenticator.authenticate(prepared)) {
+                    is AuthOutcome.Success -> outcome.cipher
+                    AuthOutcome.Failed -> return OpenResult.Failure(DbOpenFailure.NotAuthenticated)
+                }
+            return withContext(io) {
+                when (val wrapped = keyManager.wrap(confirmed, dbKey)) {
+                    is OpenResult.Failure -> wrapped
+                    is OpenResult.Success -> open(dbKey.copyOf())
+                }
+            }
+        } finally {
+            dbKey.wipe()
         }
     }
 

@@ -72,13 +72,34 @@ internal fun RestoreScreen(
     title: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
-    model: RestoreViewModel = viewModel { RestoreViewModel(dependencies.restoreBackup) },
+) {
+    RestoreContent(
+        restore = dependencies.restoreBackup,
+        zone = remember(dependencies) { dependencies.app.clock.zone() },
+        title = title,
+        modifier = modifier,
+        onBack = onBack,
+    )
+}
+
+/**
+ * Sadržaj ekrana bez sesije: isti tok služi Podešavanjima, prvom startu ("Imam backup") i `KljucNevazi` (T070),
+ * gde sesije nema. [recreateKek] pravi nov Keystore ključ umesto da koristi postojeći (samo kad stari ne važi).
+ */
+@Composable
+internal fun RestoreContent(
+    restore: RestoreBackupUseCase,
+    zone: ZoneId,
+    title: String,
+    modifier: Modifier = Modifier,
+    recreateKek: Boolean = false,
+    onBack: () -> Unit = {},
+    model: RestoreViewModel = viewModel { RestoreViewModel(restore, recreateKek) },
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val authenticator = rememberRestoreAuthenticator()
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> model.filePicked(uri) }
-    val zone = remember(dependencies) { dependencies.app.clock.zone() }
 
     Column(
         modifier =

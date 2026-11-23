@@ -213,8 +213,10 @@ class KeyManager(
         /** Produkcijski menadžer: `noBackupFilesDir/keys/db_key.bin`, alias `trening.db.kek.v1`. */
         fun production(context: Context): KeyManager = KeyManager(DbKeyFileStore(keyFile(context)))
 
-        fun keyFile(context: Context): File =
-            File(File(context.noBackupFilesDir, DbKeyFile.DIR_NAME), DbKeyFile.FILE_NAME)
+        fun keyFile(context: Context): File = File(keysDir(context), DbKeyFile.FILE_NAME)
+
+        /** `noBackupFilesDir/keys/`: ovde su `db_key.bin`, escrow, `backup_pw.bin` i njihovi `.new` fajlovi. */
+        fun keysDir(context: Context): File = File(context.noBackupFilesDir, DbKeyFile.DIR_NAME)
 
         /** Parametri KEK-a (TECH 6.3). Javno radi testa koji poredi spec sa [KeyInfo]. */
         fun kekSpec(

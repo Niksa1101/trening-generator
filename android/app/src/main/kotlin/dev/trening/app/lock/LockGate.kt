@@ -26,9 +26,8 @@ import dev.trening.app.R
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.Restore
-import dev.trening.app.feature.kljuc.KljucNevazi
+import dev.trening.app.feature.kljuc.KljucNevaziRecovery
 import dev.trening.app.nav.AppRoute
-import dev.trening.app.ui.PlaceholderScreen
 
 /**
  * Ulaz u otključanu sesiju: [session] i ruta [startRoute] koju shell otvara odmah (npr. restore posle
@@ -116,13 +115,13 @@ fun LockGate(
             )
         }
 
-        // Placeholder: T070 menja ovaj ekran pravim `KljucNevazi` (bez sesije, jer baza ne može da se otvori).
+        // `KljucNevazi` bez sesije (T070): baza ne može da se otvori, pa ekran ne ide kroz NavHost.
         is LockState.Recovery ->
-            PlaceholderScreen(
-                routeName = KljucNevazi::class.simpleName.orEmpty(),
-                title = stringResource(R.string.kljuc_nevazi_title),
-                modifier = modifier,
+            KljucNevaziRecovery(
+                app = app,
+                failure = current.failure,
                 onBack = manager::backToLock,
+                modifier = modifier,
             )
 
         LockState.SchemaMismatch ->
@@ -142,7 +141,7 @@ fun LockGate(
     }
 }
 
-private tailrec fun Context.findFragmentActivity(): FragmentActivity? =
+internal tailrec fun Context.findFragmentActivity(): FragmentActivity? =
     when (this) {
         is FragmentActivity -> this
         is ContextWrapper -> baseContext.findFragmentActivity()

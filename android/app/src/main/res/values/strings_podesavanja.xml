@@ -29,7 +29,7 @@
     <string name="podesavanja_hub_backup_opis">Šifrovan backup i lozinka</string>
     <string name="podesavanja_hub_restore_title">Vrati iz backupa</string>
     <string name="podesavanja_hub_restore_opis">Vraćanje podataka iz šifrovanog fajla</string>
-    <string name="podesavanja_hub_podaci_opis">Izvoz podataka u JSON</string>
+    <string name="podesavanja_hub_podaci_opis">Izvoz podataka u JSON i brisanje svih podataka</string>
     <string name="podesavanja_hub_o_aplikaciji_opis">Verzija i licence</string>
 
     <!-- Bezbednost -->

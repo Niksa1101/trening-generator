@@ -1,9 +1,11 @@
 package dev.trening.app.di
 
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.work.WorkManager
 import dev.trening.app.BuildConfig
 import dev.trening.app.feature.backup.BackupStorage
 import dev.trening.app.feature.backup.ChangeBackupPasswordUseCase
@@ -14,6 +16,11 @@ import dev.trening.app.feature.backup.ManagerBackupSessionAccess
 import dev.trening.app.feature.backup.ManagerRestoreSessionGate
 import dev.trening.app.feature.backup.RestoreBackupUseCase
 import dev.trening.app.feature.backup.SafBackupStorage
+import dev.trening.app.feature.kljuc.AppDataEraser
+import dev.trening.app.feature.kljuc.DataEraser
+import dev.trening.app.feature.kljuc.KljucNevaziUseCase
+import dev.trening.app.feature.kljuc.ManagerKljucNevaziSessions
+import dev.trening.app.feature.podesavanja.DeleteAllDataUseCase
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
@@ -42,6 +49,7 @@ import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.DbKeyEscrowStore
 import dev.trening.data.security.KeyManager
 import dev.trening.data.security.KeystoreSecretWrapper
+import dev.trening.data.security.LocalDataWipe
 import dev.trening.data.security.MigrationCopies
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -197,6 +205,60 @@ class AppContainer(
             clock = clock,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             io = Dispatchers.IO,
+        )
+    }
+
+    /**
+     * Brisanje svih lokalnih podataka (T070, DB 7.3): "Obriši sve podatke" i `KljucNevazi` "Počni od nule".
+     * Prvo prekida poslove u pozadini (tajmer, notifikacije, WorkManager). T069 i T084 dodaju ovde svoje korake
+     * (alarmi podsetnika, zakazan backup), ako ih `cancelAllWork` i `cancelAll` ne pokrivaju.
+     */
+    val dataEraser: DataEraser by lazy {
+        AppDataEraser(
+            cancelSteps =
+                listOf(
+                    { timerController.endSession() },
+                    { WorkManager.getInstance(appContext).cancelAllWork() },
+                    { appContext.getSystemService(NotificationManager::class.java)?.cancelAll() },
+                ),
+            wipe =
+                LocalDataWipe(
+                    database = appContext.getDatabasePath(TreningDatabase.FILE_NAME),
+                    keysDir = KeyManager.keysDir(appContext),
+                    deleteKeystoreKeys = {
+                        keyManager.deleteKek()
+                        KeystoreSecretWrapper().delete()
+                    },
+                ),
+            clearPreferences = { preferences.clearAll() },
+            releaseUriPermissions = {
+                val resolver = appContext.contentResolver
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                resolver.persistedUriPermissions.forEach { resolver.releasePersistableUriPermission(it.uri, flags) }
+            },
+            io = Dispatchers.IO,
+        )
+    }
+
+    /** Ekran `KljucNevazi` bez sesije (T070, TECH 6.4). */
+    val kljucNevazi: KljucNevaziUseCase by lazy {
+        KljucNevaziUseCase(
+            escrow = dbKeyEscrowStore,
+            databaseExists = { appContext.getDatabasePath(TreningDatabase.FILE_NAME).isFile },
+            sessions = ManagerKljucNevaziSessions(sessionManager),
+            eraser = dataEraser,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            io = Dispatchers.IO,
+        )
+    }
+
+    /** Podešavanja, "Obriši sve podatke" (T070, TECH 6.7). */
+    val deleteAllData: DeleteAllDataUseCase by lazy {
+        DeleteAllDataUseCase(
+            dbKeys = KeyManagerDbKeyProvider(keyManager, Dispatchers.IO),
+            sessions = ManagerRestoreSessionGate(sessionManager),
+            eraser = dataEraser,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         )
     }
 

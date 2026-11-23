@@ -21,9 +21,11 @@ import dev.trening.app.R
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.Restore
+import dev.trening.app.feature.kljuc.KLJUC_RESTORE_TAG
+import dev.trening.app.feature.kljuc.KLJUC_SCREEN_TAG
+import dev.trening.app.feature.kljuc.KLJUC_START_OVER_TAG
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.time.FakeAppClock
-import dev.trening.app.ui.placeholderTag
 import dev.trening.data.prefs.LockTimeout
 import dev.trening.data.security.DbOpenFailure
 import dev.trening.designsystem.theme.TgTheme
@@ -253,7 +255,10 @@ class LockGateTest {
         assertEquals(0, composeRule.onAllNodes(hasText(text(R.string.lock_recovery_open))).fetchSemanticsNodes().size)
         click(R.string.lock_unlock)
         click(R.string.lock_recovery_open)
-        composeRule.onNodeWithTag(placeholderTag("KljucNevazi")).assertIsDisplayed()
+        composeRule.onNodeWithTag(KLJUC_SCREEN_TAG).assertIsDisplayed()
+        // Prolazna greška otvara samo restore: "Počni od nule" se ne nudi (T070, D140).
+        composeRule.onNodeWithTag(KLJUC_RESTORE_TAG).assertExists()
+        composeRule.onNodeWithTag(KLJUC_START_OVER_TAG).assertDoesNotExist()
         assertNoData()
     }
 
@@ -263,7 +268,50 @@ class LockGateTest {
         f.opener.unlockFailures += DbOpenFailure.KeyInvalidated
         show(f)
         click(R.string.lock_unlock)
-        composeRule.onNodeWithTag(placeholderTag("KljucNevazi")).assertIsDisplayed()
+        composeRule.onNodeWithTag(KLJUC_SCREEN_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(KLJUC_RESTORE_TAG).assertExists()
+        composeRule.onNodeWithTag(KLJUC_START_OVER_TAG).assertExists()
+        assertNoData()
+    }
+
+    @Test
+    fun svakaGreskaKojaTraziOporavakOtvaraKljucNevazi() {
+        listOf(
+            DbOpenFailure.KeyInvalidated,
+            DbOpenFailure.KeyFileMissing,
+            DbOpenFailure.KeyFileCorrupt,
+            DbOpenFailure.WrongKey,
+            DbOpenFailure.DatabaseCorrupt,
+        ).forEach { failure ->
+            val f = fixture(stored = true)
+            f.opener.unlockFailures += failure
+            val app = AppContainer(context, FakeAppClock(), sessionManagerFactory = { f.manager })
+            f.manager.unlock(f.authenticator)
+            assertEquals(LockState.Recovery(failure), f.manager.state.value)
+            assertEquals(true, app.kljucNevazi.options(failure).canStartOver)
+        }
+    }
+
+    @Test
+    fun greskeKojeNisuKvarNikadNeOtvarajuKljucNevaziSaBrisanjem() {
+        listOf(
+            DbOpenFailure.NotAuthenticated,
+            DbOpenFailure.KeystoreUnavailable,
+            DbOpenFailure.KeyFileReadFailed,
+        ).forEach { failure ->
+            val f = fixture(stored = true)
+            f.opener.unlockFailures += failure
+            f.manager.unlock(f.authenticator)
+            assertEquals(LockState.Locked(failure, 1), f.manager.state.value)
+        }
+        val schema = fixture(stored = true)
+        schema.opener.unlockFailures += DbOpenFailure.SchemaMismatch
+        schema.manager.unlock(schema.authenticator)
+        assertEquals(LockState.SchemaMismatch, schema.manager.state.value)
+        val write = fixture(stored = false)
+        write.opener.createFailures += DbOpenFailure.KeyFileWriteFailed
+        write.manager.startFresh(write.authenticator)
+        assertEquals(LockState.FirstStart(DbOpenFailure.KeyFileWriteFailed), write.manager.state.value)
     }
 
     @Test
@@ -275,7 +323,7 @@ class LockGateTest {
         assertScreen("SchemaMismatch")
         composeRule.onNodeWithText(text(R.string.lock_schema_title)).assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodes(hasText(text(R.string.lock_first_fresh))).fetchSemanticsNodes().size)
-        assertEquals(0, composeRule.onAllNodes(hasTestTag(placeholderTag("KljucNevazi"))).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(hasTestTag(KLJUC_SCREEN_TAG)).fetchSemanticsNodes().size)
         click(R.string.lock_schema_retry)
         assertScreen("Locked")
     }

@@ -5,10 +5,12 @@ import dev.trening.app.log.Logx
 import dev.trening.data.prefs.LockTimeout
 import dev.trening.data.security.DbOpenFailure
 import dev.trening.data.security.OpenResult
+import dev.trening.data.security.wipe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,6 +61,20 @@ class SessionSwap<T>(
     val session: SessionContainer?,
     val value: T,
 )
+
+/** Ishod [SessionManager.recover]. */
+sealed interface RecoverOutcome {
+    /** Baza je otvorena pod novim Keystore ključem; stanje je [LockState.Unlocked]. */
+    data object Opened : RecoverOutcome
+
+    /** Oporavak nije uspeo; stanje je i dalje [LockState.Recovery], ništa nije obrisano. */
+    data class Failed(
+        val failure: DbOpenFailure,
+    ) : RecoverOutcome
+
+    /** Zahtev nije prihvaćen (drugi je u toku, nije `KljucNevazi`, app je u pozadini); ništa se nije promenilo. */
+    data object Busy : RecoverOutcome
+}
 
 /**
  * Otvara i zatvara sesiju (TECH 5.2, 6.2). Živi u `AppContainer`-u koliko i proces.
@@ -171,32 +187,82 @@ class SessionManager(
         result: OpenResult<SessionContainer>,
     ) {
         when (result) {
-            is OpenResult.Success -> {
-                timeout = lockTimeouts.first()
-                val session = result.value
-                val accepted =
-                    synchronized(monitor) {
-                        // Telefon je u međuvremenu ostao bez zaključavanja ekrana: sesija se ne otvara.
-                        if (screenLock.isDeviceSecure()) {
-                            backgroundedAtMs = null
-                            mutableState.value = LockState.Unlocked(session, restoreHandoff)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                if (!accepted) {
-                    session.destroyViewModels()
-                    session.closeDatabase()
-                    mutableState.value = idleState()
-                }
-            }
+            is OpenResult.Success -> accept(result.value, restoreHandoff)
             is OpenResult.Failure ->
                 synchronized(monitor) {
                     val previous = (mutableState.value as? LockState.Locked)?.failures ?: 0
                     mutableState.value = LockPolicy.afterFailure(phase, result.failure, previous)
                 }
         }
+    }
+
+    /** Otvorena sesija postaje [LockState.Unlocked], osim ako je telefon u međuvremenu ostao bez zaključavanja ekrana. */
+    private suspend fun accept(
+        session: SessionContainer,
+        restoreHandoff: Boolean,
+    ) {
+        timeout = lockTimeouts.first()
+        val accepted =
+            synchronized(monitor) {
+                // Telefon je u međuvremenu ostao bez zaključavanja ekrana: sesija se ne otvara.
+                if (screenLock.isDeviceSecure()) {
+                    backgroundedAtMs = null
+                    mutableState.value = LockState.Unlocked(session, restoreHandoff)
+                    true
+                } else {
+                    false
+                }
+            }
+        if (!accepted) {
+            session.destroyViewModels()
+            session.closeDatabase()
+            mutableState.value = idleState()
+        }
+    }
+
+    /**
+     * Oporavak `KljucNevazi` (T070, opcija a): [dbKey] iz escrow-a otvara postojeću bazu pod novim Keystore ključem
+     * ([SessionOpener.recover]). Radi samo iz [LockState.Recovery]; **preuzima** [dbKey] (briše ga uvek). Greška ne
+     * menja stanje: korisnik ostaje na `KljucNevazi`. Posao radi u opsegu menadžera, pa preživljava nestanak ekrana.
+     */
+    suspend fun recover(
+        dbKey: ByteArray,
+        authenticator: CipherAuthenticator,
+    ): RecoverOutcome {
+        val pendingClose =
+            synchronized(monitor) {
+                val allowed =
+                    !mutableBusy.value &&
+                        mutableState.value is LockState.Recovery &&
+                        backgroundedAtMs == null &&
+                        screenLock.isDeviceSecure()
+                if (!allowed) {
+                    dbKey.wipe()
+                    return RecoverOutcome.Busy
+                }
+                mutableBusy.value = true
+                closing
+            }
+        return scope
+            .async {
+                try {
+                    pendingClose?.await()
+                    val activeAuthenticator =
+                        CipherAuthenticator { cipher ->
+                            if (backgroundedAtMs == null) authenticator.authenticate(cipher) else AuthOutcome.Failed
+                        }
+                    when (val result = opener.recover(dbKey, activeAuthenticator)) {
+                        is OpenResult.Success -> {
+                            accept(result.value, restoreHandoff = false)
+                            RecoverOutcome.Opened
+                        }
+                        is OpenResult.Failure -> RecoverOutcome.Failed(result.failure)
+                    }
+                } finally {
+                    dbKey.wipe()
+                    mutableBusy.value = false
+                }
+            }.await()
     }
 
     // endregion
