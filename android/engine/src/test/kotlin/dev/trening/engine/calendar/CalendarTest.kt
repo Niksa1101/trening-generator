@@ -1,10 +1,19 @@
 package dev.trening.engine.calendar
 
+import dev.trening.engine.legacy.CycleCalendarWeek
+import dev.trening.engine.legacy.cycleCalendar
 import dev.trening.engine.model.EngineException
+import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.Goal
 import dev.trening.engine.model.ScheduleDay
+import dev.trening.engine.model.TemplateId
 import dev.trening.engine.testing.Fixtures
+import dev.trening.engine.testing.JsonParity
 import dev.trening.engine.testing.Parity
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -53,15 +62,7 @@ class CalendarTest {
                 .jsonObject
                 .getValue("calendar")
                 .jsonArray
-                // `cycleCalendar` stize sa T068 (`buildCalendar`); do tada se vektori te funkcije preskacu.
                 .map { it.jsonObject }
-                .filter {
-                    it
-                        .getValue("input")
-                        .jsonObject
-                        .getValue("fn")
-                        .jsonPrimitive.content != "cycleCalendar"
-                }
         assertTrue(cases.size >= 50, "Ocekivano bar 50 vektora, nadjeno ${cases.size}")
         return cases.map { case ->
             DynamicTest.dynamicTest(case.getValue("name").jsonPrimitive.content) { runVector(case) }
@@ -77,9 +78,25 @@ class CalendarTest {
             "fromDayNumber" -> fromDayNumber(input.getValue("n").jsonPrimitive.int)
             "addDays" -> addDays(iso, input.getValue("days").jsonPrimitive.int)
             "diffDays" -> diffDays(input.getValue("a").jsonPrimitive.content, input.getValue("b").jsonPrimitive.content)
+            "cycleCalendar" -> cycleCalendarJson(input)
             else -> error("Nepoznata funkcija u vektoru: $fn")
         }
     }
+
+    /** `cycleCalendar` vektor: kalendar iz `buildCalendar` kao JSON niz (poredi se sa TS izlazom). */
+    private fun cycleCalendarJson(input: JsonObject): JsonElement =
+        EngineJson.encodeToJsonElement(
+            ListSerializer(CycleCalendarWeek.serializer()),
+            cycleCalendar(
+                goal = Goal.entries.first { it.code == input.getValue("goal").jsonPrimitive.content },
+                startDate = input.getValue("startDate").jsonPrimitive.content,
+                elbowMode = input.getValue("elbowMode").jsonPrimitive.boolean,
+                template =
+                    input["template"]?.jsonPrimitive?.content?.let { code ->
+                        TemplateId.entries.first { it.code == code }
+                    },
+            ),
+        )
 
     private fun runVector(case: JsonObject) {
         val input = case.getValue("input").jsonObject
@@ -89,8 +106,12 @@ class CalendarTest {
             assertEquals(error.getValue("code").jsonPrimitive.content, e.code)
             assertEquals(error.getValue("message").jsonPrimitive.content, e.message)
         } else {
-            val expected = case.getValue("output").jsonPrimitive
             val actual = evaluate(input)
+            if (actual is JsonElement) {
+                JsonParity.assertEqual(case.getValue("name").jsonPrimitive.content, case.getValue("output"), actual)
+                return
+            }
+            val expected = case.getValue("output").jsonPrimitive
             assertEquals(if (actual is Int) expected.int else expected.content, actual)
         }
     }
