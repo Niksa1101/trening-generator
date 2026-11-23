@@ -1,7 +1,7 @@
 # T068 — Legacy generator & cycle parity
 
 **Phase:** 08 — Legacy generator & resilience
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T005, T012, T013, T014, T021, T046, T058
@@ -28,4 +28,6 @@
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-23, branch ticket/T068-legacy-generator-cycle-parity
+
 _(filled in by the agent when done)_
