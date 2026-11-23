@@ -1,7 +1,7 @@
 # T070 — Key invalidation, first-start restore & delete all data
 
 **Phase:** 08 — Legacy generator & resilience
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T034, T061, T092
@@ -35,4 +35,4 @@ The next start is a clean first start.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-23, branch ticket/T070-key-invalidation-restore-delete-all
