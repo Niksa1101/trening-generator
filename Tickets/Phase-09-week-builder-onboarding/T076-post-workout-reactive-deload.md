@@ -1,7 +1,7 @@
 # T076 — Post-workout entry & reactive deload proposal
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T040, T059, T071
@@ -30,4 +30,6 @@ Values are saved on the session and set logs.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-24, branch ticket/T076-post-workout-reactive-deload
+
 _(filled in by the agent when done)_
