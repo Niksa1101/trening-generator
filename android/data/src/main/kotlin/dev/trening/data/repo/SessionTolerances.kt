@@ -1,6 +1,7 @@
 package dev.trening.data.repo
 
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
@@ -14,9 +15,11 @@ import dev.trening.engine.model.SkipReason
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.readiness.MovementConditions
+import dev.trening.engine.readiness.PainKey
 import dev.trening.engine.readiness.PostWorkoutFacts
 import dev.trening.engine.readiness.SessionComparisonKey
 import dev.trening.engine.readiness.SessionTolerance
+import dev.trening.engine.readiness.largestPainRise
 import dev.trening.engine.session.SessionBlock
 import dev.trening.engine.session.SessionItem
 import dev.trening.engine.session.isOptionalItem
@@ -77,7 +80,7 @@ internal class SessionTolerances(
             PostWorkoutFacts(
                 sessionRpe = session.sessionRpe,
                 painAfter = after.maxOfOrNull { it.score },
-                painBefore = before.maxOfOrNull { it.score },
+                painRise = largestPainRise(before.maxByPainKey(), after.maxByPainKey()),
                 techniqueLost = logs.any { it.techniqueOk == false },
                 rirDeficit = deficits.maxOrNull()?.coerceAtLeast(0),
                 skippedForBody = logs.any { !it.done && it.skipReason in BODY_REASONS },
@@ -185,6 +188,9 @@ internal class SessionTolerances(
         fun isMain(item: PlanItemEntity): Boolean = item.role == ItemRole.MAIN
     }
 }
+
+private fun List<PainLogEntity>.maxByPainKey(): Map<PainKey, Int> =
+    groupingBy { PainKey(it.region, it.location) }.fold(0) { worst, pain -> maxOf(worst, pain.score) }
 
 internal fun PlanBlockWithItems.toSessionBlock(): SessionBlock =
     SessionBlock(block.position, block.kind, block.sets, PlanJson.decodeMeta(block.metaJson))

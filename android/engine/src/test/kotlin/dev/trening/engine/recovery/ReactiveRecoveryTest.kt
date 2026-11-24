@@ -1,7 +1,11 @@
 package dev.trening.engine.recovery
 
+import dev.trening.engine.injury.InjuryInput
+import dev.trening.engine.injury.injuryConstraints
 import dev.trening.engine.model.BlockKind
+import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.ExerciseCode
@@ -9,12 +13,15 @@ import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedDay
 import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.GeneratedWeek
+import dev.trening.engine.model.PipelineStage
+import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.RestKind
 import dev.trening.engine.model.TrainingDayRole
 import dev.trening.engine.model.WeekDraft
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.rules.RuleConfigs
+import dev.trening.engine.validation.validatePlan
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -205,6 +212,66 @@ class ReactiveRecoveryTest {
         assertEquals(original.map { LocalDate.parse(it.date).plusDays(14).toString() }, repeated.map { it.date })
         assertEquals(original.map { it.date }, repeated.map { plan.originByDate.getValue(it.date) })
     }
+
+    @Test
+    fun `repeated elbow week passes validation under stricter anchor phases`() {
+        val block = block()
+        val item = block.items.single()
+        val days =
+            days(ElbowPhase.L1).map { day ->
+                val historical = day.weekIndex == 1
+                val blocks =
+                    when (day.date) {
+                        firstMonday.toString() -> listOf(block.copy(items = listOf(item.copy(baseValue = 16))))
+                        firstMonday.plusDays(3).toString() ->
+                            listOf(block.copy(items = listOf(item.copy(exerciseCode = ExerciseCode.PROPADANJE))))
+                        else -> day.blocks
+                    }
+                day.copy(
+                    elbowPhase = if (historical) ElbowPhase.L2 else ElbowPhase.L1,
+                    dipsPhase = if (historical) DipsPhase.P4 else DipsPhase.P0,
+                    blocks = blocks,
+                )
+            }
+        val plan = proposal(input(from = firstMonday.plusWeeks(1), days = days))
+        val repeated = plan.days.filter { it.weekIndex == 3 }
+        val capped = repeated.first()
+        val rest = repeated[3]
+
+        assertTrue(repeated.all { it.elbowPhase == ElbowPhase.L1 && it.dipsPhase == DipsPhase.P0 })
+        assertEquals(
+            9,
+            capped.blocks
+                .single()
+                .items
+                .single()
+                .reps,
+        )
+        assertEquals(DayType.ODMOR, rest.dayType)
+        assertEquals(TrainingDayRole.REST, plan.roleOverrides[rest.date])
+
+        val draft = PlanDraft(repeated.map { it.toDraft() })
+        val originalBlocks = days.filter { it.weekIndex == 1 }.map { it.blocks }
+        val reference = PlanDraft(draft.days.zip(originalBlocks) { day, blocks -> day.copy(blocks = blocks) })
+        val safety = injuryConstraints(InjuryInput(BodyRegion.ELBOW), ElbowPhase.L1, DipsPhase.P0, emptyList(), on)
+        assertTrue(validatePlan(draft, safety, config, reference).modifications.isEmpty())
+        assertTrue(
+            plan.modifications.any {
+                it.target.date == capped.date.let(LocalDate::parse) &&
+                    it.stage == PipelineStage.VALIDATOR
+            },
+        )
+        assertEquals(plan.modifications.indices.map { it + 1 }, plan.modifications.map { it.seq })
+    }
+
+    private fun GeneratedDay.toDraft() =
+        DraftDay(
+            date = LocalDate.parse(date),
+            weekIndex = weekIndex,
+            weekKind = weekKind,
+            dayType = dayType,
+            blocks = blocks,
+        )
 
     @Test
     fun `mid week effective date keeps the rest of the current week unchanged`() {

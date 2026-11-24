@@ -2249,3 +2249,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Ekran je dijalog preko celog ekrana kao `CheckIn`, dugmad idu jedno ispod drugog (`fontScale` 2.0), mete >= 48dp, značenje je uvek i reč.
 - **Razlog:** Najmanje unosa koji daje dokaz za trend; obavezan je samo ono što bez unosa pravi rupu u podacima.
 - **Fajlovi:** `android/app/.../feature/checkin/PostWorkout{Screens,Form,Logic,ViewModel}.kt`, `domain/checkin/PostWorkoutUseCases.kt`, `strings_checkin.xml`, testovi `PostWorkoutScreenTest`, `PostWorkoutLogicTest`, `PostWorkoutRepositoryTest` (T076).
+
+## D211-engine: projektovani plafoni, porast bola i povratak posle deloada (T095)
+
+- **Kontekst:** Pregled faze 9 je našao tri slučaja u kojima plan ili procena tolerancije zaobilaze ograničenja iz D203, D208 i D209.
+- **Odluka:** `buildWeek` u završnom validatoru spaja postojeća ograničenja sa plafonima projektovane L/P faze za svaki dan. Legacy politika primenjuje svoje modifikatore u koraku 3, pa korak 5 zadržava isti ulaz i iste `INJURY_*` izmene. Bez overlay-a ostaje legacy izlaz za AT24. Uz overlay, validator može sniziti planiranu dozu na `floor(plafon × baza)` jer završni plafon ima prednost (TECH §4.6).
+- **Odluka:** Porast bola se računa samo za uparenu regiju i lokaciju pre i posle treninga. Za svaki unos koristi se maksimum preko strana jer check-in beleži `obe` (D205). Najveći bol posle treninga i dalje je zaseban signal, čak i kada nema check-in-a.
+- **Odluka:** Ponovljena tolerisana nedelja preuzima strožu od izvorne i sidrene faze, nezavisno za L i P. Validator koristi tako dobijena ograničenja i po potrebi smanjuje dozu ili pretvara dane bez rada u odmor. Njegove izmene nastavljaju redosled izmena posle deloada.
+- **Fajlovi:** `BuildWeek.kt`, `PostWorkoutTolerance.kt`, `SessionTolerances.kt`, `ReactiveRecovery.kt`.

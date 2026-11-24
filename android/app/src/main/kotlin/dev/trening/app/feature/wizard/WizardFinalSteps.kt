@@ -169,17 +169,26 @@ internal fun WizardBackupStep(
     val pickFolder = rememberBackupFolderPicker { model.folderPicked(it?.toString()) }
     val context = LocalContext.current
     var confirmSkip by rememberSaveable { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    var pending by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            val configured = pending
+            pending = null
+            configured?.let(onFinish)
+        }
 
     fun finish(configured: Boolean) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+        if (pending != null) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
         ) {
+            onFinish(configured)
+        } else {
+            pending = configured
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        onFinish(configured)
     }
-    val enabled = !busy && !state.savingPassword
+    val enabled = !busy && !state.savingPassword && pending == null
     val snapshot = state.snapshot
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
         if (snapshot == null) {

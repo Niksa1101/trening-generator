@@ -119,7 +119,14 @@ fun buildWeek(
     val result =
         if (overlays) {
             val validated =
-                validatePlan(PlanDraft(budgeted.days, budgeted.modifications), safety, config, baseline.safetyReference)
+                validatePlan(
+                    PlanDraft(budgeted.days, budgeted.modifications),
+                    config,
+                    baseline.safetyReference,
+                ) { day ->
+                    baseline.elbowEnvironments[formatIsoDate(day.date)]
+                        ?.let { combinedSafety(safety, it.validationLimits()) } ?: safety
+                }
             val days =
                 validated.draft.days.map { day ->
                     if (day.blocks.isEmpty() && day.dayType != DayType.ODMOR) {

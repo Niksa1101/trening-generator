@@ -160,7 +160,7 @@ fun buildReactiveRecovery(
     val origins = mutableMapOf<String, String?>()
     kept.days.forEach { origins[it.date] = it.date }
     origins += recovery.origins
-    val resume = repeated?.let { builder.resumeDays(it, byWeek[it.weekIndex].orEmpty(), anchorStart, origins) }
+    val resume = repeated?.let { builder.resumeDays(it, byWeek[it.weekIndex].orEmpty(), anchorDays, on, origins) }
     val shifted = builder.shifted(weeks, byWeek, added, shiftDays, origins)
 
     val cursor = TemplateCursor(template, repeated?.templateWeek, developmentWeeksBefore(weeks, anchor))
@@ -180,9 +180,12 @@ fun buildReactiveRecovery(
             pausedTemplateWeek = paused.nextTemplateWeek,
             resumeTemplateWeek = resumed.nextTemplateWeek,
             repeatsToleratedWeek = repeated != null,
-            modifications = recovery.modifications.mapIndexed { index, change -> change.copy(seq = index + 1) },
+            modifications =
+                (recovery.modifications + resume?.modifications.orEmpty()).mapIndexed { index, change ->
+                    change.copy(seq = index + 1)
+                },
             originByDate = origins.toSortedMap(),
-            roleOverrides = recovery.roles,
+            roleOverrides = recovery.roles + resume?.roles.orEmpty(),
             stamp = EngineStamps.create(ReactiveRecoveryInput.serializer(), input, config, on),
         )
     return ReactiveRecoveryOutcome.Proposal(plan)
@@ -253,6 +256,8 @@ private class Inserted(
 private class Resumed(
     val days: List<GeneratedDay>,
     val week: GeneratedWeek,
+    val modifications: List<Modification>,
+    val roles: Map<String, TrainingDayRole>,
 )
 
 private class Shifted(
@@ -278,16 +283,10 @@ private class PlanBuilder(
         val week = checkNotNull(shape.week)
         val validated = validatePlan(PlanDraft(week.days, week.modifications), safety, config)
         val roles = mutableMapOf<String, TrainingDayRole>()
-        val days =
+        val generated =
             validated.draft.days.map { day ->
-                if (day.blocks.isEmpty() && day.dayType != DayType.ODMOR) {
-                    roles[day.date.toString()] = TrainingDayRole.REST
-                    day.copy(dayType = DayType.ODMOR, title = REST_TITLE, templateDay = null, templateWeek = null)
-                } else {
-                    day.copy(templateWeek = null)
-                }
+                day.copy(templateWeek = null).restIfEmpty(roles).toGenerated()
             }
-        val generated = days.map { it.toGenerated() }
         return Inserted(generated, validated.draft.modifications, generated.associate { it.date to it.date }, roles)
     }
 
@@ -323,13 +322,17 @@ private class PlanBuilder(
         )
     }
 
-    /** Ponavljanje tolerisane nedelje odmah posle deloada, sa istim sadržajem i redosledom dana. */
+    /** Ponavljanje tolerisane nedelje odmah posle deloada, uz važeće bezbednosne plafone. */
     fun resumeDays(
         source: GeneratedWeek,
         sourceDays: List<GeneratedDay>,
-        anchorStart: LocalDate,
+        anchorDays: List<GeneratedDay>,
+        on: LocalDate,
         origins: MutableMap<String, String?>,
     ): Resumed {
+        val elbow = anchorDays.firstNotNullOfOrNull { it.elbowPhase }
+        val dips = anchorDays.firstNotNullOfOrNull { it.dipsPhase }
+        val anchorStart = LocalDate.parse(anchor.startDate)
         val offset =
             ChronoUnit.DAYS.between(LocalDate.parse(source.startDate), anchorStart.plusDays(WEEK_DAYS.toLong()))
         val index = anchor.weekIndex + 1
@@ -337,7 +340,12 @@ private class PlanBuilder(
             sourceDays.sortedBy { it.date }.map { day ->
                 val date = LocalDate.parse(day.date).plusDays(offset).toString()
                 origins[date] = day.date
-                day.copy(date = date, weekIndex = index)
+                day.copy(
+                    date = date,
+                    weekIndex = index,
+                    elbowPhase = listOfNotNull(day.elbowPhase, elbow).minOrNull(),
+                    dipsPhase = listOfNotNull(day.dipsPhase, dips).minOrNull(),
+                )
             }
         val week =
             source.copy(
@@ -345,7 +353,25 @@ private class PlanBuilder(
                 startDate = LocalDate.parse(source.startDate).plusDays(offset).toString(),
                 endDate = LocalDate.parse(source.endDate).plusDays(offset).toString(),
             )
-        return Resumed(days, week)
+        val safety = safetyOf(days, on)
+        if (safety == SafetyConstraints()) return Resumed(days, week, emptyList(), emptyMap())
+
+        val validated = validatePlan(PlanDraft(days.map { it.toDraft(WeekKind.TRENING) }), safety, config)
+        val roles = mutableMapOf<String, TrainingDayRole>()
+        val checkedDays = validated.draft.days.map { it.restIfEmpty(roles).toGenerated() }
+        return Resumed(checkedDays, week, validated.modifications, roles)
+    }
+
+    private fun DraftDay.restIfEmpty(roles: MutableMap<String, TrainingDayRole>): DraftDay {
+        if (blocks.isNotEmpty() || dayType == DayType.ODMOR) return this
+        roles[date.toString()] = TrainingDayRole.REST
+        return copy(
+            dayType = DayType.ODMOR,
+            role = TrainingDayRole.REST,
+            title = REST_TITLE,
+            templateDay = null,
+            templateWeek = null,
+        )
     }
 
     /** Sve od sidrene nedelje pomera za ceo broj nedelja; sadržaj se ne menja. */

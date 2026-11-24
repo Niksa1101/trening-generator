@@ -8,10 +8,13 @@ import dev.trening.data.repo.PostWorkoutSetup
 import dev.trening.data.repo.ReactiveResult
 import dev.trening.engine.model.EngineException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** Kratka poruka ispod forme; ništa zdravstveno se ne loguje. */
@@ -81,7 +84,11 @@ internal class PostWorkoutViewModel(
         if (current.saving || current.draft.missing(current.setup).isNotEmpty()) return
         mutableState.value = current.copy(saving = true, message = null)
         viewModelScope.launch {
-            val outcome = guarded(fallback = null) { actions.save(date, current.draft.toAnswers(current.setup)) }
+            val outcome =
+                withContext(NonCancellable) {
+                    guarded(fallback = null) { actions.save(date, current.draft.toAnswers(current.setup)) }
+                }
+            ensureActive()
             mutableState.value =
                 when (outcome) {
                     is PostWorkoutOutcome.Saved -> PostWorkoutState.Saved(outcome.setup, outcome.reactive)

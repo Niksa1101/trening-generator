@@ -2,9 +2,11 @@ package dev.trening.data.repo
 
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.PainLocation
+import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.Side
 import dev.trening.engine.model.SkipReason
@@ -148,6 +150,38 @@ class PostWorkoutRepositoryTest {
         assertEquals(0, reread.unrecordedSets)
         assertEquals(8, reread.saved?.sessionRpe)
         assertEquals(pain.map { it.score }, reread.saved?.pain?.map { it.score })
+    }
+
+    @Test
+    fun `porast bola lakta je los signal i kad bol ramena opada`() {
+        val id = finishedSession()
+        val shoulder = PostPain(BodyRegion.SHOULDER, PainLocation.OPSTE, 3)
+        val elbow = PostPain(BodyRegion.ELBOW, PainLocation.SPOLJA, 3, Side.LEVI)
+        save(answers(setup(), pain = listOf(shoulder, elbow, elbow.copy(side = Side.DESNI, score = 1))))
+
+        runBlocking {
+            val tolerances = SessionTolerances(db)
+            val session = checkNotNull(sessions.session(id))
+            assertTrue(tolerances.evidence(session).toTolerance().toleratedWell)
+
+            val before = listOf(shoulder.copy(score = 4), elbow.copy(score = 0))
+            for (pain in before) {
+                db.injuryDao().insertPainLog(
+                    PainLogEntity(
+                        referenceDate = date,
+                        moment = PainMoment.PRE_TRENINGA,
+                        region = pain.region,
+                        side = Side.OBE,
+                        location = pain.location,
+                        score = pain.score,
+                        loggedAt = w.now,
+                        updatedAt = w.now,
+                    ),
+                )
+            }
+
+            assertFalse(tolerances.evidence(session).toTolerance().toleratedWell)
+        }
     }
 
     @Test

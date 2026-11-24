@@ -3,12 +3,21 @@ package dev.trening.app.feature.wizard
 import android.Manifest
 import android.app.Application
 import android.content.pm.PackageManager
+import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -31,10 +40,12 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityOptionsCompat
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.backup.BackupDependencies
 import dev.trening.app.feature.danas.TodayLoader
 import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.app.testing.awaitText
@@ -431,6 +442,42 @@ class WizardScreenTest {
     }
 
     @Test
+    fun podesavanjeCekaNaOdobrenjeObavestenja() = zavrsiPosleOdgovoraNaDozvolu(granted = true)
+
+    @Test
+    fun podesavanjeCekaNaOdbijanjeObavestenja() = zavrsiPosleOdgovoraNaDozvolu(granted = false)
+
+    private fun zavrsiPosleOdgovoraNaDozvolu(granted: Boolean) {
+        Shadows
+            .shadowOf(ApplicationProvider.getApplicationContext<Application>())
+            .denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val finished = mutableListOf<Boolean>()
+        val owner = PermissionRegistryOwner()
+        val dependencies = BackupDependencies(app, session)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalActivityResultRegistryOwner provides owner,
+                LocalViewModelStoreOwner provides session,
+            ) {
+                TgTheme {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        WizardBackupStep(dependencies, busy = false, onFinish = { finished += it })
+                    }
+                }
+            }
+        }
+
+        waitForText("Kasnije")
+        clickText("Kasnije")
+        clickText("Potvrdi za kasnije")
+        compose.runOnIdle {
+            assertTrue(finished.isEmpty())
+            owner.respond(granted)
+        }
+        compose.runOnIdle { assertEquals(listOf(false), finished) }
+    }
+
+    @Test
     @Suppress("DEPRECATION")
     fun potvrdaPrezivljavaPrekidIOdbijenaObavestenjaDozvoljavajuZavrsetak() {
         val shadow = Shadows.shadowOf(ApplicationProvider.getApplicationContext<Application>())
@@ -444,7 +491,9 @@ class WizardScreenTest {
         waitForText("Sigurnosna kopija")
         clickText("Kasnije")
         clickText("Potvrdi za kasnije")
-        compose.runOnIdle {
+        compose.runOnIdle { assertTrue(!exited) }
+        assertNotNull(draft())
+        compose.runOnUiThread {
             val request = checkNotNull(Shadows.shadowOf(compose.activity).lastRequestedPermission)
             assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), request.requestedPermissions.toList())
             compose.activity.onRequestPermissionsResult(
@@ -453,8 +502,12 @@ class WizardScreenTest {
                 intArrayOf(PackageManager.PERMISSION_DENIED),
             )
         }
-        compose.waitUntil(UI_WAIT_MS) { draft() == null }
-        compose.runOnIdle { assertTrue("Wizard did not leave the screen", exited) }
+        compose.waitUntil(UI_WAIT_MS) {
+            // Robolectric mora da obradi Android poruke koje nastavlja finishBackup.
+            Shadows.shadowOf(Looper.getMainLooper()).idle()
+            exited
+        }
+        assertNull(draft())
         assertEquals(
             PackageManager.PERMISSION_DENIED,
             compose.activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS),
@@ -472,6 +525,26 @@ class WizardScreenTest {
             val danas = withTimeout(UI_WAIT_MS) { loader.load() }
             assertTrue(BannerKind.BACKUP_OVERDUE in danas.action.banners)
             assertTrue(trackingStarted)
+        }
+    }
+
+    private class PermissionRegistryOwner : ActivityResultRegistryOwner {
+        private var permissionRequest: Int? = null
+        override val activityResultRegistry =
+            object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(
+                    requestCode: Int,
+                    contract: ActivityResultContract<I, O>,
+                    input: I,
+                    options: ActivityOptionsCompat?,
+                ) {
+                    assertEquals(Manifest.permission.POST_NOTIFICATIONS, input)
+                    permissionRequest = requestCode
+                }
+            }
+
+        fun respond(granted: Boolean) {
+            assertTrue(activityResultRegistry.dispatchResult(checkNotNull(permissionRequest), granted))
         }
     }
 

@@ -2,6 +2,12 @@ package dev.trening.engine.week
 
 import dev.trening.engine.Engine
 import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.elbow.ProjectionInput
+import dev.trening.engine.elbow.byWeek
+import dev.trening.engine.elbow.dipsParams
+import dev.trening.engine.elbow.elbowParams
+import dev.trening.engine.elbow.projectPhases
+import dev.trening.engine.elbow.pullCapFor
 import dev.trening.engine.injury.PhaseCaps
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
@@ -9,21 +15,26 @@ import dev.trening.engine.legacy.cycleCalendar
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.ElbowPhase
+import dev.trening.engine.model.ElbowPhases
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.PipelineStage
+import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.SpecPriority
 import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.ToleratedVolume
 import dev.trening.engine.model.TrainingDayRole
 import dev.trening.engine.model.WeekDraft
 import dev.trening.engine.model.WeekKind
@@ -251,6 +262,71 @@ class BuildWeekTest {
             return countBudget(draft).weekly.byFamily[Pattern.VUCA]?.reps ?: 0
         }
         assertTrue(pullReps(dryRun) <= pullReps(adaptive))
+    }
+
+    @Test
+    fun `elbow specialization with training maxes respects projected daily caps`() {
+        val initialPhases = ElbowPhases(ElbowPhase.L0, DipsPhase.P4)
+        val cycle =
+            fixture("zimski", "elbow-L0P0-default").first.copy(
+                startPhases = initialPhases,
+                tolerated = listOf(ToleratedVolume(ExerciseCode.AUSTRALIJSKI_ZGIB, repsPerSet = 25)),
+            )
+        val firstTraining = LocalDate.parse(cycle.startDate).plusWeeks(1)
+        val projection = ProjectionInput(initialPhases, firstTraining.toString(), emptyList())
+        val spec =
+            SpecializationInput(
+                goal = cycle.goal,
+                targets = listOf(SpecializationTarget(MuscleGroup.DELT_SIDE, SpecPriority.DEVELOP)),
+                equipment = listOf(EquipmentKind.DUMBBELL),
+            )
+        val week =
+            build(
+                WeekInput(
+                    cycle,
+                    4,
+                    firstTraining.plusWeeks(2),
+                    trainingMaxes =
+                        mapOf(TestCode.Z to 13, TestCode.S to 23, TestCode.A to 13, TestCode.B to 11, TestCode.P to 13),
+                    specialization = spec,
+                ),
+            )
+
+        val checkedPatterns = mutableSetOf<Pattern>()
+        val dipsFamilies = setOf(ExerciseFamily.PROPADANJE, ExerciseFamily.P_PREVEZBA)
+        var checkedDips = false
+        for (day in week.days) {
+            val phases = projectPhases(projection, day.date.toString())
+            assertEquals(phases.elbow.phase, day.elbowPhase)
+            assertEquals(phases.dips.phase, day.dipsPhase)
+            val pullCap = pullCapFor(phases.elbow.phase, phases.elbow.weekInPhase)
+            val pushCap = elbowParams(phases.elbow.phase).pushCap
+            val dipsCap = dipsParams(phases.dips.phase).cap?.let { byWeek(it, phases.dips.weekInPhase) }
+            for (item in day.blocks.flatMap { it.items }) {
+                val base = item.baseValue ?: continue
+                val exercise = getExercise(item.exerciseCode)
+                val isDips = exercise.family in dipsFamilies
+                val cap =
+                    listOfNotNull(
+                        pullCap.takeIf { exercise.pattern == Pattern.VUCA },
+                        pushCap.takeIf { exercise.pattern == Pattern.POTISAK },
+                        dipsCap.takeIf { isDips },
+                    ).minOrNull() ?: continue
+                val reps = item.repsScheme ?: listOfNotNull(item.reps)
+                if (reps.isEmpty()) continue
+                exercise.pattern?.let { checkedPatterns += it }
+                checkedDips = checkedDips || isDips
+                assertTrue(item.pct?.let { it <= cap } ?: true, "${day.date} ${item.exerciseCode}: ${item.pct}")
+                assertTrue(reps.all { it <= floor(cap * base).toInt() }, "${day.date} ${item.exerciseCode}: $reps")
+            }
+        }
+        assertEquals(setOf(Pattern.VUCA, Pattern.POTISAK), checkedPatterns)
+        assertTrue(checkedDips)
+        assertTrue(
+            week.modifications.any {
+                it.reason == ReasonCode.VALIDATOR_CAP_EXCEEDED && it.target.exercise == ExerciseCode.AUSTRALIJSKI_ZGIB
+            },
+        )
     }
 
     @Test
