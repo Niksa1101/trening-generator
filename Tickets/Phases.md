@@ -1,6 +1,6 @@
 # Phases
 
-**12 phases, 94 tickets** (90 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
+**12 phases, 95 tickets** (91 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
 
 ## How the order works
 
@@ -22,11 +22,11 @@
 | 6 | Adaptation engine & app plumbing | 12 | T046–T057 | A1, A2, S1, S2, S3 |
 | 7 | Elbow policy & daily screens | 11 | T058–T067, T092 | A1, A2, S1 |
 | 8 | Legacy generator & resilience | 6 | T068–T072, T094 | A1, A2, S2 |
-| 9 | Week builder & onboarding | 5 | T073–T077 | A1, S0, S1, S2 |
+| 9 | Week builder & onboarding | 6 | T073–T077, T095 | A1, S0, S1, S2 |
 | 10 | Plan generation & injury flows | 4 | T078–T081 | A2, S0, S1 |
 | 11 | Test week, training max, reminders, accessories | 4 | T082–T085 | A2, S2, S3 |
 | 12 | Cycle closure & release | 5 | T086–T089, T093 | S1, S2, release |
-| | **Total** | **94** | | |
+| | **Total** | **95** | | |
 
 ## Phase by phase
 
@@ -55,8 +55,8 @@ T058 Elbow modifiers, substitutions & policy · T059 Revision proposal & confirm
 ### Phase 8: Legacy generator & resilience (6)
 T068 Legacy generator & cycle parity · T069 Backup scheduling, settings & banners · T070 Key invalidation, first-start restore & delete all · T071 Check-in & session snapshot · 👤 T072 Phone: rest timer on locked screen · T094 Review fixes for phase 8.
 
-### Phase 9: Week builder & onboarding (5)
-T073 Golden & Sistem tests, Kover gate · T074 Week builder pipeline (buildWeek) · T075 Wizard III: proposal, completion & backup step · T076 Post-workout entry & reactive deload · 👤 T077 Phone: Drive backup & restore.
+### Phase 9: Week builder & onboarding (6)
+T073 Golden & Sistem tests, Kover gate · T074 Week builder pipeline (buildWeek) · T075 Wizard III: proposal, completion & backup step · T076 Post-workout entry & reactive deload · 👤 T077 Phone: Drive backup & restore · T095 Review fixes for phase 9.
 
 ### Phase 10: Plan generation & injury flows (4)
 T078 Cycle plan generation · T079 Report problem & hard stop flow · T080 Pain log, elbow screen & phase decisions · T081 Training settings with consequence preview.
