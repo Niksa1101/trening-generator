@@ -92,4 +92,8 @@ interface AuditDao {
         transitionId: Long,
         event: String,
     ): List<Long>
+
+    /** Poslednji prelaz komande (npr. "ReportProblem", T079): nastavak posla prekinutog ubijanjem procesa. */
+    @Query("SELECT * FROM state_transition WHERE command = :command ORDER BY occurred_at DESC, id DESC LIMIT 1")
+    suspend fun latestStateTransitionOf(command: String): StateTransitionEntity?
 }

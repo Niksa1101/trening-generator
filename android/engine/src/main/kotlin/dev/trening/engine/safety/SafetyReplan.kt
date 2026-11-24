@@ -1,0 +1,162 @@
+@file:UseSerializers(LocalDateIso::class)
+
+package dev.trening.engine.safety
+
+import dev.trening.engine.ENGINE_VERSION
+import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DraftDay
+import dev.trening.engine.model.EngineException
+import dev.trening.engine.model.EngineStamp
+import dev.trening.engine.model.GeneratedDay
+import dev.trening.engine.model.GeneratedPlan
+import dev.trening.engine.model.GeneratedWeek
+import dev.trening.engine.model.LocalDateIso
+import dev.trening.engine.model.Modification
+import dev.trening.engine.model.PipelineStage
+import dev.trening.engine.model.PlanDraft
+import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RuleRef
+import dev.trening.engine.model.TrainingDayRole
+import dev.trening.engine.provenance.EngineStamps
+import dev.trening.engine.rules.RuleConfig
+import dev.trening.engine.validation.validatePlan
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.UseSerializers
+import java.time.LocalDate
+
+// Bezbednosni preracun buducih dana (T079, DB 5.5 korak 3): isti korak povrede i finalni validator kao `buildWeek`
+// (koraci 6 i 11), primenjeni na sacuvan vazeci plan od `from`. Ne generise sablon ponovo i nikad ne povecava dozu.
+
+/** Ulaz preracuna: sacuvani dani i nedelje vazeceg plana i nova (stroza) ogranicenja. */
+@Serializable
+data class SafetyReplanInput(
+    /** `effective_from` revizije (DB 5.4); raniji dani se ne diraju. */
+    val from: LocalDate,
+    val days: List<GeneratedDay>,
+    val weeks: List<GeneratedWeek>,
+    /** Uloga dana po ISO datumu (slot mapper); prenosi se i u reviziju. */
+    val roles: Map<String, TrainingDayRole> = emptyMap(),
+    /** Ogranicenja koja vaze od [from]: faze lakta, zabrane i korisnicka ogranicenja (bez danasnjeg hard stop-a). */
+    val constraints: SafetyConstraints,
+    /** Planirani kraj ciklusa (`GeneratedPlan.endDate`); preracun ga ne pomera. */
+    val endDate: String,
+    val trainingWeeks: Int,
+)
+
+/** Revidiran plan od [SafetyReplanInput.from] i izmene validatora (za `plan_adjustment` i provenance). */
+data class SafetyReplan(
+    val plan: GeneratedPlan,
+    val roles: Map<String, TrainingDayRole>,
+    val modifications: List<Modification>,
+    /** `true` kad se bar jedan dan promenio (faza dana ili doza). */
+    val changed: Boolean,
+    val stamp: EngineStamp,
+)
+
+/**
+ * Primeni [SafetyReplanInput.constraints] na dane od `from`: faza lakta dana postaje nova faza, a validator
+ * izbacuje zabranjene vezbe i blokove i spusta plafone (procenat, serije, pauza). Dan bez blokova postaje odmor.
+ */
+fun replanForSafety(
+    input: SafetyReplanInput,
+    config: RuleConfig,
+    on: LocalDate,
+): SafetyReplan {
+    val dates = input.days.map { it.date }
+    if (dates.size != dates.toSet().size) throw EngineException("invalid_input", "Dan plana se ponavlja")
+    val future =
+        input.days
+            .filter { LocalDate.parse(it.date) >= input.from }
+            .sortedBy { it.date }
+    val phased = future.map { it.withPhases(input.constraints) }
+    val validated = validatePlan(PlanDraft(phased.map { it.toDraft() }), input.constraints, config)
+    val roles = input.roles.toMutableMap()
+    val days =
+        validated.draft.days.map { day ->
+            val generated = day.toGenerated()
+            if (generated.blocks.isEmpty() && generated.dayType != DayType.ODMOR) {
+                roles[generated.date] = TrainingDayRole.REST
+                generated.copy(dayType = DayType.ODMOR, title = REST_TITLE)
+            } else {
+                generated
+            }
+        }
+    val modifications =
+        validated.modifications.mapIndexed { index, change ->
+            change.copy(
+                seq = index + 1,
+                stage = PipelineStage.INJURY,
+                reason = injuryReason(change.reason),
+                source = RuleRef(config.id, "injury.safetyReplan"),
+            )
+        }
+    val weekIndexes = days.map { it.weekIndex }.toSet()
+    val stamp = EngineStamps.create(SafetyReplanInput.serializer(), input, config, on)
+    return SafetyReplan(
+        plan =
+            GeneratedPlan(
+                engineVersion = ENGINE_VERSION,
+                inputsHash = stamp.inputsHash,
+                days = days,
+                endDate = input.endDate,
+                trainingWeeks = input.trainingWeeks,
+                weeks = input.weeks.filter { it.weekIndex in weekIndexes },
+            ),
+        roles = roles.filterKeys { date -> days.any { it.date == date } },
+        modifications = modifications,
+        changed = days != future,
+        stamp = stamp,
+    )
+}
+
+/** Razlozi validatora u jeziku povrede (kao `applySafety` u `buildWeek`). */
+private fun injuryReason(reason: ReasonCode): ReasonCode =
+    when (reason) {
+        ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK -> ReasonCode.INJURY_FORBIDDEN_FAMILY
+        ReasonCode.VALIDATOR_CAP_EXCEEDED -> ReasonCode.INJURY_PHASE_CAP
+        else -> reason
+    }
+
+/** Dan treninga dobija nove faze; dan odmora ih nema. */
+private fun GeneratedDay.withPhases(constraints: SafetyConstraints): GeneratedDay =
+    if (dayType == DayType.ODMOR) {
+        this
+    } else {
+        copy(
+            elbowPhase = constraints.elbowPhase ?: elbowPhase,
+            dipsPhase = constraints.dipsPhase ?: dipsPhase,
+        )
+    }
+
+private fun GeneratedDay.toDraft(): DraftDay =
+    DraftDay(
+        date = LocalDate.parse(date),
+        weekIndex = weekIndex,
+        weekKind = weekKind,
+        dayType = dayType,
+        templateWeek = templateWeek,
+        templateDay = templateDay,
+        elbowPhase = elbowPhase,
+        dipsPhase = dipsPhase,
+        blocks = blocks,
+        title = title,
+        notes = notes,
+    )
+
+private fun DraftDay.toGenerated(): GeneratedDay =
+    GeneratedDay(
+        date = date.toString(),
+        weekIndex = weekIndex,
+        weekKind = weekKind,
+        templateWeek = templateWeek,
+        templateDay = templateDay,
+        dayType = dayType,
+        title = title.orEmpty(),
+        elbowPhase = elbowPhase,
+        dipsPhase = dipsPhase,
+        notes = notes,
+        blocks = blocks,
+    )
+
+private const val REST_TITLE = "Odmor"

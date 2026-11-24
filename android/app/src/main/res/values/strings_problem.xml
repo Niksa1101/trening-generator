@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Feature PrijaviProblem (T079). Ključevi imaju prefiks feature-a. Nijedan tekst ne nudi zaobilaženje stopa (AT11). -->
+<resources>
+    <string name="problem_entry">Prijavi problem ili bol</string>
+    <string name="problem_back">Nazad</string>
+    <string name="problem_loading">Učitavam…</string>
+    <string name="problem_error_title">Ekran se nije učitao</string>
+    <string name="problem_error_body">Podaci trenutno nisu dostupni. Pokušaj ponovo.</string>
+    <string name="problem_retry">Pokušaj ponovo</string>
+    <string name="problem_failed">Upis nije uspeo. Prestani sa vežbanjem i pokušaj ponovo.</string>
+
+    <string name="problem_disclaimer_title">Aplikacija nije medicinski savet</string>
+    <string name="problem_disclaimer_body">Odmah stani pri oštrom bolu, utrnulosti ili trncima, otoku ili noćnom bolu. Aplikacija ne postavlja dijagnozu i ne zamenjuje lekara ili fizioterapeuta.</string>
+
+    <string name="problem_active_title">Trening je zaustavljen</string>
+    <string name="problem_active_date">Prijavljeno: %1$s</string>
+    <string name="problem_active_symptoms">Simptomi: %1$s</string>
+    <string name="problem_acknowledge">Razumem</string>
+    <string name="problem_acknowledged">Uputstvo je pročitano.</string>
+    <string name="problem_resolve">Simptomi su prošli</string>
+    <string name="problem_resolve_wait">Stop važi do kraja dana. Sutra možeš da potvrdiš da su simptomi prošli.</string>
+    <string name="problem_resolve_confirm_title">Simptomi su prošli?</string>
+    <string name="problem_resolve_confirm_body">Potvrdi samo ako više nemaš simptome ili te je pregledao lekar. Ako se simptomi vrate, odmah prijavi problem ponovo. Lakat režim i njegova ograničenja ostaju.</string>
+    <string name="problem_resolve_confirm_action">Da, prošli su</string>
+
+    <string name="problem_advice_urgent">Bol u grudima, nesvestica, ozbiljno gušenje ili jake palpitacije: odmah prekini i pozovi hitnu pomoć (194 ili 112). Ne vežbaj danas.</string>
+    <string name="problem_advice_stop_session">Današnji trening je gotov. Odmori se i ne vežbaj dok ne ozdraviš.</string>
+    <string name="problem_advice_stop_affected">Pogođeni rad je zaustavljen. Potraži medicinsku procenu pre nego što se vratiš tom pokretu.</string>
+    <string name="problem_advice_assessment">Potraži medicinsku procenu.</string>
+
+    <string name="problem_stop_title">Hitan prekid</string>
+    <string name="problem_stop_body">Označi sve što osećaš sada. Bilo koji od ovih simptoma odmah zaustavlja trening.</string>
+    <string name="problem_region_title">Gde?</string>
+    <string name="problem_stop_action">Prekini trening</string>
+    <string name="problem_stop_hint">Označi bar jedan simptom.</string>
+
+    <string name="problem_symptom_sharp_pain">Oštar bol</string>
+    <string name="problem_symptom_tingling">Trnci</string>
+    <string name="problem_symptom_numbness">Utrnulost</string>
+    <string name="problem_symptom_new_swelling">Nov otok</string>
+    <string name="problem_symptom_sudden_weakness">Iznenadna slabost ili gubitak funkcije</string>
+    <string name="problem_symptom_progressive_pain">Bol koji se pojačava</string>
+    <string name="problem_symptom_night_pain">Noćni bol</string>
+    <string name="problem_symptom_chest_pain">Bol u grudima</string>
+    <string name="problem_symptom_fainting">Nesvestica</string>
+    <string name="problem_symptom_severe_dyspnea">Ozbiljno gušenje</string>
+    <string name="problem_symptom_palpitations">Jake palpitacije</string>
+    <string name="problem_symptom_acute_illness">Akutna bolest (temperatura, virus)</string>
+
+    <string name="problem_region_elbow">Lakat</string>
+    <string name="problem_region_shoulder">Rame</string>
+    <string name="problem_region_wrist">Zglob šake</string>
+    <string name="problem_region_knee">Koleno</string>
+    <string name="problem_region_lower_back">Donji deo leđa</string>
+    <string name="problem_region_other">Drugo</string>
+
+    <string name="problem_limit_title">Imam bol ili ograničenje u laktu</string>
+    <string name="problem_limit_body_off">Lakat režim se uključuje odmah: L0 i P0, ili poslednja potvrđena faza kad je to bezbedno. Ograničenja važe i za ostatak današnjeg treninga.</string>
+    <string name="problem_limit_body_on">Lakat režim je uključen (%1$s, %2$s). Pooštravanje vraća svaku fazu jedan korak nazad, odmah.</string>
+    <string name="problem_rom_title">Pokret u laktu</string>
+    <string name="problem_rom_full">Pun pokret</string>
+    <string name="problem_rom_limited">Ograničen pokret</string>
+    <string name="problem_unknown">Ne znam</string>
+    <string name="problem_function_title">Snaga i funkcija</string>
+    <string name="problem_function_none">Bez gubitka</string>
+    <string name="problem_function_mild">Blag gubitak</string>
+    <string name="problem_function_hint">Iznenadna slabost je hitan prekid: označi je gore.</string>
+    <string name="problem_limit_on">Uključi lakat režim</string>
+    <string name="problem_limit_tighten">Pooštri lakat režim</string>
+
+    <string name="problem_done_title">Promena je upisana</string>
+    <string name="problem_done_stopped">Prekinute su preostale serije za %1$d vežbi. Urađene serije ostaju.</string>
+    <string name="problem_done_closed">Današnji trening je zatvoren.</string>
+    <string name="problem_done_skipped">Današnji trening je preskočen.</string>
+    <string name="problem_done_activated">Lakat režim je uključen: %1$s, %2$s.</string>
+    <string name="problem_done_carried">Nastavljeno je od poslednje potvrđene faze, jer je to bilo bezbedno.</string>
+    <string name="problem_done_tightened">Lakat režim je pooštren: %1$s → %2$s, %3$s → %4$s.</string>
+    <string name="problem_done_unchanged">Lakat režim je već najstroži (L0, P0); ograničenja važe i dalje.</string>
+    <string name="problem_done_replanned">Plan od %1$s je preračunat sa novim ograničenjima.</string>
+    <string name="problem_done_no_plan">Sačuvanog plana još nema; ograničenja će važiti kad se plan napravi.</string>
+    <string name="problem_done_nothing">Budući plan već poštuje ograničenja.</string>
+    <string name="problem_done_pending">Budući plan će se preračunati pri sledećem otvaranju ovog ekrana.</string>
+    <string name="problem_done_action">Gotovo</string>
+
+    <string name="problem_selected">izabrano</string>
+    <string name="problem_not_selected">nije izabrano</string>
+</resources>

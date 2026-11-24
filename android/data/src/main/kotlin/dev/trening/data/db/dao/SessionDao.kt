@@ -14,6 +14,7 @@ import dev.trening.data.db.entity.RehabLogEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.relation.PlanDayWithBlocks
+import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionEndReason
 import dev.trening.engine.model.SessionStatus
@@ -343,5 +344,21 @@ interface SessionDao {
         rpe: Int,
         durationMin: Int?,
         now: Instant,
+    ): Int
+
+    // --- bezbednosno zaustavljanje (T079, DB 5.5 korak 2) ---
+
+    /**
+     * Prekida preostale serije stavke snapshot-a sesije: `cancelled_from_set` = [fromSet] i razlog. Granica se samo
+     * pomera ka ranijoj seriji (ponovljen stop ne vraća prekinute serije). Vraća 1 kad je stavka izmenjena.
+     */
+    @Query(
+        "UPDATE plan_item SET cancelled_from_set = :fromSet, cancel_reason_code = :reason " +
+            "WHERE id = :itemId AND (cancelled_from_set IS NULL OR cancelled_from_set > :fromSet)",
+    )
+    suspend fun cancelSnapshotItemFrom(
+        itemId: Long,
+        fromSet: Int,
+        reason: ReasonCode,
     ): Int
 }

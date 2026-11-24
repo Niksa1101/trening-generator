@@ -26,6 +26,7 @@ import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.PostWorkoutRepository
 import dev.trening.data.repo.ProgressReader
 import dev.trening.data.repo.ReactiveDeloadRepository
+import dev.trening.data.repo.ReportProblemRepository
 import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
@@ -140,6 +141,9 @@ class SessionContainer(
             ReactiveDeloadRepository(database, PlanRevisionRepository(database), checkIns, ReactiveDeloadText)
         return PostWorkoutRepository(database, checkIns, reactive)
     }
+
+    /** "Prijavi problem": hard stop, lakat režim i bezbednosna revizija (T079, DB 5.5). */
+    val reportProblemRepository: ReportProblemRepository get() = ReportProblemRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

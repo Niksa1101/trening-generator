@@ -4,6 +4,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import dev.trening.app.R
+import dev.trening.app.feature.problem.ProblemDependencies
+import dev.trening.app.feature.problem.ReportProblemScreen
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -30,9 +32,11 @@ fun NavGraphBuilder.lakatDestinations(context: FeatureContext) {
             onBack = { context.navigator.back() },
         )
     }
+    // Ekran i logika su u `feature/problem` (T079); ovde ostaje samo ruta.
+    val problem = ProblemDependencies(context.app, context.session)
     composable<PrijaviProblem> {
-        PrijaviProblemScreen(
-            dependencies = dependencies,
+        ReportProblemScreen(
+            dependencies = problem,
             title = stringResource(R.string.lakat_prijavi_problem_title),
             onBack = { context.navigator.back() },
         )

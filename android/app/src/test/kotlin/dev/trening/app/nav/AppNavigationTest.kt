@@ -55,6 +55,7 @@ import dev.trening.app.feature.podesavanja.Prioriteti
 import dev.trening.app.feature.podesavanja.Raspored
 import dev.trening.app.feature.podesavanja.ZvukIVibracija
 import dev.trening.app.feature.podesavanja.podesavanjaScreenTag
+import dev.trening.app.feature.problem.PROBLEM_SCREEN_TAG
 import dev.trening.app.feature.test.TEST_DAN_SCREEN_TAG
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.TRENING_SCREEN_TAG
@@ -175,6 +176,7 @@ class AppNavigationTest {
             "CheckIn" -> CHECKIN_SCREEN_TAG
             "PostWorkout" -> POSTWORKOUT_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG
+            "PrijaviProblem" -> PROBLEM_SCREEN_TAG
             else -> placeholderTag(name)
         }
 

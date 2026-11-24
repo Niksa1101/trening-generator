@@ -29,6 +29,7 @@ import dev.trening.app.R
 import dev.trening.app.feature.backup.rememberBackupDocumentPicker
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.statusText
+import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.revision.RevisionDependencies
 import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.ActionText
@@ -63,6 +64,7 @@ const val DANAS_BACKUP_CARD_TAG = "danas_backup_card"
 const val DANAS_BACKUP_SAVE_TAG = "danas_backup_save"
 const val DANAS_READINESS_TAG = "danas_readiness"
 const val DANAS_READINESS_REVIEW_TAG = "danas_readiness_review"
+const val DANAS_REPORT_TAG = "danas_report_problem"
 
 /** Najviše izmena dana koje se nabrajaju (ostale su na ekranu dana). */
 private const val MAX_CHANGES_SHOWN = 3
@@ -243,6 +245,13 @@ private fun ScrollContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Banners(data.action.banners, view, data.backup, onOpen)
+        // Bezbednosni ulaz je uvek jedan tap od "Danas" (T079, PRD F7.1); ne menja glavnu akciju.
+        TgButton(
+            text = stringResource(R.string.problem_entry),
+            onClick = { onOpen(DanasDestination.Route(PrijaviProblem)) },
+            variant = TgButtonVariant.Outline,
+            modifier = Modifier.fillMaxWidth().testTag(DANAS_REPORT_TAG),
+        )
         if (data.backup.fileDue) BackupDueCard(backupSave, onSaveBackup)
         ActionCard(NextActionText.of(data.action))
         view.cycle?.let { CycleCard(it, view) }
