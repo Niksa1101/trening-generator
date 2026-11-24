@@ -1,7 +1,7 @@
 # T081 — Training settings with consequence preview
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T056, T059, T074
@@ -29,4 +29,4 @@ Every change that affects future items shows a **consequence preview**, then cre
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-24, branch ticket/T081-training-settings
