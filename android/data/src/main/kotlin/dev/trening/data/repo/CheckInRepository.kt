@@ -62,7 +62,7 @@ import java.time.LocalDate
  *
  * - Ponovljen zahtev sa istim [CheckInRepository.submit] ključem vraća sačuvan ishod bez novog upisa (D102).
  * - Ispravka pre početka zamenjuje snapshot; kad je sesija počela (ili zatvorena) ništa se ne menja ([CheckInOutcome.Locked]).
- * - Dan odmora i dan testa dobijaju samo `readiness_log` i bol: snapshot se pravi za trening dane (D?? T071).
+ * - Dan odmora i dan testa dobijaju samo `readiness_log` i bol: snapshot se pravi za trening dane (D205).
  */
 class CheckInRepository(
     private val db: TreningDatabase,
