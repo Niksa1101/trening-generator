@@ -1,7 +1,7 @@
 # T080 — Pain log, Lakat screen & phase decisions
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T038, T059, T074
@@ -36,4 +36,6 @@ The morning entry is what Danas rule 6 (D101) opens.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
+Claimed 2026-11-24, branch ticket/T080-pain-log-lakat
+
 _(filled in by the agent when done)_
