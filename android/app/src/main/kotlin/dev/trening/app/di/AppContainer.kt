@@ -28,6 +28,7 @@ import dev.trening.app.feature.kljuc.AppDataEraser
 import dev.trening.app.feature.kljuc.DataEraser
 import dev.trening.app.feature.kljuc.KljucNevaziUseCase
 import dev.trening.app.feature.kljuc.ManagerKljucNevaziSessions
+import dev.trening.app.feature.kljuc.releaseAllUriPermissions
 import dev.trening.app.feature.podesavanja.DeleteAllDataUseCase
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
@@ -249,11 +250,7 @@ class AppContainer(
                     },
                 ),
             clearPreferences = { preferences.clearAll() },
-            releaseUriPermissions = {
-                val resolver = appContext.contentResolver
-                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                resolver.persistedUriPermissions.forEach { resolver.releasePersistableUriPermission(it.uri, flags) }
-            },
+            releaseUriPermissions = { releaseAllUriPermissions(appContext.contentResolver) },
             io = Dispatchers.IO,
         )
     }

@@ -27,7 +27,7 @@ import java.util.concurrent.TimeUnit
  * Raspored nedeljnog backupa (TECH 7.4–7.5): jedinstven `PeriodicWorkRequest` od 7 dana (fleks 1 dan) sa uslovima
  * "baterija nije slaba" i "ima mesta", bez mrežnog uslova, i jednokratan izvoz pri otključavanju.
  *
- * `KEEP` znači da ponovno uključivanje ne pomera prozor; isključivanje otkazuje jedinstveni posao.
+ * `KEEP` zadržava postojeći prozor. Nedeljni posao radi održavanje i proverava kašnjenje i kada je izvoz isključen.
  */
 class BackupScheduler(
     private val workManager: () -> WorkManager,
@@ -36,13 +36,8 @@ class BackupScheduler(
     private val clock: AppClock,
     private val io: CoroutineDispatcher,
 ) {
-    /** Uključuje ili isključuje nedeljni posao (prekidač u Podešavanjima). */
-    fun setAutomaticEnabled(enabled: Boolean) {
-        val manager = workManager()
-        if (!enabled) {
-            manager.cancelUniqueWork(WEEKLY_WORK)
-            return
-        }
+    /** Zakazuje nedeljni posao za izvoz, retenciju i upozorenja (D206). */
+    fun ensureWeekly() {
         val request =
             PeriodicWorkRequestBuilder<BackupWorker>(PERIOD_DAYS, TimeUnit.DAYS, FLEX_DAYS, TimeUnit.DAYS)
                 .setConstraints(
@@ -54,7 +49,7 @@ class BackupScheduler(
                 ).setBackoffCriteria(BackoffPolicy.LINEAR, BACKOFF_MINUTES, TimeUnit.MINUTES)
                 .setInputData(inputOf(BackupRun.WEEKLY))
                 .build()
-        manager.enqueueUniquePeriodicWork(WEEKLY_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager().enqueueUniquePeriodicWork(WEEKLY_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
     /**
@@ -66,7 +61,7 @@ class BackupScheduler(
         val snapshot = withContext(io) { status.read() }
         val now = clock.now()
         try {
-            setAutomaticEnabled(snapshot.autoEnabled)
+            ensureWeekly()
             val export = snapshot.mode == BackupMode.FOLDER && BackupPolicy.exportDue(snapshot, now)
             if (export || maintenance.due(now)) enqueueUnlockRun()
         } catch (e: CancellationException) {

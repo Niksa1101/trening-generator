@@ -59,7 +59,7 @@ internal data class BackupUiState(
     val notice: BackupNotice? = null,
     /** Čeka se potvrda identiteta i upis lozinke. */
     val savingPassword: Boolean = false,
-    /** Ekran treba da otvori picker za novi fajl (jednom, pa [BackupViewModel.documentRequestHandled]). */
+    /** Ekran treba da otvori picker za novi fajl (zahtev se troši pre otvaranja). */
     val documentRequest: BackupDocumentRequest? = null,
 )
 
@@ -71,7 +71,7 @@ internal class BackupViewModel(
     private val preferences: AppPreferences,
     private val status: BackupStatusReader,
     private val runner: BackupExportRunner,
-    private val scheduler: (Boolean) -> Unit,
+    private val ensureScheduled: () -> Unit,
     private val changePassword: ChangeBackupPasswordUseCase,
     private val auditDao: () -> AuditDao?,
     private val folders: FolderAccess,
@@ -111,7 +111,7 @@ internal class BackupViewModel(
     fun setAutomatic(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setBackupAutoEnabled(enabled)
-            scheduler(enabled)
+            ensureScheduled()
         }
     }
 

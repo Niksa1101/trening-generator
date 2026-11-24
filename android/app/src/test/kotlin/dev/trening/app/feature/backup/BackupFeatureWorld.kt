@@ -63,7 +63,8 @@ class BackupFeatureWorld(
     val sessions = FakeSessionAccess(SessionContainer(db))
     val folders = FakeFolderAccess()
     val dbKeys = FakeDbKeys()
-    val automaticCalls = mutableListOf<Boolean>()
+    var scheduleCalls = 0
+        private set
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
 
     val status = BackupStatusReader(preferences, passwordStore::exists)
@@ -99,7 +100,7 @@ class BackupFeatureWorld(
             preferences = preferences,
             status = status,
             runner = runner,
-            scheduler = { automaticCalls += it },
+            ensureScheduled = { scheduleCalls++ },
             changePassword = changePassword,
             auditDao = { db.auditDao() },
             folders = folders,

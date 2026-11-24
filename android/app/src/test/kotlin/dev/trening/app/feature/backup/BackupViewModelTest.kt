@@ -243,11 +243,14 @@ class BackupViewModelTest {
     }
 
     @Test
-    fun `prekidac automatskog backupa menja podesavanje i raspored`() {
+    fun `prekidac automatskog backupa cuva podesavanje i obnavlja raspored`() {
         model.setAutomatic(false)
+        assertEquals(1, world.scheduleCalls)
+        assertFalse(runBlocking { world.preferences.backupAutoEnabled.first() })
+
         model.setAutomatic(true)
 
-        assertEquals(listOf(false, true), world.automaticCalls)
+        assertEquals(2, world.scheduleCalls)
         assertTrue(runBlocking { world.preferences.backupAutoEnabled.first() })
     }
 

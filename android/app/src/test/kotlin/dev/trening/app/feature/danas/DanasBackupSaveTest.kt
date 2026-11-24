@@ -70,8 +70,28 @@ class DanasBackupSaveTest {
     }
 
     @Test
+    fun `otvaranje pickera trosi zahtev i ponovni pozivi ga ne vracaju`() {
+        model.saveBackup()
+        awaitSave { it is DanasBackupSave.Choosing }
+        val choosing = model.backupSave.value
+        model.saveBackup()
+        assertTrue(choosing === model.backupSave.value)
+
+        model.backupPickerLaunched()
+        assertEquals(DanasBackupSave.Picking, model.backupSave.value)
+
+        model.backupPickerLaunched()
+        model.saveBackup()
+        assertEquals(DanasBackupSave.Picking, model.backupSave.value)
+    }
+
+    @Test
     fun `izabran dokument prima backup i kartica se vraca u mirovanje`() {
         val document = world.storage.add("trening-backup-20261116-0900.tgbak")
+        model.saveBackup()
+        awaitSave { it is DanasBackupSave.Choosing }
+        model.backupPickerLaunched()
+        assertEquals(DanasBackupSave.Picking, model.backupSave.value)
 
         model.backupDocumentPicked(document)
 
@@ -98,6 +118,8 @@ class DanasBackupSaveTest {
     fun `odustajanje od pickera ne izvozi`() {
         model.saveBackup()
         awaitSave { it is DanasBackupSave.Choosing }
+        model.backupPickerLaunched()
+        assertEquals(DanasBackupSave.Picking, model.backupSave.value)
 
         model.backupDocumentPicked(null)
 

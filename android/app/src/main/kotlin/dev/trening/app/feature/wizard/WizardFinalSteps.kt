@@ -152,7 +152,7 @@ internal fun WizardBackupStep(
                 preferences = dependencies.preferences,
                 status = dependencies.status,
                 runner = dependencies.runner,
-                scheduler = dependencies.scheduler::setAutomaticEnabled,
+                ensureScheduled = dependencies.scheduler::ensureWeekly,
                 changePassword = dependencies.changeBackupPassword,
                 auditDao = { dependencies.session.auditDao },
                 folders = dependencies.folderAccess,

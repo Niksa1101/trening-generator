@@ -86,7 +86,7 @@ class BackupSchedulerTest {
 
     @Test
     fun `nedeljni posao je jedinstven, 7 dana sa 1 danom fleksa, bez mreznog uslova`() {
-        scheduler.setAutomaticEnabled(true)
+        scheduler.ensureWeekly()
 
         val info = infos(BackupScheduler.WEEKLY_WORK).single()
         assertEquals("backup-weekly", BackupScheduler.WEEKLY_WORK)
@@ -99,15 +99,16 @@ class BackupSchedulerTest {
     }
 
     @Test
-    fun `ponovno ukljucivanje zadrzava postojeci posao (KEEP), iskljucivanje ga otkazuje`() {
-        scheduler.setAutomaticEnabled(true)
+    fun `iskljucivanje automatike zadrzava isti nedeljni posao (KEEP)`() {
+        scheduler.ensureWeekly()
         val first = infos(BackupScheduler.WEEKLY_WORK).single().id
 
-        scheduler.setAutomaticEnabled(true)
-        assertEquals(first, infos(BackupScheduler.WEEKLY_WORK).single().id)
+        runBlocking { preferences.setBackupAutoEnabled(false) }
+        scheduler.ensureWeekly()
 
-        scheduler.setAutomaticEnabled(false)
-        assertEquals(WorkInfo.State.CANCELLED, infos(BackupScheduler.WEEKLY_WORK).single().state)
+        val info = infos(BackupScheduler.WEEKLY_WORK).single()
+        assertEquals(first, info.id)
+        assertEquals(WorkInfo.State.ENQUEUED, info.state)
     }
 
     @Test
@@ -150,14 +151,15 @@ class BackupSchedulerTest {
     }
 
     @Test
-    fun `iskljucena automatika ne zakazuje nista`() {
+    fun `otkljucavanje sa iskljucenom automatikom zakazuje nedeljni posao bez izvoza`() {
         configure(due = true)
         runBlocking { preferences.setBackupAutoEnabled(false) }
 
         runBlocking { scheduler.onUnlocked() }
 
         assertTrue(ran.isEmpty())
-        assertTrue(infos(BackupScheduler.WEEKLY_WORK).isEmpty())
+        assertTrue(infos(BackupScheduler.UNLOCK_WORK).isEmpty())
+        assertEquals(WorkInfo.State.ENQUEUED, infos(BackupScheduler.WEEKLY_WORK).single().state)
     }
 
     @Test
@@ -172,7 +174,7 @@ class BackupSchedulerTest {
     @Test
     fun `cancelAll otkazuje nedeljni i jednokratan posao`() {
         configure(due = true)
-        scheduler.setAutomaticEnabled(true)
+        scheduler.ensureWeekly()
         runBlocking { scheduler.onUnlocked() }
 
         scheduler.cancelAll()

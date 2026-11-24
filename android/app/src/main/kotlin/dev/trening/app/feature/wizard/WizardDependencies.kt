@@ -24,6 +24,6 @@ class WizardDependencies(
     internal suspend fun enableFolderBackup() {
         app.preferences.setBackupMode(BackupMode.FOLDER)
         app.preferences.setBackupAutoEnabled(true)
-        app.backupScheduler.setAutomaticEnabled(true)
+        app.backupScheduler.ensureWeekly()
     }
 }

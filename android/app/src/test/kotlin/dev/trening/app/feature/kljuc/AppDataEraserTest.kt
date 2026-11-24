@@ -1,5 +1,11 @@
 package dev.trening.app.feature.kljuc
 
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.content.UriPermission
+import android.net.Uri
+import androidx.test.core.app.ApplicationProvider
 import dev.trening.data.security.LocalDataWipe
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -13,6 +19,12 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadow.api.Shadow
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.io.File
 
 /** Brisanje svih podataka (T070, DB 7.3): redosled koraka i otpornost na neuspeh jednog koraka. */
@@ -104,6 +116,25 @@ class AppDataEraserTest {
         }
 
     @Test
+    @Config(shadows = [FailingReleaseResolver::class])
+    fun `neuspeh SAF oslobađanja ne preskace sledecu dozvolu`() {
+        val resolver = ApplicationProvider.getApplicationContext<Context>().contentResolver
+        val first = Uri.parse("content://backup/first")
+        val second = Uri.parse("content://backup/second")
+        val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        val write = Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val shadow = Shadow.extract<FailingReleaseResolver>(resolver)
+        shadow.grant(first, read)
+        shadow.grant(second, write)
+        shadow.rejected = first
+
+        releaseAllUriPermissions(resolver)
+
+        assertEquals(listOf(first to read, second to write), shadow.releaseAttempts)
+        assertEquals(listOf(first), resolver.persistedUriPermissions.map { it.uri })
+    }
+
+    @Test
     fun `neobrisan kljuc se prijavljuje, a ostalo se brise`() =
         runTest {
             val outcome = eraser(deleter = { it.name != "backup_pw.bin" && it.delete() }).erase()
@@ -113,4 +144,37 @@ class AppDataEraserTest {
             assertTrue("saf" in events)
             assertTrue("aliases" in events)
         }
+}
+
+@Implements(ContentResolver::class)
+class FailingReleaseResolver {
+    var rejected: Uri? = null
+    val releaseAttempts = mutableListOf<Pair<Uri, Int>>()
+    private val permissions = mutableMapOf<Uri, UriPermission>()
+
+    fun grant(
+        uri: Uri,
+        flags: Int,
+    ) {
+        permissions[uri] =
+            ReflectionHelpers.callConstructor(
+                UriPermission::class.java,
+                ClassParameter.from(Uri::class.java, uri),
+                ClassParameter.from(Int::class.java, flags),
+                ClassParameter.from(Long::class.java, 0L),
+            )
+    }
+
+    @Implementation
+    fun getPersistedUriPermissions(): List<UriPermission> = permissions.values.toList()
+
+    @Implementation
+    fun releasePersistableUriPermission(
+        uri: Uri,
+        modeFlags: Int,
+    ) {
+        releaseAttempts += uri to modeFlags
+        if (uri == rejected) throw SecurityException("Test release failure")
+        permissions.remove(uri)
+    }
 }

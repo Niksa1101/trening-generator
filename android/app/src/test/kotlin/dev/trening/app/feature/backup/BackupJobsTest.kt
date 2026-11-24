@@ -273,6 +273,19 @@ class BackupJobsTest {
     }
 
     @Test
+    fun `nedeljni posao upozorava posle 15 dana i kad je automatski izvoz iskljucen`() {
+        lastSuccessDaysAgo(15)
+        runBlocking { preferences.setBackupAutoEnabled(false) }
+        val lastAttempt = runBlocking { preferences.lastBackupAttempt.first() }
+
+        run(BackupRun.WEEKLY)
+
+        assertTrue(storage.files.isEmpty())
+        assertEquals(lastAttempt, runBlocking { preferences.lastBackupAttempt.first() })
+        assertEquals(listOf("overdue:false"), alerts.events)
+    }
+
+    @Test
     fun `neuspeh zakazanog izvoza javlja razlog, a stari backup javlja i upozorenje`() {
         storage.listFailure = FileNotFoundException("folder nestao")
         lastSuccessDaysAgo(20)

@@ -1,5 +1,6 @@
 package dev.trening.app.feature.backup
 
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -25,6 +26,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -32,6 +34,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -61,7 +64,7 @@ class BackupScreenTest {
         world.close()
     }
 
-    private fun show() {
+    private fun show(model: BackupViewModel = world.viewModel()) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), world.clock)
         val dependencies = BackupDependencies(app, SessionContainer(world.db), world.folders)
         compose.showAtFontScale2 {
@@ -70,7 +73,7 @@ class BackupScreenTest {
                 title = "Backup",
                 onOpenRestore = { restoreOpened = true },
                 authenticator = world.confirm,
-                model = world.viewModel(),
+                model = model,
             )
         }
         compose.awaitText("Status")
@@ -186,12 +189,31 @@ class BackupScreenTest {
     }
 
     @Test
+    fun `napravi backup sada trosi zahtev pri otvaranju pickera za novi fajl`() {
+        world.passwordStore.set(password)
+        runBlocking { world.preferences.setBackupMode(BackupMode.FILE_BY_FILE) }
+        val model = world.viewModel()
+        show(model)
+
+        tap(BACKUP_NOW_TAG)
+
+        var started: Intent? = null
+        compose.waitUntil(5_000) {
+            started = shadowOf(compose.activity).nextStartedActivityForResult?.intent
+            started != null
+        }
+        assertEquals(Intent.ACTION_CREATE_DOCUMENT, requireNotNull(started).action)
+        compose.waitForIdle()
+        assertNull(model.state.value.documentRequest)
+    }
+
+    @Test
     fun `automatski nedeljni backup je prekidac sa tekstom i javlja raspored`() {
         show()
 
         tap(BACKUP_AUTO_TAG)
 
-        compose.waitUntil(5_000) { world.automaticCalls == listOf(false) }
+        compose.waitUntil(5_000) { world.scheduleCalls == 1 }
         assertFalse(runBlocking { world.preferences.backupAutoEnabled.first() })
         assertTrue(hasNode("Automatski nedeljni backup"))
     }

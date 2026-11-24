@@ -504,7 +504,7 @@ Jedan korisnik, jedan telefon. Štiti se od: krađe/gubitka telefona, izvlačenj
 - Backup lozinka (`trening.backup.kek.v1`) ne traži potvrdu po upotrebi, jer se koristi samo unutar otvorene sesije, a izvoz ne sme ponovo da traži biometriju.
 
 ### 7.5 Raspored i status (WorkManager)
-- `PeriodicWorkRequest` 7 dana (flex 1 dan), unique `backup-weekly`, `KEEP`; ograničenja `setRequiresBatteryNotLow(true)`, `setRequiresStorageNotLow(true)`; bez mrežnog ograničenja. Uključuje se i isključuje u Podešavanjima.
+- `PeriodicWorkRequest` 7 dana (flex 1 dan), unique `backup-weekly`, `KEEP`; ograničenja `setRequiresBatteryNotLow(true)`, `setRequiresStorageNotLow(true)`; bez mrežnog ograničenja. Podešavanja uključuju i isključuju automatski izvoz. Posao ostaje zbog upozorenja i retencije (D206).
 - Ručno dugme "Napravi backup sada" (radi odmah, u otvorenoj sesiji).
 - Status poslednjeg uspešnog backupa (vreme, ime fajla) i poslednjeg pokušaja (ishod, razlog) se čuva u DataStore-u (ne-osetljivo) i uvek je vidljiv u Podešavanjima (PRD F12.5).
 - **Neuspeh** (folder nedostupan, dozvola opozvana, nema mesta, verifikacija pala) → baner na "Danas" sa razlogom i dugmetom za popravku + notifikacija kanala `reminders` (bez zdravstvenih podataka).

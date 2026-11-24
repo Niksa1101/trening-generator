@@ -88,7 +88,7 @@ internal fun BackupScreen(
                 preferences = dependencies.preferences,
                 status = dependencies.status,
                 runner = dependencies.runner,
-                scheduler = { enabled -> dependencies.scheduler.setAutomaticEnabled(enabled) },
+                ensureScheduled = dependencies.scheduler::ensureWeekly,
                 changePassword = dependencies.changeBackupPassword,
                 auditDao = { dependencies.session.auditDao },
                 folders = dependencies.folderAccess,
@@ -101,7 +101,10 @@ internal fun BackupScreen(
     val pickFolder = rememberBackupFolderPicker { uri -> model.folderPicked(uri?.toString()) }
     val pickDocument = rememberBackupDocumentPicker { uri -> model.documentPicked(uri?.toString()) }
     state.documentRequest?.let { request ->
-        LaunchedEffect(request) { pickDocument(request) }
+        LaunchedEffect(request) {
+            model.documentRequestHandled()
+            pickDocument(request)
+        }
     }
     var editingPassword by remember { mutableStateOf(false) }
     LaunchedEffect(state.notice) {

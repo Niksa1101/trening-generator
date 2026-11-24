@@ -26,7 +26,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         intent = withoutDeepLink(intent)
         val app = (application as TreningApp).container
-        takeBackupAction(intent, app)
+        if (savedInstanceState == null) takeBackupAction(intent, app)
         if (BuildConfig.SECURE_SCREENS) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             setRecentsScreenshotEnabled(false)
@@ -73,6 +73,7 @@ class MainActivity : FragmentActivity() {
         intent: Intent,
         app: AppContainer,
     ) {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         if (intent.action == ACTION_SAVE_BACKUP) app.backupSaveRequests.request()
     }
 

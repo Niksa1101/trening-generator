@@ -1,5 +1,7 @@
 package dev.trening.app.feature.kljuc
 
+import android.content.ContentResolver
+import android.content.Intent
 import dev.trening.app.log.Logx
 import dev.trening.data.security.LocalDataWipe
 import kotlinx.coroutines.CancellationException
@@ -67,12 +69,23 @@ class AppDataEraser(
             block()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
-            Logx.w(TAG, "erase_step_failed:$step", e)
+        } catch (_: Exception) {
+            Logx.w(TAG, "erase_step_failed:$step")
         }
     }
+}
 
-    private companion object {
-        const val TAG = "Erase"
+internal fun releaseAllUriPermissions(resolver: ContentResolver) {
+    resolver.persistedUriPermissions.forEach { permission ->
+        var flags = 0
+        if (permission.isReadPermission) flags = flags or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        if (permission.isWritePermission) flags = flags or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        try {
+            resolver.releasePersistableUriPermission(permission.uri, flags)
+        } catch (_: SecurityException) {
+            Logx.w(TAG, "erase_step_failed:release_uri_permissions")
+        }
     }
 }
+
+private const val TAG = "Erase"

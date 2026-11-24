@@ -28,12 +28,17 @@ internal sealed interface DanasContent {
 
 /** Čuvanje nedeljnog backupa u režimu "fajl po fajl" sa kartice na "Danas" (T069). */
 internal sealed interface DanasBackupSave {
+    val isBusy: Boolean get() = this is Choosing || this is Picking || this is Saving
+
     data object Idle : DanasBackupSave
 
     /** Ekran treba da otvori picker (jednom); posle toga [DanasViewModel.backupDocumentPicked]. */
     data class Choosing(
         val request: BackupDocumentRequest,
     ) : DanasBackupSave
+
+    /** Picker je otvoren i čeka se rezultat. */
+    data object Picking : DanasBackupSave
 
     data object Saving : DanasBackupSave
 
@@ -58,6 +63,7 @@ internal class DanasViewModel(
     val backupSave: StateFlow<DanasBackupSave> = mutableBackupSave.asStateFlow()
 
     private var job: Job? = null
+    private var backupRequestJob: Job? = null
 
     init {
         refresh()
@@ -83,10 +89,15 @@ internal class DanasViewModel(
     /** Dugme kartice "Sačuvaj backup": traži od ekrana picker sa datiranim imenom i poslednjom lokacijom. */
     fun saveBackup() {
         val documents = backupDocuments ?: return
-        if (mutableBackupSave.value is DanasBackupSave.Saving) return
-        viewModelScope.launch {
-            mutableBackupSave.value = DanasBackupSave.Choosing(documents.request())
-        }
+        if (mutableBackupSave.value.isBusy || backupRequestJob?.isActive == true) return
+        backupRequestJob =
+            viewModelScope.launch {
+                mutableBackupSave.value = DanasBackupSave.Choosing(documents.request())
+            }
+    }
+
+    fun backupPickerLaunched() {
+        if (mutableBackupSave.value is DanasBackupSave.Choosing) mutableBackupSave.value = DanasBackupSave.Picking
     }
 
     /** Rezultat pickera (`null` = odustajanje): upisuje backup u izabrani dokument i osvežava ekran. */

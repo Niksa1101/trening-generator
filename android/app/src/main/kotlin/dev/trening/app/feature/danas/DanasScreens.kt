@@ -95,7 +95,10 @@ internal fun DanasScreen(
     }
     val pickBackupDocument = rememberBackupDocumentPicker { uri -> viewModel.backupDocumentPicked(uri?.toString()) }
     (backupSave as? DanasBackupSave.Choosing)?.let { choosing ->
-        LaunchedEffect(choosing) { pickBackupDocument(choosing.request) }
+        LaunchedEffect(choosing) {
+            viewModel.backupPickerLaunched()
+            pickBackupDocument(choosing.request)
+        }
     }
     var sheetPlanVersion by remember { mutableStateOf<Long?>(null) }
     val revision = remember(dependencies) { RevisionDependencies(dependencies.app, dependencies.session) }
@@ -305,7 +308,7 @@ private fun BackupDueCard(
     save: DanasBackupSave,
     onSave: () -> Unit,
 ) {
-    val saving = save is DanasBackupSave.Saving || save is DanasBackupSave.Choosing
+    val saving = save.isBusy
     TgCard(modifier = Modifier.testTag(DANAS_BACKUP_CARD_TAG)) {
         Text(
             text = BackupText.FILE_DUE_TITLE,

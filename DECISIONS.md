@@ -2197,3 +2197,17 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - **Danas:** `TodayView.readiness` (ocena današnje provere) prikazuje kartica "Provera spremnosti" sa ulazom u pregled i izmenu (`CheckIn` otvara rezultat kad provera postoji); izmene dana i razlog ostaju u kartici "Današnja promena".
 - **Razlog:** Jedna transakcija sa čistim engine-om je reproducibilna (ista ulaza daju isti snapshot) i otporna na dupli tap i ubijen proces; prag bola i bezbednost ostaju u engine-u, a ekran samo prikazuje ishod rečima.
 - **Fajlovi:** `android/engine/.../readiness/DayReduction.kt` (+ `ReduceByUserTest`), `android/data/.../repo/{CheckInRepository,CheckInModels,SessionSnapshotWriter}.kt`, `SessionDao` (check-in upiti), `TodayState`/`TodayReader` (`readiness`), `android/app/.../domain/checkin/CheckInUseCases.kt`, `feature/checkin/*`, `feature/danas/{DanasScreens,TodayLoader,DanasDependencies}.kt`, `feature/trening/TreningScreens.kt` (crveni baner), `strings_checkin.xml`, `strings_danas.xml`, testovi `CheckInRepositoryTest`, `CheckInScreenTest`, `DanasReadinessCardTest`, `AppNavigationTest`.
+
+## D206-backup: nedeljni posao ostaje kad je automatski izvoz isključen (T094)
+
+- **Kontekst:** Isključivanje automatskog izvoza otkazivalo je posao `backup-weekly`, koji šalje upozorenje posle 14 dana bez uspešnog backupa (PRD F12.5, AT34).
+- **Odluka:** Nedeljni posao se zakazuje uz `KEEP` pri otključavanju i promeni podešavanja. Prekidač menja `backup_auto_enabled`, a posao i dalje proverava kašnjenje i obavlja retenciju kada je na redu. Kartica za režim „fajl po fajl” prikazuje se prema postojećem pravilu koje uključuje `backup_auto_enabled`.
+- **Razlog:** Upozorenje o zastarelom backupu i održavanje baze potrebni su bez obzira na izbor korisnika o automatskom izvozu.
+- **Fajlovi:** `BackupScheduler.kt`, `BackupViewModel.kt`, `BackupScreens.kt`, `WizardDependencies.kt`, `WizardFinalSteps.kt`, `TECH.md` §7.5.
+
+## D207-android: FragmentActivity i Activity Result API (T094)
+
+- **Kontekst:** `androidx.biometric:biometric:1.1.0` povlači Fragment 1.2.5. Njegov `FragmentActivity` odbija kodove zahteva veće od 16 bita, pa Compose SAF picker i zahtev za dozvolu za obaveštenja padaju u `MainActivity`.
+- **Odluka:** `:app` eksplicitno zavisi od stabilnog `androidx.fragment:fragment:1.6.2`. I dalje koristi `FragmentActivity` za biometriju i Activity Result API za sistemske dijaloge.
+- **Razlog:** Noviji Fragment podržava Activity Result API bez provere koja je obarala pokretanje pickera.
+- **Fajlovi:** `android/gradle/libs.versions.toml`, `android/app/build.gradle.kts`, `MainActivityBackupActionTest.kt`.
