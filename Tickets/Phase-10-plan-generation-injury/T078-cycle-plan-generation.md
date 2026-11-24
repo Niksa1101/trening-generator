@@ -1,7 +1,7 @@
 # T078 — Cycle plan generation (baseline)
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T028, T051, T059, T074
@@ -27,4 +27,4 @@ Generation runs off the main thread (`Dispatchers.Default`).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-24, branch ticket/T078-cycle-plan-generation

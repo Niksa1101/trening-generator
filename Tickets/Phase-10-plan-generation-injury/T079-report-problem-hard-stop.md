@@ -1,7 +1,7 @@
 # T079 — Report problem & hard stop flow
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T038, T054, T059, T074
@@ -37,4 +37,4 @@ Everything works offline and is idempotent (repeat tap, process death).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-24, branch ticket/T079-report-problem
