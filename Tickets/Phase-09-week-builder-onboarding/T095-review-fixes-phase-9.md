@@ -1,7 +1,7 @@
 # T095 — Review fixes for phase 9 (T073–T076)
 
 **Phase:** 09 — Week builder & onboarding
-**Status:** todo
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T073, T074, T075, T076
@@ -55,3 +55,7 @@ Fix: run the resumed days through `validatePlan` with the anchor's `safety`. Ass
 - [ ] E: cancelling the ViewModel scope right after `save()` still leaves the saved values in the database (test).
 - [ ] `./gradlew preCommit` passes; Kover stays ≥ 90% overall and per package.
 - [ ] Definition of done (README §4).
+
+## Completion notes
+
+Claimed 2026-11-24, branch ticket/T095-review-fixes-phase-9
