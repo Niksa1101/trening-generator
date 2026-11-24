@@ -25,7 +25,6 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
 import dev.trening.app.domain.IdempotencyKeys
-import dev.trening.app.ui.PlaceholderScreen
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
@@ -184,24 +183,5 @@ internal fun MessageAlert(message: CheckInMessage?) {
             ),
         variant = TgAlertVariant.Warning,
         modifier = Modifier.testTag(CHECKIN_MESSAGE_TAG),
-    )
-}
-
-/** Placeholder za `PostWorkout` (T016); T076 ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun PostWorkoutScreen(
-    route: PostWorkout,
-    dependencies: CheckInDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "PostWorkout",
-        title = title,
-        modifier = modifier,
-        details = "dayDate: ${route.dayDate}",
-        onBack = onBack,
     )
 }

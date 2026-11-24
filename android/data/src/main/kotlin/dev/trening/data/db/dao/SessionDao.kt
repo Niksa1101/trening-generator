@@ -312,4 +312,36 @@ interface SessionDao {
         date: LocalDate,
         keepIds: List<Long>,
     ): Int
+
+    // --- unos posle treninga (T076, PRD F16.1) ---
+
+    /** Bol upisan posle treninga (`posle`) za dan treninga, po regiji. */
+    @Query(
+        "SELECT * FROM pain_log WHERE moment = 'posle' AND reference_date = :date ORDER BY region, location, side",
+    )
+    suspend fun postTrainingPainOn(date: LocalDate): List<PainLogEntity>
+
+    /** Uklanja unos bola posle treninga koji u ispravljenom odgovoru više ne postoji. */
+    @Query("DELETE FROM pain_log WHERE reference_date = :date AND moment = 'posle' AND id NOT IN (:keepIds)")
+    suspend fun deletePostTrainingPainExcept(
+        date: LocalDate,
+        keepIds: List<Long>,
+    ): Int
+
+    /**
+     * Upis session RPE i trajanja na završenu sesiju (`completed`/`partial`); `status` se ne menja. Vraća 0 kad
+     * sesija nije završena ili je `version` zastareo.
+     */
+    @Query(
+        "UPDATE session SET session_rpe = :rpe, duration_min = :durationMin, updated_at = :now, " +
+            "version = version + 1 WHERE id = :id AND version = :expectedVersion " +
+            "AND status IN ('completed','partial')",
+    )
+    suspend fun savePostWorkout(
+        id: Long,
+        expectedVersion: Int,
+        rpe: Int,
+        durationMin: Int?,
+        now: Instant,
+    ): Int
 }

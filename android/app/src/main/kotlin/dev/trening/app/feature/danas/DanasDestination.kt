@@ -85,7 +85,10 @@ private fun proposal(
     view: TodayView,
 ): DanasDestination =
     when (kind) {
-        PROPOSAL_PHASE_DECISION, PROPOSAL_RECOVERY_PHASE -> route(Lakat)
+        PROPOSAL_PHASE_DECISION -> route(Lakat)
+        // Predlog faze oporavka dolazi uz reviziju plana (reaktivni deload, T076): list "Potvrdi promenu".
+        PROPOSAL_RECOVERY_PHASE ->
+            view.openPlanVersionId?.let { DanasDestination.Revision(it) } ?: route(Lakat)
         PROPOSAL_PLAN_VERSION ->
             view.openPlanVersionId?.let { DanasDestination.Revision(it) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
         else -> DanasDestination.Tab(TopLevelTab.PLAN)

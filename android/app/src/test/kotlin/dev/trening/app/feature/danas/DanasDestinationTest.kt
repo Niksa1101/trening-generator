@@ -44,7 +44,7 @@ class DanasDestinationTest {
     ) = actionDestination(NextAction(kind, args), view)
 
     @Test
-    fun `predlozi faze lakta i oporavka vode na Lakat, predlog plana na list, ostali na Plan`() {
+    fun `predlozi faze lakta vode na Lakat, oporavak i predlog plana na list, ostali na Plan`() {
         fun proposal(
             kind: String,
             view: TodayView = view(),
@@ -54,6 +54,8 @@ class DanasDestinationTest {
         assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal("plan_version"))
         assertEquals(DanasDestination.Route(Lakat), proposal("phase_decision"))
         assertEquals(DanasDestination.Route(Lakat), proposal("recovery_phase"))
+        // reaktivni deload (T076) je faza oporavka uz reviziju plana: list "Potvrdi promenu"
+        assertEquals(DanasDestination.Revision(9), proposal("recovery_phase", view(openPlanVersionId = 9)))
         listOf("training_max_revision", "accessory_progress", "macrocycle_revision").forEach {
             assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal(it))
         }

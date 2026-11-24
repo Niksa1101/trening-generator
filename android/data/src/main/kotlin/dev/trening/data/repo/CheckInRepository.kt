@@ -181,6 +181,22 @@ class CheckInRepository(
     /** Stanje današnje provere za prikaz (ili `null` kad je nema). */
     suspend fun result(date: LocalDate): CheckInResult? = db.withTransaction { readResult(date) }
 
+    /** Pitanja o bolu za dan [date]: isti skup kao u check-in-u; koristi ga i unos posle treninga (T076). */
+    suspend fun painSpecs(date: LocalDate): List<PainSpec> = setup(date).pain
+
+    /**
+     * Check-in-ovi poslednjih dana zaključno sa [date], za lični trend (T076 trend umora). Isto što i u proveri
+     * spremnosti, samo uključuje i današnji dan.
+     */
+    internal suspend fun recentCheckIns(date: LocalDate): List<CheckIn> =
+        db.withTransaction {
+            val from = date.minusDays(HISTORY_DAYS)
+            val pain = sessions.preTrainingPainBetween(from, date).groupBy { it.referenceDate }
+            sessions.readinessBetween(from, date).map { log ->
+                answersOf(log, pain[log.localDate].orEmpty()).toEngine(log.localDate)
+            }
+        }
+
     // region upis
 
     private suspend fun apply(

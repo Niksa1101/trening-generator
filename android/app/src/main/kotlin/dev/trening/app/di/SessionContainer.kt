@@ -2,6 +2,7 @@ package dev.trening.app.di
 
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import dev.trening.app.format.ReactiveDeloadText
 import dev.trening.data.backup.BackupDatabaseReader
 import dev.trening.data.db.RecordSet
 import dev.trening.data.db.TreningDatabase
@@ -22,7 +23,9 @@ import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
+import dev.trening.data.repo.PostWorkoutRepository
 import dev.trening.data.repo.ProgressReader
+import dev.trening.data.repo.ReactiveDeloadRepository
 import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
@@ -128,6 +131,15 @@ class SessionContainer(
 
     /** Dnevni check-in i session snapshot (T071, DB 5.2). */
     val checkInRepository: CheckInRepository get() = CheckInRepository(requireDatabase())
+
+    /** Unos posle treninga i trend reaktivnog deloada (T076, PRD F16.1, F16.3). */
+    val postWorkoutRepository: PostWorkoutRepository get() {
+        val database = requireDatabase()
+        val checkIns = CheckInRepository(database)
+        val reactive =
+            ReactiveDeloadRepository(database, PlanRevisionRepository(database), checkIns, ReactiveDeloadText)
+        return PostWorkoutRepository(database, checkIns, reactive)
+    }
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

@@ -28,6 +28,7 @@ import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.feature.backup.Restore
 import dev.trening.app.feature.checkin.CHECKIN_SCREEN_TAG
 import dev.trening.app.feature.checkin.CheckIn
+import dev.trening.app.feature.checkin.POSTWORKOUT_SCREEN_TAG
 import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.danas.Danas
@@ -172,6 +173,7 @@ class AppNavigationTest {
             "Wizard" -> WIZARD_SCREEN_TAG
             "Danas" -> DANAS_SCREEN_TAG
             "CheckIn" -> CHECKIN_SCREEN_TAG
+            "PostWorkout" -> POSTWORKOUT_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG
             else -> placeholderTag(name)
         }
@@ -218,7 +220,7 @@ class AppNavigationTest {
         assertEquals(true, bottomBarShown())
         navigate(Trening(day))
         navigate(PostWorkout(day))
-        composeRule.onNodeWithTag(placeholderTag("PostWorkout")).assertExists()
+        composeRule.onNodeWithTag(POSTWORKOUT_SCREEN_TAG).assertExists()
         assertFalse(bottomBarShown())
     }
 

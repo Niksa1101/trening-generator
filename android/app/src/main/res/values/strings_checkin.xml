@@ -124,4 +124,64 @@
     <string name="checkin_reduce">Smanji dodatno</string>
     <string name="checkin_edit">Izmeni odgovore</string>
     <string name="checkin_done">U redu</string>
+
+    <!-- PostWorkout (T076): kratak unos posle treninga -->
+    <string name="postworkout_intro">Nekoliko tapova, oko pola minuta. Odgovori ostaju samo na tvom telefonu.</string>
+    <string name="postworkout_loading">Učitavam…</string>
+    <string name="postworkout_error_title">Unos se nije učitao</string>
+    <string name="postworkout_error_body">Podaci trenutno nisu dostupni. Pokušaj ponovo.</string>
+    <string name="postworkout_save">Sačuvaj</string>
+    <string name="postworkout_saving">Čuvam…</string>
+    <string name="postworkout_message_failed">Čuvanje nije uspelo. Pokušaj ponovo.</string>
+    <string name="postworkout_missing">Još nedostaje: %1$s.</string>
+    <string name="postworkout_missing_rpe">napor treninga</string>
+    <string name="postworkout_missing_skip">razlog za nezabeležene serije</string>
+    <string name="postworkout_missing_pain">bol u regijama zbog povrede</string>
+
+    <string name="postworkout_section_effort">Napor</string>
+    <string name="postworkout_rpe_question">Koliko ti je trening bio težak?</string>
+    <string name="postworkout_rpe_low">Lako</string>
+    <string name="postworkout_rpe_high">Maksimalno</string>
+
+    <string name="postworkout_section_duration">Trajanje</string>
+    <string name="postworkout_duration_label">Minuta</string>
+    <string name="postworkout_duration_hint">Nije obavezno. Ako ništa ne promeniš, važi vreme sa ekrana Trening.</string>
+
+    <string name="postworkout_section_rir">Koliko si imao u rezervi?</string>
+    <string name="postworkout_rir_intro">Za poslednju radnu seriju svake glavne vežbe: koliko ponavljanja si još mogao da uradiš. Nije obavezno.</string>
+    <string name="postworkout_rir_question">%1$s: u rezervi</string>
+    <string name="postworkout_rir_low">0, do otkaza</string>
+    <string name="postworkout_rir_high">5 ili više</string>
+
+    <string name="postworkout_section_emom">EMOM intervali</string>
+    <string name="postworkout_emom_question">Jesi li sve intervale završio bez gubitka tehnike?</string>
+    <string name="postworkout_emom_yes">Da, tehnika je ostala čista</string>
+    <string name="postworkout_emom_no">Ne, tehnika je popustila</string>
+
+    <string name="postworkout_section_pain">Bol posle treninga</string>
+    <string name="postworkout_pain_switch">Boli me posle treninga</string>
+    <string name="postworkout_pain_switch_desc">Uključi samo ako te nešto boli ili ti je nelagodno.</string>
+    <string name="postworkout_pain_required">Zbog aktivne povrede odgovori za: %1$s.</string>
+    <string name="postworkout_pain_none">Nigde me ne boli</string>
+    <string name="postworkout_side_title">Koji lakat boli?</string>
+    <string name="postworkout_side_left">Levi lakat</string>
+    <string name="postworkout_side_right">Desni lakat</string>
+    <string name="postworkout_side_both">Oba lakta</string>
+
+    <string name="postworkout_section_skipped">Nezabeležene serije</string>
+    <string name="postworkout_skipped_body">Serija bez odgovora (nije urađeno ni preskočeno): %1$d. Izaberi razlog.</string>
+    <string name="postworkout_skip_time">Nije bilo vremena</string>
+    <string name="postworkout_skip_equipment">Nedostajala je oprema</string>
+    <string name="postworkout_skip_fatigue">Umor</string>
+    <string name="postworkout_skip_pain">Bol</string>
+    <string name="postworkout_skip_other">Drugi razlog</string>
+
+    <string name="postworkout_saved_title">Sačuvano</string>
+    <string name="postworkout_saved_body">Hvala. Unos je na telefonu i ulazi u praćenje napretka.</string>
+    <string name="postworkout_proposal_title">Predlog je spreman</string>
+    <string name="postworkout_proposal_deload">Poslednji treninzi su ti teško pali. Predlažemo lakšu nedelju. Potvrdi ili odbij na ekranu Danas, ništa se ne menja dok ne potvrdiš.</string>
+    <string name="postworkout_proposal_pause">Poslednji treninzi su ti teško pali. Predlažemo nedelju pauze. Potvrdi ili odbij na ekranu Danas, ništa se ne menja dok ne potvrdiš.</string>
+    <string name="postworkout_done">U redu</string>
+    <string name="postworkout_not_finished_title">Trening još nije završen</string>
+    <string name="postworkout_not_finished_body">Završi trening na ekranu Trening, pa se vrati ovde.</string>
 </resources>
