@@ -241,7 +241,8 @@ object MacrocycleConstraints {
             enumCheck("training_max_revision", "reason", MacrocycleCodecs.tmReason.codes),
             enumCheck("training_max_revision", "source", CommonCodecs.changeSource.codes),
             enumCheck("training_max_revision", "derived_from_code", CommonCodecs.testCode.codes),
-            rangeCheck("training_max_revision", "factor_bp", 1, 10000),
+            // Izvedena baza sme biti veća od izvora (Zs = 1,1 × Z, Ps = 1,2 × P; Sistem 3), T078.
+            rangeCheck("training_max_revision", "factor_bp", 1, 20000),
             rangeCheck("training_max_revision", "conservative_factor_bp", 1, 10000),
             dateCheck("training_max_revision", "effective_from"),
             markerCheck("training_max_revision", "open_marker"),

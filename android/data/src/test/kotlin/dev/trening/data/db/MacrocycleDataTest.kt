@@ -514,7 +514,7 @@ class MacrocycleDataTest {
                 tests.insertTrainingMaxRevision(MacrocycleFixtures.trainingMax(rule, TestCode.S, 501))
             }
             expectAbort("chk_training_max_revision_factor_bp") {
-                tests.insertTrainingMaxRevision(MacrocycleFixtures.trainingMax(rule, TestCode.S).copy(factorBp = 10001))
+                tests.insertTrainingMaxRevision(MacrocycleFixtures.trainingMax(rule, TestCode.S).copy(factorBp = 20001))
             }
             assertEquals(listOf(TestCode.AZ, TestCode.Z), tests.openTrainingMaxProposals().map { it.baseCode })
             assertEquals(z, tests.openTrainingMaxProposal(TestCode.Z)?.id)

@@ -19,6 +19,7 @@ import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.repo.CheckInRepository
 import dev.trening.data.repo.CycleLifecycleRepository
+import dev.trening.data.repo.CyclePlanRepository
 import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
@@ -144,6 +145,9 @@ class SessionContainer(
 
     /** "Prijavi problem": hard stop, lakat režim i bezbednosna revizija (T079, DB 5.5). */
     val reportProblemRepository: ReportProblemRepository get() = ReportProblemRepository(requireDatabase())
+
+    /** Baseline plan ciklusa iz zaključane baterije (T078, DB 5.4). */
+    val cyclePlanRepository: CyclePlanRepository get() = CyclePlanRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

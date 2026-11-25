@@ -46,6 +46,29 @@ private val noFailureKinds =
     )
 
 /**
+ * Podrazumevana ogranicenja prelazne faze (PRD F18.1): planirani deload cilja sredinu konfigurisanog raspona,
+ * reaktivni i povredni 50%, taper 80% volumena; bez otkaza, EMOM interval najmanje 60 s, taper bez HIIT-a.
+ */
+fun defaultRecoveryLimits(
+    type: RecoveryPhaseType,
+    config: RuleConfig,
+): RecoveryLimits {
+    val fraction =
+        when (type) {
+            RecoveryPhaseType.TAPER -> 0.80
+            RecoveryPhaseType.REACTIVE_DELOAD, RecoveryPhaseType.INJURY_DELOAD -> 0.50
+            else ->
+                1.0 -
+                    (config.deload.plannedReductionMinFraction + config.deload.plannedReductionMaxFraction) / 2.0
+        }
+    return RecoveryLimits(
+        volumeFraction = fraction,
+        forbiddenKinds = noFailureKinds + if (type == RecoveryPhaseType.TAPER) setOf(BlockKind.HIIT) else emptySet(),
+        minEmomIntervalSec = 60,
+    )
+}
+
+/**
  * Korak 7 pipeline-a. Polazni nacrt je vec prosao injury/specialization; završni validator se poziva posle
  * ovog koraka. Ne objavljuje deload bez reprezentativne stvarno izvedene i tolerisane nedelje.
  */
@@ -84,24 +107,7 @@ fun shapeRecoveryWeek(
                 it.actual.weekIndex < draft.weekIndex && it.completed && it.tolerated && it.representative
             }.maxByOrNull { it.actual.weekIndex }
             ?: return RecoveryOutcome(null, phase, RecoveryDisposition.NEEDS_TOLERATED_WEEK)
-    val defaultFraction =
-        when (phase.type) {
-            RecoveryPhaseType.TAPER -> 0.80
-            RecoveryPhaseType.REACTIVE_DELOAD, RecoveryPhaseType.INJURY_DELOAD -> 0.50
-            else ->
-                1.0 -
-                    (config.deload.plannedReductionMinFraction + config.deload.plannedReductionMaxFraction) / 2.0
-        }
-    val limits =
-        stricter(
-            phase.limits,
-            RecoveryLimits(
-                volumeFraction = defaultFraction,
-                forbiddenKinds =
-                    noFailureKinds + if (phase.type == RecoveryPhaseType.TAPER) setOf(BlockKind.HIIT) else emptySet(),
-                minEmomIntervalSec = 60,
-            ),
-        )
+    val limits = stricter(phase.limits, defaultRecoveryLimits(phase.type, config))
     require(limits.volumeFraction != null && limits.volumeFraction in 0.0..1.0)
     val actualVolume =
         actual.actual.days

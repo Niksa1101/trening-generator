@@ -229,7 +229,8 @@ interface PlanDao {
         source: PlanDayWithBlocks? = null,
         trainingMaxRevisions: Map<TestCode, Long> = emptyMap(),
     ): Long {
-        val provenance = DayModifications.of(modifications, LocalDateIso.parse(day.date))
+        val layout = day.blocks.associate { block -> block.position to block.items.map { it.position }.toSet() }
+        val provenance = DayModifications.of(modifications, LocalDateIso.parse(day.date), layout)
         val dayId = insertPlanDay(day.toEntity(placement, dayRole, provenance.day))
         for (block in day.blocks) {
             val sourceBlock = source?.blocks?.firstOrNull { it.block.position == block.position }

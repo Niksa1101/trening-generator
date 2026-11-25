@@ -134,7 +134,8 @@ class BuildWeekTest {
                 .filter { it.baseCode == TestCode.Z }
         assertTrue(pulls.isNotEmpty())
         assertTrue(pulls.all { it.baseValue == 20 })
-        assertTrue(week.modifications.any { it.stage in setOf(PipelineStage.BUDGET, PipelineStage.PROGRESSION) })
+        // Bez izvedene nedelje nema merila napretka: doza je sablon iz TM-a (T078).
+        assertTrue(week.modifications.none { it.stage in setOf(PipelineStage.BUDGET, PipelineStage.PROGRESSION) })
         assertEquals(TrainingDayRole.PERFORMANCE, week.days.first().role)
         assertEquals(TrainingDayRole.VOLUME_HYPERTROPHY, week.days.first { it.date == firstTraining.plusDays(3) }.role)
         assertNotEquals(week.stamp.inputsHash, Engine.buildWeek(input, config, evaluation.plusDays(1)).stamp.inputsHash)

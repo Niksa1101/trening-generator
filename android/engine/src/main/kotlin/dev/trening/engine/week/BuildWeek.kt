@@ -94,8 +94,10 @@ fun buildWeek(
             val kind = recovery.phase?.let { phase -> phase.weekKind() } ?: recovery.week.weekKind
             recovery.week.copy(weekKind = kind, days = recovery.week.days.map { it.copy(weekKind = kind) })
         }
+    // Korak 8 meri napredak prema stvarno izvedenoj nedelji; baseline bez izvedene nedelje ostaje doza sablona
+    // iz training max-a (F3 PK), a bezbednost i dalje cuva zavrsni validator (T078).
     val budgeted =
-        if (overlays && !testing && recovery.week != null) {
+        if (overlays && !testing && recovery.week != null && (budgetHistory.isNotEmpty() || input.previousWeekMissed)) {
             val previous = budgetHistory.maxByOrNull { it.actual.weekIndex }
             val comparable =
                 budgetHistory
@@ -184,7 +186,15 @@ private fun baselineWeek(
     val captureReference =
         cycle.elbowMode &&
             listOfNotNull(caps.pullVolumeFactor, caps.pushVolumeFactor, caps.restFactor).any { it != 1.0 }
-    val request = LegacyWeekRequest(calendarIndex - 1, start, input.trainingMaxes, input.phaseHistory, captureReference)
+    val request =
+        LegacyWeekRequest(
+            index = calendarIndex - 1,
+            start = start,
+            trainingMaxes = input.trainingMaxes,
+            phaseHistory = input.phaseHistory,
+            captureReference = captureReference,
+            elbowDeload = input.elbowDeload,
+        )
     val output =
         generateLegacyWeek(cycle, request) { template, options ->
             val mapped =

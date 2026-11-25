@@ -266,6 +266,7 @@ internal data class LegacyWeekRequest(
     val trainingMaxes: Map<TestCode, Int>,
     val phaseHistory: List<PhaseHistoryEntry>,
     val captureReference: Boolean,
+    val elbowDeload: Boolean,
 )
 
 internal data class LegacyWeekSlice(
@@ -299,7 +300,7 @@ internal fun generateLegacyWeek(
         } else {
             null
         }
-    val (days, week) = calendarWeekDays(core, target, mapper, record)
+    val (days, week) = calendarWeekDays(core, target, mapper, record, request.elbowDeload)
     val phases =
         buildMap {
             for (day in days) {
@@ -331,8 +332,9 @@ private fun calendarWeekDays(
     week: CalendarWeek,
     mapper: ((TemplateWeek, MapWeekOptions) -> MappedWeek)? = null,
     recordReference: ((String, List<GeneratedBlock>) -> Unit)? = null,
+    elbowDeload: Boolean = false,
 ): Pair<List<GeneratedDay>, GeneratedWeek> {
-    if (week.weekKind != WeekKind.RETEST) return trainingWeekDays(core, week, mapper, recordReference)
+    if (week.weekKind != WeekKind.RETEST) return trainingWeekDays(core, week, mapper, recordReference, elbowDeload)
     val context = weekContext(core, week)
     val input = core.input
     val result =
@@ -376,9 +378,11 @@ private fun trainingWeekDays(
     cw: CalendarWeek,
     mapper: ((TemplateWeek, MapWeekOptions) -> MappedWeek)? = null,
     recordReference: ((String, List<GeneratedBlock>) -> Unit)? = null,
+    elbowDeload: Boolean = false,
 ): Pair<List<GeneratedDay>, GeneratedWeek> {
     val tw = checkNotNull(cw.templateWeek) { "Nedelja bez sablona" }
-    val wctx = weekContext(core, cw)
+    val policyWeek = if (elbowDeload) cw.copy(weekKind = WeekKind.LAKAT_DELOAD) else cw
+    val wctx = weekContext(core, policyWeek)
     val weekPhases = phasesOf(core, wctx, cw.startDate)
     val scheduleOptions = core.policy.scheduleOptions(wctx, weekPhases)
     val options =

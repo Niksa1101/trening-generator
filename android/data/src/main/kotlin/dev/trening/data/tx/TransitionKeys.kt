@@ -59,5 +59,15 @@ object TransitionKeys {
         version: Int,
     ): String = "discard:${Machine.CYCLE.code}:$cycleId:v$version"
 
+    /**
+     * Baseline plana ciklusa (T078): isti ciklus i isti ulaz i izlaz daju isti ključ, pa ponovljeno generisanje ne
+     * pravi drugi baseline. Heševi su skraćeni.
+     */
+    fun baselinePlanVersion(
+        cycleId: Long,
+        inputsHash: String,
+        outputHash: String,
+    ): String = "baseline:plan_version:$cycleId:${inputsHash.take(HASH_PREFIX)}:${outputHash.take(HASH_PREFIX)}"
+
     private const val HASH_PREFIX = 16
 }

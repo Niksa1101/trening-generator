@@ -84,19 +84,34 @@ class DayModifications private constructor(
     companion object {
         val EMPTY = DayModifications(emptyList(), emptyMap(), emptyMap())
 
+        /**
+         * [layout] (pozicija bloka -> pozicije stavki konačnog dana), kad je zadat: izmena čiji blok ili stavka više
+         * ne postoji (izostavljen blok, uklonjena stavka) ide na prvi postojeći nivo iznad, pa se poreklo ne gubi.
+         */
         fun of(
             modifications: List<Modification>,
             date: LocalDate,
+            layout: Map<Int, Set<Int>>? = null,
         ): DayModifications {
             val mine = modifications.filter { it.target.date == date }.sortedBy(Modification::seq)
-            val blockLevel = mine.filter { it.target.blockIndex != null && it.target.itemIndex == null }
-            val itemLevel = mine.filter { it.target.blockIndex != null && it.target.itemIndex != null }
+
+            fun level(change: Modification): Int {
+                val block = change.target.blockIndex ?: return DAY
+                val item = change.target.itemIndex
+                val items = if (layout == null) emptySet() else layout[block] ?: return DAY
+                return if (item == null || (layout != null && item !in items)) BLOCK else ITEM
+            }
+            val levels = mine.groupBy(::level)
             return DayModifications(
-                day = mine.filter { it.target.blockIndex == null },
-                byBlock = blockLevel.groupBy { it.target.blockIndex ?: 0 },
-                byItem = itemLevel.groupBy { (it.target.blockIndex ?: 0) to (it.target.itemIndex ?: 0) },
+                day = levels[DAY].orEmpty(),
+                byBlock = levels[BLOCK].orEmpty().groupBy { it.target.blockIndex ?: 0 },
+                byItem = levels[ITEM].orEmpty().groupBy { (it.target.blockIndex ?: 0) to (it.target.itemIndex ?: 0) },
             )
         }
+
+        private const val DAY = 0
+        private const val BLOCK = 1
+        private const val ITEM = 2
     }
 }
 

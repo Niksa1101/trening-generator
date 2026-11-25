@@ -43,6 +43,8 @@ data class WeekInput(
     val taperAllowed: Boolean = true,
     /** Pozicija u izvornom kalendaru (1 = test), kad je dodatna pauza/deload pomerila stvarni indeks. */
     val calendarWeekIndex: Int? = null,
+    /** Planirani deload koji ujedno sluzi kao kontrolna nedelja lakta. */
+    val elbowDeload: Boolean = false,
 )
 
 /** Baseline doza jednog mikrociklusa, vec proverena validatorom. */

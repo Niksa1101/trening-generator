@@ -172,4 +172,36 @@ interface CycleDao {
             "ORDER BY macrocycle_id DESC, sequence_no DESC, id DESC",
     )
     suspend fun closedCycles(): List<CycleEntity>
+
+    // --- baseline plana (T078) ---
+
+    /**
+     * Baseline ciklusa (DB 3.3, 5.4): važeća verzija plana, planirani datumi i verzija engine-a pri
+     * baseline-u. Optimistic concurrency; 0 = `stale`.
+     */
+    @Query(
+        "UPDATE cycle SET current_plan_version_id = :planVersionId, planned_start_date = :plannedStartDate, " +
+            "planned_end_date = :plannedEndDate, engine_version = :engineVersion, version = version + 1 " +
+            "WHERE id = :id AND version = :version",
+    )
+    suspend fun applyBaseline(
+        id: Long,
+        version: Int,
+        planVersionId: Long,
+        plannedStartDate: LocalDate,
+        plannedEndDate: LocalDate,
+        engineVersion: String,
+    ): Int
+
+    /** Okvirni datumi ciklusa (pomeranje posle baseline-a prethodnog, PRD 3.1); 0 = `stale`. */
+    @Query(
+        "UPDATE cycle SET planned_start_date = :plannedStartDate, planned_end_date = :plannedEndDate, " +
+            "version = version + 1 WHERE id = :id AND version = :version",
+    )
+    suspend fun updatePlannedDates(
+        id: Long,
+        version: Int,
+        plannedStartDate: LocalDate,
+        plannedEndDate: LocalDate,
+    ): Int
 }
