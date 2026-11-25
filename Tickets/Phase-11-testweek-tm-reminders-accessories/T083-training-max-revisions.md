@@ -1,7 +1,7 @@
 # T083 — Training max revisions (manual & trend)
 
 **Phase:** 11 — Test week, training max, reminders, accessories
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T028, T059, T076, T078
@@ -27,4 +27,4 @@ Training max changes during a cycle.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-25, branch ticket/T083-training-max-revisions
