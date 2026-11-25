@@ -16,9 +16,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -79,7 +81,7 @@ private const val MASS_MAX_CHARS = 6
 /**
  * Ekran `TestDan(date)` (T063, PRD F2, F19): testovi dana sa uputstvima, unos rezultata (`observed`, u lakat varijanti i
  * prijavljeni RIR), beep tajmer sa automatskim upisom nivoa, upozorenje o gumi, izvedene vrednosti i neobavezna masa.
- * Izmena je moguca dok baterija nije zakljucana. "Zakljucaj rezultate" dodaje T082 (na kraj liste u [DayContent]).
+ * Izmena je moguća do zaključavanja, koje čuva rezultate i otvara trening (T082).
  */
 @Composable
 internal fun TestDanScreen(
@@ -89,13 +91,20 @@ internal fun TestDanScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
     onSafetyStop: () -> Unit = {},
+    onPlanReady: () -> Unit = {},
     viewModel: TestDanViewModel =
-        viewModel(key = "test_dan:${route.date}") {
-            TestDanViewModel(route.localDate, dependencies.repository, dependencies.timers)
+        viewModel(key = "test_dan:${route.date}:${route.review}") {
+            TestDanViewModel(route.localDate, dependencies.repository, dependencies.timers, route.review)
         },
 ) {
     val content by viewModel.content.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val locking by viewModel.locking.collectAsStateWithLifecycle()
+    val planReady by viewModel.planReady.collectAsStateWithLifecycle()
+    val currentOnPlanReady by rememberUpdatedState(onPlanReady)
+    LaunchedEffect(planReady) {
+        if (planReady) currentOnPlanReady()
+    }
     val batteryId = (content as? TestDanContent.Ready)?.model?.batteryId
     val presentation = rememberTimerPresentation(dependencies.timers, batteryId, TimerOwner.TEST_BATTERY)
     TestDanView(
@@ -111,9 +120,12 @@ internal fun TestDanScreen(
                 onSave = viewModel::saveResult,
                 onStartBeep = viewModel::startBeep,
                 onSaveMass = viewModel::saveBodyMass,
+                onLockResults = viewModel::lockResults,
             ),
         timerSlot = { TimerBar(presentation) },
         modifier = modifier,
+        locking = locking,
+        beepActive = presentation.active != null,
     )
     TreningTimerHost(
         app = dependencies.app,
@@ -133,6 +145,7 @@ internal class TestDanCallbacks(
     val onSave: (TestCard, ResultEntry) -> Unit,
     val onStartBeep: (TestCard) -> Unit,
     val onSaveMass: (Int) -> Unit,
+    val onLockResults: () -> Unit,
 )
 
 @Composable
@@ -143,6 +156,8 @@ internal fun TestDanView(
     callbacks: TestDanCallbacks,
     modifier: Modifier = Modifier,
     timerSlot: @Composable () -> Unit = {},
+    locking: Boolean = false,
+    beepActive: Boolean = false,
 ) {
     Column(
         modifier =
@@ -183,7 +198,7 @@ internal fun TestDanView(
                 )
             is TestDanContent.Ready -> {
                 timerSlot()
-                DayContent(content.model, message, title, callbacks)
+                DayContent(content.model, message, title, callbacks, locking, beepActive)
             }
         }
     }
@@ -230,6 +245,8 @@ private fun ColumnScope.DayContent(
     message: TestDanMessage?,
     title: String,
     callbacks: TestDanCallbacks,
+    locking: Boolean,
+    beepActive: Boolean,
 ) {
     var editing by remember { mutableStateOf<EditTarget?>(null) }
     Column(
@@ -241,7 +258,9 @@ private fun ColumnScope.DayContent(
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
         Header(model, title)
-        message?.let { MessageBanner(it, callbacks.onDismissMessage) }
+        if (message != null && message != TestDanMessage.LOCK_FAILED) {
+            MessageBanner(message, callbacks.onDismissMessage)
+        }
         if (model.locked) {
             TgAlert(
                 title = stringResource(R.string.test_dan_locked_title),
@@ -266,7 +285,7 @@ private fun ColumnScope.DayContent(
         model.cards.forEach { card ->
             TestCardView(
                 card = card,
-                locked = model.locked,
+                locked = model.locked || locking,
                 onEnter = { editing = EditTarget(card.code, fresh = false) },
                 onBandRetest = { editing = EditTarget(card.code, fresh = true) },
                 onStartBeep = { callbacks.onStartBeep(card) },
@@ -274,12 +293,14 @@ private fun ColumnScope.DayContent(
         }
         SkippedSection(model)
         DerivedSection(model)
-        if (!model.locked) BodyMassCard(model, callbacks.onSaveMass)
+        if (!model.locked && !locking) BodyMassCard(model, callbacks.onSaveMass)
+        if (message == TestDanMessage.LOCK_FAILED) MessageBanner(message, callbacks.onDismissMessage)
+        if (model.canLockInitialResults) TestResultsLockAction(model, locking, beepActive, callbacks.onLockResults)
         Spacer(Modifier.height(TgTheme.spacing.lg))
     }
     val target = editing
     val card = target?.let { t -> model.cards.firstOrNull { it.code == t.code } }
-    if (target != null && card != null && !model.locked) {
+    if (target != null && card != null && !model.locked && !locking) {
         ResultSheet(
             card = card,
             fresh = target.fresh,
@@ -375,6 +396,7 @@ private fun MessageBanner(
                     TestDanMessage.FAILED -> R.string.test_dan_message_failed
                     TestDanMessage.BEEP_FAILED -> R.string.test_dan_message_beep_failed
                     TestDanMessage.MASS_INVALID -> R.string.test_dan_message_mass_invalid
+                    TestDanMessage.LOCK_FAILED -> R.string.test_dan_message_lock_failed
                 },
             ),
         variant = if (message == TestDanMessage.FAILED) TgAlertVariant.Destructive else TgAlertVariant.Warning,

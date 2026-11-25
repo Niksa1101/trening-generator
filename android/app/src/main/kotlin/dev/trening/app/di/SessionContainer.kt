@@ -23,6 +23,7 @@ import dev.trening.data.repo.CycleLifecycleRepository
 import dev.trening.data.repo.CyclePlanRepository
 import dev.trening.data.repo.ElbowRepository
 import dev.trening.data.repo.HistoryRepository
+import dev.trening.data.repo.LockInitialTestBatteryRepository
 import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
 import dev.trening.data.repo.PlanRevisionRepository
@@ -162,6 +163,9 @@ class SessionContainer(
 
     /** Podešavanja treninga sa pregledom posledica i predlogom revizije (T081). */
     val trainingSettingsRepository: TrainingSettingsRepository get() = TrainingSettingsRepository(requireDatabase())
+
+    val lockInitialTestBatteryRepository: LockInitialTestBatteryRepository
+        get() = LockInitialTestBatteryRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

@@ -2300,3 +2300,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** Bezbednosna revizija koristi ulaze početnog plana, važeće TM vrednosti i potvrđene L/P odluke da iz `buildWeek` dobije moguće zamene. Prihvata uporedivu zamenu u istoj stavci uz sačuvanu dozu kao plafon. Završni validator primenjuje ograničenja na svaki pogođeni dan. Za starije planove bez ulaza validator koristi sačuvane stavke. Postojeći datumi i veze sa oporavkom važe i u reviziji.
 - **Razlog:** Revizija primenjuje nova ograničenja odmah i čuva prethodne odluke o smanjenju opterećenja.
 - **Fajlovi:** `ReportProblemRepository.kt`, `SafetyReplan.kt`, `SafetyDayRebuild.kt`.
+
+## D217-data: zaključavanje početne test baterije i prelaz u trening (T082)
+
+- Korisnik na ekranu testa jednom potvrđuje zaključavanje. Ekran prikazuje nedostajuće obavezne baze i čeka da se završi aktivan beep test.
+- U jednoj Room transakciji izvršava se prelaz baterije, generisanje i upis baseline-a iz T078 i prelaz ciklusa u trening kroz `TransitionRunner`. Zaključavanje koristi ključ `lock:test_battery:{id}:v{version}`. Ako su sve potrebne vrednosti prenete i baterija još ima stanje `planned`, prolazi kroz `in_progress` u istoj transakciji. Neuspeh poništava i dotadašnje upise i audit.
+- Od poslednjeg dana otvorene početne baterije Danas vodi na pregled cele test nedelje. Datum rute ostaje unutar baterije i posle kalendarskog kraja. Posle uspešne potvrde Danas osvežava novi plan i stanje ciklusa.
+- Pozitivni TM u standardnom ciklusu bez dodatnih ograničenja daje bazu za postojeću legacy formulu. Završni validator ostaje aktivan za nultu bazu, lakat sa TM vrednostima i postojeće slojeve bezbednosti, oporavka, specijalizacije ili budžeta.
+- Implementacija je u `LockInitialTestBatteryRepository.kt`, `feature/test/`, `TodayReader.kt` i `ResolveNextAction.kt`.

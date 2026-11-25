@@ -32,8 +32,11 @@ import dev.trening.app.timer.service.TimerController
 import dev.trening.app.timer.ui.TIMER_SAFETY_TAG
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.AppPreferences
+import dev.trening.designsystem.component.TG_CONFIRM_BUTTON_TAG
+import dev.trening.designsystem.component.TG_DISMISS_BUTTON_TAG
 import dev.trening.designsystem.component.tgScaleTag
 import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.Goal
 import dev.trening.engine.model.TestBatteryStatus
 import dev.trening.engine.model.TestCode
@@ -67,6 +70,7 @@ class TestDanScreenTest {
     private var batteryId = 0L
     private var backs = 0
     private var safetyStops = 0
+    private var plansReady = 0
     private val tests get() = database.testDao()
 
     @Before
@@ -123,6 +127,7 @@ class TestDanScreenTest {
                         title = "Test",
                         onBack = { backs++ },
                         onSafetyStop = { safetyStops++ },
+                        onPlanReady = { plansReady++ },
                         viewModel = viewModel,
                     )
                 }
@@ -245,6 +250,45 @@ class TestDanScreenTest {
         waitForText("Rezultat: 22 ponavljanja")
         assertEquals(22, observation(TestCode.Z)?.observedReps)
         assertEquals(1, runBlocking { tests.observationsOf(batteryId) }.size)
+    }
+
+    @Test
+    fun `potvrda submaksimalnog testa cuva TM deset i zakljucava izmene`() {
+        seed(elbow = true)
+        runBlocking {
+            TestDanFixture.enter(database, batteryId, TestCode.A, 15, rir = 2)
+            TestDanFixture.enter(database, batteryId, TestCode.S, 25)
+            TestDanFixture.enter(database, batteryId, TestCode.B, 20)
+        }
+        show(TestDanFixture.monday, fontScale = 2f)
+        waitForText("Zgib")
+        tag(TEST_DAN_LOCK_RESULTS_TAG).performScrollTo().assertHeightIsAtLeast(56.dp).assertIsNotEnabled()
+        tag(testEnterTag("Z")).performScrollTo().performClick()
+        enterValue("10")
+        tag(tgScaleTag(2)).performScrollTo().performClick()
+        save()
+        waitForText("Procena, nije izmeren rekord: 12")
+
+        tag(TEST_DAN_LOCK_RESULTS_TAG).performScrollTo().performClick()
+        tag(TG_DISMISS_BUTTON_TAG).performClick()
+        assertEquals(TestBatteryStatus.IN_PROGRESS, runBlocking { tests.battery(batteryId) }?.status)
+        tag(TEST_DAN_LOCK_RESULTS_TAG).performScrollTo().performClick()
+        tag(TG_CONFIRM_BUTTON_TAG).performClick()
+        waitFor("plan je sačuvan") { plansReady == 1 }
+
+        assertTrue(compose.onAllNodes(hasTestTag(testEnterTag("Z"))).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(hasTestTag(TEST_DAN_LOCK_RESULTS_TAG)).fetchSemanticsNodes().isEmpty())
+        waitForText("Procena, nije izmeren rekord: 12")
+        runBlocking {
+            val cycle = checkNotNull(database.cycleDao().activeCycle())
+            assertEquals(CycleStatus.TRAINING, cycle.status)
+            val link =
+                database
+                    .planDao()
+                    .trainingMaxesOfVersion(checkNotNull(cycle.currentPlanVersionId))
+                    .single { it.baseCode == TestCode.Z }
+            assertEquals(10, tests.trainingMaxRevision(link.trainingMaxRevisionId)?.value)
+        }
     }
 
     @Test

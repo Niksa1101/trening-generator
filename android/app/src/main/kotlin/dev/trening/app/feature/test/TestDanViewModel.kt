@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.feature.trening.TreningTimers
 import dev.trening.app.timer.logic.TimerOwner
+import dev.trening.data.repo.LockInitialTestsResult
 import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +31,7 @@ internal sealed interface TestDanContent {
 }
 
 /** Kratka poruka iznad liste; stanje se uvek osvezi iz baze. */
-internal enum class TestDanMessage { LOCKED, INVALID, FAILED, BEEP_FAILED, MASS_INVALID }
+internal enum class TestDanMessage { LOCKED, INVALID, FAILED, BEEP_FAILED, MASS_INVALID, LOCK_FAILED }
 
 /**
  * Stanje ekrana TestDan je baza (T063): posle svake komande se dan ponovo cita, pa isto stanje vraca i novi proces.
@@ -40,12 +41,19 @@ internal class TestDanViewModel(
     private val date: LocalDate,
     private val repository: TestDayRepository,
     private val timers: TreningTimers,
+    private val review: Boolean = false,
 ) : ViewModel() {
     private val mutableContent = MutableStateFlow<TestDanContent>(TestDanContent.Loading)
     val content: StateFlow<TestDanContent> = mutableContent.asStateFlow()
 
     private val mutableMessage = MutableStateFlow<TestDanMessage?>(null)
     val message: StateFlow<TestDanMessage?> = mutableMessage.asStateFlow()
+
+    private val mutableLocking = MutableStateFlow(false)
+    val locking: StateFlow<Boolean> = mutableLocking.asStateFlow()
+
+    private val mutablePlanReady = MutableStateFlow(false)
+    val planReady: StateFlow<Boolean> = mutablePlanReady.asStateFlow()
 
     private val mutex = Mutex()
 
@@ -76,6 +84,37 @@ internal class TestDanViewModel(
         command {
             if (!repository.saveBodyMass(date, grams)) mutableMessage.value = TestDanMessage.MASS_INVALID
         }
+
+    fun lockResults() {
+        val model = (content.value as? TestDanContent.Ready)?.model ?: return
+        if (!model.canLockInitialResults ||
+            model.missingTests.isNotEmpty() ||
+            !mutableLocking.compareAndSet(false, true)
+        ) {
+            return
+        }
+        viewModelScope.launch {
+            try {
+                mutex.withLock {
+                    val active = timers.timer.value
+                    if (active?.owner == TimerOwner.TEST_BATTERY && active.dayId == model.batteryId) {
+                        return@withLock
+                    }
+                    val result = repository.lockInitialResults(model)
+                    val locked = result is LockInitialTestsResult.Locked
+                    mutableMessage.value = TestDanMessage.LOCK_FAILED.takeUnless { locked }
+                    reload()
+                    mutablePlanReady.value = locked
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: RuntimeException) {
+                mutableMessage.value = TestDanMessage.LOCK_FAILED
+            } finally {
+                mutableLocking.value = false
+            }
+        }
+    }
 
     fun startBeep(card: TestCard) {
         val model = (content.value as? TestDanContent.Ready)?.model ?: return
@@ -114,7 +153,7 @@ internal class TestDanViewModel(
     private suspend fun reload() {
         mutableContent.value =
             try {
-                when (val load = repository.load(date)) {
+                when (val load = repository.load(date, review)) {
                     TestDayLoad.NoBattery -> TestDanContent.NoBattery
                     TestDayLoad.Problem -> TestDanContent.Problem
                     is TestDayLoad.Ready -> TestDanContent.Ready(load.model)

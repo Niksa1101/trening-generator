@@ -19,6 +19,7 @@
     <string name="test_dan_message_failed">Upis nije uspeo. Pokušaj ponovo.</string>
     <string name="test_dan_message_beep_failed">Beep test nije mogao da se pokrene. Pokušaj ponovo ili upiši nivo ručno.</string>
     <string name="test_dan_message_mass_invalid">Masa mora biti između 30 i 250 kg.</string>
+    <string name="test_dan_message_lock_failed">Zaključavanje nije uspelo. Proveri rezultate i pokušaj ponovo.</string>
     <string name="test_dan_message_dismiss">Zatvori poruku</string>
 
     <!-- Gornja traka i zaglavlje -->
@@ -34,10 +35,16 @@
     <string name="test_dan_kind_calibration">Kalibracija</string>
     <string name="test_dan_day_number">Dan %1$d od 7</string>
     <string name="test_dan_progress">Uneto %1$d od %2$d testova</string>
-    <string name="test_dan_review_title">Danas nema testova</string>
+    <string name="test_dan_review_title">Pregled test nedelje</string>
     <string name="test_dan_review_body">Proveri rezultate cele nedelje. Mogu da se menjaju dok nisu zaključani.</string>
     <string name="test_dan_locked_title">Rezultati su zaključani</string>
     <string name="test_dan_locked_body">Test zapisi se više ne menjaju. Greška se ispravlja revizijom training maxa.</string>
+    <string name="test_dan_lock_action">Zaključaj rezultate</string>
+    <string name="test_dan_lock_title">Zaključavanje rezultata</string>
+    <string name="test_dan_lock_body">Potvrdi da su rezultati tačni. Zaključavanjem se čuvaju početni training maxevi i pravi plan treninga.</string>
+    <string name="test_dan_lock_running">Pravim plan…</string>
+    <string name="test_dan_lock_missing">Za plan još nedostaju rezultati za %1$s.</string>
+    <string name="test_dan_lock_beep">Završi beep test pre zaključavanja rezultata.</string>
     <string name="test_dan_elbow_title">Lakat: vuča se testira submaksimalno</string>
     <string name="test_dan_elbow_body">Stani pre otkaza, sa bar 2 ponavljanja u rezervi, i prekini ranije pri bolu, lošoj formi ili neizvesnosti. Rezultat nije izmeren maksimum.</string>
 

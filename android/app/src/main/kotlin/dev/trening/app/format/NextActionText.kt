@@ -71,11 +71,19 @@ object NextActionText {
                     cta = "Proveri stanje",
                 )
             NextActionKind.TEST ->
-                ActionText(
-                    title = "Danas su testovi",
-                    detail = "Uradi ih redom, uz pauze između.",
-                    cta = "Počni testove",
-                )
+                if (args[NextActionArgs.MODE] == NextActionArgs.MODE_TEST_REVIEW) {
+                    ActionText(
+                        title = "Pregledaj rezultate test nedelje",
+                        detail = "Proveri unose pre nego što ih zaključaš i napraviš plan.",
+                        cta = "Pregledaj rezultate",
+                    )
+                } else {
+                    ActionText(
+                        title = "Danas su testovi",
+                        detail = "Uradi ih redom, uz pauze između.",
+                        cta = "Počni testove",
+                    )
+                }
             NextActionKind.START_SESSION ->
                 ActionText(
                     title = "Počni trening" + trainingSuffix(dayType),

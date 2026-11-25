@@ -15,6 +15,7 @@ import java.time.LocalDate
 @Serializable
 data class TestDan(
     val date: String,
+    val review: Boolean = false,
 ) : AppRoute {
     constructor(date: LocalDate) : this(date.toString())
 
@@ -36,6 +37,7 @@ fun NavGraphBuilder.testDestinations(context: FeatureContext) {
             title = stringResource(R.string.test_dan_title),
             onBack = { context.navigator.back() },
             onSafetyStop = { context.navigator.navigate(PrijaviProblem) },
+            onPlanReady = { context.navigator.back() },
         )
     }
 }

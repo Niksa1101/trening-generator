@@ -98,9 +98,14 @@ internal data class TestDayModel(
     val bodyMassG: Int?,
     val entered: Int,
     val required: Int,
+    val batteryVersion: Int,
+    val missingTests: List<TestCode>,
 ) {
     /** Zakljucana (ili otkazana) baterija: rezultati se ne menjaju (DB 3.4). */
     val locked: Boolean get() = status != TestBatteryStatus.PLANNED && status != TestBatteryStatus.IN_PROGRESS
+
+    val canLockInitialResults: Boolean
+        get() = !locked && (kind == TestBatteryKind.INITIAL || kind == TestBatteryKind.CALIBRATION)
 }
 
 internal data class TestDayInput(
@@ -119,6 +124,7 @@ internal data class TestDayInput(
     val bodyMassG: Int?,
     val config: RuleConfig,
     val zone: ZoneId,
+    val review: Boolean = false,
 )
 
 private const val WEEK_DAYS = 7
@@ -160,7 +166,7 @@ internal fun buildTestDay(input: TestDayInput): TestDayModel {
         }
     val weekCodes = week.flatMap { it.tests }.distinct()
     val dayCodes = spec?.tests.orEmpty()
-    val reviewDay = dayCodes.isEmpty()
+    val reviewDay = input.review || dayCodes.isEmpty()
     val byCode = resolution.tests.associateBy { it.testCode }
     val observed = input.observations.associateBy { it.testCode }
     val bandRetest = resolution.bandRetest.map { it.code }.toSet()
@@ -196,6 +202,8 @@ internal fun buildTestDay(input: TestDayInput): TestDayModel {
         bodyMassG = input.bodyMassG,
         entered = actionable.count { it.state == TestCardState.DONE },
         required = actionable.size,
+        batteryVersion = battery.version,
+        missingTests = resolution.missing,
     )
 }
 

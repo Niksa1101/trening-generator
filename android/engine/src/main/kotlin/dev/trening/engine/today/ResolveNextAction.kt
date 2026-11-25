@@ -24,6 +24,7 @@ object NextActionArgs {
 
     const val MODE_RETEST = "retest"
     const val MODE_EVALUATION = "evaluation"
+    const val MODE_TEST_REVIEW = "test_review"
 }
 
 /**
@@ -84,6 +85,12 @@ private fun mainAction(
         // 6: lakat rezim, nedostaje jutarnji bol log (AT12)
         s.elbowMode && missing.isNotEmpty() ->
             act(NextActionKind.MORNING_PAIN_LOG, NextActionArgs.DATES to missing.joinToString(","))
+        s.initialTestReviewDate != null ->
+            act(
+                NextActionKind.TEST,
+                NextActionArgs.MODE to NextActionArgs.MODE_TEST_REVIEW,
+                NextActionArgs.DATE to s.initialTestReviewDate.toString(),
+            )
         s.initialTestScheduled && testDay && sessionOpen -> act(NextActionKind.TEST, NextActionArgs.DAY_TYPE to dayArg)
         // 7: check-in pre treninga ili testa
         (trainingDay || testDay) && sessionOpen && !s.checkInDone ->

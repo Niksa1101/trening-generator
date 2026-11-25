@@ -72,8 +72,11 @@ fun buildWeek(
                 .sorted()
                 .toSet()
         }
+    // Pozitivni TM u standardnom ciklusu samo određuje bazu šablona, pa ostaje legacy zaokruživanje.
+    val validateTrainingMaxes =
+        trainingMaxes.isNotEmpty() && (input.cycle.elbowMode || input.trainingMaxes.values.any { it == 0 })
     val overlays =
-        trainingMaxes.isNotEmpty() || input.specialization != null || safety != SafetyConstraints() ||
+        validateTrainingMaxes || input.specialization != null || safety != SafetyConstraints() ||
             phases.isNotEmpty() || budgetHistory.isNotEmpty() || input.previousWeekMissed
     val injured = applySafety(baseline.draft, safety, config, baseline.safetyReference)
     val specialized =

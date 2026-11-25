@@ -8,6 +8,7 @@ import dev.trening.data.db.entity.MacrocycleEntity
 import dev.trening.data.db.entity.PlanAdjustmentEntity
 import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.SessionEntity
+import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.afterDose
 import dev.trening.data.db.mapper.beforeDose
@@ -59,7 +60,13 @@ class TodayReader(
             profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED
         val elbow = injuries.firstOrNull { it.region == BodyRegion.ELBOW }
         val planDay = cycle?.let { db.planDao().currentPlanDay(it.id, on) }
-        val testDates = if (cycle != null && !deferred) initialTestDates(cycle, elbow != null) else emptyList()
+        val initialBattery = if (cycle != null && !deferred) openInitialBattery(cycle) else null
+        val testDates =
+            if (cycle != null && initialBattery != null) {
+                initialTestDates(cycle, initialBattery, elbow != null)
+            } else {
+                emptyList()
+            }
         val initialTest = planDay == null && on in testDates
         val session = db.sessionDao().sessionOn(on)
         val week = cycle?.let { c -> planDay?.let { db.planDao().currentPlanWeek(c.id, it.weekIndex) } }
@@ -94,6 +101,7 @@ class TodayReader(
                 lastBackupSuccess = backup.lastSuccess,
                 planChangedToday = adjustments.isNotEmpty(),
                 initialTestScheduled = initialTest,
+                initialTestReviewDate = initialBattery?.endDate?.takeUnless { on.isBefore(it) },
             )
         val view =
             TodayView(
@@ -113,19 +121,24 @@ class TodayReader(
         return TodayState(snapshot, view)
     }
 
-    /** Iz početne baterije čitamo kalendar testova dok ciklus još nema sačuvani plan. */
-    private suspend fun initialTestDates(
-        cycle: CycleEntity,
-        elbowMode: Boolean,
-    ): List<LocalDate> {
+    private suspend fun openInitialBattery(cycle: CycleEntity): TestBatteryEntity? {
         if (cycle.currentPlanVersionId != null ||
             cycle.status !in setOf(CycleStatus.TESTING, CycleStatus.CALIBRATING)
         ) {
-            return emptyList()
+            return null
         }
-        val battery = cycle.initialBatteryId?.let { db.testDao().battery(it) } ?: return emptyList()
-        if (battery.status !in setOf(TestBatteryStatus.PLANNED, TestBatteryStatus.IN_PROGRESS)) return emptyList()
-        return runCatching {
+        return cycle.initialBatteryId?.let { db.testDao().battery(it) }?.takeIf {
+            it.status == TestBatteryStatus.PLANNED || it.status == TestBatteryStatus.IN_PROGRESS
+        }
+    }
+
+    /** Iz početne baterije čitamo kalendar testova dok ciklus još nema sačuvani plan. */
+    private fun initialTestDates(
+        cycle: CycleEntity,
+        battery: TestBatteryEntity,
+        elbowMode: Boolean,
+    ): List<LocalDate> =
+        runCatching {
             val codes =
                 EngineStorageJson
                     .decodeFromString(
@@ -154,7 +167,6 @@ class TodayReader(
                 }
             }
         }.getOrDefault(emptyList())
-    }
 
     /** Poslednji završen ili prekinut ciklus aktivnog makrociklusa (za evaluaciju), ako nema aktivnog ciklusa. */
     private suspend fun lastEndedCycle(

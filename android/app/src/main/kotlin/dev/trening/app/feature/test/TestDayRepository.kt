@@ -1,11 +1,13 @@
 package dev.trening.app.feature.test
 
 import dev.trening.app.di.SessionContainer
+import dev.trening.app.domain.plan.GenerateCyclePlanUseCase
 import dev.trening.app.time.AppClock
 import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.toProfile
 import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.db.mapper.toTestRecord
+import dev.trening.data.repo.LockInitialTestsResult
 import dev.trening.data.repo.TestResultDraft
 import dev.trening.data.repo.TestResultOutcome
 import dev.trening.engine.injury.SafetyConstraints
@@ -64,7 +66,10 @@ internal class TestDayRepository(
 ) {
     private val observations get() = session.testObservationRepository
 
-    suspend fun load(date: LocalDate): TestDayLoad {
+    suspend fun load(
+        date: LocalDate,
+        review: Boolean = false,
+    ): TestDayLoad {
         val battery = observations.batteryOn(date) ?: return TestDayLoad.NoBattery
         val cycle = session.cycleDao.cycle(battery.cycleId) ?: return TestDayLoad.NoBattery
         val profile = session.profileDao.trainingProfile()
@@ -111,12 +116,24 @@ internal class TestDayRepository(
                 bodyMassG = session.profileDao.bodyMetric(date)?.massG,
                 config = config,
                 zone = zone,
+                review = review,
             )
         return try {
             TestDayLoad.Ready(buildTestDay(input))
         } catch (problem: EngineException) {
             TestDayLoad.Problem
         }
+    }
+
+    suspend fun lockInitialResults(model: TestDayModel): LockInitialTestsResult {
+        val generator = GenerateCyclePlanUseCase(session, clock)
+        return session.lockInitialTestBatteryRepository.lock(
+            batteryId = model.batteryId,
+            expectedVersion = model.batteryVersion,
+            now = clock.now(),
+            today = clock.today(),
+            generate = generator::invoke,
+        )
     }
 
     /** Upisuje rezultat kartice; unos mora odgovarati protokolu (beep nivo, ostalo ponavljanja i RIR). */

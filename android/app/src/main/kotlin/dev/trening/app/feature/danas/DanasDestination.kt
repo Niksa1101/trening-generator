@@ -61,7 +61,12 @@ internal fun actionDestination(
         NextActionKind.CONFIRM_PROPOSAL -> proposal(action.args[NextActionArgs.PROPOSAL_KIND], view)
         NextActionKind.MORNING_PAIN_LOG -> route(morningPainRoute(action.args[NextActionArgs.DATES]))
         NextActionKind.READINESS_CHECK -> route(CheckIn)
-        NextActionKind.TEST -> route(TestDan(today))
+        NextActionKind.TEST ->
+            if (action.args[NextActionArgs.MODE] == NextActionArgs.MODE_TEST_REVIEW) {
+                route(TestDan(action.args[NextActionArgs.DATE] ?: today.toString(), review = true))
+            } else {
+                route(TestDan(today))
+            }
         NextActionKind.POST_WORKOUT -> route(PostWorkout(today))
         NextActionKind.RETEST_OR_EVALUATION -> retestOrEvaluation(action, view)
         NextActionKind.REST -> DanasDestination.Tab(TopLevelTab.PLAN)
