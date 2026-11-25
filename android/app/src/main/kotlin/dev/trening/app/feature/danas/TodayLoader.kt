@@ -3,6 +3,7 @@ package dev.trening.app.feature.danas
 import dev.trening.app.feature.backup.BackupPolicy
 import dev.trening.app.feature.backup.BackupStatusReader
 import dev.trening.app.time.AppClock
+import dev.trening.data.prefs.ReminderKind
 import dev.trening.data.repo.BackupFacts
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.TodayState
@@ -35,12 +36,14 @@ internal class PreferenceBackupFacts(
         // Fajl lozinke se proverava van glavne niti.
         val snapshot = withContext(io) { status.read() }
         val failure = BackupPolicy.failureReason(snapshot)
+        val now = clock.now()
         return BackupFacts(
             lastSuccess =
                 snapshot.lastSuccessAtMs?.let { LocalDate.ofInstant(Instant.ofEpochMilli(it), clock.zone()) },
             lastAttemptFailed = failure != null,
             failureReason = failure?.reason,
-            fileDue = BackupPolicy.fileDue(snapshot, clock.now()),
+            fileDue = BackupPolicy.fileDue(snapshot, now),
+            setupReminder = BackupPolicy.setupReminder(snapshot, now),
         )
     }
 }
@@ -51,6 +54,7 @@ internal data class DanasData(
     val action: NextAction,
     /** Činjenice o backupu iz iste učitane slike: razlog za baner i kartica "fajl po fajl" (T069). */
     val backup: BackupFacts = BackupFacts(),
+    val reminders: Set<ReminderKind> = emptySet(),
 )
 
 /**
@@ -68,6 +72,7 @@ internal class TodayLoader(
     /** Ponovo računa sačuvanu proveru spremnosti kad je revizija plana uklonila snapshot (T071). */
     private val reapplyCheckIn: suspend () -> Unit = {},
     private val resumeSafetyRevision: suspend (Instant, LocalDate) -> Unit = { _, _ -> },
+    private val loadReminders: suspend () -> Set<ReminderKind> = { emptySet() },
 ) {
     suspend fun load(): DanasData {
         val now = clock.now()
@@ -78,7 +83,7 @@ internal class TodayLoader(
         val facts = backup.facts(today)
         val state = reader().read(today, facts)
         if (state.snapshot.isOnboarded()) onOnboarded(now)
-        return DanasData(state, resolveNextAction(state.snapshot, today), facts)
+        return DanasData(state, resolveNextAction(state.snapshot, today), facts, loadReminders())
     }
 
     /** Wizard je završen i makrociklus je aktivan (ili na pregledu): od tada upozorenje o backupu ima smisla. */

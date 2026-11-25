@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_check_in">Provera spremnosti</string>
+    <string name="reminder_check_in_description">Podsetnik se prikazuje samo danima treninga.</string>
+    <string name="reminder_morning">Jutarnji unos bola</string>
+    <string name="reminder_morning_description">Podsetnik stiže jutro posle treninga gornjeg dela tela dok je uključen režim za lakat.</string>
+    <string name="reminder_backup">Podsetnik za backup</string>
+    <string name="reminder_backup_description">Obaveštenje kada backup treba sačuvati, nije podešen ili je zastareo.</string>
+    <string name="reminder_backup_open">Otvori podešavanja backupa</string>
+    <string name="reminder_time_label">%1$s (%2$s)</string>
+    <string name="reminder_time_check_in">Vreme provere spremnosti</string>
+    <string name="reminder_time_morning">Vreme jutarnjeg unosa</string>
+    <string name="reminder_notifications_disabled">Podsetnici su dostupni na ekranu Danas dok su obaveštenja isključena.</string>
+    <string name="reminder_settings_error">Podešavanje podsetnika nije sačuvano.</string>
+    <string name="reminder_notification_title">Podsetnik</string>
+    <string name="reminder_notification_check_in">Vreme je za check-in</string>
+    <string name="reminder_notification_morning">Vreme je za jutarnji unos</string>
+    <string name="reminder_today_check_in">Podsetnik za proveru spremnosti</string>
+    <string name="reminder_today_morning">Podsetnik za jutarnji unos bola</string>
+</resources>

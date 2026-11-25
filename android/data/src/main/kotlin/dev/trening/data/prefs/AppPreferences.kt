@@ -62,6 +62,9 @@ class AppPreferences(
             .map { decode(it[PreferenceKeys.REMINDER_PLAN], ReminderPlan.serializer()) ?: ReminderPlan() }
             .distinctUntilChanged()
 
+    val reminderSettings: Flow<ReminderSettings> =
+        data.map { decodeReminderSettings(it) }.distinctUntilChanged()
+
     /** Persistable SAF URI foldera za backup (kao tekst); null dok nije izabran. */
     val backupFolderUri: Flow<String?> = data.map { it[PreferenceKeys.BACKUP_FOLDER_URI] }.distinctUntilChanged()
 
@@ -140,6 +143,13 @@ class AppPreferences(
 
     suspend fun setReminderPlan(value: ReminderPlan) {
         store.edit { it[PreferenceKeys.REMINDER_PLAN] = JSON.encodeToString(ReminderPlan.serializer(), value) }
+    }
+
+    suspend fun updateReminderSettings(transform: (ReminderSettings) -> ReminderSettings) {
+        store.edit {
+            val updated = transform(decodeReminderSettings(it))
+            it[PreferenceKeys.REMINDER_SETTINGS] = JSON.encodeToString(ReminderSettings.serializer(), updated)
+        }
     }
 
     /** `null` briše izabrani folder (npr. posle opozvane dozvole). */
@@ -238,6 +248,8 @@ class AppPreferences(
                     prefs[PreferenceKeys.REMINDER_PLAN]
                         ?: JSON.encodeToString(ReminderPlan.serializer(), ReminderPlan()),
                 ),
+            PreferenceKeys.REMINDER_SETTINGS.name to
+                JsonPrimitive(JSON.encodeToString(ReminderSettings.serializer(), decodeReminderSettings(prefs))),
         )
     }
 
@@ -265,6 +277,9 @@ class AppPreferences(
             primitive(PreferenceKeys.REMINDER_PLAN)?.takeIf { it.isString }?.content?.let { raw ->
                 if (decode(raw, ReminderPlan.serializer()) != null) prefs[PreferenceKeys.REMINDER_PLAN] = raw
             }
+            primitive(PreferenceKeys.REMINDER_SETTINGS)?.takeIf { it.isString }?.content?.let { raw ->
+                if (decode(raw, ReminderSettings.serializer()) != null) prefs[PreferenceKeys.REMINDER_SETTINGS] = raw
+            }
             prefs.remove(PreferenceKeys.BACKUP_FOLDER_URI)
         }
     }
@@ -278,6 +293,9 @@ class AppPreferences(
         key: Preferences.Key<Boolean>,
         default: Boolean,
     ): Flow<Boolean> = data.map { it[key] ?: default }.distinctUntilChanged()
+
+    private fun decodeReminderSettings(prefs: Preferences): ReminderSettings =
+        decode(prefs[PreferenceKeys.REMINDER_SETTINGS], ReminderSettings.serializer()) ?: ReminderSettings()
 
     private fun writeAttempt(
         prefs: MutablePreferences,

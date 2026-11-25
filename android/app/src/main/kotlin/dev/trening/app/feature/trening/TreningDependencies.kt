@@ -18,7 +18,9 @@ class TreningDependencies(
 ) {
     val recordSet get() = session.recordSet
 
-    internal val repository by lazy { TreningRepository(session, app.clock) }
+    internal val repository by lazy {
+        TreningRepository(session, app.clock) { app.reminderCoordinator.refresh(session) }
+    }
 
     /** Veza sa procesnim tajmerom i odlaganjem zakljucavanja (T062). */
     internal val timers by lazy { TreningTimers(app.timerController) }

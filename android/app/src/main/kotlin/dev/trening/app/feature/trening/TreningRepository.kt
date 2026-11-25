@@ -56,6 +56,7 @@ internal data class RecordOutcome(
 internal class TreningRepository(
     private val session: SessionContainer,
     private val clock: AppClock,
+    private val onDayClosed: suspend () -> Unit = {},
 ) {
     private val sessions get() = session.sessionDao
     private val plans get() = session.planDao
@@ -238,7 +239,12 @@ internal class TreningRepository(
                     },
                     guards = { GuardContext(skipReason = skipReason) },
                 )
-            if (stored.status == CommandStatus.APPLIED) CommandResult.APPLIED else CommandResult.NOT_ALLOWED
+            if (stored.status == CommandStatus.APPLIED) {
+                onDayClosed()
+                CommandResult.APPLIED
+            } else {
+                CommandResult.NOT_ALLOWED
+            }
         } catch (stale: StaleStateException) {
             CommandResult.STALE
         }

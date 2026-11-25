@@ -77,11 +77,36 @@ data class ReminderEntry(
     val atEpochMs: Long,
 )
 
-/** Plan podsetnika za narednih 7 dana, računa se pri zaključavanju (TECH 8.6). T084 sme da ga proširi (podrazumevane vrednosti). */
+@Serializable
+data class ReminderTime(
+    val enabled: Boolean,
+    val minuteOfDay: Int,
+) {
+    init {
+        require(minuteOfDay in 0 until 24 * 60)
+    }
+}
+
+@Serializable
+data class ReminderSettings(
+    val checkIn: ReminderTime = ReminderTime(enabled = true, minuteOfDay = 18 * 60),
+    val morningPain: ReminderTime = ReminderTime(enabled = true, minuteOfDay = 8 * 60),
+    val backupEnabled: Boolean = true,
+) {
+    fun timeFor(kind: ReminderKind): ReminderTime? =
+        when (kind) {
+            ReminderKind.CHECK_IN -> checkIn
+            ReminderKind.MORNING_PAIN -> morningPain
+            ReminderKind.BACKUP_OVERDUE -> null
+        }
+}
+
+/** Plan podsetnika za sedam lokalnih datuma. Zona služi da se isti datumi zadrže posle promene zone. */
 @Serializable
 data class ReminderPlan(
     val generatedAtEpochMs: Long? = null,
     val entries: List<ReminderEntry> = emptyList(),
+    val zoneId: String? = null,
 )
 
 /**

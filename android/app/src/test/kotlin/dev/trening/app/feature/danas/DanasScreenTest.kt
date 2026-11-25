@@ -1,5 +1,7 @@
 package dev.trening.app.feature.danas
 
+import android.Manifest
+import android.app.Application
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
@@ -59,6 +61,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Instant
 import java.time.LocalDate
 
 /**
@@ -95,8 +98,9 @@ class DanasScreenTest {
         fontScale: Float = 1f,
         backup: BackupFacts = FRESH_BACKUP,
         saveRequested: Boolean = false,
+        clock: FakeAppClock = FakeAppClock(),
     ) {
-        val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = clock)
         if (saveRequested) app.backupSaveRequests.request()
         val dependencies = DanasDependencies(app, SessionContainer(database)) { backup }
         compose.setContent {
@@ -460,6 +464,18 @@ class DanasScreenTest {
         show(backup = FRESH_BACKUP)
         waitForText("Proveri stanje pre treninga")
         compose.onAllNodes(hasTestTag(DANAS_BACKUP_CARD_TAG)).assertCountEquals(0)
+    }
+
+    @Test
+    fun `dospeli check-in je na Danas i kada dozvola za obavestenja nije odobrena`() {
+        val application = ApplicationProvider.getApplicationContext<Application>()
+        Shadows.shadowOf(application).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        arrange { world() }
+        show(clock = FakeAppClock(Instant.parse("2026-11-16T18:15:00Z")))
+
+        waitForText("Podsetnik za proveru spremnosti")
+        compose.onNodeWithTag(DANAS_ACTION_TAG).performClick()
+        assertEquals(DanasDestination.Route(CheckIn), opened)
     }
 
     @Test

@@ -24,6 +24,9 @@ object PreferenceKeys {
     /** JSON [ReminderPlan]. */
     val REMINDER_PLAN = stringPreferencesKey("reminder_plan_json")
 
+    /** JSON [ReminderSettings]. */
+    val REMINDER_SETTINGS = stringPreferencesKey("reminder_settings_json")
+
     // Backup (TECH 7.3-7.5)
     val BACKUP_FOLDER_URI = stringPreferencesKey("backup_folder_uri")
     val BACKUP_MODE = stringPreferencesKey("backup_mode")
@@ -81,6 +84,7 @@ object PreferenceKeys {
             TIMER_STATE,
             SOUND_USAGE_ALARM,
             SHOW_FORMULAS,
+            REMINDER_SETTINGS,
         )
 
     /**
@@ -88,5 +92,13 @@ object PreferenceKeys {
      * status izvoza i stanje tajmera su uređajska stanja i ne vraćaju se na drugom telefonu.
      */
     val BACKED_UP: Set<Preferences.Key<*>> =
-        setOf(LOCK_TIMEOUT_MIN, SOUND_ENABLED, VIBRATION_ENABLED, KEEP_SCREEN_ON, REMINDER_PLAN, SOUND_USAGE_ALARM)
+        setOf(
+            LOCK_TIMEOUT_MIN,
+            SOUND_ENABLED,
+            VIBRATION_ENABLED,
+            KEEP_SCREEN_ON,
+            REMINDER_PLAN,
+            SOUND_USAGE_ALARM,
+            REMINDER_SETTINGS,
+        )
 }

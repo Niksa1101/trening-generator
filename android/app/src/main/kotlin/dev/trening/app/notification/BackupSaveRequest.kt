@@ -4,7 +4,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Akcija obaveštenja "Sačuvaj nedeljni backup" (T069); jedina akcija sa bele liste, bez extras (D139). */
+/** Akcija obaveštenja "Sačuvaj nedeljni backup" sa bele liste, bez extras (D139). */
 const val ACTION_SAVE_BACKUP = "dev.trening.action.SAVE_BACKUP"
 
 /**

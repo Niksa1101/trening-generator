@@ -90,8 +90,7 @@ fun MisicneGrupeScreen(
     )
 }
 
-/** Placeholder za `Podsetnici` (T016); njegov tiket ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
+/** Lokalni podsetnici (T084, PRD F11). */
 @Composable
 fun PodsetniciScreen(
     dependencies: PodesavanjaDependencies,
@@ -99,11 +98,10 @@ fun PodsetniciScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
 ) {
-    PlaceholderScreen(
-        routeName = "Podsetnici",
+    ReminderSettingsPage(
+        dependencies = dependencies,
         title = title,
         modifier = modifier,
-        details = null,
         onBack = onBack,
     )
 }

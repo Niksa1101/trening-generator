@@ -21,6 +21,7 @@ data class BackupSnapshot(
     /** Od kada se prati backup (posle onboarding-a); `null` dok wizard nije gotov. */
     val trackingSinceMs: Long? = null,
     val lastLocationUri: String? = null,
+    val remindersEnabled: Boolean = true,
 )
 
 /** Čita [BackupSnapshot]; `hasPassword` je upit na fajl, pa ide na pozivaočevu nit (`io`). */
@@ -39,6 +40,7 @@ class BackupStatusReader(
             hasPassword = hasPassword(),
             trackingSinceMs = preferences.backupTrackingSince.first(),
             lastLocationUri = preferences.backupLastLocationUri.first(),
+            remindersEnabled = preferences.reminderSettings.first().backupEnabled,
         )
 }
 
@@ -91,6 +93,16 @@ object BackupPolicy {
         if (last == null) return snapshot.trackingSinceMs != null
         return Duration.between(Instant.ofEpochMilli(last), now) > OVERDUE_AFTER
     }
+
+    /** Sačuvan ručni izvoz ili restore ne podešava trajno odredište. */
+    fun setupReminder(
+        snapshot: BackupSnapshot,
+        now: Instant,
+    ): Boolean =
+        snapshot.remindersEnabled &&
+            snapshot.trackingSinceMs != null &&
+            !configured(snapshot) &&
+            !overdue(snapshot, now)
 
     /** Kartica "Sačuvaj nedeljni backup" na "Danas": samo u režimu "fajl po fajl" kad je izvoz dospeo. */
     fun fileDue(

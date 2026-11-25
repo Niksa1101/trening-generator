@@ -44,6 +44,10 @@ class RecordingAlerts : BackupAlerts {
         events += "overdue:$neverMade"
     }
 
+    override fun setupNeeded() {
+        events += "setupNeeded"
+    }
+
     override fun fileDue() {
         events += "fileDue"
     }
@@ -270,6 +274,28 @@ class BackupJobsTest {
         assertTrue(storage.files.isEmpty())
         assertNull(runBlocking { preferences.lastBackupAttempt.first() })
         assertEquals(listOf("overdue:true"), alerts.events)
+    }
+
+    @Test
+    fun `iskljucen podsetnik ne sprecava nedeljni posao`() {
+        sessions.session = null
+        lastSuccessDaysAgo(20)
+        runBlocking { preferences.updateReminderSettings { it.copy(backupEnabled = false) } }
+
+        run(BackupRun.WEEKLY)
+
+        assertTrue(runBlocking { preferences.backupDue.first() })
+        assertTrue(alerts.events.isEmpty())
+    }
+
+    @Test
+    fun `svez rucni backup ne zamenjuje podesen cilj backupa`() {
+        lastSuccessDaysAgo(2)
+        runBlocking { preferences.setBackupFolderUri(null) }
+
+        run(BackupRun.WEEKLY)
+
+        assertEquals(listOf("setupNeeded"), alerts.events)
     }
 
     @Test

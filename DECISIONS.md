@@ -2316,3 +2316,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Trend:** najnovija i najmanje još jedna uporediva izloženost u prozoru razvojnih treninga moraju da podrže istu promenu. Procena koristi cilj i ostvarenje za tu bazu, RIR referentne serije, toleranciju i readiness. Standardni zapis bez ciljanog RIR-a ima konzervativnu referencu 2. Po završetku treninga prednost ima postojeći predlog oporavka. Korisnik može ručno predložiti vrednost kroz Napredak.
 - **Razlog:** plan posle potvrde ostaje kontinuitet prethodnih odluka, a jedna izuzetna serija ili smanjena nedelja ne menja osnovu.
 - **Fajlovi:** `trainingmax/`, `TrainingMaxRevisionRepository`, `TrainingMaxHistory`, `TrainingMaxEditSheet`.
+
+## D219-reminders: lokalni termini i prikaz bez sistemske dozvole (T084)
+
+- **Kontekst:** TECH §8.6 traži sedmodnevni plan dostupan dok je baza zaključana. PRD F11 ne određuje početne sate.
+- **Odluka:** Provera spremnosti počinje u 18:00, jutarnji unos u 08:00, a podsetnik za backup je uključen. Tri izbora se čuvaju u DataStore-u i prenose šifrovanim backupom. Provera spremnosti se zakazuje za dane gornjeg dela tela ili nogu, od danas do šestog narednog dana. Jutarnji unos se zakazuje posle dana gornjeg dela tela u aktivnom režimu za lakat. Za današnji jutarnji podsetnik sesija od juče mora imati status završene ili delimične i još nemati jutarnji unos.
+- **Raspored:** Ekran se zaključava odmah. `SessionManager` posle pozajmica daje podsetnicima ograničeno vreme za čitanje pre zatvaranja baze. Zatvaranje treninga i učitavanje ekrana Danas takođe osvežavaju plan. Sačuvana zona omogućava da se isti lokalni termini i datumi prebace u novu zonu bez otvaranja baze. Alarm se zakazuje sa desetominutnim prozorom, a zastareli događaj proverava se prema sačuvanom terminu.
+- **Prikaz:** Dopušteni tap otvara Danas posle kapije aplikacije. Kada su obaveštenja isključena, Danas prikazuje dospele podsetnike. Prekidač backupa gasi opciona nedeljna obaveštenja o čuvanju, podešavanju i starosti backupa. Status neuspeha i obavezno upozorenje na Danas iz F12.5 ostaju dostupni.
+- **Fajlovi:** `feature/reminders/`, `ReminderCalendarReader.kt`, `ReminderSettingsPage.kt`, `SessionManager.kt`, `DanasReminders.kt`, `AppPreferences.kt`.

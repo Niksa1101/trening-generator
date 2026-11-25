@@ -30,6 +30,7 @@ import dev.trening.data.repo.PlanRevisionRepository
 import dev.trening.data.repo.PostWorkoutRepository
 import dev.trening.data.repo.ProgressReader
 import dev.trening.data.repo.ReactiveDeloadRepository
+import dev.trening.data.repo.ReminderCalendarReader
 import dev.trening.data.repo.ReportProblemRepository
 import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
@@ -170,6 +171,8 @@ class SessionContainer(
 
     val lockInitialTestBatteryRepository: LockInitialTestBatteryRepository
         get() = LockInitialTestBatteryRepository(requireDatabase())
+
+    val reminderCalendarReader: ReminderCalendarReader get() = ReminderCalendarReader(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

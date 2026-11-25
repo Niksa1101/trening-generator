@@ -253,9 +253,15 @@ class SessionManagerTest {
             val f = fixture()
             val session = unlocked(f)
             val lease = requireNotNull(f.manager.acquire())
+            var observed: SessionContainer? = null
+            f.manager.addSessionCloseListener {
+                assertFalse(it.isClosed)
+                observed = it
+            }
             f.manager.lock()
             runCurrent()
             assertEquals(LockState.Locked(), f.manager.state.value)
+            assertNull(observed)
             assertFalse(session.isClosed)
             assertNull(f.manager.acquire(), "nova pozajmica posle zakljucavanja nije moguca")
             advanceTimeBy(30.seconds)
@@ -263,6 +269,7 @@ class SessionManagerTest {
             lease.release()
             runCurrent()
             assertTrue(session.isClosed)
+            assertEquals(session, observed)
             assertFalse(lease.cancelled.isCompleted)
         }
 

@@ -30,6 +30,9 @@ import dev.trening.app.feature.kljuc.KljucNevaziUseCase
 import dev.trening.app.feature.kljuc.ManagerKljucNevaziSessions
 import dev.trening.app.feature.kljuc.releaseAllUriPermissions
 import dev.trening.app.feature.podesavanja.DeleteAllDataUseCase
+import dev.trening.app.feature.reminders.AlarmScheduler
+import dev.trening.app.feature.reminders.ReminderCoordinator
+import dev.trening.app.feature.reminders.ReminderNotifier
 import dev.trening.app.lock.ElapsedTime
 import dev.trening.app.lock.KeyguardScreenLockCheck
 import dev.trening.app.lock.KeystoreSessionOpener
@@ -129,6 +132,7 @@ class AppContainer(
         if (sessionManagerFactory == null) {
             BackupUnlockHook.install(manager.state, deferralScope, backupScheduler)
         }
+        manager.addSessionCloseListener { session -> reminderCoordinator.refresh(session) }
         manager
     }
 
@@ -239,6 +243,7 @@ class AppContainer(
                     { appContext.getSystemService(NotificationManager::class.java)?.cancelAll() },
                     // Zakazan backup (backup-weekly, backup-unlock) pokriva cancelAllWork; ovde ostaje zahtev iz obaveštenja.
                     { backupSaveRequests.clear() },
+                    { reminderCoordinator.cancelAll() },
                 ),
             wipe =
                 LocalDataWipe(
@@ -319,7 +324,9 @@ class AppContainer(
     /** Fabrika za `Configuration.Provider` u `TreningApp` (TECH 5.2). */
     val backupWorkerFactory: BackupWorkerFactory by lazy { BackupWorkerFactory { backupJobs } }
 
-    // region Slotovi za kasnije tikete (D105). Tip pripada tiketu u zagradi; ovde se dodaje jedno polje.
-    // T084: `val alarmScheduler: AlarmScheduler` (podsetnici)
-    // endregion
+    internal val reminderCoordinator: ReminderCoordinator by lazy {
+        ReminderCoordinator(preferences, clock, AlarmScheduler(appContext), ReminderNotifier(appContext)) {
+            backupAlerts.clearReminders()
+        }
+    }
 }

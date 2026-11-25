@@ -76,9 +76,13 @@ class BackupJobs(
 
     private suspend fun notifyStale() {
         val snapshot = read()
+        if (!snapshot.remindersEnabled) return
         val now = clock.now()
         if (BackupPolicy.fileDue(snapshot, now)) alerts.fileDue()
-        if (BackupPolicy.overdue(snapshot, now)) alerts.overdue(neverMade = snapshot.lastSuccessAtMs == null)
+        when {
+            BackupPolicy.overdue(snapshot, now) -> alerts.overdue(neverMade = snapshot.lastSuccessAtMs == null)
+            BackupPolicy.setupReminder(snapshot, now) -> alerts.setupNeeded()
+        }
     }
 
     private suspend fun read(): BackupSnapshot = withContext(io) { status.read() }

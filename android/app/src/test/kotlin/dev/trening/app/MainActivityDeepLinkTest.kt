@@ -7,6 +7,7 @@ import android.os.Bundle
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.ComposeNavigator
@@ -16,9 +17,12 @@ import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.kljuc.KljucNevazi
+import dev.trening.app.feature.reminders.ACTION_OPEN_REMINDERS
 import dev.trening.app.lock.UnlockedAppRule
 import dev.trening.app.nav.AppNavigator
 import dev.trening.app.nav.FeatureContext
+import dev.trening.app.nav.TopLevelTab
+import dev.trening.app.nav.bottomBarTabTag
 import dev.trening.app.nav.buildAppGraph
 import dev.trening.app.time.FakeAppClock
 import dev.trening.app.ui.placeholderTag
@@ -86,6 +90,20 @@ class MainActivityDeepLinkTest {
         assertNotNull(activity.intent.component)
         composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
         assertNoPlaceholder("KljucNevazi")
+    }
+
+    @Test
+    fun tapNaPodsetnikVodiNaDanasBezPodmetnuteRute() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.PODESAVANJA)).performClick()
+
+        controller.newIntent(deepLinkIntent().setAction(ACTION_OPEN_REMINDERS))
+
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertExists()
+        assertNoPlaceholder("KljucNevazi")
+        assertNull(controller.get().intent.extras)
+        assertNull(controller.get().intent.data)
     }
 
     private fun assertNoPlaceholder(name: String) {

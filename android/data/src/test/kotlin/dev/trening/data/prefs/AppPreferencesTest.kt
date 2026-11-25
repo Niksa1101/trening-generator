@@ -209,6 +209,7 @@ class AppPreferencesTest {
             p.setSoundUsageAlarm(false)
             p.setShowFormulas(false)
             p.setReminderPlan(ReminderPlan(entries = listOf(ReminderEntry(ReminderKind.BACKUP_OVERDUE, 1))))
+            p.updateReminderSettings { it.copy(backupEnabled = false) }
             p.setBackupFolderUri("content://tree/x")
             p.setBackupMode(BackupMode.FILE_BY_FILE)
             p.setBackupDue(true)

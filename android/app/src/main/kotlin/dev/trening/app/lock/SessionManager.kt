@@ -24,9 +24,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-/** Pozvan posle zaključavanja (T084 otkazuje podsetnike sa osetljivim sadržajem i sl.), na niti koja zaključava. */
+/** Pozvan posle zaključavanja, na niti koja zaključava. */
 fun interface LockListener {
     fun onLocked(reason: LockReason)
+}
+
+/** Pozvan nakon zaključavanja ekrana i čekanja pozajmica, dok je baza još otvorena. */
+internal fun interface SessionCloseListener {
+    suspend fun beforeClose(session: SessionContainer)
 }
 
 /**
@@ -103,6 +108,7 @@ class SessionManager(
     private val mutableBusy = MutableStateFlow(false)
     private val leases = MutableStateFlow<Set<SessionLease>>(emptySet())
     private val listeners = mutableListOf<LockListener>()
+    private val closeListeners = mutableListOf<SessionCloseListener>()
     private var closing: CompletableDeferred<Unit>? = null
 
     @Volatile private var timeout: LockTimeout = LockTimeout.DEFAULT
@@ -275,6 +281,7 @@ class SessionManager(
     internal fun lock(reason: LockReason) {
         val session: SessionContainer
         val toNotify: List<LockListener>
+        val beforeClose: List<SessionCloseListener>
         val pendingClose = CompletableDeferred<Unit>()
         synchronized(monitor) {
             val current = mutableState.value as? LockState.Unlocked ?: return
@@ -282,8 +289,9 @@ class SessionManager(
             closing = pendingClose
             mutableState.value = idleState()
             toNotify = listeners.toList()
+            beforeClose = closeListeners.toList()
         }
-        // Prvo ViewModel-i (prekidaju upite), pa listener-i, pa baza kad nema pozajmica.
+        // Prvo ViewModel-i i lock listener-i, pa pozajmice i čitanja pre zatvaranja baze.
         try {
             session.destroyViewModels()
             toNotify.forEach {
@@ -297,6 +305,15 @@ class SessionManager(
             scope.launch {
                 try {
                     waitForLeases(session)
+                    beforeClose.forEach {
+                        try {
+                            withTimeoutOrNull(CLOSE_LISTENER_WAIT) { it.beforeClose(session) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            Logx.w(TAG, "session_close_listener_failed")
+                        }
+                    }
                 } finally {
                     try {
                         closeDatabase(session)
@@ -325,6 +342,11 @@ class SessionManager(
     fun addLockListener(listener: LockListener): AutoCloseable {
         synchronized(monitor) { listeners += listener }
         return AutoCloseable { synchronized(monitor) { listeners -= listener } }
+    }
+
+    internal fun addSessionCloseListener(listener: SessionCloseListener): AutoCloseable {
+        synchronized(monitor) { closeListeners += listener }
+        return AutoCloseable { synchronized(monitor) { closeListeners -= listener } }
     }
 
     // endregion
@@ -519,6 +541,7 @@ class SessionManager(
 
     companion object {
         private const val TAG = "Lock"
+        private val CLOSE_LISTENER_WAIT = 5.seconds
 
         /** Koliko zaključavanje čeka pozajmice pre nego što otkaže poslove (TECH 6.2). */
         val LEASE_WAIT: Duration = 60.seconds

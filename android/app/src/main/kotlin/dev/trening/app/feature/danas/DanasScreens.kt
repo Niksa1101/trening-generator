@@ -263,6 +263,7 @@ private fun ScrollContent(
             )
         }
         if (data.backup.fileDue) BackupDueCard(backupSave, onSaveBackup)
+        DanasReminders(data, onOpen)
         ActionCard(NextActionText.of(data.action))
         view.cycle?.let { CycleCard(it, view) }
         DayCard(view)

@@ -18,11 +18,17 @@ interface BackupAlerts {
     /** Nema uspešnog backupa više od 14 dana, ili nikad posle onboarding-a. */
     fun overdue(neverMade: Boolean)
 
+    /** Backup posle ručnog izvoza ili restore-a i dalje traži podešavanje odredišta. */
+    fun setupNeeded()
+
     /** Režim "fajl po fajl": backup je dospeo, jedan tap otvara aplikaciju (kartica na "Danas"). */
     fun fileDue()
 
     /** Backup je uspeo: sva obaveštenja o backupu nestaju. */
     fun clear()
+
+    /** Opcioni podsetnici se gase odmah, status neuspeha se i dalje prikazuje. */
+    fun clearReminders() = Unit
 }
 
 /**
@@ -47,6 +53,13 @@ class BackupNotifier(
             text = BackupText.overdueMessage(neverMade),
         )
 
+    override fun setupNeeded() =
+        post(
+            id = ID_OVERDUE,
+            title = context.getString(R.string.backup_notification_setup_title),
+            text = context.getString(R.string.backup_notification_setup_text),
+        )
+
     override fun fileDue() =
         post(
             id = ID_FILE_DUE,
@@ -56,8 +69,12 @@ class BackupNotifier(
         )
 
     override fun clear() {
+        clearReminders()
+        NotificationManagerCompat.from(context).cancel(ID_FAILED)
+    }
+
+    override fun clearReminders() {
         val manager = NotificationManagerCompat.from(context)
-        manager.cancel(ID_FAILED)
         manager.cancel(ID_OVERDUE)
         manager.cancel(ID_FILE_DUE)
     }
@@ -95,7 +112,7 @@ class BackupNotifier(
                     context,
                     NotificationChannels.Channel.REMINDERS.id,
                     R.drawable.ic_timer_notification,
-                    context.getString(R.string.backup_notification_public_title),
+                    context.getString(R.string.reminder_notification_title),
                 ).build()
         try {
             manager.notify(id, notification)

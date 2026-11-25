@@ -96,7 +96,8 @@
     <string name="backup_notification_failed_title">Backup nije uspeo</string>
     <string name="backup_notification_overdue_title">Backup kasni</string>
     <string name="backup_notification_file_due_text">Otvori aplikaciju i sačuvaj nedeljni backup jednim dodirom.</string>
-    <string name="backup_notification_public_title">Trening</string>
+    <string name="backup_notification_setup_title">Backup nije podešen</string>
+    <string name="backup_notification_setup_text">Otvori podešavanja backupa da izabereš odredište.</string>
     <string name="backup_due_card_saving">Čuvam backup…</string>
     <string name="backup_due_card_action">Sačuvaj backup</string>
 </resources>

@@ -29,6 +29,7 @@ class DanasDependencies internal constructor(
             onOnboarded = { now -> app.preferences.markBackupTrackingStart(now.toEpochMilli()) },
             reapplyCheckIn = { ReapplyCheckInUseCase(session, app.clock)() },
             resumeSafetyRevision = { now, today -> session.reportProblemRepository.replanPending(now, today) },
+            loadReminders = { app.reminderCoordinator.dueInApp(app.reminderCoordinator.refresh(session)) },
         )
     }
 

@@ -62,10 +62,17 @@ fun AppShell(
     val context = remember(app, session, navigator) { FeatureContext(app, session, navigator) }
     val graph = remember(navController, context) { buildAppGraph(navController, context) }
     val consumeStartRoute by rememberUpdatedState(onConsumeStartRoute)
+    val remindersRequested by app.reminderCoordinator.openRequested.collectAsState()
     LaunchedEffect(startRoute) {
         if (startRoute != null) {
             navigator.navigate(startRoute)
             consumeStartRoute()
+        }
+    }
+    LaunchedEffect(remindersRequested, startRoute) {
+        if (remindersRequested && startRoute == null) {
+            navigator.openTab(TopLevelTab.DANAS)
+            app.reminderCoordinator.clearOpenRequest()
         }
     }
 

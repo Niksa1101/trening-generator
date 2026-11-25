@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import dev.trening.app.di.AppContainer
+import dev.trening.app.feature.reminders.ACTION_OPEN_REMINDERS
 import dev.trening.app.lock.LockGate
 import dev.trening.app.nav.AppShell
 import dev.trening.app.notification.ACTION_SAVE_BACKUP
@@ -26,7 +27,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         intent = withoutDeepLink(intent)
         val app = (application as TreningApp).container
-        if (savedInstanceState == null) takeBackupAction(intent, app)
+        if (savedInstanceState == null) takeNotificationAction(intent, app)
         if (BuildConfig.SECURE_SCREENS) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             setRecentsScreenshotEnabled(false)
@@ -50,7 +51,7 @@ class MainActivity : FragmentActivity() {
         val sanitized = withoutDeepLink(intent)
         super.onNewIntent(sanitized)
         setIntent(sanitized)
-        takeBackupAction(sanitized, (application as TreningApp).container)
+        takeNotificationAction(sanitized, (application as TreningApp).container)
     }
 
     override fun onStart() {
@@ -68,13 +69,16 @@ class MainActivity : FragmentActivity() {
         recentsScreenshotEnabled = enabled
     }
 
-    /** Jedina akcija obaveštenja koju aplikacija prihvata: "Sačuvaj nedeljni backup" (T069, bez extras). */
-    private fun takeBackupAction(
+    /** Akcije sa bele liste čekaju otključavanje. */
+    private fun takeNotificationAction(
         intent: Intent,
         app: AppContainer,
     ) {
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        if (intent.action == ACTION_SAVE_BACKUP) app.backupSaveRequests.request()
+        when (intent.action) {
+            ACTION_SAVE_BACKUP -> app.backupSaveRequests.request()
+            ACTION_OPEN_REMINDERS -> app.reminderCoordinator.requestOpen()
+        }
     }
 
     private companion object {
