@@ -68,6 +68,15 @@ class PostWorkoutRepository(
             } catch (_: Exception) {
                 ReactiveResult.Failed
             }
+        if (result == ReactiveResult.NoTrigger) {
+            try {
+                TrainingMaxRevisionRepository(db).evaluate(date, today, now)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Unos i odluka o oporavku su već sačuvani.
+            }
+        }
         return PostWorkoutOutcome.Saved(setup, result)
     }
 

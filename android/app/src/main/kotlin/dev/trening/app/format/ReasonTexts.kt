@@ -88,9 +88,12 @@ internal fun reasonSpec(code: ReasonCode): ReasonSpec =
 
         // Training max (F19)
         ReasonCode.TM_INITIAL -> withTest { t -> "Početni TM$t: uzet iz rezultata testa." }
-        ReasonCode.TM_TREND_DOWN -> withTest { t -> "TM$t je smanjen: rezultati su u padu." }
-        ReasonCode.TM_TREND_UP -> withTest { t -> "TM$t je povećan: rezultati rastu." }
-        ReasonCode.TM_MANUAL -> withTest { t -> "TM$t je ručno promenjen." }
+        ReasonCode.TM_TREND_DOWN -> withTest { t -> "Predloženo je smanjenje TM$t zbog ponovljenog pada učinka." }
+        ReasonCode.TM_TREND_UP ->
+            withTest { t ->
+                "Predloženo je povećanje TM$t zbog ponovljenog treninga sa rezervom."
+            }
+        ReasonCode.TM_MANUAL -> withTest { t -> "Ručni predlog promene TM$t." }
         ReasonCode.TM_PROTOCOL_CHANGE -> withTest { t -> "TM$t je ponovo postavljen jer se promenio način testiranja." }
 
         // Podesavanja koja menjaju buducnost

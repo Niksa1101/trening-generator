@@ -54,4 +54,15 @@
     <string name="napredak_badge_new_reference">Nova referenca</string>
     <string name="napredak_badge_stagnation">Bez promene</string>
     <string name="napredak_badge_estimate">Procena</string>
+    <string name="napredak_tm_edit">Promeni TM za %1$s</string>
+    <string name="napredak_tm_edit_title">Training max za %1$s</string>
+    <string name="napredak_tm_edit_hint">Predlog preračunava buduće treninge od prvog nezapočetog dana.</string>
+    <string name="napredak_tm_new_value">Nova vrednost</string>
+    <string name="napredak_tm_propose">Pregledaj promenu</string>
+    <string name="napredak_tm_saving">Računanje predloga…</string>
+    <string name="napredak_tm_no_plan">Nema budućih stavki za ovu bazu u aktivnom ciklusu.</string>
+    <string name="napredak_tm_open_proposal">Prvo pregledaj otvoreni predlog na ekranu Danas.</string>
+    <string name="napredak_tm_stale">Plan se promenio. Zatvori ovaj list i otvori ga ponovo.</string>
+    <string name="napredak_tm_limit">Ova vrednost ne prolazi ograničenja doze ili nedeljnog opterećenja.</string>
+    <string name="napredak_tm_failed">Predlog trenutno ne može da se izračuna.</string>
 </resources>

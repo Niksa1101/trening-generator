@@ -58,6 +58,7 @@ class DanasDestinationTest {
         assertEquals(DanasDestination.Route(Lakat), proposal("recovery_phase"))
         // reaktivni deload (T076) je faza oporavka uz reviziju plana: list "Potvrdi promenu"
         assertEquals(DanasDestination.Revision(9), proposal("recovery_phase", view(openPlanVersionId = 9)))
+        assertEquals(DanasDestination.Revision(9), proposal("training_max_revision", view(openPlanVersionId = 9)))
         listOf("training_max_revision", "accessory_progress", "macrocycle_revision").forEach {
             assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal(it))
         }

@@ -35,6 +35,7 @@ import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
+import dev.trening.data.repo.TrainingMaxRevisionRepository
 import dev.trening.data.repo.TrainingSettingsRepository
 import dev.trening.data.repo.WizardCompletionRepository
 import dev.trening.data.repo.WizardDraftRepository
@@ -105,6 +106,9 @@ class SessionContainer(
 
     /** Predlog, potvrda i odbijanje revizije plana (T059); use case-ovi su u `domain/revision/`. */
     val planRevisionRepository: PlanRevisionRepository get() = PlanRevisionRepository(requireDatabase())
+
+    val trainingMaxRevisionRepository: TrainingMaxRevisionRepository
+        get() = TrainingMaxRevisionRepository(requireDatabase())
 
     /** Činjenice za "Danas" iz jedne read transakcije (T060). */
     val todayReader: TodayReader get() = TodayReader(requireDatabase())

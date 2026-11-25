@@ -6,6 +6,7 @@ import dev.trening.data.db.ParityPlans
 import dev.trening.data.db.PlanFixtures
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.ReadinessLogEntity
+import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.mapper.DayPlacement
@@ -35,6 +36,7 @@ import java.time.LocalDate
  */
 internal class RevisionWorld(
     val db: TreningDatabase,
+    configuration: RuleConfigEntity = MacrocycleFixtures.ruleConfig(),
 ) {
     val baseline: GeneratedPlan = ParityPlans.load("cycle-letnji-normal-default-small")
     val now: Instant = Instant.parse("2026-12-01T08:00:00Z")
@@ -51,7 +53,7 @@ internal class RevisionWorld(
     init {
         val ids =
             runBlocking {
-                val rule = db.profileDao().insertRuleConfig(MacrocycleFixtures.ruleConfig())
+                val rule = db.profileDao().insertRuleConfig(configuration)
                 val end = LocalDate.parse(baseline.endDate)
                 val macro =
                     db.macrocycleDao().insertMacrocycle(

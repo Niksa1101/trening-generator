@@ -2308,3 +2308,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - Od poslednjeg dana otvorene početne baterije Danas vodi na pregled cele test nedelje. Datum rute ostaje unutar baterije i posle kalendarskog kraja. Posle uspešne potvrde Danas osvežava novi plan i stanje ciklusa.
 - Pozitivni TM u standardnom ciklusu bez dodatnih ograničenja daje bazu za postojeću legacy formulu. Završni validator ostaje aktivan za nultu bazu, lakat sa TM vrednostima i postojeće slojeve bezbednosti, oporavka, specijalizacije ili budžeta.
 - Implementacija je u `LockInitialTestBatteryRepository.kt`, `feature/test/`, `TodayReader.kt` i `ResolveNextAction.kt`.
+
+## D218-training-max: revizija baze u važećem planu (T083)
+
+- **Kontekst:** F19.3 i DB §5.8 traže potvrdu baze i budućih dana u jednoj komandi. Važeći plan može već imati pomerene nedelje, rasterećenje, bezbednosne zamene i dodatne vežbe.
+- **Odluka:** predlog menja doze vezane za izabranu bazu u sačuvanim budućim danima. Zadržava raspored, ranije korekcije, nedelje testiranja i nezavisne baze. Za rast proverava ograničenje po reviziji, postojeći nedeljni budžet po vežbi i porodici, dostupnu tolerisanu nedelju i validator. Aktivni događaj bezbednosti odlaže predlog, a aktivna povreda i rasterećenje odlažu rast.
+- **Trend:** najnovija i najmanje još jedna uporediva izloženost u prozoru razvojnih treninga moraju da podrže istu promenu. Procena koristi cilj i ostvarenje za tu bazu, RIR referentne serije, toleranciju i readiness. Standardni zapis bez ciljanog RIR-a ima konzervativnu referencu 2. Po završetku treninga prednost ima postojeći predlog oporavka. Korisnik može ručno predložiti vrednost kroz Napredak.
+- **Razlog:** plan posle potvrde ostaje kontinuitet prethodnih odluka, a jedna izuzetna serija ili smanjena nedelja ne menja osnovu.
+- **Fajlovi:** `trainingmax/`, `TrainingMaxRevisionRepository`, `TrainingMaxHistory`, `TrainingMaxEditSheet`.

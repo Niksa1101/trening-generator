@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -27,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.feature.revision.RevisionDependencies
+import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.Labels
 import dev.trening.data.progress.AccessorySeries
 import dev.trening.data.progress.CycleVolume
@@ -71,13 +74,44 @@ internal fun NapredakScreen(
         viewModel { NapredakViewModel { dependencies.reader.observe(dependencies.today()) } },
 ) {
     val content by viewModel.content.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<TrainingMaxSeries?>(null) }
+    var revisionId by rememberSaveable { mutableStateOf<Long?>(null) }
     NapredakView(
         content = content,
         title = title,
         onRetry = viewModel::retry,
         onOpenHistory = onOpenHistory,
+        onEditTrainingMax = { editing = it },
         modifier = modifier,
     )
+    editing?.let { series ->
+        TrainingMaxEditSheet(
+            series = series,
+            onDismiss = { editing = null },
+            onPropose = { value ->
+                val clock = dependencies.app.clock
+                dependencies.session.trainingMaxRevisionRepository.proposeManual(
+                    base = series.baseCode,
+                    expectedValue = series.current.value,
+                    value = value,
+                    now = clock.now(),
+                    today = clock.today(),
+                )
+            },
+            onReady = { id ->
+                editing = null
+                revisionId = id
+            },
+        )
+    }
+    revisionId?.let { id ->
+        val revision = remember(dependencies) { RevisionDependencies(dependencies.app, dependencies.session) }
+        RevisionSheetHost(
+            dependencies = revision,
+            planVersionId = id,
+            onDismiss = { revisionId = null },
+        )
+    }
 }
 
 @Composable
@@ -87,6 +121,7 @@ internal fun NapredakView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
+    onEditTrainingMax: ((TrainingMaxSeries) -> Unit)? = null,
 ) {
     Column(
         modifier =
@@ -125,13 +160,16 @@ internal fun NapredakView(
                         )
                     },
                 )
-            is NapredakContent.Ready -> ReadyBody(content.snapshot)
+            is NapredakContent.Ready -> ReadyBody(content.snapshot, onEditTrainingMax)
         }
     }
 }
 
 @Composable
-private fun ReadyBody(snapshot: ProgressSnapshot) {
+private fun ReadyBody(
+    snapshot: ProgressSnapshot,
+    onEditTrainingMax: ((TrainingMaxSeries) -> Unit)?,
+) {
     if (snapshot.isEmpty) {
         TgEmptyState(
             title = stringResource(R.string.napredak_empty_title),
@@ -141,7 +179,7 @@ private fun ReadyBody(snapshot: ProgressSnapshot) {
     }
     Muted(stringResource(R.string.napredak_intro))
     TestsSection(snapshot.tests)
-    TrainingMaxSection(snapshot.trainingMaxes)
+    TrainingMaxSection(snapshot.trainingMaxes, onEditTrainingMax)
     BodySection(snapshot.pain, snapshot.tolerated)
     VolumeSection(snapshot.volume)
     AccessorySection(snapshot.accessories)
@@ -271,7 +309,10 @@ private fun TestSeriesRow(series: TestSeries) {
 // --- training max ---
 
 @Composable
-private fun TrainingMaxSection(maxes: List<TrainingMaxSeries>) {
+private fun TrainingMaxSection(
+    maxes: List<TrainingMaxSeries>,
+    onEdit: ((TrainingMaxSeries) -> Unit)?,
+) {
     Section(stringResource(R.string.napredak_tm_title), stringResource(R.string.napredak_tm_hint)) {
         if (maxes.isEmpty()) {
             Muted(stringResource(R.string.napredak_tm_none))
@@ -285,6 +326,13 @@ private fun TrainingMaxSection(maxes: List<TrainingMaxSeries>) {
                             series,
                         )?.let { Muted(stringResource(R.string.napredak_tm_history, it)) }
                     NapredakText.trainingMaxNotes(series).forEach { Muted(it) }
+                    if (onEdit != null) {
+                        TgButton(
+                            text = stringResource(R.string.napredak_tm_edit, Labels.base(series.baseCode)),
+                            onClick = { onEdit(series) },
+                            variant = TgButtonVariant.Ghost,
+                        )
+                    }
                 }
             }
         }
