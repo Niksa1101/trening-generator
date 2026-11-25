@@ -1,7 +1,7 @@
 # T082 — Test week flow: lock results → plan
 
 **Phase:** 11 — Test week, training max, reminders, accessories
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T063, T078
@@ -24,4 +24,4 @@ If anything fails, the battery stays unlocked and nothing is half-written. After
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-25, branch ticket/T082-test-week-lock-results-plan
