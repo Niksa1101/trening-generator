@@ -205,10 +205,11 @@ private fun capGrowth(
         val oldBlocks = old.blocks.associateBy { it.position }
         val submitted = day.blocks.associateBy { it.position }
         day.copy(
-            blocks = capped.map { cap ->
-                val previous = oldBlocks.getValue(cap.position)
-                if (submitted.getValue(cap.position) == previous) previous else cap
-            },
+            blocks =
+                capped.map { cap ->
+                    val previous = oldBlocks.getValue(cap.position)
+                    if (submitted.getValue(cap.position) == previous) previous else cap
+                },
         )
     }
 }
