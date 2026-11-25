@@ -1,7 +1,7 @@
 # T084 — Reminders
 
 **Phase:** 11 — Test week, training max, reminders, accessories
-**Status:** ready-for-agent
+**Status:** in-progress
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T034, T069, T071, T080
@@ -33,4 +33,4 @@ Receivers are `exported="false"`; `PendingIntent`s are immutable and explicit.
 - [ ] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+Claimed 2026-11-25, branch ticket/T084-reminders
