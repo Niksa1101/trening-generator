@@ -45,6 +45,7 @@ import dev.trening.designsystem.component.TgSeparator
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.FixedItemSettings
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrideKey
 import kotlin.math.ceil
@@ -87,9 +88,28 @@ internal fun TrainingSettingsScreen(
             SettingsStep.Loading -> PodesavanjaBody(stringResource(R.string.trening_settings_loading))
             SettingsStep.NoProfile -> PodesavanjaBody(stringResource(R.string.trening_settings_no_profile))
             else -> {
-                SettingsEditor(kind, state, viewModel, onOpen, formulas)
+                SettingsEditor(
+                    kind = kind,
+                    state = state,
+                    onOpen = onOpen,
+                    formulas = formulas,
+                    onPayloadChange = viewModel::updatePayload,
+                    onFixedChange = viewModel::updateFixed,
+                    onOverrideChange = viewModel::updateOverride,
+                    onOverridesReset = viewModel::resetOverrides,
+                )
                 TgSeparator()
-                SettingsActions(kind, state, step, viewModel)
+                SettingsActions(
+                    kind = kind,
+                    draft = state.draft,
+                    step = step,
+                    canPreview = step == SettingsStep.Editing && viewModel.canPreview(state),
+                    onPreview = viewModel::preview,
+                    onConfirm = viewModel::confirm,
+                    onEdit = viewModel::edit,
+                    onRecompute = viewModel::recompute,
+                    onReload = viewModel::reload,
+                )
             }
         }
     }
@@ -99,28 +119,30 @@ internal fun TrainingSettingsScreen(
 private fun SettingsEditor(
     kind: TrainingSettingsKind,
     state: TrainingSettingsUiState,
-    viewModel: TrainingSettingsViewModel,
     onOpen: (AppRoute) -> Unit,
     formulas: FormulaToggle?,
+    onPayloadChange: ((WizardPayload) -> WizardPayload) -> Unit,
+    onFixedChange: (FixedItemSettings) -> Unit,
+    onOverrideChange: (RuleOverrideKey, Double) -> Unit,
+    onOverridesReset: () -> Unit,
 ) {
     val payload = state.draft.payload
-    val update: ((WizardPayload) -> WizardPayload) -> Unit = { edit -> viewModel.updatePayload(edit) }
     when (kind) {
         TrainingSettingsKind.RASPORED -> {
             PodesavanjaBody(stringResource(R.string.trening_settings_raspored_intro))
-            ScheduleStep(payload, update)
+            ScheduleStep(payload, onPayloadChange)
         }
         TrainingSettingsKind.OPREMA -> {
             PodesavanjaBody(stringResource(R.string.trening_settings_oprema_intro))
-            EquipmentStep(payload, update)
+            EquipmentStep(payload, onPayloadChange)
         }
         TrainingSettingsKind.PRIORITETI -> {
             PodesavanjaBody(stringResource(R.string.trening_settings_prioriteti_intro))
-            PrioritiesStep(payload, update)
+            PrioritiesStep(payload, onPayloadChange)
         }
         TrainingSettingsKind.STANJE -> {
             PodesavanjaBody(stringResource(R.string.trening_settings_stanje_intro))
-            StateStep(payload, update, showElbow = false)
+            StateStep(payload, onPayloadChange, showElbow = false)
             ElbowCard(state.settings?.elbowMode == true, onOpen)
         }
         TrainingSettingsKind.TOLERISANO -> {
@@ -131,10 +153,11 @@ private fun SettingsEditor(
                     variant = TgAlertVariant.Default,
                 )
             }
-            ToleratedStep(payload, update)
+            ToleratedStep(payload, onPayloadChange)
         }
-        TrainingSettingsKind.REHAB -> RehabEditor(state, viewModel)
-        TrainingSettingsKind.NAPREDNO -> NaprednoEditor(state, viewModel, formulas)
+        TrainingSettingsKind.REHAB -> RehabEditor(state.draft.fixed, onFixedChange)
+        TrainingSettingsKind.NAPREDNO ->
+            NaprednoEditor(state.draft.overrides, formulas, onOverrideChange, onOverridesReset)
     }
 }
 
@@ -167,38 +190,39 @@ private fun ElbowCard(
 
 @Composable
 private fun RehabEditor(
-    state: TrainingSettingsUiState,
-    viewModel: TrainingSettingsViewModel,
+    fixed: FixedItemSettings,
+    onChange: (FixedItemSettings) -> Unit,
 ) {
-    val fixed = state.draft.fixed
     val error = stringResource(R.string.trening_settings_text_error, TrainingSettingsDrafts.TEXT_MAX)
-    PodesavanjaBody(stringResource(R.string.trening_settings_rehab_intro))
-    TgSwitch(
-        checked = fixed.rehabEnabled,
-        onCheckedChange = { viewModel.updateFixed(fixed.copy(rehabEnabled = it)) },
-        label = stringResource(R.string.trening_settings_rehab_switch),
-    )
-    TgTextField(
-        value = fixed.rehabText,
-        onValueChange = { viewModel.updateFixed(fixed.copy(rehabText = it.take(TrainingSettingsDrafts.TEXT_MAX))) },
-        label = stringResource(R.string.trening_settings_rehab_text),
-        errorText = error.takeUnless { TrainingSettingsDrafts.textValid(fixed.rehabText) },
-        singleLine = false,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    TgSwitch(
-        checked = fixed.prehabEnabled,
-        onCheckedChange = { viewModel.updateFixed(fixed.copy(prehabEnabled = it)) },
-        label = stringResource(R.string.trening_settings_prehab_switch),
-    )
-    TgTextField(
-        value = fixed.prehabText,
-        onValueChange = { viewModel.updateFixed(fixed.copy(prehabText = it.take(TrainingSettingsDrafts.TEXT_MAX))) },
-        label = stringResource(R.string.trening_settings_prehab_text),
-        errorText = error.takeUnless { TrainingSettingsDrafts.textValid(fixed.prehabText) },
-        singleLine = false,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
+        PodesavanjaBody(stringResource(R.string.trening_settings_rehab_intro))
+        TgSwitch(
+            checked = fixed.rehabEnabled,
+            onCheckedChange = { onChange(fixed.copy(rehabEnabled = it)) },
+            label = stringResource(R.string.trening_settings_rehab_switch),
+        )
+        TgTextField(
+            value = fixed.rehabText,
+            onValueChange = { onChange(fixed.copy(rehabText = it.take(TrainingSettingsDrafts.TEXT_MAX))) },
+            label = stringResource(R.string.trening_settings_rehab_text),
+            errorText = error.takeUnless { TrainingSettingsDrafts.textValid(fixed.rehabText) },
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        TgSwitch(
+            checked = fixed.prehabEnabled,
+            onCheckedChange = { onChange(fixed.copy(prehabEnabled = it)) },
+            label = stringResource(R.string.trening_settings_prehab_switch),
+        )
+        TgTextField(
+            value = fixed.prehabText,
+            onValueChange = { onChange(fixed.copy(prehabText = it.take(TrainingSettingsDrafts.TEXT_MAX))) },
+            label = stringResource(R.string.trening_settings_prehab_text),
+            errorText = error.takeUnless { TrainingSettingsDrafts.textValid(fixed.prehabText) },
+            singleLine = false,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
 }
 
 /** Prikaz praga: razlomci kao procenti, ostalo kao ceo broj. */
@@ -239,9 +263,10 @@ internal fun overrideTag(key: RuleOverrideKey): String = "trening_settings_overr
 
 @Composable
 private fun NaprednoEditor(
-    state: TrainingSettingsUiState,
-    viewModel: TrainingSettingsViewModel,
+    overrides: Map<RuleOverrideKey, Double>,
     formulas: FormulaToggle?,
+    onOverrideChange: (RuleOverrideKey, Double) -> Unit,
+    onOverridesReset: () -> Unit,
 ) {
     val config = RuleConfigs.current
     PodesavanjaBody(stringResource(R.string.trening_settings_napredno_intro))
@@ -250,13 +275,13 @@ private fun NaprednoEditor(
         val bound = config.overrideBounds.getValue(key.code)
         val scale = key.scale
         val range = ceil(bound.min * scale).toInt()..floor(bound.max * scale).toInt()
-        val value = ((state.draft.overrides[key] ?: key.valueIn(config)) * scale).roundToInt()
+        val value = ((overrides[key] ?: key.valueIn(config)) * scale).roundToInt()
         val label = stringResource(key.label())
         TgCard(modifier = Modifier.testTag(overrideTag(key))) {
             Text(text = label, style = MaterialTheme.typography.titleSmall)
             TgNumberStepper(
                 value = value,
-                onValueChange = { viewModel.updateOverride(key, it.toDouble() / scale) },
+                onValueChange = { onOverrideChange(key, it.toDouble() / scale) },
                 label = label,
                 range = range,
                 step = key.step,
@@ -271,12 +296,12 @@ private fun NaprednoEditor(
             )
         }
     }
-    if (TrainingSettingsDrafts.overrides(state.draft.overrides) == null) {
+    if (TrainingSettingsDrafts.overrides(overrides) == null) {
         TgAlert(title = stringResource(R.string.trening_settings_napredno_invalid), variant = TgAlertVariant.Warning)
     }
     TgButton(
         text = stringResource(R.string.trening_settings_napredno_reset),
-        onClick = viewModel::resetOverrides,
+        onClick = onOverridesReset,
         variant = TgButtonVariant.Outline,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -295,9 +320,14 @@ private fun NaprednoEditor(
 @Composable
 private fun SettingsActions(
     kind: TrainingSettingsKind,
-    state: TrainingSettingsUiState,
+    draft: TrainingSettingsDraft,
     step: SettingsStep,
-    viewModel: TrainingSettingsViewModel,
+    canPreview: Boolean,
+    onPreview: () -> Unit,
+    onConfirm: () -> Unit,
+    onEdit: () -> Unit,
+    onRecompute: () -> Unit,
+    onReload: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -305,9 +335,8 @@ private fun SettingsActions(
     ) {
         when (step) {
             SettingsStep.Editing -> {
-                val canPreview = viewModel.canPreview(state)
                 if (!canPreview) {
-                    val valid = TrainingSettingsDrafts.change(kind, state.draft) != null
+                    val valid = TrainingSettingsDrafts.change(kind, draft) != null
                     PodesavanjaBody(
                         stringResource(
                             if (valid) R.string.trening_settings_no_change else R.string.trening_settings_invalid_draft,
@@ -316,7 +345,7 @@ private fun SettingsActions(
                 }
                 TgButton(
                     text = stringResource(R.string.trening_settings_preview),
-                    onClick = viewModel::preview,
+                    onClick = onPreview,
                     size = TgButtonSize.Large,
                     enabled = canPreview,
                     modifier = Modifier.fillMaxWidth().testTag(TRAINING_SETTINGS_PREVIEW_TAG),
@@ -327,23 +356,23 @@ private fun SettingsActions(
                 ConsequenceCard(step.preview)
                 TgButton(
                     text = stringResource(R.string.trening_settings_confirm),
-                    onClick = viewModel::confirm,
+                    onClick = onConfirm,
                     size = TgButtonSize.Large,
                     modifier = Modifier.fillMaxWidth().testTag(TRAINING_SETTINGS_CONFIRM_TAG),
                 )
                 TgButton(
                     text = stringResource(R.string.trening_settings_edit),
-                    onClick = viewModel::edit,
+                    onClick = onEdit,
                     variant = TgButtonVariant.Outline,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            is SettingsStep.Done -> OutcomeContent(step, viewModel)
+            is SettingsStep.Done -> OutcomeContent(step.outcome, onRecompute)
             SettingsStep.Failed -> {
                 TgAlert(title = stringResource(R.string.trening_settings_failed), variant = TgAlertVariant.Destructive)
                 TgButton(
                     text = stringResource(R.string.trening_settings_retry),
-                    onClick = viewModel::reload,
+                    onClick = onReload,
                     variant = TgButtonVariant.Outline,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -355,40 +384,42 @@ private fun SettingsActions(
 
 @Composable
 private fun OutcomeContent(
-    step: SettingsStep.Done,
-    viewModel: TrainingSettingsViewModel,
+    outcome: SettingsOutcome,
+    onRecompute: () -> Unit,
 ) {
     val modifier = Modifier.testTag(TRAINING_SETTINGS_OUTCOME_TAG).semantics { liveRegion = LiveRegionMode.Polite }
-    when (val outcome = step.outcome) {
-        SettingsOutcome.Saved ->
-            TgAlert(title = stringResource(R.string.trening_settings_done_saved), modifier = modifier)
-        is SettingsOutcome.Revised ->
-            TgAlert(
-                title = stringResource(R.string.trening_settings_done_revised, DateFormat.format(outcome.from)),
-                modifier = modifier,
-            )
-        SettingsOutcome.AwaitingConfirmation ->
-            TgAlert(title = stringResource(R.string.trening_settings_done_awaiting), modifier = modifier)
-        SettingsOutcome.Stale -> {
-            TgAlert(
-                title = stringResource(R.string.trening_settings_stale_title),
-                description = stringResource(R.string.trening_settings_stale_body),
-                variant = TgAlertVariant.Warning,
-                modifier = modifier,
-            )
-            TgButton(
-                text = stringResource(R.string.trening_settings_recompute),
-                onClick = viewModel::recompute,
-                size = TgButtonSize.Large,
-                modifier = Modifier.fillMaxWidth(),
-            )
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+        when (outcome) {
+            SettingsOutcome.Saved ->
+                TgAlert(title = stringResource(R.string.trening_settings_done_saved), modifier = modifier)
+            is SettingsOutcome.Revised ->
+                TgAlert(
+                    title = stringResource(R.string.trening_settings_done_revised, DateFormat.format(outcome.from)),
+                    modifier = modifier,
+                )
+            SettingsOutcome.AwaitingConfirmation ->
+                TgAlert(title = stringResource(R.string.trening_settings_done_awaiting), modifier = modifier)
+            SettingsOutcome.Stale -> {
+                TgAlert(
+                    title = stringResource(R.string.trening_settings_stale_title),
+                    description = stringResource(R.string.trening_settings_stale_body),
+                    variant = TgAlertVariant.Warning,
+                    modifier = modifier,
+                )
+                TgButton(
+                    text = stringResource(R.string.trening_settings_recompute),
+                    onClick = onRecompute,
+                    size = TgButtonSize.Large,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            SettingsOutcome.Invalid ->
+                TgAlert(
+                    title = stringResource(R.string.trening_settings_invalid),
+                    variant = TgAlertVariant.Destructive,
+                    modifier = modifier,
+                )
         }
-        SettingsOutcome.Invalid ->
-            TgAlert(
-                title = stringResource(R.string.trening_settings_invalid),
-                variant = TgAlertVariant.Destructive,
-                modifier = modifier,
-            )
     }
 }
 

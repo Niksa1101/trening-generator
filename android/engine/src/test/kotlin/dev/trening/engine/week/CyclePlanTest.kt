@@ -96,10 +96,9 @@ class CyclePlanTest {
         val (cycle, legacy) = fixture("letnji", "elbow-L0P0-default")
         val plan = buildCyclePlan(CyclePlanInput(cycle), config, on)
         val checkpoint = plan.recoveryPhases.single { it.sources.size > 1 }.weekIndexes.single()
-        assertEquals(
-            legacy.days.filter { it.weekIndex != checkpoint }.map { it.blocks },
-            plan.plan.days.filter { it.weekIndex != checkpoint }.map { it.blocks },
-        )
+        val legacyDays = legacy.days.filter { it.weekIndex != checkpoint }
+        val plannedDays = plan.plan.days.filter { it.weekIndex != checkpoint }
+        assertEquals(legacyDays.map { it.blocks }, plannedDays.map { it.blocks })
 
         val development = plan.plan.weeks.count { it.weekKind == WeekKind.TRENING }
         assertEquals(0, development % config.elbow.deloadAfterDevelopmentWeeks)

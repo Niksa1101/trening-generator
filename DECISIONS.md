@@ -2293,3 +2293,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - Uklonjena oprema i nova ograničenja uklanjaju pogođene vežbe. Tolerisana doza u aktivnom lakat režimu prolazi kroz završni validator. Uključivanje prethodno uklonjene opreme, ukidanje ograničenja i veće doze važe pri sledećem računanju plana. Tekst ili isključivanje postojećih rehab/prehab stavki važe kroz reviziju. Ponovno uključivanje vraća stavku pri sledećem računanju, uz pravila rasporeda.
 - Raspored i prioriteti važe za sledeći ciklus, a heuristički pragovi za naredne procene i generisanje planova. Prikaz formula čuva se u uređajskim podešavanjima i može se menjati odmah.
 - Implementacija je u `engine/settings/ReviseForSettings.kt`, `data/repo/TrainingSettingsRepository.kt` i `app/feature/podesavanja/trening/`.
+
+## D216-safety-rebuild: bezbedne zamene iz plana ciklusa (T079)
+
+- **Kontekst:** T078 čuva ulaze za ponovno računanje, a važeći plan može već sadržati smanjenu dozu, izmenjene termine ili oporavak.
+- **Odluka:** Bezbednosna revizija koristi ulaze početnog plana, važeće TM vrednosti i potvrđene L/P odluke da iz `buildWeek` dobije moguće zamene. Prihvata uporedivu zamenu u istoj stavci uz sačuvanu dozu kao plafon. Završni validator primenjuje ograničenja na svaki pogođeni dan. Za starije planove bez ulaza validator koristi sačuvane stavke. Postojeći datumi i veze sa oporavkom važe i u reviziji.
+- **Razlog:** Revizija primenjuje nova ograničenja odmah i čuva prethodne odluke o smanjenju opterećenja.
+- **Fajlovi:** `ReportProblemRepository.kt`, `SafetyReplan.kt`, `RebuildSafetyDays.kt`.

@@ -20,10 +20,10 @@ Generation runs off the main thread (`Dispatchers.Default`).
 - Locking the battery and the `testing → training` transition are T082, which calls this use case.
 
 ## Acceptance criteria
-- [ ] The stored plan equals the engine output (mapper round-trip test on a full cycle).
-- [ ] Running it again with the same input gives the same hashes and is idempotent.
-- [ ] Overlapping recovery phases are stored merged; the DB §5.7 overlap guard returns 0.
-- [ ] Measured: generation < 2 s on the emulator (result in completion notes).
+- [x] The stored plan equals the engine output (mapper round-trip test on a full cycle).
+- [x] Running it again with the same input gives the same hashes and is idempotent.
+- [x] Overlapping recovery phases are stored merged; the DB §5.7 overlap guard returns 0.
+- [x] Measured: generation < 2 s on the emulator (result in completion notes).
 - [ ] Definition of done (README §4).
 
 ## Completion notes
@@ -32,4 +32,4 @@ Claimed 2026-11-24, branch ticket/T078-cycle-plan-generation
 - `GenerateCyclePlanUseCase` accepts only a locked initial battery and runs the engine on `Dispatchers.Default`. T082 can call it after locking inside its outer transaction, then transition the cycle.
 - `CyclePlanRepository` stores the complete baseline, confirmed initial TM revisions and their provenance, dates, merged recovery phases, and audit rows in one transaction. Before the first write it rechecks the source snapshot, including elbow activation. Idempotent retries return the stored version.
 - The full-cycle mapper test compares weeks, days, blocks, items, provenance, and the TM links to engine output. Regression coverage includes reapplying the same input, battery dates, injury activation while generating, and a merged final deload with a stricter temporary elbow limit. Decision D213-plan-baseline.
-- Verification commands from `android/`: `./gradlew preCommit`, `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.trening.app.domain.plan.CyclePlanPerformanceInstrumentedTest`. Add the measured emulator time after verification.
+- Verification commands from `android/`: `./gradlew preCommit`, `./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.trening.app.domain.plan.CyclePlanPerformanceInstrumentedTest`. Pixel 9 Pro XL (API 37) measured 1,164 ms for Beast and 1,162 ms for winter elbow mode.
