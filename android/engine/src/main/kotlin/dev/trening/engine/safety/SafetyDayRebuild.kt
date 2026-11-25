@@ -34,9 +34,10 @@ internal fun rebuildSafetyDays(
     on: LocalDate,
 ): SafetyDayRebuild {
     val input = source.copy(cycle = source.cycle.copy(elbowMode = true), safety = constraints)
+    val generatedDays = buildCyclePlan(input, config, on).plan.days
     val alternatives =
-        buildCyclePlan(input, config, on)
-            .plan.days.mapNotNull { day -> day.templateKey()?.let { it to day } }
+        generatedDays
+            .mapNotNull { day -> day.templateKey()?.let { it to day } }
             .groupBy({ it.first }, { it.second })
     val modifications = mutableListOf<Modification>()
     val days =

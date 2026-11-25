@@ -4,6 +4,7 @@ import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
+import dev.trening.data.revision.RevisionDecision
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.injury.MissingEvidenceField
 import dev.trening.engine.model.BodyRegion
@@ -225,6 +226,32 @@ class ElbowRepositoryTest {
         // Isti dokaz ne pravi isti predlog ponovo.
         val again = runBlocking { repo.evaluate(world.now, world.today) }
         assertTrue(again.proposed.isEmpty())
+    }
+
+    @Test
+    fun laterMissingMorningInvalidatesOpenForwardRevision() {
+        activeElbow()
+        trainedDays()
+        for (date in trainings) {
+            save(date, PainMoment.TOKOM, 1)
+            save(date, PainMoment.SUTRADAN, 1)
+        }
+        val pendingPhase = runBlocking { repo.overview(world.today) }.proposals.first()
+        val planId = checkNotNull(pendingPhase.planVersionId)
+        val plan = checkNotNull(runBlocking { db.planDao().planVersion(planId) })
+
+        // Završen je nov trening. Njegov jutarnji unos nedostaje iako je predlog faze već otvoren.
+        trainedDays(listOf("2026-11-30"))
+        save("2026-11-30", PainMoment.TOKOM, 1)
+        val result = runBlocking { world.repo.confirm(planId, plan.version, world.now, world.today) }
+        assertEquals(RevisionDecision.Stale, result)
+        assertEquals(ElbowPhase.L1, state().currentLPhase)
+        assertTrue(runBlocking { repo.overview(world.today) }.proposals.isEmpty())
+
+        save("2026-11-30", PainMoment.SUTRADAN, 1)
+        val renewed = runBlocking { repo.overview(world.today) }.proposals.first()
+        val renewedPlanId = checkNotNull(renewed.planVersionId)
+        assertTrue(renewedPlanId != planId)
     }
 
     @Test

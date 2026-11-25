@@ -75,6 +75,7 @@ class PlanRevisionRepository(
     private val macrocycles = db.macrocycleDao()
     private val sessions = db.sessionDao()
     private val injury = db.injuryDao()
+    private val elbowEvidence = ElbowEvidence(db)
     private val tests = db.testDao()
     private val audit = db.auditDao()
     private val runner = TransitionRunner(db)
@@ -400,7 +401,9 @@ class PlanRevisionRepository(
         source: ChangeSource,
     ): Int {
         val version = checkNotNull(plans.planVersion(versionId))
-        if (causesStale(version) || cycles.bumpVersion(version.cycleId, version.basedOnVersion) == 0) {
+        if (phaseEvidenceChanged(version, today) || causesStale(version) ||
+            cycles.bumpVersion(version.cycleId, version.basedOnVersion) == 0
+        ) {
             obsoleteIfOpen(versionId, now, today)
             return 0
         }
@@ -408,6 +411,20 @@ class PlanRevisionRepository(
         plans.supersedeCurrentDays(version.cycleId, version.effectiveFrom, now, versionId)
         plans.activateDaysOfVersion(versionId)
         return 1
+    }
+
+    private suspend fun phaseEvidenceChanged(
+        version: PlanVersionEntity,
+        today: LocalDate,
+    ): Boolean {
+        if (version.reasonCode != ReasonCode.PHASE_FORWARD &&
+            version.reasonCode != ReasonCode.PHASE_REPEAT
+        ) {
+            return false
+        }
+        return injury.phaseDecisionsOfPlan(version.id).any {
+            it.status == DecisionStatus.PROPOSED && !elbowEvidence.proposalStillEligible(it, today)
+        }
     }
 
     /** DB 5.4 koraci 7-9; audit redovi (korak 10) idu preko [TransitionRunner]-a. */

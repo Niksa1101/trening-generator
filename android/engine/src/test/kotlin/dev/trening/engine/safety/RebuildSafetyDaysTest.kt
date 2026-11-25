@@ -50,7 +50,9 @@ class RebuildSafetyDaysTest {
         assertEquals(ReasonCode.INJURY_SUBSTITUTION, change.reason)
         assertEquals(stored.date, change.target.date.toString())
         assertEquals(stored.weekIndex, change.target.weekIndex)
-        assertEquals(stored.blocks.single().items.single().exerciseCode, change.before?.exercise)
+        val storedBlock = stored.blocks.single()
+        val storedItem = storedBlock.items.single()
+        assertEquals(storedItem.exerciseCode, change.before?.exercise)
         assertEquals(replacement.items.single().exerciseCode, change.after?.exercise)
     }
 

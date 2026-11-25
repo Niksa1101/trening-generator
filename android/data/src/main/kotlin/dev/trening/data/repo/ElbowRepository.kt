@@ -252,8 +252,13 @@ class ElbowRepository(
             regress(proposal, ruleConfigId, now, today, context)
             regressed += proposal.kind
         }
+        val morningMissing = evidence.recentMorningMissing(today)
         for (proposal in outcome.proposals.filter { it.decision != PhaseDecisionKind.NAZAD }) {
-            if (proposal.kind in regressed) continue
+            if (proposal.kind in regressed ||
+                (proposal.decision == PhaseDecisionKind.NAPRED && morningMissing)
+            ) {
+                continue
+            }
             if (propose(proposal, decisions, ruleConfigId, now, today)) proposed += proposal.kind
         }
         if (proposed.isNotEmpty()) attachRevision(now, today, context)
@@ -419,6 +424,7 @@ class ElbowRepository(
                 days = trees.map { it.toGeneratedDay(weekKinds[it.day.weekIndex] ?: WeekKind.TRENING) },
                 calendar = weeks.map { ProjectionWeek(it.startDate.toString(), it.weekKind) },
                 history = history,
+                decisionIds = decisionIds,
             )
         val plan = revisePlanForPhases(input, context.config)
         val roles =
@@ -503,6 +509,10 @@ class ElbowRepository(
                 val previousPlan = openRevisionOf(decision)
                 if (previousPlan != null) {
                     return@withTransaction decideRevision(previousPlan, event, now, today)
+                }
+                if (event == Events.Proposal.CONFIRM && !evidence.proposalStillEligible(decision, today)) {
+                    closeOpen(decision.injuryStateId, decision.phaseKind, now)
+                    return@withTransaction PhaseDecisionResult.Stale
                 }
                 if (event == Events.Proposal.CONFIRM && hasFuturePlan(today)) {
                     val state = injury.injuryState(decision.injuryStateId)

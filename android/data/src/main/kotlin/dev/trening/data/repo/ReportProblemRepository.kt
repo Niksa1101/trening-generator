@@ -792,16 +792,19 @@ class ReportProblemRepository internal constructor(
         val trainingMaxes = plans.trainingMaxesOfVersion(source)
         val baseline = plans.baseline(cycle.id)?.inputsJson?.let(::decodeBaselineInput)
         val weekSource =
-            baseline?.copy(
-                cycle = baseline.cycle.copy(elbowMode = true, startPhases = active.toElbowPhases()),
-                trainingMaxes =
+            baseline?.let {
+                val currentMaxes =
                     trainingMaxes.associate { link ->
                         val revision = checkNotNull(db.testDao().trainingMaxRevision(link.trainingMaxRevisionId))
                         link.baseCode to revision.value
-                    }.ifEmpty { baseline.trainingMaxes },
-                safety = constraints,
-                phaseHistory = history,
-            )
+                    }
+                it.copy(
+                    cycle = it.cycle.copy(elbowMode = true, startPhases = active.toElbowPhases()),
+                    trainingMaxes = currentMaxes.ifEmpty { it.trainingMaxes },
+                    safety = constraints,
+                    phaseHistory = history,
+                )
+            }
         val input =
             SafetyReplanInput(
                 from = from,

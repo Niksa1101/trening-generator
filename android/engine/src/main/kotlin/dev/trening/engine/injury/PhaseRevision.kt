@@ -40,6 +40,8 @@ data class PhaseRevisionInput(
     /** Potvrđena istorija faza epizode, zajedno sa novom odlukom (važi od [from]). */
     val history: List<PhaseHistoryEntry>,
     val start: ElbowPhases = ElbowPhases(ElbowPhase.L0, DipsPhase.P0),
+    /** Razlikuje nove odluke istih faza od zastarele revizije sa istim danima. */
+    val decisionIds: List<Long> = emptyList(),
 )
 
 @Serializable

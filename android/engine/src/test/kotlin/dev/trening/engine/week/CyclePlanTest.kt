@@ -97,8 +97,9 @@ class CyclePlanTest {
         val plan = buildCyclePlan(CyclePlanInput(cycle), config, on)
         val checkpoint = plan.recoveryPhases.single { it.sources.size > 1 }.weekIndexes.single()
         val legacyDays = legacy.days.filter { it.weekIndex != checkpoint }
-        val plannedDays = plan.plan.days.filter { it.weekIndex != checkpoint }
-        assertEquals(legacyDays.map { it.blocks }, plannedDays.map { it.blocks })
+        val plannedDays = plan.plan.days
+        val outsideCheckpoint = plannedDays.filter { it.weekIndex != checkpoint }
+        assertEquals(legacyDays.map { it.blocks }, outsideCheckpoint.map { it.blocks })
 
         val development = plan.plan.weeks.count { it.weekKind == WeekKind.TRENING }
         assertEquals(0, development % config.elbow.deloadAfterDevelopmentWeeks)

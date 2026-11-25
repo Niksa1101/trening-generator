@@ -2299,4 +2299,4 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Kontekst:** T078 čuva ulaze za ponovno računanje, a važeći plan može već sadržati smanjenu dozu, izmenjene termine ili oporavak.
 - **Odluka:** Bezbednosna revizija koristi ulaze početnog plana, važeće TM vrednosti i potvrđene L/P odluke da iz `buildWeek` dobije moguće zamene. Prihvata uporedivu zamenu u istoj stavci uz sačuvanu dozu kao plafon. Završni validator primenjuje ograničenja na svaki pogođeni dan. Za starije planove bez ulaza validator koristi sačuvane stavke. Postojeći datumi i veze sa oporavkom važe i u reviziji.
 - **Razlog:** Revizija primenjuje nova ograničenja odmah i čuva prethodne odluke o smanjenju opterećenja.
-- **Fajlovi:** `ReportProblemRepository.kt`, `SafetyReplan.kt`, `RebuildSafetyDays.kt`.
+- **Fajlovi:** `ReportProblemRepository.kt`, `SafetyReplan.kt`, `SafetyDayRebuild.kt`.

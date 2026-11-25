@@ -4,6 +4,7 @@ import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.converter.InjuryCodecs
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PainLogEntity
+import dev.trening.data.db.entity.PhaseDecisionEntity
 import dev.trening.data.db.mapper.ruleConfigEntity
 import dev.trening.data.db.mapper.symptoms
 import dev.trening.data.db.mapper.toElbowPhases
@@ -12,12 +13,16 @@ import dev.trening.data.db.mapper.toHistoryEntry
 import dev.trening.data.db.mapper.toProfile
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCheck
+import dev.trening.engine.injury.evaluateInjury
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.FunctionLoss
+import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainMoment
+import dev.trening.engine.model.PhaseDecisionKind
 import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PhaseKind
+import dev.trening.engine.model.PhaseTrigger
 import dev.trening.engine.model.RomStatus
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.rules.RuleConfig
@@ -107,6 +112,27 @@ internal class ElbowEvidence(
             )
         return ElbowContext(state, input, config, overrides, logs)
     }
+
+    /** Sud o predlogu koristi najnovije dokaze, jer upis bola ne menja verziju epizode. */
+    suspend fun proposalStillEligible(
+        decision: PhaseDecisionEntity,
+        today: LocalDate,
+    ): Boolean {
+        if (decision.trigger != PhaseTrigger.PAIN_RULE) return true
+        val state = injury.injuryState(decision.injuryStateId) ?: return false
+        if (state.status != InjuryStatus.ACTIVE || state.version != decision.basedOnVersion) return false
+        if (injury.unresolvedSafetyEventCount() > 0) return false
+        if (decision.decision == PhaseDecisionKind.NAPRED && recentMorningMissing(today)) return false
+        val context = context(state, today)
+        val outcome = evaluateInjury(context.input, context.config, today)
+        return outcome.proposals.any { proposal ->
+            proposal.kind == decision.phaseKind && proposal.decision == decision.decision &&
+                proposal.from == decision.fromPhase && proposal.to == decision.toPhase
+        }
+    }
+
+    suspend fun recentMorningMissing(today: LocalDate): Boolean =
+        db.todayDao().trainingDatesMissingMorningPain(today.minusDays(2), today.minusDays(1)).isNotEmpty()
 
     /** Potvrđena istorija faza epizode (od `effective_from`). */
     suspend fun history(injuryStateId: Long): List<PhaseHistoryEntry> =
