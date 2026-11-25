@@ -44,18 +44,17 @@ Claimed 2026-11-24, branch ticket/T079-report-problem
 - `:data` `repo/ReportProblemRepository` (+ `ReportProblemModels`): `report` (jedna transakcija sa ključem: `safety_event`, `injury_state` + potvrđene `phase_decision`, `cancelled_from_set`, `plan_adjustment` `stop_remaining`, zatvaranje/preskakanje današnje sesije), `replanPending` (bezbednosna revizija kroz T059 `propose` sa `source = safety`, ključ `safety_replan:{ključ}`), `state`, `acknowledge`, `resolve` (tek sutradan). Dodato (append): `SessionDao.cancelSnapshotItemFrom`, `AuditDao.latestStateTransitionOf`, `SessionContainer.reportProblemRepository`.
 - `:app` `domain/problem/` (use case-ovi sa `AppClock`), `feature/problem/` (`ReportProblemScreen`, `ProblemViewModel`, `ProblemDependencies`/`ProblemActions`, `strings_problem.xml`). Ruta `PrijaviProblem` (u `feature/lakat/LakatNavigation.kt`) sada otvara pravi ekran. "Danas" ima dugme "Prijavi problem ili bol" (`DANAS_REPORT_TAG`); Trening, TestDan i tajmeri već vode na istu rutu.
 
-**Extension points:** T080 može da čita `ReportProblemRepository.state()` (nerešeni stop, faze) i da prikaže uputstvo na `Lakat`; `ProblemReport.Limitation` je ulaz za pooštravanje iz drugih ekrana. T078: kad postoji generator ciklusa iz baze, `ReportProblemRepository.replan` treba da pređe na `buildWeek` (zamene i lakat deload); ugovor `ReplanOutcome` ostaje isti.
+**Extension points:** `ReportProblemRepository.state()` exposes unresolved stops and elbow phases. `ProblemReport.Limitation` is the entry point for tightening restrictions from other flows.
 
 **Continuation after restart:** Danas finishes a pending safety revision before applying check-in or showing the day's next action. A later report without a change to elbow restrictions leaves the pending revision discoverable. The revision carries forward recovery-phase links for the affected weeks.
 
-**Decisions:** D212-safety (DECISIONS.md).
+**Decisions:** D212-safety and D216-safety-rebuild (DECISIONS.md).
 
 **Deviations:**
-- Budući dani se ne generišu ponovo kroz `buildWeek` (generator iz baze je T078, paralelan): primenjuju se isti koraci povrede i validator na sačuvan plan. Zabranjene vežbe se izbacuju umesto da se zamene, nema umetanja lakat deload nedelja; doza nikad ne raste.
+- When the T078 baseline inputs are available, the revision runs `buildWeek` for substitution candidates. It adopts comparable substitutions at or below the saved dose and validates every affected day. Unmatched blocks and older plans are validated directly. The safety revision retains the established dates and recovery phases.
 - Hard stop pre početka treninga preskače ceo današnji trening (`skip_reason = safety`); tokom treninga se prekida samo pogođeni rad (osim hitnih simptoma).
 - `injury_state.status` se ne postavlja na `assessment_required` (procenu nosi `safety_event`).
-- Placeholder `PrijaviProblemScreen` u `feature/lakat/LakatScreens.kt` više nije pozvan; nisam ga brisao jer fajl menja T080.
 
-**Follow-ups:** T078 (ili nov tiket): bezbednosna revizija preko `buildWeek` sa zamenama i lakat deload nedeljama. T080: obrisati neiskorišćen `PrijaviProblemScreen` placeholder; tok procene (`assessment_required → active`). Instrumentovana provera na telefonu (TalkBack, hitni tekst) ide u ručni tiket faze 12.
+**Follow-ups:** Scheduling additional elbow deload weeks inside an active cycle needs a separate calendar revision. Instrumentovana provera na telefonu (TalkBack, hitni tekst) ide u ručni tiket faze 12.
 
 **How to verify (iz `android/`):** `./gradlew :engine:test --tests 'dev.trening.engine.safety.*'`, `./gradlew :data:testDebugUnitTest --tests 'dev.trening.data.repo.ReportProblemRepositoryTest'` (AT04, AT23 dupli ključ, pad pre i posle commit-a, prošli dani nepromenjeni), `./gradlew :app:testDebugUnitTest --tests 'dev.trening.app.feature.problem.*' --tests 'dev.trening.app.feature.danas.DanasReportEntryTest' --tests 'dev.trening.app.nav.AppNavigationTest'` (AT11, dupli tap, fontScale 2.0, 48/56dp, 360dp, TalkBack), pa `./gradlew preCommit`.

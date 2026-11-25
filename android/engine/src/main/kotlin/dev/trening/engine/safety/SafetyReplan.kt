@@ -21,12 +21,13 @@ import dev.trening.engine.model.TrainingDayRole
 import dev.trening.engine.provenance.EngineStamps
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.validation.validatePlan
+import dev.trening.engine.week.CyclePlanInput
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
 
-// Bezbednosni preracun buducih dana (T079, DB 5.5 korak 3): isti korak povrede i finalni validator kao `buildWeek`
-// (koraci 6 i 11), primenjeni na sacuvan vazeci plan od `from`. Ne generise sablon ponovo i nikad ne povecava dozu.
+// Bezbednosni preracun buducih dana (T079, DB 5.5 korak 3) primenjuje dozvoljene zamene na vazeci raspored,
+// a zatim proverava svaki dan od `from` istim validatorom kao `buildWeek`.
 
 /** Ulaz preracuna: sacuvani dani i nedelje vazeceg plana i nova (stroza) ogranicenja. */
 @Serializable
@@ -42,6 +43,8 @@ data class SafetyReplanInput(
     /** Planirani kraj ciklusa (`GeneratedPlan.endDate`); preracun ga ne pomera. */
     val endDate: String,
     val trainingWeeks: Int,
+    /** Ulazi početnog plana za ponovni prolaz kroz buildWeek, ako postoje u sačuvanom ciklusu. */
+    val source: CyclePlanInput? = null,
 )
 
 /** Revidiran plan od [SafetyReplanInput.from] i izmene validatora (za `plan_adjustment` i provenance). */
@@ -69,7 +72,15 @@ fun replanForSafety(
         input.days
             .filter { LocalDate.parse(it.date) >= input.from }
             .sortedBy { it.date }
-    val phased = future.map { it.withPhases(input.constraints) }
+    val rebuilt =
+        input.source?.let {
+            try {
+                rebuildSafetyDays(future, it, input.constraints, config, on)
+            } catch (_: EngineException) {
+                null
+            }
+        }
+    val phased = (rebuilt?.days ?: future).map { it.withPhases(input.constraints) }
     val validated = validatePlan(PlanDraft(phased.map { it.toDraft() }), input.constraints, config)
     val roles = input.roles.toMutableMap()
     val days =
@@ -82,14 +93,17 @@ fun replanForSafety(
                 generated
             }
         }
-    val modifications =
-        validated.modifications.mapIndexed { index, change ->
+    val validationChanges =
+        validated.modifications.map { change ->
             change.copy(
-                seq = index + 1,
                 stage = PipelineStage.INJURY,
                 reason = injuryReason(change.reason),
                 source = RuleRef(config.id, "injury.safetyReplan"),
             )
+        }
+    val modifications =
+        (rebuilt?.modifications.orEmpty() + validationChanges).mapIndexed { index, change ->
+            change.copy(seq = index + 1)
         }
     val weekIndexes = days.map { it.weekIndex }.toSet()
     val stamp = EngineStamps.create(SafetyReplanInput.serializer(), input, config, on)

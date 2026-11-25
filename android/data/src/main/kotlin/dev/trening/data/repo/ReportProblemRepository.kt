@@ -81,6 +81,9 @@ import dev.trening.engine.state.Events
 import dev.trening.engine.state.GuardContext
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import dev.trening.engine.week.CyclePlanInput
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.time.LocalDate
 
@@ -140,7 +143,8 @@ class ReportProblemRepository internal constructor(
         faults.beforeReplan()
         // Lokalni stop je već upisan; preračun budućih dana ide posle (i ponavlja se ako je prekinut).
         val replan = replanPending(now, today)
-        return if (local.elbow == null || local.elbow.kind == ElbowChangeKind.UNCHANGED) local else local.copy(replan = replan)
+        if (local.elbow == null || local.elbow.kind == ElbowChangeKind.UNCHANGED) return local
+        return local.copy(replan = replan)
     }
 
     private suspend fun reportInTransaction(
@@ -783,6 +787,21 @@ class ReportProblemRepository internal constructor(
         val kinds = weeks.associate { it.weekIndex to it.weekKind }
         val trees = plans.currentPlanDayTreesFrom(cycle.id, from)
         if (trees.isEmpty()) return ReplanOutcome.NothingToRevise
+        val source = plans.currentPlanDay(cycle.id, from)?.planVersionId ?: cycle.currentPlanVersionId
+        val sourceVersion = plans.planVersion(source)
+        val trainingMaxes = plans.trainingMaxesOfVersion(source)
+        val baseline = plans.baseline(cycle.id)?.inputsJson?.let(::decodeBaselineInput)
+        val weekSource =
+            baseline?.copy(
+                cycle = baseline.cycle.copy(elbowMode = true, startPhases = active.toElbowPhases()),
+                trainingMaxes =
+                    trainingMaxes.associate { link ->
+                        val revision = checkNotNull(db.testDao().trainingMaxRevision(link.trainingMaxRevisionId))
+                        link.baseCode to revision.value
+                    }.ifEmpty { baseline.trainingMaxes },
+                safety = constraints,
+                phaseHistory = history,
+            )
         val input =
             SafetyReplanInput(
                 from = from,
@@ -792,11 +811,10 @@ class ReportProblemRepository internal constructor(
                 constraints = constraints,
                 endDate = cycle.plannedEndDate.toString(),
                 trainingWeeks = cycle.developmentWeeks,
+                source = weekSource,
             )
         val result = replanForSafety(input, config, today)
         if (!result.changed) return ReplanOutcome.NothingToRevise
-        val source = plans.currentPlanDay(cycle.id, from)?.planVersionId ?: cycle.currentPlanVersionId
-        val sourceVersion = plans.planVersion(source)
         val draft =
             RevisionDraft(
                 cycleId = cycle.id,
@@ -816,11 +834,7 @@ class ReportProblemRepository internal constructor(
                 modifications = result.modifications,
                 recoveryPhaseByWeek =
                     weeks.mapNotNull { week -> week.recoveryPhaseId?.let { week.weekIndex to it } }.toMap(),
-                trainingMaxes =
-                    plans
-                        .trainingMaxesOfVersion(
-                            source,
-                        ).associate { it.baseCode to it.trainingMaxRevisionId },
+                trainingMaxes = trainingMaxes.associate { it.baseCode to it.trainingMaxRevisionId },
             )
         return when (val proposed = revisions.propose(draft, now, today)) {
             is ProposeResult.Proposed ->
@@ -833,6 +847,14 @@ class ReportProblemRepository internal constructor(
             ProposeResult.Stale -> ReplanOutcome.Pending
         }
     }
+
+    private fun decodeBaselineInput(json: String): CyclePlanInput? =
+        try {
+            val envelope = EngineStorageJson.parseToJsonElement(json) as? JsonObject
+            envelope?.get("input")?.let { EngineStorageJson.decodeFromJsonElement(CyclePlanInput.serializer(), it) }
+        } catch (_: SerializationException) {
+            null
+        }
 
     // endregion
 
