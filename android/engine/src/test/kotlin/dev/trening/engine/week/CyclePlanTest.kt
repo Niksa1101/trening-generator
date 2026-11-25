@@ -95,7 +95,8 @@ class CyclePlanTest {
     fun `elbow checkpoint after the last development week merges into the final deload`() {
         val (cycle, legacy) = fixture("letnji", "elbow-L0P0-default")
         val plan = buildCyclePlan(CyclePlanInput(cycle), config, on)
-        val checkpoint = plan.recoveryPhases.single { it.sources.size > 1 }.weekIndexes.single()
+        val mergedPhase = plan.recoveryPhases.single { it.sources.size > 1 }
+        val checkpoint = mergedPhase.weekIndexes.single()
         val legacyDays = legacy.days.filter { it.weekIndex != checkpoint }
         val plannedDays = plan.plan.days
         val outsideCheckpoint = plannedDays.filter { it.weekIndex != checkpoint }

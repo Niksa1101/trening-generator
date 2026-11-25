@@ -1,7 +1,7 @@
 # T078 — Cycle plan generation (baseline)
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T028, T051, T059, T074
@@ -24,7 +24,7 @@ Generation runs off the main thread (`Dispatchers.Default`).
 - [x] Running it again with the same input gives the same hashes and is idempotent.
 - [x] Overlapping recovery phases are stored merged; the DB §5.7 overlap guard returns 0.
 - [x] Measured: generation < 2 s on the emulator (result in completion notes).
-- [ ] Definition of done (README §4).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-24, branch ticket/T078-cycle-plan-generation

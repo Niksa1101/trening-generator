@@ -1,7 +1,7 @@
 # T081 — Training settings with consequence preview
 
 **Phase:** 10 — Plan generation & injury flows
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T056, T059, T074
@@ -21,12 +21,12 @@ The training settings screens, filling T056's placeholders:
 Every change that affects future items shows a **consequence preview**, then creates a revision proposal with one confirmation (T059).
 
 ## Acceptance criteria
-- [ ] Out-of-range overrides are rejected; there is no hard-stop setting.
-- [ ] A schedule change doesn't touch the active cycle's days (test).
-- [ ] Preview → confirm → revision for equipment, restrictions and tolerated dose (tests).
-- [ ] Rehab text edits show up on future days.
-- [ ] Works at `fontScale` 2.0.
-- [ ] Definition of done (README §4).
+- [x] Out-of-range overrides are rejected; there is no hard-stop setting.
+- [x] A schedule change doesn't touch the active cycle's days (test).
+- [x] Preview → confirm → revision for equipment, restrictions and tolerated dose (tests).
+- [x] Rehab text edits show up on future days.
+- [x] Works at `fontScale` 2.0.
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-24, branch ticket/T081-training-settings
