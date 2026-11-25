@@ -55,7 +55,7 @@ internal data class DanasData(
 
 /**
  * Učitavanje ekrana "Danas" (TECH 5.6): prvo [StateReconciler] (prelazi po datumu), pa [TodayReader] (jedna read
- * transakcija), pa čista funkcija `resolveNextAction`. Ne generiše plan. Baza se dodiruje tek u [load] (zatvorena
+ * transakcija), pa čista funkcija `resolveNextAction`. Baza se dodiruje tek u [load] (zatvorena
  * sesija baca `IllegalStateException`, koji ViewModel hvata), a ne pri pravljenju.
  */
 internal class TodayLoader(
@@ -67,11 +67,13 @@ internal class TodayLoader(
     private val onOnboarded: suspend (Instant) -> Unit = {},
     /** Ponovo računa sačuvanu proveru spremnosti kad je revizija plana uklonila snapshot (T071). */
     private val reapplyCheckIn: suspend () -> Unit = {},
+    private val resumeSafetyRevision: suspend (Instant, LocalDate) -> Unit = { _, _ -> },
 ) {
     suspend fun load(): DanasData {
         val now = clock.now()
         val today = LocalDate.ofInstant(now, clock.zone())
         reconciler().reconcile(today, now)
+        resumeSafetyRevision(now, today)
         reapplyCheckIn()
         val facts = backup.facts(today)
         val state = reader().read(today, facts)

@@ -93,7 +93,11 @@ interface AuditDao {
         event: String,
     ): List<Long>
 
-    /** Poslednji prelaz komande (npr. "ReportProblem", T079): nastavak posla prekinutog ubijanjem procesa. */
-    @Query("SELECT * FROM state_transition WHERE command = :command ORDER BY occurred_at DESC, id DESC LIMIT 1")
-    suspend fun latestStateTransitionOf(command: String): StateTransitionEntity?
+    /** Poslednja prijava koja je promenila ograničenja lakta (T079). */
+    @Query(
+        "SELECT t.* FROM state_transition t JOIN audit_log a ON a.state_transition_id = t.id " +
+            "WHERE t.command = :command AND a.event IN ('injury_activated', 'injury_tightened') " +
+            "ORDER BY t.id DESC LIMIT 1",
+    )
+    suspend fun latestInjuryChange(command: String): StateTransitionEntity?
 }

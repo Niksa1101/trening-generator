@@ -11,7 +11,7 @@ import dev.trening.app.feature.backup.BackupExportRunner
  * (baza, repozitorijumi) i [app] (sat, preferences), a ViewModel ih dobija kroz
  * `viewModel { ... }`. Pravi se jednom po otvorenoj sesiji (`danasDestinations`).
  *
- * Vlasnik: T060. [loader] prvo primenjuje prelaze koji zavise od datuma, pa čita činjenice (nikad ne generiše plan).
+ * Vlasnik: T060. [loader] primenjuje prelaze po datumu i dovršava prekinutu bezbednosnu reviziju pre čitanja.
  */
 class DanasDependencies internal constructor(
     val app: AppContainer,
@@ -28,6 +28,7 @@ class DanasDependencies internal constructor(
             backup = backupOverride ?: PreferenceBackupFacts(app.backupStatus, app.clock),
             onOnboarded = { now -> app.preferences.markBackupTrackingStart(now.toEpochMilli()) },
             reapplyCheckIn = { ReapplyCheckInUseCase(session, app.clock)() },
+            resumeSafetyRevision = { now, today -> session.reportProblemRepository.replanPending(now, today) },
         )
     }
 

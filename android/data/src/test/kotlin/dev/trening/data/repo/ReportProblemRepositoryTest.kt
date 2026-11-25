@@ -232,6 +232,17 @@ class ReportProblemRepositoryTest {
             assertNotNull(injury.activeInjury(BodyRegion.ELBOW))
             assertEquals(versions, plans.planVersionsOfCycle(w.cycle).size)
 
+            try {
+                crashing.report(
+                    ProblemReport.HardStop(setOf(SafetySymptom.CHEST_PAIN), null),
+                    "k2-urgent",
+                    w.now,
+                    w.today,
+                )
+                fail("očekivan pad")
+            } catch (_: IllegalStateException) {
+                // Kasniji stop ne briše nedovršenu reviziju lakta.
+            }
             val first = repo.replanPending(w.now, w.today)
             assertTrue(first is ReplanOutcome.Revised)
             assertEquals(first, repo.replanPending(w.now, w.today))

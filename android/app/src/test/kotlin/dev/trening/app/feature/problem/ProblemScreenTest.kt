@@ -115,6 +115,7 @@ class ProblemScreenTest {
     ) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
         val dependencies = ProblemDependencies(app, SessionContainer(), actions)
+        val viewModel = ProblemViewModel(dependencies.actions, IdempotencyKeys(SavedStateHandle()))
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -122,7 +123,7 @@ class ProblemScreenTest {
                     ReportProblemScreen(
                         dependencies = dependencies,
                         title = "Prijavi problem",
-                        viewModel = ProblemViewModel(dependencies.actions, IdempotencyKeys(SavedStateHandle())),
+                        viewModel = viewModel,
                     )
                 }
             }

@@ -46,6 +46,8 @@ Claimed 2026-11-24, branch ticket/T079-report-problem
 
 **Extension points:** T080 može da čita `ReportProblemRepository.state()` (nerešeni stop, faze) i da prikaže uputstvo na `Lakat`; `ProblemReport.Limitation` je ulaz za pooštravanje iz drugih ekrana. T078: kad postoji generator ciklusa iz baze, `ReportProblemRepository.replan` treba da pređe na `buildWeek` (zamene i lakat deload); ugovor `ReplanOutcome` ostaje isti.
 
+**Continuation after restart:** Danas finishes a pending safety revision before applying check-in or showing the day's next action. A later report without a change to elbow restrictions leaves the pending revision discoverable. The revision carries forward recovery-phase links for the affected weeks.
+
 **Decisions:** D212-safety (DECISIONS.md).
 
 **Deviations:**

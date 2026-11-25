@@ -139,7 +139,8 @@ class ReportProblemRepository internal constructor(
             }
         faults.beforeReplan()
         // Lokalni stop je već upisan; preračun budućih dana ide posle (i ponavlja se ako je prekinut).
-        return local.copy(replan = replanPending(now, today))
+        val replan = replanPending(now, today)
+        return if (local.elbow == null || local.elbow.kind == ElbowChangeKind.UNCHANGED) local else local.copy(replan = replan)
     }
 
     private suspend fun reportInTransaction(
@@ -737,7 +738,7 @@ class ReportProblemRepository internal constructor(
         today: LocalDate,
     ): ReplanOutcome =
         db.withTransaction {
-            val report = audit.latestStateTransitionOf(COMMAND) ?: return@withTransaction ReplanOutcome.NotNeeded
+            val report = audit.latestInjuryChange(COMMAND) ?: return@withTransaction ReplanOutcome.NotNeeded
             val stored = report.storedReport()
             if (!stored.replan) return@withTransaction ReplanOutcome.NotNeeded
             val markerKey = "$REPLAN_PREFIX${report.idempotencyKey}"
@@ -813,6 +814,8 @@ class ReportProblemRepository internal constructor(
                 scope = AdjustmentScope.CYCLE,
                 dayRoles = result.roles,
                 modifications = result.modifications,
+                recoveryPhaseByWeek =
+                    weeks.mapNotNull { week -> week.recoveryPhaseId?.let { week.weekIndex to it } }.toMap(),
                 trainingMaxes =
                     plans
                         .trainingMaxesOfVersion(
