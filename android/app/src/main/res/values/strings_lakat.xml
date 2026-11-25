@@ -3,4 +3,7 @@
 <resources>
     <string name="lakat_title">Lakat</string>
     <string name="lakat_prijavi_problem_title">Prijavi problem</string>
+    <string name="lakat_proposal_blocked">Najpre odluči o otvorenom predlogu plana, pa se vrati na predlog faze.</string>
+    <string name="lakat_proposal_review_other">Pogledaj otvoren predlog plana</string>
+    <string name="lakat_pain_post_workout">Dopuni dnevnik bola lakta</string>
 </resources>

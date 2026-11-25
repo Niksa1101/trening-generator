@@ -38,4 +38,7 @@ The morning entry is what Danas rule 6 (D101) opens.
 ## Completion notes
 Claimed 2026-11-24, branch ticket/T080-pain-log-lakat
 
-_(filled in by the agent when done)_
+- `feature/lakat/` prikazuje trenutne L/P faze, istoriju i ograničenja, medicinsku napomenu, otvorene predloge i potvrdu za kraj režima. `LakatBol` otvara četiri skale (levi/desni × spolja/unutra) sa opcionom vežbom, funkcijom, opsegom pokreta i beleškom. Danas otvara jutarnji unos direktno. Unos posle treninga vodi u detaljni dnevnik.
+- `ElbowRepository` i `ElbowEvidence` čuvaju dnevnik lokalno, pozivaju `evaluateInjury`, formiraju nezavisne L/P odluke i koriste T059 za potvrđene revizije. T079 je ulaz za prijavu simptoma i zaustavljanje tekuće sesije. Nema izmene Room šeme.
+- D214-injury opisuje upotrebu već sačuvanog sažetka i konzervativnu reviziju doze. Labavija faza se potvrđuje i beleži u istoriji. Ranije smanjeno opterećenje ostaje do novog generisanja. Jutarnja akcija iz Danas nema notifikaciju sa zdravstvenim podacima.
+- Ciljane provere iz `android/`: `./gradlew :engine:test --tests '*PhaseDecisionsTest' :data:testDebugUnitTest --tests '*ElbowRepositoryTest' :app:testDebugUnitTest --tests '*PainEntryScreenTest' --tests '*DanasDestinationTest' --tests '*AppNavigationTest'`. `PainEntryScreenTest` cilja širinu 360 dp, dvostruki font i mete od najmanje 48 dp. Završni `preCommit` i status tiketa potvrđuje koordinator posle integracije.

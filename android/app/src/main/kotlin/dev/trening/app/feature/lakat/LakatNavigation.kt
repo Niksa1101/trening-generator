@@ -30,6 +30,8 @@ fun NavGraphBuilder.lakatDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.lakat_title),
             onBack = { context.navigator.back() },
+            onPain = { date, moment -> context.navigator.navigate(LakatBol(date, moment)) },
+            onReport = { context.navigator.navigate(PrijaviProblem) },
         )
     }
     // Ekran i logika su u `feature/problem` (T079); ovde ostaje samo ruta.
@@ -41,4 +43,5 @@ fun NavGraphBuilder.lakatDestinations(context: FeatureContext) {
             onBack = { context.navigator.back() },
         )
     }
+    lakatPainDestination(context, dependencies)
 }

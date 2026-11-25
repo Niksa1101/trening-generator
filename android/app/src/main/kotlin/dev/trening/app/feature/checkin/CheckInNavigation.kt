@@ -6,9 +6,11 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.dialog
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
+import dev.trening.engine.model.PainMoment
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
@@ -43,11 +45,16 @@ fun NavGraphBuilder.checkinDestinations(context: FeatureContext) {
         )
     }
     dialog<PostWorkout> { entry ->
+        val route = entry.toRoute<PostWorkout>()
         PostWorkoutScreen(
-            route = entry.toRoute<PostWorkout>(),
+            route = route,
             dependencies = dependencies,
             title = stringResource(R.string.checkin_post_workout_title),
             onBack = { context.navigator.back() },
+            onElbowPain = {
+                context.navigator.back()
+                context.navigator.navigate(LakatBol(route.localDate, PainMoment.TOKOM))
+            },
         )
     }
 }

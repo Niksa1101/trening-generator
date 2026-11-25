@@ -2,6 +2,7 @@ package dev.trening.app.domain.checkin
 
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.time.AppClock
+import dev.trening.data.repo.ElbowRepository
 import dev.trening.data.repo.PostWorkoutAnswers
 import dev.trening.data.repo.PostWorkoutOutcome
 import dev.trening.data.repo.PostWorkoutRepository
@@ -27,11 +28,21 @@ class LoadPostWorkoutUseCase(
 class SavePostWorkoutUseCase(
     private val repository: PostWorkoutRepository,
     private val clock: AppClock,
+    private val elbows: ElbowRepository? = null,
 ) {
-    constructor(session: SessionContainer, clock: AppClock) : this(session.postWorkoutRepository, clock)
+    constructor(
+        session: SessionContainer,
+        clock: AppClock,
+    ) : this(session.postWorkoutRepository, clock, session.elbowRepository)
 
     suspend operator fun invoke(
         date: LocalDate,
         answers: PostWorkoutAnswers,
-    ): PostWorkoutOutcome = repository.save(date, answers, clock.now(), clock.today())
+    ): PostWorkoutOutcome {
+        val now = clock.now()
+        val today = clock.today()
+        val outcome = repository.save(date, answers, now, today)
+        if (outcome is PostWorkoutOutcome.Saved) elbows?.evaluate(now, today)
+        return outcome
+    }
 }

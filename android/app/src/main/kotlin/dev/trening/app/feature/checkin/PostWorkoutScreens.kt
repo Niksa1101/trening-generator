@@ -29,6 +29,7 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgEmptyState
 import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.BodyRegion
 
 const val POSTWORKOUT_SCREEN_TAG = "postworkout_screen"
 const val POSTWORKOUT_CLOSE_TAG = "postworkout_close"
@@ -52,6 +53,7 @@ internal fun PostWorkoutScreen(
     title: String,
     modifier: Modifier = Modifier,
     onBack: () -> Unit = {},
+    onElbowPain: () -> Unit = {},
     viewModel: PostWorkoutViewModel =
         viewModel(
             key = "postworkout:${route.dayDate}",
@@ -67,6 +69,7 @@ internal fun PostWorkoutScreen(
                 onUpdate = viewModel::update,
                 onSave = viewModel::save,
                 onRetry = viewModel::load,
+                onElbowPain = onElbowPain,
             ),
         modifier = modifier,
     )
@@ -77,6 +80,7 @@ internal class PostWorkoutHandlers(
     val onUpdate: ((PostWorkoutDraft) -> PostWorkoutDraft) -> Unit,
     val onSave: () -> Unit,
     val onRetry: () -> Unit,
+    val onElbowPain: () -> Unit = {},
 )
 
 @Composable
@@ -157,6 +161,14 @@ private fun PostWorkoutSaved(
 ) {
     CheckInFrame(
         bottom = {
+            if (state.setup.pain.any { it.region == BodyRegion.ELBOW && it.required }) {
+                TgButton(
+                    text = stringResource(R.string.lakat_pain_post_workout),
+                    onClick = handlers.onElbowPain,
+                    size = TgButtonSize.Large,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             TgButton(
                 text = stringResource(R.string.postworkout_done),
                 onClick = handlers.onClose,

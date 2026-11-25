@@ -100,7 +100,7 @@ data class MacrocycleRevisionEntity(
     @ColumnInfo(name = "horizon_weeks") val horizonWeeks: Int,
     /** Simulacija trajanja (test, razvoj, prelaz, deljen retest). */
     @ColumnInfo(name = "planned_end_date") val plannedEndDate: LocalDate,
-    /** Serijalizovana `List<PlannedCycle>` (`MacrocycleMappers`, D??-data). */
+    /** Serijalizovana `List<PlannedCycle>` (`MacrocycleMappers`, D214-data). */
     @ColumnInfo(name = "planned_cycles_json") val plannedCyclesJson: String,
     @ColumnInfo(name = "deficit_json", defaultValue = "'{}'") val deficitJson: String = "{}",
     /** 2-3 rečenice, najviše 600 znakova. */

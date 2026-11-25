@@ -34,7 +34,10 @@ import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.danas.Danas
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.kljuc.KljucNevazi
+import dev.trening.app.feature.lakat.LAKAT_PAIN_SCREEN_TAG
+import dev.trening.app.feature.lakat.LAKAT_SCREEN_TAG
 import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.napredak.NAPREDAK_SCREEN_TAG
 import dev.trening.app.feature.napredak.Napredak
@@ -66,6 +69,7 @@ import dev.trening.app.time.FakeAppClock
 import dev.trening.app.ui.placeholderTag
 import dev.trening.data.db.TreningDatabase
 import dev.trening.designsystem.theme.TgTheme
+import dev.trening.engine.model.PainMoment
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,6 +139,7 @@ class AppNavigationTest {
             Case(Trening(day), "Trening", false),
             Case(TestDan(day), "TestDan", false),
             Case(Lakat, "Lakat", false),
+            Case(LakatBol(day, PainMoment.SUTRADAN), "LakatBol", null),
             Case(PrijaviProblem, "PrijaviProblem", false),
             Case(Evaluacija(cycleId = 7), "Evaluacija", false),
             Case(KljucNevazi, "KljucNevazi", false),
@@ -177,6 +182,8 @@ class AppNavigationTest {
             "PostWorkout" -> POSTWORKOUT_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG
             "PrijaviProblem" -> PROBLEM_SCREEN_TAG
+            "Lakat" -> LAKAT_SCREEN_TAG
+            "LakatBol" -> LAKAT_PAIN_SCREEN_TAG
             else -> placeholderTag(name)
         }
 

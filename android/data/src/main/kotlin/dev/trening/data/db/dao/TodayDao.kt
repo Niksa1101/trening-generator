@@ -28,9 +28,10 @@ interface TodayDao {
     @Query(
         "SELECT s.local_date FROM session s " +
             "WHERE s.status IN ('completed','partial') AND s.local_date BETWEEN :from AND :to " +
-            "AND EXISTS (SELECT 1 FROM injury_state e WHERE e.active_marker = 1 AND e.status = 'active') " +
+            "AND EXISTS (SELECT 1 FROM injury_state e WHERE e.active_marker = 1 " +
+            "AND e.status = 'active' AND e.region = 'elbow') " +
             "AND NOT EXISTS (SELECT 1 FROM pain_log p WHERE p.reference_date = s.local_date " +
-            "AND p.moment = 'sutradan') ORDER BY s.local_date",
+            "AND p.moment = 'sutradan' AND p.region = 'elbow') ORDER BY s.local_date",
     )
     suspend fun trainingDatesMissingMorningPain(
         from: LocalDate,

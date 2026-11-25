@@ -5,6 +5,7 @@ import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.plan.PlanDay
 import dev.trening.app.feature.test.TestDan
@@ -13,12 +14,15 @@ import dev.trening.app.feature.wizard.Wizard
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.TopLevelTab
 import dev.trening.data.repo.TodayView
+import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.WizardStep
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.today.BannerKind
 import dev.trening.engine.today.NextAction
 import dev.trening.engine.today.NextActionArgs
 import dev.trening.engine.today.NextActionKind
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 /** Kuda vodi dugme na "Danas": ruta ili tab donje trake. */
 internal sealed interface DanasDestination {
@@ -55,7 +59,7 @@ internal fun actionDestination(
         NextActionKind.CONTINUE_SETUP -> route(Wizard(step = setupStep(action)))
         NextActionKind.CONTINUE_SESSION, NextActionKind.START_SESSION -> route(Trening(today))
         NextActionKind.CONFIRM_PROPOSAL -> proposal(action.args[NextActionArgs.PROPOSAL_KIND], view)
-        NextActionKind.MORNING_PAIN_LOG -> route(Lakat)
+        NextActionKind.MORNING_PAIN_LOG -> route(morningPainRoute(action.args[NextActionArgs.DATES]))
         NextActionKind.READINESS_CHECK -> route(CheckIn)
         NextActionKind.TEST -> route(TestDan(today))
         NextActionKind.POST_WORKOUT -> route(PostWorkout(today))
@@ -73,6 +77,13 @@ internal fun bannerDestination(
         BannerKind.BACKUP_FAILED, BannerKind.BACKUP_OVERDUE -> route(Backup)
         BannerKind.ELBOW_WARNING -> route(Lakat)
         BannerKind.PLAN_CHANGED -> route(PlanDay(view.date.toString(), view.cycle?.id ?: 0))
+    }
+
+private fun morningPainRoute(dates: String?): AppRoute =
+    try {
+        dates?.substringBefore(',')?.let { LakatBol(LocalDate.parse(it), PainMoment.SUTRADAN) } ?: Lakat
+    } catch (_: DateTimeParseException) {
+        Lakat
     }
 
 private fun route(route: AppRoute): DanasDestination = DanasDestination.Route(route)

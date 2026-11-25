@@ -2,6 +2,7 @@ package dev.trening.app.di
 
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import dev.trening.app.format.PhaseProposalText
 import dev.trening.app.format.ReactiveDeloadText
 import dev.trening.data.backup.BackupDatabaseReader
 import dev.trening.data.db.RecordSet
@@ -20,6 +21,7 @@ import dev.trening.data.db.dao.TodayDao
 import dev.trening.data.repo.CheckInRepository
 import dev.trening.data.repo.CycleLifecycleRepository
 import dev.trening.data.repo.CyclePlanRepository
+import dev.trening.data.repo.ElbowRepository
 import dev.trening.data.repo.HistoryRepository
 import dev.trening.data.repo.MacrocycleTimelineRepository
 import dev.trening.data.repo.PlanRepository
@@ -148,6 +150,14 @@ class SessionContainer(
 
     /** Baseline plan ciklusa iz zaključane baterije (T078, DB 5.4). */
     val cyclePlanRepository: CyclePlanRepository get() = CyclePlanRepository(requireDatabase())
+
+    /** Bol log lakta, ekran Lakat i odluke o L/P fazi (T080). */
+    val elbowRepository: ElbowRepository get() {
+        val database = requireDatabase()
+        return ElbowRepository(database, PlanRevisionRepository(database)) { proposal, today ->
+            PhaseProposalText.reason(proposal, today)
+        }
+    }
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

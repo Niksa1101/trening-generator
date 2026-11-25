@@ -3,12 +3,14 @@ package dev.trening.app.feature.danas
 import dev.trening.app.feature.backup.Backup
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.plan.PlanDay
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.wizard.Wizard
 import dev.trening.app.nav.TopLevelTab
 import dev.trening.data.repo.TodayView
 import dev.trening.engine.model.CycleStatus
+import dev.trening.engine.model.PainMoment
 import dev.trening.engine.today.BannerKind
 import dev.trening.engine.today.NextAction
 import dev.trening.engine.today.NextActionArgs
@@ -59,6 +61,16 @@ class DanasDestinationTest {
         listOf("training_max_revision", "accessory_progress", "macrocycle_revision").forEach {
             assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), proposal(it))
         }
+    }
+
+    @Test
+    fun `jutarnji unos otvara skalu za prvi nedostajući datum treninga`() {
+        val first = today.minusDays(2)
+        val dates = mapOf(NextActionArgs.DATES to "$first,${today.minusDays(1)}")
+        assertEquals(
+            DanasDestination.Route(LakatBol(first, PainMoment.SUTRADAN)),
+            destination(NextActionKind.MORNING_PAIN_LOG, dates),
+        )
     }
 
     @Test

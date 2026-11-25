@@ -14,6 +14,8 @@ import dev.trening.data.db.entity.SpecializationTargetEntity
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.DecisionStatus
+import dev.trening.engine.model.DipsPhase
+import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.PainLocation
@@ -396,4 +398,47 @@ interface InjuryDao {
     /** Prelazne faze vezane za reviziju plana (uzrok revizije, DB 5.4 korak 9). */
     @Query("SELECT * FROM recovery_phase WHERE plan_version_id = :planVersionId ORDER BY id")
     suspend fun recoveryPhasesOfPlan(planVersionId: Long): List<RecoveryPhaseEntity>
+
+    // --- bol log, Lakat i odluke o fazi (T080, DB 3.7) ---
+
+    /** Sve odluke epizode (svi statusi), od najstarije; za istoriju i dokaz koji je već iskorišćen. */
+    @Query("SELECT * FROM phase_decision WHERE injury_state_id = :injuryStateId ORDER BY proposed_at, id")
+    suspend fun phaseDecisionsOfInjury(injuryStateId: Long): List<PhaseDecisionEntity>
+
+    /** Keš L faze (DB 3.7 invarijanta) u istoj transakciji kao potvrda odluke; pomera verziju epizode. */
+    @Query(
+        "UPDATE injury_state SET current_l_phase = :phase, l_phase_since = :since, updated_at = :now, " +
+            "version = version + 1 WHERE id = :id",
+    )
+    suspend fun applyElbowPhase(
+        id: Long,
+        phase: ElbowPhase,
+        since: LocalDate,
+        now: Instant,
+    ): Int
+
+    /** Keš P faze (DB 3.7 invarijanta) u istoj transakciji kao potvrda odluke; pomera verziju epizode. */
+    @Query(
+        "UPDATE injury_state SET current_p_phase = :phase, p_phase_since = :since, updated_at = :now, " +
+            "version = version + 1 WHERE id = :id",
+    )
+    suspend fun applyDipsPhase(
+        id: Long,
+        phase: DipsPhase,
+        since: LocalDate,
+        now: Instant,
+    ): Int
+
+    /** Isključivanje režima (`resolved`, PRD F7.1): marker se skida; 0 = zastarela verzija. */
+    @Query(
+        "UPDATE injury_state SET status = 'resolved', active_marker = NULL, resolved_on = :on, resolved_at = :now, " +
+            "updated_at = :now, version = version + 1 WHERE id = :id AND version = :expectedVersion " +
+            "AND status <> 'resolved'",
+    )
+    suspend fun resolveInjuryState(
+        id: Long,
+        expectedVersion: Int,
+        on: LocalDate,
+        now: Instant,
+    ): Int
 }

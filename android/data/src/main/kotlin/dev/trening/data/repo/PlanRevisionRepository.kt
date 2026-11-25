@@ -685,6 +685,8 @@ class PlanRevisionRepository(
         val status = checkNotNull(fromCode<DecisionStatus>(to.code))
         val link = if (event == Events.Proposal.CONFIRM) versionId else null
         check(injury.decidePhaseDecision(decision.id, decision.version, status, now, by, link, effectiveFrom) == 1)
+        // DB 3.7: keš `injury_state.current_*_phase` se menja u istoj transakciji kao potvrda odluke (T080).
+        if (event == Events.Proposal.CONFIRM) ElbowPhaseCache.apply(db, decision.id, now)
         return cause(AuditEntity.PHASE_DECISION, decision.id, event, to, versionId)
     }
 

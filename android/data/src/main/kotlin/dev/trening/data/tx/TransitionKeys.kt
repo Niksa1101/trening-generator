@@ -69,5 +69,11 @@ object TransitionKeys {
         outputHash: String,
     ): String = "baseline:plan_version:$cycleId:${inputsHash.take(HASH_PREFIX)}:${outputHash.take(HASH_PREFIX)}"
 
+    /** Isključivanje lakat režima (T080): ista epizoda i verzija daju isti ključ, pa dupli tap ne radi dvaput. */
+    fun resolveInjury(
+        injuryStateId: Long,
+        version: Int,
+    ): String = "resolve:${Machine.INJURY_STATE.code}:$injuryStateId:v$version"
+
     private const val HASH_PREFIX = 16
 }
