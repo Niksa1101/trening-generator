@@ -29,6 +29,7 @@ import dev.trening.app.R
 import dev.trening.app.feature.backup.rememberBackupDocumentPicker
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.statusText
+import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.revision.RevisionDependencies
 import dev.trening.app.feature.revision.RevisionSheetHost
@@ -58,6 +59,7 @@ import dev.trening.engine.today.BannerKind
 const val DANAS_SCREEN_TAG = "danas_screen"
 const val DANAS_ACTION_TAG = "danas_action"
 const val DANAS_BANNERS_TAG = "danas_banners"
+const val DANAS_ELBOW_TAG = "danas_elbow"
 const val DANAS_CYCLE_TAG = "danas_cycle"
 const val DANAS_CHANGE_TAG = "danas_change"
 const val DANAS_BACKUP_CARD_TAG = "danas_backup_card"
@@ -252,6 +254,14 @@ private fun ScrollContent(
             variant = TgButtonVariant.Outline,
             modifier = Modifier.fillMaxWidth().testTag(DANAS_REPORT_TAG),
         )
+        if (data.state.snapshot.elbowMode) {
+            TgButton(
+                text = stringResource(R.string.lakat_title),
+                onClick = { onOpen(DanasDestination.Route(Lakat)) },
+                variant = TgButtonVariant.Outline,
+                modifier = Modifier.fillMaxWidth().testTag(DANAS_ELBOW_TAG),
+            )
+        }
         if (data.backup.fileDue) BackupDueCard(backupSave, onSaveBackup)
         ActionCard(NextActionText.of(data.action))
         view.cycle?.let { CycleCard(it, view) }

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -24,6 +25,7 @@ import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
+import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.revision.REVISION_SHEET_TAG
 import dev.trening.app.feature.test.TestDan
@@ -208,7 +210,19 @@ class DanasScreenTest {
             injury()
             session(SessionStatus.COMPLETED, today.minusDays(1))
         }
-        expect("Upiši jutarnji bol", "Upiši bol", route(Lakat))
+        expect("Upiši jutarnji bol", "Upiši bol", route(LakatBol(today.minusDays(1), PainMoment.SUTRADAN)))
+    }
+
+    @Test
+    fun `lakat je dostupan i kada nema upozorenja ili predloga`() {
+        arrange {
+            world()
+            injury()
+        }
+        show()
+        waitForText("Proveri stanje pre treninga")
+        compose.onNodeWithTag(DANAS_ELBOW_TAG).performScrollTo().performClick()
+        assertEquals(route(Lakat), opened)
     }
 
     @Test
