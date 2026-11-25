@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Podešavanja treninga sa pregledom posledica (T081, PRD F11). -->
+<resources>
+    <string name="trening_settings_stanje_title">Stanje i ograničenja</string>
+    <string name="trening_settings_tolerisano_title">Tolerisana doza</string>
+    <string name="trening_settings_rehab_title">Rehab i prehab</string>
+    <string name="trening_settings_hub_stanje_opis">Imam ograničenja ili mi nije dobro, bez ponovnog podešavanja</string>
+    <string name="trening_settings_hub_tolerisano_opis">Doza koju laktovi podnose</string>
+    <string name="trening_settings_hub_rehab_opis">Uključi, isključi ili promeni tekst</string>
+
+    <string name="trening_settings_preview">Pregledaj posledice</string>
+    <string name="trening_settings_confirm">Potvrdi</string>
+    <string name="trening_settings_edit">Izmeni</string>
+    <string name="trening_settings_working">Računam…</string>
+    <string name="trening_settings_loading">Učitavam podešavanja…</string>
+    <string name="trening_settings_no_profile">Podešavanja treninga postoje kad završiš prvo podešavanje.</string>
+    <string name="trening_settings_no_change">Nema izmena. Promeni nešto pa pregledaj posledice.</string>
+    <string name="trening_settings_invalid_draft">Izmena nije ispravna. Ispravi označeno pa pregledaj posledice.</string>
+
+    <string name="trening_settings_consequence_title">Šta se menja</string>
+    <string name="trening_settings_next_cycle">Tekući ciklus ostaje kakav je. Promena važi od sledećeg ciklusa.</string>
+    <string name="trening_settings_next_cycle_date">Tekući ciklus ostaje kakav je (do %1$s). Promena važi od sledećeg ciklusa.</string>
+    <string name="trening_settings_future_evaluations">Sačuvan plan se ne menja. Pragovi važe za sledeće provere spremnosti, trend i sledeće računanje plana.</string>
+    <string name="trening_settings_no_plan">Trenutno nema plana koji bi se menjao. Promena važi za plan koji tek nastaje.</string>
+    <string name="trening_settings_no_plan_change">Plan se sada ne menja. Blaže podešavanje važi od sledećeg računanja plana (nova faza lakta ili sledeći ciklus).</string>
+    <string name="trening_settings_revision_from">Od %1$s menjaju se budući dani. Broj dana: %2$d.</string>
+    <string name="trening_settings_revision_removed">Uklonjenih vežbi ili blokova: %1$d.</string>
+    <string name="trening_settings_revision_days">Dani: %1$s</string>
+    <string name="trening_settings_revision_more">i još %1$d</string>
+    <string name="trening_settings_revision_note">Prošli dani i započeti treninzi se ne menjaju. Potvrda pravi novu verziju plana; stara ostaje u istoriji.</string>
+
+    <string name="trening_settings_done_saved">Sačuvano.</string>
+    <string name="trening_settings_done_revised">Sačuvano. Plan je promenjen od %1$s.</string>
+    <string name="trening_settings_done_awaiting">Sačuvano. Promena plana čeka potvrdu na ekranu Danas.</string>
+    <string name="trening_settings_stale_title">Stanje se promenilo</string>
+    <string name="trening_settings_stale_body">Plan se promenio dok se računalo. Izračunaj ponovo pre potvrde.</string>
+    <string name="trening_settings_recompute">Izračunaj ponovo</string>
+    <string name="trening_settings_invalid">Vrednost nije ispravna. Ništa nije sačuvano.</string>
+    <string name="trening_settings_failed">Nije uspelo. Ništa nije promenjeno.</string>
+    <string name="trening_settings_retry">Pokušaj ponovo</string>
+
+    <string name="trening_settings_raspored_intro">Raspored važi od sledećeg ciklusa. Aktivni ciklus zadržava svoje dane.</string>
+    <string name="trening_settings_prioriteti_intro">Prioriteti važe za izbor sledećih ciklusa. Tekući ciklus se ne menja.</string>
+    <string name="trening_settings_oprema_intro">Kad ukloniš opremu, vežbe koje je traže izlaze iz budućih treninga. Nova oprema važi od sledećeg računanja plana.</string>
+    <string name="trening_settings_stanje_intro">Novo ograničenje uklanja zabranjene vežbe iz budućih treninga. Ukinuto ograničenje važi od sledećeg računanja plana.</string>
+    <string name="trening_settings_elbow_title">Povreda lakta</string>
+    <string name="trening_settings_elbow_on">Lakat režim je uključen. Faze, bol i predlozi su na ekranu Lakat.</string>
+    <string name="trening_settings_elbow_off">Lakat režim nije uključen. Ako te nešto boli ili ti nije dobro, prijavi problem.</string>
+    <string name="trening_settings_open_lakat">Otvori Lakat</string>
+    <string name="trening_settings_report">Prijavi bol ili problem</string>
+    <string name="trening_settings_tolerisano_intro">Doza je referenca koju telo podnosi, ne obaveza. Manja doza smanjuje buduće treninge; veća važi od sledećeg računanja plana.</string>
+    <string name="trening_settings_tolerisano_not_elbow">Doza se primenjuje samo u lakat režimu. Sada se samo čuva.</string>
+    <string name="trening_settings_rehab_intro">Rehab je uveče posle gornjih treninga, prehab uz dane nogu. Isključivanje ih uklanja iz budućih treninga; ponovno uključivanje važi od sledećeg računanja plana.</string>
+    <string name="trening_settings_rehab_switch">Rehab podlaktice uključen</string>
+    <string name="trening_settings_prehab_switch">Prehab ramena uključen</string>
+    <string name="trening_settings_rehab_text">Tekst rehaba</string>
+    <string name="trening_settings_prehab_text">Tekst prehaba</string>
+    <string name="trening_settings_text_error">Tekst ima od 1 do %1$d znakova.</string>
+
+    <string name="trening_settings_napredno_intro">Pragovi po kojima se procenjuju spremnost, trend i rasterećenje. Bezbednosna pravila (hard stop) nemaju podešavanje.</string>
+    <string name="trening_settings_napredno_thresholds">Pragovi</string>
+    <string name="trening_settings_napredno_range">Dozvoljeno od %1$d do %2$d. Podrazumevano: %3$d.</string>
+    <string name="trening_settings_napredno_reset">Vrati podrazumevano</string>
+    <string name="trening_settings_napredno_invalid">Najmanja vrednost ne sme biti veća od najveće.</string>
+    <string name="trening_settings_napredno_display">Prikaz</string>
+    <string name="trening_settings_formulas_label">Prikaži formule u planu</string>
+    <string name="trening_settings_formulas_desc">Uz stavku plana vidi se i formula po kojoj je izračunata.</string>
+    <string name="trening_settings_key_sleep">San ispod koga je provera žuta (sati)</string>
+    <string name="trening_settings_key_energy">Energija na kojoj je provera žuta, najviše (1–5)</string>
+    <string name="trening_settings_key_fatigue">Umor od koga je provera žuta (1–5)</string>
+    <string name="trening_settings_key_stress">Stres od koga je provera žuta (1–5)</string>
+    <string name="trening_settings_key_yellow_min">Žuto smanjenje, najmanje (%)</string>
+    <string name="trening_settings_key_yellow_max">Žuto smanjenje, najviše (%)</string>
+    <string name="trening_settings_key_trend_drop">Pad učinka koji se računa kao loš trend (%)</string>
+    <string name="trening_settings_key_tm_factor">Faktor training max-a (%)</string>
+    <string name="trening_settings_key_deload_min">Planirano rasterećenje, najmanje smanjenje (%)</string>
+    <string name="trening_settings_key_deload_max">Planirano rasterećenje, najviše smanjenje (%)</string>
+    <string name="trening_settings_key_incline_min">Rebalans incline potiska, najmanje smanjenje (%)</string>
+    <string name="trening_settings_key_incline_max">Rebalans incline potiska, najviše smanjenje (%)</string>
+</resources>

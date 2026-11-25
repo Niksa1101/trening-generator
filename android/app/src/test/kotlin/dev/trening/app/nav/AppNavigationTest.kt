@@ -56,6 +56,9 @@ import dev.trening.app.feature.podesavanja.Podesavanja
 import dev.trening.app.feature.podesavanja.Podsetnici
 import dev.trening.app.feature.podesavanja.Prioriteti
 import dev.trening.app.feature.podesavanja.Raspored
+import dev.trening.app.feature.podesavanja.RehabPrehab
+import dev.trening.app.feature.podesavanja.StanjeIOgranicenja
+import dev.trening.app.feature.podesavanja.TolerisanaDoza
 import dev.trening.app.feature.podesavanja.ZvukIVibracija
 import dev.trening.app.feature.podesavanja.podesavanjaScreenTag
 import dev.trening.app.feature.problem.PROBLEM_SCREEN_TAG
@@ -127,6 +130,9 @@ class AppNavigationTest {
             Case(Raspored, "Raspored", true),
             Case(Oprema, "Oprema", true),
             Case(Prioriteti, "Prioriteti", true),
+            Case(StanjeIOgranicenja, "StanjeIOgranicenja", true),
+            Case(TolerisanaDoza, "TolerisanaDoza", true),
+            Case(RehabPrehab, "RehabPrehab", true),
             Case(MisicneGrupe, "MisicneGrupe", true),
             Case(Podsetnici, "Podsetnici", true),
             Case(Napredno, "Napredno", true),
@@ -171,7 +177,9 @@ class AppNavigationTest {
     private fun screenTag(name: String): String =
         when (name) {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
-            "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji" -> podesavanjaScreenTag(name)
+            "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji",
+            "Raspored", "Oprema", "Prioriteti", "StanjeIOgranicenja", "TolerisanaDoza", "RehabPrehab", "Napredno",
+            -> podesavanjaScreenTag(name)
             "Trening" -> TRENING_SCREEN_TAG
             "TestDan" -> TEST_DAN_SCREEN_TAG
             "Restore" -> RESTORE_SCREEN_TAG

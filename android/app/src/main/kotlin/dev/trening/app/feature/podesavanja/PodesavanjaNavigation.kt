@@ -44,6 +44,18 @@ data object Podsetnici : AppRoute
 @Serializable
 data object Napredno : AppRoute
 
+/** Ruta `StanjeIOgranicenja` (T081, PRD F11, F13.3). */
+@Serializable
+data object StanjeIOgranicenja : AppRoute
+
+/** Ruta `TolerisanaDoza` (T081, PRD F7.4). */
+@Serializable
+data object TolerisanaDoza : AppRoute
+
+/** Ruta `RehabPrehab` (T081, PRD F9). */
+@Serializable
+data object RehabPrehab : AppRoute
+
 /** Ruta `Podaci` (TECH 5.5). */
 @Serializable
 data object Podaci : AppRoute
@@ -84,6 +96,7 @@ fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.podesavanja_raspored_title),
             onBack = { context.navigator.back() },
+            onOpen = { route -> context.navigator.navigate(route) },
         )
     }
     composable<Oprema> {
@@ -91,6 +104,7 @@ fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.podesavanja_oprema_title),
             onBack = { context.navigator.back() },
+            onOpen = { route -> context.navigator.navigate(route) },
         )
     }
     composable<Prioriteti> {
@@ -98,6 +112,7 @@ fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.podesavanja_prioriteti_title),
             onBack = { context.navigator.back() },
+            onOpen = { route -> context.navigator.navigate(route) },
         )
     }
     composable<MisicneGrupe> {
@@ -118,6 +133,28 @@ fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
         NaprednoScreen(
             dependencies = dependencies,
             title = stringResource(R.string.podesavanja_napredno_title),
+            onBack = { context.navigator.back() },
+        )
+    }
+    composable<StanjeIOgranicenja> {
+        StanjeScreen(
+            dependencies = dependencies,
+            title = stringResource(R.string.trening_settings_stanje_title),
+            onBack = { context.navigator.back() },
+            onOpen = { route -> context.navigator.navigate(route) },
+        )
+    }
+    composable<TolerisanaDoza> {
+        TolerisanaDozaScreen(
+            dependencies = dependencies,
+            title = stringResource(R.string.trening_settings_tolerisano_title),
+            onBack = { context.navigator.back() },
+        )
+    }
+    composable<RehabPrehab> {
+        RehabPrehabScreen(
+            dependencies = dependencies,
+            title = stringResource(R.string.trening_settings_rehab_title),
             onBack = { context.navigator.back() },
         )
     }

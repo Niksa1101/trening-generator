@@ -44,16 +44,21 @@ internal fun PlanDayScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     readOnly: Boolean = false,
+    /** Formule uz stavku (Podešavanja → Napredno, T081). */
+    showFormulas: Boolean = true,
 ) {
     PlanPage(stringResource(R.string.plan_day_title), "PlanDay", modifier, onBack, readOnly) {
         PlanResult(state, stringResource(R.string.plan_day_empty)) { stored ->
-            PlanDayDetails(stored)
+            PlanDayDetails(stored, showFormulas)
         }
     }
 }
 
 @Composable
-private fun PlanDayDetails(day: StoredPlanDay) {
+private fun PlanDayDetails(
+    day: StoredPlanDay,
+    showFormulas: Boolean,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
         val summary = day.summary
         var selectedItemId by rememberSaveable(summary.day.id) { mutableStateOf<Long?>(null) }
@@ -95,7 +100,7 @@ private fun PlanDayDetails(day: StoredPlanDay) {
             val block = selectedDose.tree.blocks.firstOrNull { it.items.any { item -> item.id == id } }
             val item = block?.items?.firstOrNull { it.id == id }
             if (block != null && item != null) {
-                PlanItemSheet(selectedDose, block, item, onClose = { selectedItemId = null })
+                PlanItemSheet(selectedDose, block, item, showFormulas, onClose = { selectedItemId = null })
             }
         }
     }
@@ -193,6 +198,7 @@ private fun PlanItemSheet(
     dose: StoredPlanDose,
     storedBlock: PlanBlockWithItems,
     storedItem: PlanItemEntity,
+    showFormulas: Boolean,
     onClose: () -> Unit,
 ) {
     val block = remember(storedBlock) { storedBlock.toGeneratedBlock() }
@@ -204,8 +210,10 @@ private fun PlanItemSheet(
         modifier = Modifier.testTag(PLAN_ITEM_DETAILS_TAG),
     ) {
         Text(Notation.itemDose(block, item))
-        PlanHeading(stringResource(R.string.plan_formula))
-        Formula.lines(block, item, trainingMax).forEach { Text(it) }
+        if (showFormulas) {
+            PlanHeading(stringResource(R.string.plan_formula))
+            Formula.lines(block, item, trainingMax).forEach { Text(it) }
+        }
         if (trainingMax) Text(Formula.TRAINING_MAX_NOTE)
         item.band?.let { Text(stringResource(R.string.plan_band, it)) }
         Notation.substitutionText(item)?.let { Text(it) }

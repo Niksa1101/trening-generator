@@ -135,6 +135,13 @@ abstract class ProfileDao {
         activeTo: LocalDate,
     ): Int
 
+    /** Briše ograničenje koje važi tek od [today] (dodato i uklonjeno istog dana, T081); starija se završavaju. */
+    @Query("DELETE FROM user_restriction WHERE id = :id AND active_from >= :today")
+    abstract suspend fun deleteUserRestrictionFrom(
+        id: Long,
+        today: LocalDate,
+    ): Int
+
     // --- tolerated_reference ----------------------------------------------------------------------------
 
     @Insert

@@ -33,13 +33,17 @@ internal fun StateStep(
     payload: WizardPayload,
     onUpdate: ((WizardPayload) -> WizardPayload) -> Unit,
     modifier: Modifier = Modifier,
+    /** Podešavanja (T081) lakat ne uključuju ovde: to rade "Prijavi problem" i ekran Lakat (T079, T080). */
+    showElbow: Boolean = true,
 ) {
     val state = payload.state
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.lg)) {
         LimitationsSection(state, onUpdate)
         TgSeparator()
-        ElbowSection(state, onUpdate)
-        TgSeparator()
+        if (showElbow) {
+            ElbowSection(state, onUpdate)
+            TgSeparator()
+        }
         HashimotoSection(state, onUpdate)
     }
 }

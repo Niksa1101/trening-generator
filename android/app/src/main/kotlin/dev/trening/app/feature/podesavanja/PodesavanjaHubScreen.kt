@@ -33,7 +33,7 @@ internal data class PodesavanjaHubGroup(
 
 /**
  * Svi podekrani Podešavanja (TECH 5.5), grupisani kao u PRD F11. Ekrani kojima je vlasnik kasniji tiket
- * (Backup T069, Raspored/Oprema/Prioriteti/Napredno T081, Mišićne grupe T085, Podsetnici T084) su ovde
+ * (Mišićne grupe T085, Podsetnici T084) su ovde
  * već povezani i ostaju placeholderi dok ih taj tiket ne zameni.
  */
 internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
@@ -59,6 +59,24 @@ internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
                         "Prioriteti",
                         R.string.podesavanja_prioriteti_title,
                         R.string.podesavanja_hub_prioriteti_opis,
+                    ),
+                    PodesavanjaHubEntry(
+                        StanjeIOgranicenja,
+                        "StanjeIOgranicenja",
+                        R.string.trening_settings_stanje_title,
+                        R.string.trening_settings_hub_stanje_opis,
+                    ),
+                    PodesavanjaHubEntry(
+                        TolerisanaDoza,
+                        "TolerisanaDoza",
+                        R.string.trening_settings_tolerisano_title,
+                        R.string.trening_settings_hub_tolerisano_opis,
+                    ),
+                    PodesavanjaHubEntry(
+                        RehabPrehab,
+                        "RehabPrehab",
+                        R.string.trening_settings_rehab_title,
+                        R.string.trening_settings_hub_rehab_opis,
                     ),
                     PodesavanjaHubEntry(
                         MisicneGrupe,

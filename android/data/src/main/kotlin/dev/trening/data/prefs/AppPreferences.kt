@@ -54,6 +54,9 @@ class AppPreferences(
     /** `true`: signali tajmera idu kao alarm (čuju se i u nečujnom režimu); `false`: kao zvuk interfejsa. */
     val soundUsageAlarm: Flow<Boolean> = bool(PreferenceKeys.SOUND_USAGE_ALARM, DEFAULT_SOUND_USAGE_ALARM)
 
+    /** Formule uz stavke plana (T081); podrazumevano uključeno. */
+    val showFormulas: Flow<Boolean> = bool(PreferenceKeys.SHOW_FORMULAS, DEFAULT_SHOW_FORMULAS)
+
     val reminderPlan: Flow<ReminderPlan> =
         data
             .map { decode(it[PreferenceKeys.REMINDER_PLAN], ReminderPlan.serializer()) ?: ReminderPlan() }
@@ -129,6 +132,10 @@ class AppPreferences(
 
     suspend fun setSoundUsageAlarm(value: Boolean) {
         store.edit { it[PreferenceKeys.SOUND_USAGE_ALARM] = value }
+    }
+
+    suspend fun setShowFormulas(value: Boolean) {
+        store.edit { it[PreferenceKeys.SHOW_FORMULAS] = value }
     }
 
     suspend fun setReminderPlan(value: ReminderPlan) {
@@ -309,6 +316,7 @@ class AppPreferences(
         const val DEFAULT_VIBRATION = true
         const val DEFAULT_KEEP_SCREEN_ON = true
         const val DEFAULT_SOUND_USAGE_ALARM = true
+        const val DEFAULT_SHOW_FORMULAS = true
         const val DEFAULT_BACKUP_DUE = false
         const val DEFAULT_BACKUP_AUTO = true
         const val DEFAULT_VACUUM_PENDING = false

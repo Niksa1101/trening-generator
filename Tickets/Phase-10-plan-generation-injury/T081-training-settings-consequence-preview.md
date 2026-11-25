@@ -30,3 +30,7 @@ Every change that affects future items shows a **consequence preview**, then cre
 
 ## Completion notes
 Claimed 2026-11-24, branch ticket/T081-training-settings
+
+- The settings hub now opens the training editors directly. Their ViewModel presents a consequence preview and confirms a change through `TrainingSettingsRepository` and T059. Advanced settings use `RuleOverrides` and the formulas switch updates the Plan day item details through `AppPreferences`.
+- D215 defines how revisions apply to stored future days. More restrictive settings affect the eligible days of the active plan after confirmation. Schedule changes retain the active cycle snapshot. Added equipment and relaxed limits take effect on the next plan calculation.
+- Verification covers `TrainingSettingsRepositoryTest`, `ReviseForSettingsTest`, `RuleOverridesTest`, `AppPreferencesTest`, `AppNavigationTest`, and the equipment preview and confirmation flow at `fontScale` 2.0 in `TrainingSettingsScreenTest` and `PodesavanjaHubTest`.

@@ -39,8 +39,8 @@ class PodesavanjaHubTest {
     private lateinit var database: TreningDatabase
     private lateinit var controller: NavHostController
 
-    /** Ekrani kojima je vlasnik T056 imaju svoj tag; ostali su placeholderi dok ih kasniji tiketi ne zamene. */
-    private val realScreens = setOf("Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji")
+    /** Podekrani koji još čekaju implementaciju koriste tag zajedničkog placeholdera. */
+    private val placeholders = setOf("MisicneGrupe", "Podsetnici")
 
     @Before
     fun prepare() {
@@ -68,12 +68,12 @@ class PodesavanjaHubTest {
         when {
             routeName == "Restore" -> RESTORE_SCREEN_TAG
             routeName == "Backup" -> BACKUP_SCREEN_TAG
-            routeName in realScreens -> podesavanjaScreenTag(routeName)
-            else -> placeholderTag(routeName)
+            routeName in placeholders -> placeholderTag(routeName)
+            else -> podesavanjaScreenTag(routeName)
         }
 
     @Test
-    fun hubNavodiSvihDvanaestPodekranaIzTech55() {
+    fun hubNavodiPodekraneIzTech55ITreningIzF11() {
         val names = podesavanjaHubGroups.flatMap { group -> group.entries.map { it.routeName } }.toSet()
         assertEquals(
             setOf(
@@ -84,6 +84,9 @@ class PodesavanjaHubTest {
                 "Raspored",
                 "Oprema",
                 "Prioriteti",
+                "StanjeIOgranicenja",
+                "TolerisanaDoza",
+                "RehabPrehab",
                 "MisicneGrupe",
                 "Podsetnici",
                 "Napredno",

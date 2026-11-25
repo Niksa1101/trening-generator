@@ -53,6 +53,9 @@ object PreferenceKeys {
     /** JSON [TimerState]; odsustvo ključa znači da tajmer ne radi. */
     val TIMER_STATE = stringPreferencesKey("timer_state_json")
 
+    /** Prikaz formula u planu (PRD F11 "Napredno", T081); uređajski izbor prikaza, ne ide u backup. */
+    val SHOW_FORMULAS = booleanPreferencesKey("show_formulas")
+
     /** Svi ključevi; test proverava da svaki ima podrazumevanu vrednost i čitanje/upis. */
     val ALL: List<Preferences.Key<*>> =
         listOf(
@@ -77,6 +80,7 @@ object PreferenceKeys {
             VACUUM_PENDING,
             TIMER_STATE,
             SOUND_USAGE_ALARM,
+            SHOW_FORMULAS,
         )
 
     /**

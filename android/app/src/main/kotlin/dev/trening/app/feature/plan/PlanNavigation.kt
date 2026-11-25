@@ -1,6 +1,7 @@
 package dev.trening.app.feature.plan
 
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -88,6 +89,10 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
                 }),
             onBack = { context.navigator.back() },
             readOnly = route.readOnly,
+            showFormulas =
+                context.app.preferences.showFormulas
+                    .collectAsStateWithLifecycle(true)
+                    .value,
         )
     }
 }

@@ -2286,3 +2286,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Revizija sačuvanih dana zadržava najstrože postojeće doze i primenjuje strože nove plafone. Potvrda napretka ažurira istoriju faze, a povećanje ranije smanjene doze zahteva ponovno generisanje iz izvornih ulaza. Time se ne ukidaju ranije primenjena ograničenja niti menja započeti trening. Veze sa TM i fazom oporavka prenose se u reviziju.
 - **Isključivanje:** Potvrda u istoj transakciji proverava najsvežije kriterijume motora i otvorene predloge. Za kraj režima traže se L4/P4, minimalno trajanje, stabilni potpuni unosi i očuvana funkcija i pokret prema `elbowExitCheck`.
 - **Fajlovi:** `feature/lakat/`, `ElbowRepository.kt`, `ElbowEvidence.kt`, `engine/injury/{ElbowExit,PhaseRevision}.kt`, `PlanRevisionRepository.kt`, `TodayDao.kt`.
+
+## D215-plan: posledice izmene podešavanja treninga (T081)
+
+- PRD F11 traži pregled posledica po buduće stavke. Revizija u T059 koristi sačuvane dane od `effective_from`, konfiguraciju aktivnog plana i jednu potvrdu korisnika. Ako se prikazane posledice promene pre upisa, ekran traži ponovni pregled.
+- Uklonjena oprema i nova ograničenja uklanjaju pogođene vežbe. Tolerisana doza u aktivnom lakat režimu prolazi kroz završni validator. Uključivanje prethodno uklonjene opreme, ukidanje ograničenja i veće doze važe pri sledećem računanju plana. Tekst ili isključivanje postojećih rehab/prehab stavki važe kroz reviziju. Ponovno uključivanje vraća stavku pri sledećem računanju, uz pravila rasporeda.
+- Raspored i prioriteti važe za sledeći ciklus, a heuristički pragovi za naredne procene i generisanje planova. Prikaz formula čuva se u uređajskim podešavanjima i može se menjati odmah.
+- Implementacija je u `engine/settings/ReviseForSettings.kt`, `data/repo/TrainingSettingsRepository.kt` i `app/feature/podesavanja/trening/`.

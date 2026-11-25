@@ -34,6 +34,7 @@ import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
 import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
+import dev.trening.data.repo.TrainingSettingsRepository
 import dev.trening.data.repo.WizardCompletionRepository
 import dev.trening.data.repo.WizardDraftRepository
 import dev.trening.data.tx.StateReconciler
@@ -158,6 +159,9 @@ class SessionContainer(
             PhaseProposalText.reason(proposal, today)
         }
     }
+
+    /** Podešavanja treninga sa pregledom posledica i predlogom revizije (T081). */
+    val trainingSettingsRepository: TrainingSettingsRepository get() = TrainingSettingsRepository(requireDatabase())
 
     private fun requireDatabase(): TreningDatabase {
         check(!closed) { "Sesija je zatvorena (app je zaključana)" }

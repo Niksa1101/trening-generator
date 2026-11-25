@@ -9,6 +9,8 @@ import dev.trening.app.feature.podesavanja.export.ExportJsonUseCase
 import dev.trening.app.feature.podesavanja.export.JsonExportFileName
 import dev.trening.app.feature.podesavanja.export.JsonExportSnapshot
 import dev.trening.app.feature.podesavanja.export.SafJsonExportDestination
+import dev.trening.app.feature.podesavanja.trening.TrainingSettingsActions
+import dev.trening.app.feature.podesavanja.trening.TrainingSettingsUseCase
 import dev.trening.data.backup.BackupFileName
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.engine.ENGINE_VERSION
@@ -28,7 +30,14 @@ class PodesavanjaDependencies(
     val lockNow: () -> Unit = { app.sessionManager.lock() },
     /** Nešifrovan JSON izvoz svih tabela (PRD F10); sam pozajmljuje sesiju. */
     val exportJson: ExportJsonUseCase = defaultExportJson(app),
+    /** Podešavanja treninga (T081); `null` = pravi use case nad bazom sesije (pravi se tek kad zatreba). */
+    trainingSettingsActions: TrainingSettingsActions? = null,
 ) {
+    /** Čitanje, pregled posledica i potvrda podešavanja treninga (T081). */
+    internal val trainingSettings: TrainingSettingsActions by lazy {
+        trainingSettingsActions ?: TrainingSettingsUseCase(session, app.clock)
+    }
+
     val preferences: AppPreferences get() = app.preferences
 
     /** `"<versionName> (<versionCode>)"`, isto kao `app_version` u backup-u (D99). */
