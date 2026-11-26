@@ -3,7 +3,9 @@ package dev.trening.app.feature.podesavanja
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -40,7 +42,7 @@ class PodesavanjaHubTest {
     private lateinit var controller: NavHostController
 
     /** Podekrani koji još čekaju implementaciju koriste tag zajedničkog placeholdera. */
-    private val placeholders = setOf("MisicneGrupe", "Podsetnici")
+    private val placeholders = setOf("MisicneGrupe")
 
     @Before
     fun prepare() {
@@ -105,6 +107,13 @@ class PodesavanjaHubTest {
             compose.onNodeWithTag(podesavanjaHubItemTag(entry.routeName)).performScrollTo().performClick()
             compose.waitForIdle()
             compose.onNodeWithTag(screenTag(entry.routeName)).assertIsDisplayed()
+            if (entry.routeName == "Podsetnici") {
+                val labels = listOf("Provera spremnosti", "Jutarnji unos bola", "Podsetnik za backup")
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText(labels.first()).fetchSemanticsNodes().isNotEmpty()
+                }
+                labels.forEach { label -> compose.onNodeWithText(label).performScrollTo().assertIsDisplayed() }
+            }
             compose.runOnUiThread { controller.popBackStack() }
             compose.waitForIdle()
         }

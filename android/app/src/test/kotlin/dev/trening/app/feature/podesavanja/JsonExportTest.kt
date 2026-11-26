@@ -15,6 +15,8 @@ import dev.trening.data.backup.BackupDatabaseReader
 import dev.trening.data.backup.BackupTableOrder
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.LockTimeout
+import dev.trening.data.prefs.ReminderSettings
+import dev.trening.data.prefs.ReminderTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -214,6 +216,12 @@ class JsonExportTest {
         runTest(dispatcher) {
             fixture.preferences.setLockTimeout(LockTimeout.FIFTEEN_MINUTES)
             fixture.preferences.setSoundEnabled(false)
+            val reminders =
+                ReminderSettings(
+                    checkIn = ReminderTime(enabled = false, minuteOfDay = 19 * 60),
+                    backupEnabled = false,
+                )
+            fixture.preferences.updateReminderSettings { reminders }
             val snapshot = fixture.preferences.backedUpSnapshot()
             assertEquals(
                 setOf(
@@ -222,6 +230,7 @@ class JsonExportTest {
                     "vibration_enabled",
                     "keep_screen_on",
                     "reminder_plan_json",
+                    "reminder_settings_json",
                     "sound_usage_alarm",
                 ),
                 snapshot.keys,
@@ -229,6 +238,8 @@ class JsonExportTest {
             assertEquals(15, (snapshot.getValue("lock_timeout_min") as JsonPrimitive).content.toInt())
             assertEquals(false, (snapshot.getValue("sound_enabled") as JsonPrimitive).booleanOrNull)
             assertTrue((snapshot.getValue("reminder_plan_json") as JsonPrimitive).isString)
+            val reminderJson = snapshot.getValue("reminder_settings_json").jsonPrimitive.content
+            assertEquals(reminders, Json.decodeFromString<ReminderSettings>(reminderJson))
             assertEquals(true, (snapshot.getValue("sound_usage_alarm") as JsonPrimitive).booleanOrNull)
         }
 
