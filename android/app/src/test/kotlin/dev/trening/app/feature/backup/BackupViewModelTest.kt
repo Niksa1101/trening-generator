@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.lock.AuthOutcome
 import dev.trening.data.backup.PasswordCheck
 import dev.trening.data.prefs.BackupMode
+import dev.trening.data.prefs.BackupOutcome
 import dev.trening.data.security.PasswordRead
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -160,7 +161,9 @@ class BackupViewModelTest {
         runBlocking { world.preferences.setBackupFolderUri("content://fake/tree/backup") }
 
         model.makeBackupNow()
-        awaitState { it.notice != null }
+        awaitState {
+            it.notice is BackupNotice.Exported && it.snapshot?.lastAttempt?.outcome == BackupOutcome.SUCCESS
+        }
 
         val notice = state.notice as BackupNotice.Exported
         assertEquals("trening-backup-20261116-0900.tgbak", notice.fileName)
@@ -177,7 +180,9 @@ class BackupViewModelTest {
         world.storage.createFailure = java.io.FileNotFoundException("nema")
 
         model.makeBackupNow()
-        awaitState { it.notice != null }
+        awaitState {
+            it.notice is BackupNotice.ExportFailed && it.snapshot?.lastAttempt?.outcome == BackupOutcome.FAILURE
+        }
 
         assertEquals(BackupNotice.ExportFailed("folder_unavailable", null), state.notice)
         assertEquals("folder_unavailable", requireNotNull(state.snapshot).lastAttempt?.reason)
