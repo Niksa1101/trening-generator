@@ -1,7 +1,7 @@
 # T085 — Accessories & specialization in the app
 
 **Phase:** 11 — Test week, training max, reminders, accessories
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T049, T050, T054, T081
@@ -28,7 +28,7 @@
 - [x] AT18: the omission reason is visible on the day.
 - [x] Weight is saved in grams and shown in kg; only available weights can be selected.
 - [x] A specialization priority change → revision proposal; history is kept.
-- [ ] Definition of done (README §4).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-25, branch ticket/T085-accessories-specialization-ui
@@ -38,3 +38,4 @@ Claimed 2026-11-25, branch ticket/T085-accessories-specialization-ui
 - Danas proverava prethodne izloženosti posle bezbednosne revizije. T059 potvrđuje i budući plan i preskripciju u istoj transakciji. Plan prikazuje razloge izostavljanja i zabeležene trendove, a Napredak koristi isti obračun trendova.
 - Odluka D220-accessory opisuje izvore dokaza, granice i vezu predloga sa planom. Room šema v1 ostaje ista.
 - Prošle su ciljane Android JVM provere `AccessoryRepositoryTest`, `AccessorySetSheetTest`, `PodesavanjaHubTest`, `AppNavigationTest` i `AccessoryProgressionTest`, kao i ktlint izmenjenih modula.
+- Integrated preCommit passed on 2026-11-26 with the existing local changes. Five instrumentation checks passed on Pixel_9_Pro_XL.

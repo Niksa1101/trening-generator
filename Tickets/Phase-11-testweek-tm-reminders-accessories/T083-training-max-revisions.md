@@ -1,7 +1,7 @@
 # T083 — Training max revisions (manual & trend)
 
 **Phase:** 11 — Test week, training max, reminders, accessories
-**Status:** in-progress
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T028, T059, T076, T078
@@ -24,7 +24,7 @@ Training max changes during a cycle.
 - [x] AT21: changing the TM recomputes future items; previous tests and executed work stay the same.
 - [x] The +5% / +1 cap is enforced; no proposal comes from a single record set or a deload week (tests).
 - [x] Proposals appear as "Potvrdi promenu" on Danas, with their reason.
-- [ ] Definition of done (README §4).
+- [x] Definition of done (README §4).
 
 ## Completion notes
 Claimed 2026-11-25, branch ticket/T083-training-max-revisions
@@ -33,3 +33,4 @@ Claimed 2026-11-25, branch ticket/T083-training-max-revisions
 - The engine compares completed development exposures using conditions, RIR, pain/tolerance and readiness. Recovery has precedence on save, and an open proposal remains available for decision.
 - Decision D218-training-max records dose recalculation, weekly budget checks and the fallback standard RIR reference. The Room schema is unchanged. T083 names no instrumented test.
 - Verification from `android/`: `:engine:test --tests 'dev.trening.engine.trainingmax.TrainingMaxRevisionTest'`, `:data:testDebugUnitTest --tests 'dev.trening.data.repo.TrainingMaxRevisionRepositoryTest'` and the existing revision, post-workout, Danas destination, and Napredak suites. Run `preCommit` on the integrated phase before marking the Definition of done.
+- Integrated preCommit passed on 2026-11-26 with the existing local changes. Five instrumentation checks passed on Pixel_9_Pro_XL.
