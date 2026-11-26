@@ -46,6 +46,7 @@ import dev.trening.engine.recovery.RecoveryPhase
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrides
+import dev.trening.engine.specialization.LateralRaiseWeekInput
 import dev.trening.engine.specialization.SpecializationInput
 import dev.trening.engine.trainingmax.TestResolutionInput
 import dev.trening.engine.trainingmax.TrainingMaxProposal
@@ -247,12 +248,20 @@ class CyclePlanRepository(
                 safety = SafetyConstraints(restrictions = restrictions).takeIf { restrictions.isNotEmpty() },
                 specialization =
                     targets.takeIf { it.isNotEmpty() }?.let {
+                        val equipment = profiles.availableEquipment()
+                        val options = equipment.toAccessoryEquipment()
                         SpecializationInput(
                             goal = cycle.goal,
                             targets = it,
-                            equipment = profiles.availableEquipment().map { item -> item.kind }.distinct(),
+                            equipment = equipment.map { item -> item.kind }.distinct(),
                             accessories = injury.currentAccessories(on).map { item -> item.toEngine() },
                             elbowMode = elbow != null,
+                            lateralRaise =
+                                LateralRaiseWeekInput(
+                                    availableLoadsG = options.loadsG,
+                                    offerCalibration = true,
+                                ),
+                            supportHeightsCm = options.supportHeightsCm,
                         )
                     },
                 overrides = overrides,

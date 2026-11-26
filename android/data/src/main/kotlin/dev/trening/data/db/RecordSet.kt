@@ -2,6 +2,7 @@ package dev.trening.data.db
 
 import androidx.room.withTransaction
 import dev.trening.data.db.entity.AuditLogEntity
+import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.entity.StateTransitionEntity
@@ -10,6 +11,9 @@ import dev.trening.data.db.relation.PlanDayWithBlocks
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CommandStatus
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.PlanLayer
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.SessionStatus
@@ -178,6 +182,7 @@ class RecordSet(
         require(setIndex in 0 until itemSetCount(sessionBlock, item, items.size)) { "Indeks serije je van opsega" }
         require(item.cancelledFromSet?.let { setIndex < it } != false) { "Serija je obuhvaćena bezbednosnim prekidom" }
         require(performance.done || performance.skipReason != null) { "Potreban je razlog preskakanja serije" }
+        validateAccessory(row, performance)
         val target = setTarget(item, setIndex)
         if (session.status != SessionStatus.IN_PROGRESS) {
             if (performance.done) start(session, now) else requireOpen(session)
@@ -204,6 +209,29 @@ class RecordSet(
             ),
         )
         return checkNotNull(sessions.setLog(itemId, setIndex))
+    }
+
+    private suspend fun validateAccessory(
+        item: PlanItemEntity,
+        performance: SetPerformance,
+    ) {
+        if (!performance.done || item.role != ItemRole.ACCESSORY) return
+        val equipment = db.profileDao()
+        val allowed =
+            when (item.exerciseCode) {
+                ExerciseCode.ODRUCENJE_BUCICAMA.code ->
+                    performance.loadG in equipment.availableDumbbellLoadsG() && performance.supportHeightCm == null
+                ExerciseCode.DECLINE_SKLEK.code ->
+                    performance.supportHeightCm != null && performance.loadG == null &&
+                        equipment.availableEquipment().any {
+                            it.kind == EquipmentKind.SUPPORT &&
+                                it.heightCm == performance.supportHeightCm
+                        }
+                else -> return
+            }
+        require(allowed && performance.rir?.let { it in 0..10 } == true && performance.techniqueOk != null) {
+            "Za dodatnu vežbu izaberi dostupnu opremu i upiši RIR i kontrolu pokreta"
+        }
     }
 
     /** Preskočena serija ne počinje trening (F5.2: ceo dan se i dalje može preskočiti), ali zatvorenu sesiju odbija. */

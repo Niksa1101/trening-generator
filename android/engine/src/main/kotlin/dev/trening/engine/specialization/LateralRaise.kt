@@ -33,6 +33,8 @@ data class LateralRaiseWeekInput(
     val setsAllowedByDay: Map<LocalDate, Int> = emptyMap(),
     val exposures: List<AccessoryExposure> = emptyList(),
     val provokingSymptoms: Boolean = false,
+    /** U planu aplikacije može da bude probna submaksimalna serija na najmanjoj dostupnoj bučici. */
+    val offerCalibration: Boolean = false,
 )
 
 internal fun placeLateralRaise(
@@ -62,7 +64,15 @@ internal fun placeLateralRaise(
         return days
     }
     val range = config.specialization.lateralRaise
-    val progress = input.accessories.firstOrNull { it.exercise == exercise }
+    val progress =
+        input.accessories.firstOrNull { it.exercise == exercise }
+            ?: if (settings?.offerCalibration == true && !input.elbowMode) {
+                availableLoads.minOrNull()?.let {
+                    AccessoryProgress(exercise, AccessoryState.HOLDING, sets = range.setsMin, loadG = it)
+                }
+            } else {
+                null
+            }
     val sets = (progress?.sets ?: range.setsMin).coerceIn(0, range.setsMax)
     val load = progress?.loadG
     val omission =
@@ -110,7 +120,7 @@ internal fun placeLateralRaise(
             repRangeMax = ceiling,
             targetRir = range.rirMax,
             perLeg = false,
-            variantCode = progress.variantCode,
+            variantCode = progress.variantCode ?: "std".takeIf { settings.offerCalibration },
             tempo = progress.tempo,
             band = progress.band,
             unilateral = progress.unilateral,
@@ -132,7 +142,7 @@ internal fun placeLateralRaise(
         val allowed =
             minOf(
                 sets,
-                settings.setsAllowedByDay[day.date] ?: 0,
+                settings.setsAllowedByDay[day.date] ?: calibrationBudget(day, range.setsMax, settings.offerCalibration),
                 (caps.totalPerSession ?: Int.MAX_VALUE) / repetitions,
             )
         if (allowed < range.setsMin) continue
@@ -162,6 +172,19 @@ internal fun placeLateralRaise(
         observations += omittedAccessory(config, upper.first().weekIndex, exercise, reason)
     }
     return days.map { day -> additions[day.date]?.let { day.copy(blocks = day.blocks + it) } ?: day }
+}
+
+private fun calibrationBudget(
+    day: DraftDay,
+    setsMax: Int,
+    enabled: Boolean,
+): Int {
+    if (!enabled) return 0
+    val existing =
+        day.blocks.sumOf { block ->
+            if (block.items.any { it.role == ItemRole.ACCESSORY }) block.sets ?: 0 else 0
+        }
+    return (setsMax - existing).coerceAtLeast(0)
 }
 
 private fun removeLateralRaise(

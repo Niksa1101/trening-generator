@@ -179,7 +179,7 @@ class AppNavigationTest {
             "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
             "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji",
             "Raspored", "Oprema", "Prioriteti", "StanjeIOgranicenja", "TolerisanaDoza", "RehabPrehab", "Napredno",
-            "Podsetnici",
+            "Podsetnici", "MisicneGrupe",
             -> podesavanjaScreenTag(name)
             "Trening" -> TRENING_SCREEN_TAG
             "TestDan" -> TEST_DAN_SCREEN_TAG

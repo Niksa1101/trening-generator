@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessory_calibration_title">Kalibracija dodatne vežbe</string>
+    <string name="accessory_calibration_hint">Počni sa najmanjom dostupnom opcijom. Izvedi planirani broj kontrolisanih ponavljanja uz rezervu. Ako se jave simptomi, prekini seriju i prijavi problem.</string>
+    <string name="accessory_variant">Varijanta: %1$s</string>
+    <string name="accessory_variant_standard">Standardna</string>
+    <string name="accessory_weight_label">Težina po bučici</string>
+    <string name="accessory_support_label">Visina oslonca</string>
+    <string name="accessory_kg">%1$s kg</string>
+    <string name="accessory_cm">%1$d cm</string>
+    <string name="accessory_selected">Izabrano</string>
+    <string name="accessory_missing_equipment">Nema dostupne opreme. Preskoči seriju ili dodaj opremu u podešavanjima.</string>
+    <string name="accessory_rir">Ponavljanja u rezervi (RIR)</string>
+    <string name="accessory_technique">Kontrola pokreta i simptomi</string>
+    <string name="accessory_technique_yes">Kontrolisano, bez simptoma</string>
+    <string name="accessory_technique_no">Gubitak kontrole ili simptomi</string>
+    <string name="accessory_plan_trends">Trend dodatnih vežbi</string>
+    <string name="accessory_target_intro">Izaberi mišićnu grupu i njen prioritet. Promenu doze potvrđuješ na ekranu Danas.</string>
+    <string name="accessory_target_saved">Prioritet je sačuvan.</string>
+    <string name="accessory_target_proposed">Predlog plana čeka potvrdu na ekranu Danas.</string>
+    <string name="accessory_target_busy">Prvo reši postojeći predlog ili bezbednosnu akciju na ekranu Danas.</string>
+    <string name="accessory_target_failed">Prioritet trenutno nije sačuvan.</string>
+    <string name="accessory_target_save">Sačuvaj prioritet</string>
+    <string name="accessory_model_rir">RIR %1$d</string>
+</resources>

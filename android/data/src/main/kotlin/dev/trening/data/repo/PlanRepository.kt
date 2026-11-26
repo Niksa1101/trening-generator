@@ -8,6 +8,9 @@ import dev.trening.data.db.entity.PlanDayEntity
 import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.relation.PlanDayWithBlocks
+import dev.trening.data.progress.AccessorySeries
+import dev.trening.data.progress.buildAccessorySeries
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.flow.Flow
@@ -43,6 +46,7 @@ data class StoredPlanDay(
     val baseline: StoredPlanDose?,
     val adjusted: StoredPlanDose,
     val actual: List<SetLogEntity>,
+    val accessories: List<AccessorySeries> = emptyList(),
 )
 
 /** Prikaz samo čita sačuvane podatke. Svi nivoi jednog prikaza dolaze iz iste transakcije. */
@@ -131,8 +135,24 @@ class PlanRepository(
                 baseline = baseline?.let { storedDose(it) },
                 adjusted = adjusted,
                 actual = session?.let { sessions.setLogsOfSession(it.id) }.orEmpty(),
+                accessories = accessoryTrends(adjusted.tree, date),
             )
         }
+
+    private suspend fun accessoryTrends(
+        tree: PlanDayWithBlocks,
+        date: LocalDate,
+    ): List<AccessorySeries> {
+        val exercises =
+            tree.blocks
+                .flatMap { it.items }
+                .filter { it.role == ItemRole.ACCESSORY }
+                .map { it.exerciseCode }
+                .toSet()
+        if (exercises.isEmpty()) return emptyList()
+        val sets = database.progressDao().accessorySets(cycleId = tree.day.cycleId, through = date)
+        return buildAccessorySeries(sets.filter { it.exerciseCode in exercises })
+    }
 
     private suspend fun storedDose(
         tree: PlanDayWithBlocks,

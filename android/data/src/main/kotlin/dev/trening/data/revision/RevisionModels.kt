@@ -25,6 +25,10 @@ data class RevisionInputs(
 
 /** Entitet čiju potvrdu nosi revizija; potvrđuje se u istoj transakciji (DB 5.4 korak 9). */
 sealed interface RevisionCause {
+    data class Accessory(
+        val progressId: Long,
+    ) : RevisionCause
+
     /** Predlog L/P faze lakta (`phase_decision`). */
     data class Phase(
         val decisionId: Long,

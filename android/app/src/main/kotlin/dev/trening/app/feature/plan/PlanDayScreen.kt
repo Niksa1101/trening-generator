@@ -16,10 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import dev.trening.app.R
+import dev.trening.app.feature.napredak.NapredakText
+import dev.trening.app.feature.trening.GRAMS_PER_KG
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Formula
 import dev.trening.app.format.Notation
 import dev.trening.app.format.capitalize
+import dev.trening.app.format.numLabel
 import dev.trening.app.format.secLabel
 import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.SetLogEntity
@@ -34,6 +37,7 @@ import dev.trening.designsystem.component.TgSheet
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.RestKind
 
 internal const val PLAN_ITEM_DETAILS_TAG = "plan_item_details"
@@ -93,6 +97,7 @@ private fun PlanDayDetails(
 
         PlanHeading(stringResource(R.string.plan_actual))
         PlanActualContent(day)
+        PlanAccessoryTrends(day)
 
         val selectedDose = if (selectedBaseline) baseline else day.adjusted
         val id = selectedItemId
@@ -186,9 +191,42 @@ private fun PlanActualContent(day: StoredPlanDay) {
                                 else -> stringResource(R.string.plan_done)
                             }
                         Text(stringResource(R.string.plan_set_result, log.setIndex + 1, result))
+                        if (log.done && item.role == ItemRole.ACCESSORY) {
+                            val measures =
+                                listOfNotNull(
+                                    (log.loadG ?: item.loadG)?.let {
+                                        stringResource(
+                                            R.string.accessory_kg,
+                                            numLabel(it / GRAMS_PER_KG),
+                                        )
+                                    },
+                                    (log.supportHeightCm ?: item.supportHeightCm)?.let {
+                                        stringResource(
+                                            R.string.accessory_cm,
+                                            it,
+                                        )
+                                    },
+                                    log.rir?.let { stringResource(R.string.accessory_model_rir, it) },
+                                )
+                            if (measures.isNotEmpty()) Text(measures.joinToString(" · "))
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlanAccessoryTrends(day: StoredPlanDay) {
+    if (day.accessories.isEmpty()) return
+    PlanHeading(stringResource(R.string.accessory_plan_trends))
+    day.accessories.forEach { series ->
+        TgCard {
+            PlanHeading(NapredakText.accessoryTitle(series))
+            Text(NapredakText.accessoryLatest(series.points.last()))
+            NapredakText.accessoryLoads(series)?.let { Text(it) }
+            Text(NapredakText.accessoryChange(series))
         }
     }
 }

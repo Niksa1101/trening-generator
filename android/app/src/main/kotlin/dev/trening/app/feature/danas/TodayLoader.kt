@@ -73,12 +73,14 @@ internal class TodayLoader(
     private val reapplyCheckIn: suspend () -> Unit = {},
     private val resumeSafetyRevision: suspend (Instant, LocalDate) -> Unit = { _, _ -> },
     private val loadReminders: suspend () -> Set<ReminderKind> = { emptySet() },
+    private val proposeAccessories: suspend (LocalDate, Instant) -> Unit = { _, _ -> },
 ) {
     suspend fun load(): DanasData {
         val now = clock.now()
         val today = LocalDate.ofInstant(now, clock.zone())
         reconciler().reconcile(today, now)
         resumeSafetyRevision(now, today)
+        proposeAccessories(today, now)
         reapplyCheckIn()
         val facts = backup.facts(today)
         val state = reader().read(today, facts)

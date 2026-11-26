@@ -120,6 +120,7 @@ internal fun TreningScreen(
                 onDismissMessage = viewModel::dismissMessage,
                 onSquare = viewModel::onSquare,
                 onEdit = viewModel::onEdit,
+                onAccessoryEdit = viewModel::onAccessoryEdit,
                 onPenaltyStep = viewModel::onPenaltyStep,
                 onSkipNextSet = viewModel::onSkipNextSet,
                 onSkipItem = viewModel::onSkipItem,
@@ -160,6 +161,7 @@ internal class TreningCallbacks(
     val onDismissMessage: () -> Unit,
     val onSquare: (ItemKey, Int) -> Unit,
     val onEdit: (ItemKey, Int, Int) -> Unit,
+    val onAccessoryEdit: (ItemKey, Int, AccessorySet) -> Unit = { _, _, _ -> },
     val onPenaltyStep: (ItemKey, Int) -> Unit,
     val onSkipNextSet: (ItemKey, SkipReason) -> Unit,
     val onSkipItem: (ItemKey, SkipReason) -> Unit,
@@ -294,7 +296,14 @@ private fun ColumnScope.DayContent(
     val actions =
         remember(callbacks) {
             TreningActions(
-                onSquare = callbacks.onSquare,
+                onSquare = { key, index ->
+                    val item = day.item(key)
+                    if (item?.accessory != null) {
+                        if (item.squares.getOrNull(index)?.isLocked == false) overlay = Overlay.Edit(key, index)
+                    } else {
+                        callbacks.onSquare(key, index)
+                    }
+                },
                 onEditRequest = { key, index -> overlay = Overlay.Edit(key, index) },
                 onOptions = { overlay = Overlay.Options(it) },
                 onPenaltyStep = callbacks.onPenaltyStep,
@@ -531,6 +540,11 @@ private fun Overlays(
             val square = item?.squares?.getOrNull(overlay.index)
             if (item == null || square == null) {
                 LaunchedEffect(overlay, onClose) { onClose() }
+            } else if (item.accessory != null) {
+                AccessorySetSheet(item, square, onSave = {
+                    callbacks.onAccessoryEdit(overlay.key, overlay.index, it)
+                    onClose()
+                }, onDismiss = onClose)
             } else {
                 EditSetSheet(
                     item = item,

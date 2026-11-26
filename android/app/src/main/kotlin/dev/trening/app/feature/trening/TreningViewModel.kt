@@ -96,11 +96,35 @@ internal class TreningViewModel(
     ) = command("set:${key.block}:${key.item}:$index") { day ->
         val item = day.item(key)
         val square = item?.squares?.getOrNull(index)
-        if (item == null || square == null || square.isLocked) {
+        if (item == null || square == null || square.isLocked || item.accessory != null) {
             null
         } else {
             recordSet(day, item, index, SetPerformance(), edit = false)
         }
+    }
+
+    fun onAccessoryEdit(
+        key: ItemKey,
+        index: Int,
+        set: AccessorySet,
+    ) = command("accessory:${key.block}:${key.item}:$index") { day ->
+        val item = day.item(key) ?: return@command null
+        val square = item.squares.getOrNull(index) ?: return@command null
+        val accessory = item.accessory ?: return@command null
+        if (square.status == SquareStatus.CANCELLED) return@command null
+        recordSet(
+            day,
+            item,
+            index,
+            SetPerformance(
+                actualReps = set.reps,
+                rir = set.rir,
+                loadG = set.parameter.takeIf { accessory.usesWeight },
+                supportHeightCm = set.parameter.takeUnless { accessory.usesWeight },
+                techniqueOk = set.techniqueOk,
+            ),
+            edit = square.status == SquareStatus.DONE,
+        )
     }
 
     /** Izmena stvarnog broja (dugi pritisak): ponavljanja ili sekunde, zavisno od cilja serije. */

@@ -50,7 +50,20 @@ fun applySpecialization(
     val rebalanced = rebalanceIncline(draft, input, config, observations)
     val days = placeLateralRaise(rebalanced, draft.weekKind, input, config, observations)
     val previousSeq = draft.modifications.maxOfOrNull { it.seq } ?: 0
-    val modifications = observations.mapIndexed { index, change -> change.copy(seq = previousSeq + index + 1) }
+    val modifications =
+        observations
+            .flatMap { change ->
+                val weekOmission = change.target.date == null && change.action == AdjustmentAction.REMOVE_ITEM
+                if (input.lateralRaise?.offerCalibration == true && weekOmission) {
+                    days
+                        .filter { it.dayType == DayType.UPPER }
+                        .map { day ->
+                            change.copy(target = change.target.copy(date = day.date))
+                        }.ifEmpty { listOf(change) }
+                } else {
+                    listOf(change)
+                }
+            }.mapIndexed { index, change -> change.copy(seq = previousSeq + index + 1) }
     return SpecializationOutcome(
         draft = if (days == draft.days) draft else draft.copy(days = days),
         modifications = modifications,
@@ -130,9 +143,14 @@ private fun addDecline(
     val exposureCount = minOf(range.exposuresPerWeek, config.specialization.exposuresPerWeekMax, 2)
     if (exposureCount <= 0) return days
     val progress = input.accessories.firstOrNull { it.exercise == declineExercise.code }
+    val confirmedHeight = progress?.supportHeightCm?.takeIf { it > 0 }
+    val usableHeights = input.supportHeightsCm
     val omission =
         when {
-            !input.equipment.containsAll(declineExercise.equipment) -> ReasonCode.SPEC_NO_EQUIPMENT
+            !input.equipment.containsAll(declineExercise.equipment) || usableHeights?.isEmpty() == true ->
+                ReasonCode.SPEC_NO_EQUIPMENT
+            confirmedHeight != null && usableHeights != null && confirmedHeight !in usableHeights ->
+                ReasonCode.SPEC_NO_EQUIPMENT
             progress?.state == AccessoryState.PAUSED || input.safety?.hardStop == true -> ReasonCode.ACCESSORY_OMITTED
             else -> null
         }
@@ -153,8 +171,8 @@ private fun addDecline(
             safety.tolerated.any {
                 it.exercise == declineExercise.code && ((it.repsPerSet ?: 0) > 0 || (it.totalPerSession ?: 0) > 0)
             }
-        val supportHeight = progress?.supportHeightCm?.takeIf { it > 0 }
-        if (activeElbow && (!supported || supportHeight == null)) continue
+        if (activeElbow && (!supported || confirmedHeight == null)) continue
+        val supportHeight = confirmedHeight ?: usableHeights?.minOrNull()
         if (safety.forbids(declineExercise.code, BlockKind.RAVNE) ||
             !declineExercise.isAllowedIn(day.elbowPhase, day.dipsPhase)
         ) {
@@ -169,7 +187,7 @@ private fun addDecline(
                 role = ItemRole.ACCESSORY,
                 targetRir = range.rirMax,
                 supportHeightCm = supportHeight,
-                variantCode = progress?.variantCode,
+                variantCode = progress?.variantCode ?: "std".takeIf { usableHeights != null },
                 tempo = progress?.tempo,
                 band = progress?.band,
                 unilateral = progress?.unilateral,

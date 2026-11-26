@@ -9,7 +9,6 @@ import dev.trening.app.feature.podesavanja.trening.FormulaToggle
 import dev.trening.app.feature.podesavanja.trening.TrainingSettingsKind
 import dev.trening.app.feature.podesavanja.trening.TrainingSettingsScreen
 import dev.trening.app.nav.AppRoute
-import dev.trening.app.ui.PlaceholderScreen
 import kotlinx.coroutines.launch
 
 /** `Raspored` (T081): podešavanje treninga sa pregledom posledica. */
@@ -69,24 +68,6 @@ fun PrioritetiScreen(
         modifier = modifier,
         onBack = onBack,
         onOpen = onOpen,
-    )
-}
-
-/** Placeholder za `MisicneGrupe` (T016); njegov tiket ga zamenjuje pravim ekranom. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun MisicneGrupeScreen(
-    dependencies: PodesavanjaDependencies,
-    title: String,
-    modifier: Modifier = Modifier,
-    onBack: () -> Unit = {},
-) {
-    PlaceholderScreen(
-        routeName = "MisicneGrupe",
-        title = title,
-        modifier = modifier,
-        details = null,
-        onBack = onBack,
     )
 }
 

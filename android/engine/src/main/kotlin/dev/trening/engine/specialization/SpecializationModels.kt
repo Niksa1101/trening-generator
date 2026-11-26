@@ -56,6 +56,7 @@ data class SpecializationInput(
     /** Optional secondary days with enough recovery after their scheduled work. */
     val extraRecoveryDays: List<LocalDate> = emptyList(),
     val lateralRaise: LateralRaiseWeekInput? = null,
+    val supportHeightsCm: List<Int>? = null,
 )
 
 /** Izmenjen nacrt; izostavljene vezbe imaju svoju `Modification` sa razlogom (npr. `spec_no_budget`). */

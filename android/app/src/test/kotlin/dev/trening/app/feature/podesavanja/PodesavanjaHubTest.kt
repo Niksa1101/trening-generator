@@ -19,7 +19,6 @@ import dev.trening.app.feature.backup.RESTORE_SCREEN_TAG
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.AppShell
 import dev.trening.app.time.FakeAppClock
-import dev.trening.app.ui.placeholderTag
 import dev.trening.data.db.TreningDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,9 +39,6 @@ class PodesavanjaHubTest {
     val compose = createComposeRule()
     private lateinit var database: TreningDatabase
     private lateinit var controller: NavHostController
-
-    /** Podekrani koji još čekaju implementaciju koriste tag zajedničkog placeholdera. */
-    private val placeholders = setOf("MisicneGrupe")
 
     @Before
     fun prepare() {
@@ -70,7 +66,6 @@ class PodesavanjaHubTest {
         when {
             routeName == "Restore" -> RESTORE_SCREEN_TAG
             routeName == "Backup" -> BACKUP_SCREEN_TAG
-            routeName in placeholders -> placeholderTag(routeName)
             else -> podesavanjaScreenTag(routeName)
         }
 

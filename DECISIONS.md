@@ -2324,3 +2324,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Raspored:** Ekran se zaključava odmah. `SessionManager` posle pozajmica daje podsetnicima ograničeno vreme za čitanje pre zatvaranja baze. Zatvaranje treninga i učitavanje ekrana Danas takođe osvežavaju plan. Sačuvana zona omogućava da se isti lokalni termini i datumi prebace u novu zonu bez otvaranja baze. Alarm se zakazuje sa desetominutnim prozorom, a zastareli događaj proverava se prema sačuvanom terminu.
 - **Prikaz:** Dopušteni tap otvara Danas posle kapije aplikacije. Kada su obaveštenja isključena, Danas prikazuje dospele podsetnike. Prekidač backupa gasi opciona nedeljna obaveštenja o čuvanju, podešavanju i starosti backupa. Status neuspeha i obavezno upozorenje na Danas iz F12.5 ostaju dostupni.
 - **Fajlovi:** `feature/reminders/`, `ReminderCalendarReader.kt`, `ReminderSettingsPage.kt`, `SessionManager.kt`, `DanasReminders.kt`, `AppPreferences.kt`.
+
+
+## D220-accessory: kalibracija, dokaz tolerancije i potvrda doze (T085)
+
+- Kontekst: Room v1 čuva parametre serije na `set_log` i varijantu na stavci snapshot-a. `accessory_progress` nema kolonu za reviziju plana.
+- Odluka: Početni plan daje probnu submaksimalnu dozu na najmanjoj dostupnoj opremi kad postoji budžet. U režimu lakta zadržavaju se postojeće provere tolerancije i ograničenja. Proba ne daje novu preskripciju dok nije evidentiran unos posle treninga i prošao dan izloženosti. Aktivni lakat zahteva i jutarnji unos. Serije moraju imati iste parametre, upisan ciljani RIR i potvrđenu kontrolu pokreta. Odbijen predlog se ne ponavlja iz iste sesije.
+- Odluka: Veza između predloga dodatne vežbe i plan revizije čuva se u audit redu sa oba identifikatora. T059 odlučuje o oba zapisa u jednoj transakciji i proverava dostupnost opreme pri potvrdi. Napredovanje menja samo budući razvojni rad. Izvršeni snapshot-i i baseline ostaju sačuvani.
+- Fajlovi: `data/repo/AccessoryRepository.kt`, `AccessoryPlanRevision.kt`, `PlanRevisionRepository.kt`, `engine/specialization/`, `app/feature/trening/AccessorySetSheet.kt` i `app/feature/podesavanja/MisicneGrupeScreen.kt`.

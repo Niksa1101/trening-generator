@@ -2,6 +2,7 @@ package dev.trening.data.repo
 
 import androidx.room.withTransaction
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.AccessoryProgressEntity
 import dev.trening.data.db.entity.AuditLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
 import dev.trening.data.db.entity.PlanVersionEntity
@@ -35,6 +36,8 @@ import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CommandStatus
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
@@ -195,8 +198,27 @@ class PlanRevisionRepository(
                 occurredAt = now,
                 localDate = today,
             )
+        val accessoryLinks =
+            draft.causes.filterIsInstance<RevisionCause.Accessory>().map {
+                AuditedChange(
+                    AuditEntity.ACCESSORY_PROGRESS,
+                    it.progressId,
+                    "accessory_plan_proposed",
+                    to = State(DecisionStatus.PROPOSED.code),
+                    details = planDetails(versionId),
+                )
+            }
         audit.insertAuditLogs(
-            listOf(log) + related.map { it.toLog(primary, draft.source, draft.plan.engineVersion, now, today) },
+            listOf(log) +
+                (related + accessoryLinks).map {
+                    it.toLog(
+                        primary,
+                        draft.source,
+                        draft.plan.engineVersion,
+                        now,
+                        today,
+                    )
+                },
         )
 
         if (draft.source != ChangeSource.SAFETY) {
@@ -233,6 +255,11 @@ class PlanRevisionRepository(
                         .map { it.phaseId }
                         .toSet(),
                 trainingMaxes = draft.trainingMaxes.values.toSet(),
+                accessories =
+                    draft.causes
+                        .filterIsInstance<RevisionCause.Accessory>()
+                        .map { it.progressId }
+                        .toSet(),
             )
         val change =
             AuditedChange(
@@ -251,6 +278,8 @@ class PlanRevisionRepository(
     ) {
         for (cause in causes) {
             when (cause) {
+                is RevisionCause.Accessory ->
+                    require(injury.accessoryProgress(cause.progressId)?.status == DecisionStatus.PROPOSED)
                 is RevisionCause.Phase -> {
                     val decision = requireNotNull(injury.phaseDecision(cause.decisionId)) { "Predlog faze ne postoji" }
                     if (decision.status == DecisionStatus.PROPOSED) {
@@ -658,7 +687,23 @@ class PlanRevisionRepository(
                 val status = tests.trainingMaxRevision(row.trainingMaxRevisionId)?.status
                 status != DecisionStatus.PROPOSED && status != DecisionStatus.CONFIRMED
             }
-        return phaseStale || recoveryStale || trainingMaxStale
+        val accessoryStale =
+            audit.accessoryProgressOfPlan(planDetails(version.id).json).any { id ->
+                val progress = injury.accessoryProgress(id)
+                progress?.status != DecisionStatus.PROPOSED || !accessoryEquipmentAvailable(progress)
+            }
+        return phaseStale || recoveryStale || trainingMaxStale || accessoryStale
+    }
+
+    private suspend fun accessoryEquipmentAvailable(progress: AccessoryProgressEntity): Boolean {
+        val equipment = db.profileDao().availableEquipment()
+        return when (progress.exerciseCode) {
+            ExerciseCode.ODRUCENJE_BUCICAMA.code ->
+                equipment.any { it.kind == EquipmentKind.DUMBBELL && it.loadG == progress.loadG }
+            ExerciseCode.DECLINE_SKLEK.code ->
+                equipment.any { it.kind == EquipmentKind.SUPPORT && it.heightCm == progress.supportHeightCm }
+            else -> false
+        }
     }
 
     /** Uzroci jedne revizije koje [Kept] ne štiti dobijaju ishod događaja (potvrda, odbijanje, zastarelost). */
@@ -686,6 +731,23 @@ class PlanRevisionRepository(
             val status = checkNotNull(fromCode<DecisionStatus>(to.code))
             check(tests.decideTrainingMax(revision.id, revision.version, status, null, now) == 1)
             changes += cause(AuditEntity.TRAINING_MAX_REVISION, revision.id, event, to, versionId)
+        }
+        for (id in audit.accessoryProgressOfPlan(planDetails(versionId).json)) {
+            val progress = injury.accessoryProgress(id) ?: continue
+            if (progress.status != DecisionStatus.PROPOSED || id in kept.accessories) continue
+            val to = target(Machine.ACCESSORY_PROGRESS, event)
+            val status = checkNotNull(fromCode<DecisionStatus>(to.code))
+            check(
+                injury.updateAccessoryProgress(
+                    progress.copy(
+                        status = status,
+                        openMarker = null,
+                        decidedAt = now,
+                        version = progress.version + 1,
+                    ),
+                ) == 1,
+            )
+            changes += cause(AuditEntity.ACCESSORY_PROGRESS, id, event, to, versionId)
         }
         return changes
     }
@@ -818,9 +880,10 @@ class PlanRevisionRepository(
         val phases: Set<Long>,
         val recoveries: Set<Long>,
         val trainingMaxes: Set<Long>,
+        val accessories: Set<Long>,
     ) {
         companion object {
-            val NONE = Kept(emptySet(), emptySet(), emptySet())
+            val NONE = Kept(emptySet(), emptySet(), emptySet(), emptySet())
         }
     }
 

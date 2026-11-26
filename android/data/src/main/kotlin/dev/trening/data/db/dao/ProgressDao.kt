@@ -103,7 +103,12 @@ interface ProgressDao {
             "COALESCE(l.load_g, i.load_g) AS load_g, COALESCE(l.actual_reps, l.target_reps) AS reps, " +
             "COALESCE(l.actual_duration_sec, l.target_duration_sec) AS duration_sec, l.rir AS rir " +
             "FROM set_log l JOIN plan_item i ON i.id = l.plan_item_id JOIN session s ON s.id = l.session_id " +
-            "WHERE l.done = 1 AND i.role = 'accessory' ORDER BY s.local_date, l.session_id, l.plan_item_id, l.set_index",
+            "WHERE l.done = 1 AND i.role = 'accessory' " +
+            "AND (:cycleId IS NULL OR s.cycle_id = :cycleId) AND (:through IS NULL OR s.local_date <= :through) " +
+            "ORDER BY s.local_date, l.session_id, l.plan_item_id, l.set_index",
     )
-    suspend fun accessorySets(): List<AccessorySetRow>
+    suspend fun accessorySets(
+        cycleId: Long? = null,
+        through: LocalDate? = null,
+    ): List<AccessorySetRow>
 }

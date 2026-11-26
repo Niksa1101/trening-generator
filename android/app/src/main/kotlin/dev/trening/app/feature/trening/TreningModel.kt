@@ -2,6 +2,7 @@ package dev.trening.app.feature.trening
 
 import dev.trening.app.format.Labels
 import dev.trening.app.format.Notation
+import dev.trening.app.format.ReasonText
 import dev.trening.app.format.text
 import dev.trening.app.timer.logic.RestBlock
 import dev.trening.app.timer.logic.RestItem
@@ -9,15 +10,19 @@ import dev.trening.data.db.entity.RehabLogEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
 import dev.trening.data.db.mapper.PlanJson
+import dev.trening.data.db.mapper.provenance
 import dev.trening.data.db.mapper.toGeneratedBlock
 import dev.trening.data.db.relation.PlanDayWithBlocks
+import dev.trening.data.repo.AccessoryEquipment
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.ReadinessStatus
+import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
@@ -55,6 +60,7 @@ internal data class SquareModel(
     val actualReps: Int?,
     val actualDurationSec: Int?,
     val skipReason: SkipReason?,
+    val accessorySet: AccessorySet? = null,
 ) {
     val isDurationBased: Boolean get() = targetDurationSec != null && targetReps == null
 
@@ -90,6 +96,7 @@ internal data class ItemModel(
     val cancelledCount: Int,
     /** Podaci stavke koje cita tajmer (T062): sema ponavljanja i da li je kaznena. */
     val restItem: RestItem = RestItem(),
+    val accessory: TreningAccessory? = null,
 ) {
     val key: ItemKey get() = ItemKey(blockPosition, position)
     val squares: List<SquareModel> get() = groups.flatten()
@@ -177,6 +184,8 @@ internal object TreningMapper {
         fromSnapshot: Boolean,
         logs: List<SetLogEntity>,
         rehab: List<RehabLogEntity>,
+        accessoryEquipment: AccessoryEquipment = AccessoryEquipment(),
+        confirmedAccessories: Set<Pair<String, String>> = emptySet(),
     ): DayModel {
         val byKey = logs.associateBy { it.planItemId to it.setIndex }
         val rehabByKind = rehab.associateBy { it.kind }
@@ -202,7 +211,15 @@ internal object TreningMapper {
                 val items =
                     rows.indices.map { i ->
                         positions[rows[i].id] = entry.block.position to rows[i].position
-                        itemModel(rows[i].id, generated, generated.items[i], sessionBlock, sessionItems[i], byKey)
+                        val item = generated.items[i]
+                        val variant = item.variantCode ?: "std"
+                        itemModel(rows[i].id, generated, item, sessionBlock, sessionItems[i], byKey).copy(
+                            accessory =
+                                item.accessory(
+                                    accessoryEquipment,
+                                    (item.exerciseCode.code to variant) in confirmedAccessories,
+                                ),
+                        )
                     }
                 blockModel(entry.block.position, generated, items, rehabByKind)
             }
@@ -217,7 +234,18 @@ internal object TreningMapper {
             dayType = day.dayType,
             cycleId = day.cycleId,
             planDayId = if (fromSnapshot) session?.planDayId ?: day.id else day.id,
-            notes = Notation.dayNotes(day.notes),
+            notes =
+                Notation.dayNotes(day.notes) +
+                    tree
+                        .provenance()
+                        .filter {
+                            it.reason in ACCESSORY_OMISSIONS
+                        }.map { change ->
+                            listOfNotNull(
+                                change.target.exercise?.let(Labels::exercise),
+                                ReasonText.of(change),
+                            ).joinToString(" · ")
+                        }.distinct(),
             sessionId = session?.id,
             sessionVersion = session?.version ?: 0,
             status = session?.status ?: SessionStatus.PLANNED,
@@ -307,6 +335,7 @@ internal object TreningMapper {
                     actualReps = log?.actualReps,
                     actualDurationSec = log?.actualDurationSec,
                     skipReason = log?.takeIf { !it.done }?.skipReason,
+                    accessorySet = log?.takeIf { it.done }?.toAccessorySet(),
                 )
             }
         val penalty = isOptionalItem(sessionBlock, sessionItem)
@@ -333,6 +362,32 @@ internal object TreningMapper {
             restItem = RestItem(repsScheme = scheme, optional = penalty),
         )
     }
+
+    private fun GeneratedItem.accessory(
+        equipment: AccessoryEquipment,
+        confirmed: Boolean,
+    ): TreningAccessory? {
+        if (role != ItemRole.ACCESSORY) return null
+        val options =
+            when (exerciseCode) {
+                ExerciseCode.ODRUCENJE_BUCICAMA -> equipment.loadsG
+                ExerciseCode.DECLINE_SKLEK -> equipment.supportHeightsCm
+                else -> return null
+            }
+        return TreningAccessory(
+            usesWeight = exerciseCode == ExerciseCode.ODRUCENJE_BUCICAMA,
+            variantCode = variantCode ?: "std",
+            options = options,
+            parameter = loadG ?: supportHeightCm,
+            calibrating = !confirmed,
+        )
+    }
+
+    private fun SetLogEntity.toAccessorySet(): AccessorySet =
+        AccessorySet(actualReps ?: targetReps ?: 0, rir, loadG ?: supportHeightCm, techniqueOk)
+
+    private val ACCESSORY_OMISSIONS =
+        setOf(ReasonCode.SPEC_NO_EQUIPMENT, ReasonCode.SPEC_NO_BUDGET, ReasonCode.ACCESSORY_OMITTED)
 
     private fun caption(kind: BlockKind): SetsCaption =
         when (kind) {

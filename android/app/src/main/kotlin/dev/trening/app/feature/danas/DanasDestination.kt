@@ -44,6 +44,7 @@ private const val PROPOSAL_PHASE_DECISION = "phase_decision"
 private const val PROPOSAL_RECOVERY_PHASE = "recovery_phase"
 private const val PROPOSAL_PLAN_VERSION = "plan_version"
 private const val PROPOSAL_TRAINING_MAX = "training_max_revision"
+private const val PROPOSAL_ACCESSORY_PROGRESS = "accessory_progress"
 
 /**
  * Ekran za glavnu akciju (D101). Ekrani koji još ne postoje su placeholderi iz T016 pod istom rutom, pa se
@@ -106,7 +107,7 @@ private fun proposal(
         // Predlog faze oporavka dolazi uz reviziju plana (reaktivni deload, T076): list "Potvrdi promenu".
         PROPOSAL_RECOVERY_PHASE ->
             view.openPlanVersionId?.let { DanasDestination.Revision(it) } ?: route(Lakat)
-        PROPOSAL_PLAN_VERSION, PROPOSAL_TRAINING_MAX ->
+        PROPOSAL_PLAN_VERSION, PROPOSAL_TRAINING_MAX, PROPOSAL_ACCESSORY_PROGRESS ->
             view.openPlanVersionId?.let { DanasDestination.Revision(it) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
         else -> DanasDestination.Tab(TopLevelTab.PLAN)
     }

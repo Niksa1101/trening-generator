@@ -71,6 +71,12 @@ interface AuditDao {
         limit: Int,
     ): List<AuditLogEntity>
 
+    @Query(
+        "SELECT entity_id FROM audit_log WHERE entity_type = 'accessory_progress' " +
+            "AND event = 'accessory_plan_proposed' AND details_json = :planDetails",
+    )
+    suspend fun accessoryProgressOfPlan(planDetails: String): List<Long>
+
     /** Audit po lokalnom danu, od najstarijeg. */
     @Query("SELECT * FROM audit_log WHERE local_date BETWEEN :from AND :to ORDER BY occurred_at, id")
     suspend fun auditLogBetween(

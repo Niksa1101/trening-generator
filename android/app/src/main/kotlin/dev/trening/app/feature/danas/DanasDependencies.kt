@@ -30,6 +30,7 @@ class DanasDependencies internal constructor(
             reapplyCheckIn = { ReapplyCheckInUseCase(session, app.clock)() },
             resumeSafetyRevision = { now, today -> session.reportProblemRepository.replanPending(now, today) },
             loadReminders = { app.reminderCoordinator.dueInApp(app.reminderCoordinator.refresh(session)) },
+            proposeAccessories = { today, now -> session.accessoryRepository.proposeProgress(today, now) },
         )
     }
 

@@ -40,7 +40,7 @@ internal fun muscleName(group: MuscleGroup): String =
     )
 
 @Composable
-private fun priorityName(priority: SpecPriority?): String =
+internal fun priorityName(priority: SpecPriority?): String =
     stringResource(
         when (priority) {
             null -> R.string.wizard_muscle_none

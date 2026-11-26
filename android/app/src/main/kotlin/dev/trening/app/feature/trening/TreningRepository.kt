@@ -13,6 +13,8 @@ import dev.trening.data.tx.TransitionKeys
 import dev.trening.data.tx.VersionedState
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CommandStatus
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionEndReason
@@ -75,7 +77,29 @@ internal class TreningRepository(
                 else -> plans.planDayTree(existing.planDayId)
             } ?: return null
         val logs = existing?.let { sessions.setLogsOfSession(it.id) }.orEmpty()
-        return TreningMapper.day(tree, existing, snapshot != null, logs, sessions.rehabLogsOn(date))
+        val hasAccessories =
+            tree.blocks.any { block ->
+                block.items.any {
+                    it.role == ItemRole.ACCESSORY &&
+                        it.exerciseCode in setOf(ExerciseCode.ODRUCENJE_BUCICAMA.code, ExerciseCode.DECLINE_SKLEK.code)
+                }
+            }
+        return if (hasAccessories) {
+            TreningMapper.day(
+                tree,
+                existing,
+                snapshot != null,
+                logs,
+                sessions.rehabLogsOn(date),
+                session.accessoryRepository.equipment(),
+                session.injuryDao
+                    .currentAccessories(date)
+                    .map { it.exerciseCode to it.variantCode }
+                    .toSet(),
+            )
+        } else {
+            TreningMapper.day(tree, existing, snapshot != null, logs, sessions.rehabLogsOn(date))
+        }
     }
 
     /**
