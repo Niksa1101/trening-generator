@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -33,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -98,6 +100,11 @@ class LockGateTest {
     private fun assertNoData() {
         assertEquals(0, composeRule.onAllNodes(hasTestTag(DATA_TAG)).fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodes(hasText("DATA")).fetchSemanticsNodes().size)
+    }
+
+    private fun awaitCloseTransition(tag: String) {
+        val screen = composeRule.onNodeWithTag(tag)
+        composeRule.waitUntil("ekran $tag je prikazan", timeoutMillis = 10_000) { screen.isDisplayed() }
     }
 
     @Test
@@ -214,8 +221,9 @@ class LockGateTest {
         composeRule.onNodeWithText(text(R.string.lock_unlock)).assertIsNotEnabled()
         assertEquals(1, f.opener.unlockCalls)
         assertTrue(notified)
+        assertFalse(old.isClosed)
         composeRule.runOnIdle { lease.release() }
-        composeRule.onNodeWithTag(DATA_TAG).assertIsDisplayed()
+        awaitCloseTransition(DATA_TAG)
         assertTrue(old.isClosed)
         assertEquals(2, f.opener.unlockCalls)
     }
@@ -235,6 +243,7 @@ class LockGateTest {
         assertScreen("Locked")
         click(R.string.lock_unlock)
         composeRule.runOnIdle { lease.release() }
+        awaitCloseTransition(lockScreenTag("CloseFailed"))
         assertScreen("CloseFailed")
         composeRule.onNodeWithText(text(R.string.lock_error_close)).assertIsDisplayed()
         f.manager.refresh()
