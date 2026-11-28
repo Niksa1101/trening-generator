@@ -70,10 +70,18 @@ internal sealed interface ProblemUiState {
     ) : ProblemUiState
 }
 
+/** Sadržaj prijave kao deo ključa: isti sadržaj daje isti ključ, izmenjen nov. */
+private fun fingerprint(report: ProblemReport): String =
+    when (report) {
+        is ProblemReport.HardStop ->
+            "${report.symptoms.map { it.code }.sorted().joinToString(",")}|${report.region?.code.orEmpty()}"
+        is ProblemReport.Limitation -> "${report.rom?.code.orEmpty()}|${report.functionLoss?.code.orEmpty()}"
+    }
+
 /**
- * Stanje ekrana "Prijavi problem" (T079). Ključevi komandi se prave kad se ekran prikaže i čuvaju u
- * `SavedStateHandle` (D102), pa dupli tap ili ubijen proces ne prave drugi upis (AT23). Ekran nema nijednu akciju
- * koja vraća zaustavljen rad (AT11).
+ * Stanje ekrana "Prijavi problem" (T079). Ključ komande zavisi od sadržaja prijave i čuva se u `SavedStateHandle`
+ * (D102), pa dupli tap ili ubijen proces ne prave drugi upis (AT23), a izmenjena prijava se upisuje. Ekran nema
+ * nijednu akciju koja vraća zaustavljen rad (AT11).
  */
 internal class ProblemViewModel(
     private val actions: ProblemActions,
@@ -83,8 +91,6 @@ internal class ProblemViewModel(
     val state: StateFlow<ProblemUiState> = mutableState.asStateFlow()
 
     init {
-        keys.forAction(ACTION_STOP)
-        keys.forAction(ACTION_LIMIT)
         load()
     }
 
@@ -122,7 +128,7 @@ internal class ProblemViewModel(
         report: ProblemReport,
     ) {
         if (current.submitting) return
-        val key = keys.forAction(action)
+        val key = keys.forAction("$action:${fingerprint(report)}")
         mutableState.value = current.copy(submitting = true, failed = false)
         viewModelScope.launch {
             val done =

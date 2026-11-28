@@ -9,6 +9,7 @@ import dev.trening.data.prefs.ReminderEntry
 import dev.trening.data.prefs.ReminderKind
 import dev.trening.data.prefs.ReminderPlan
 import dev.trening.data.prefs.ReminderSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -67,6 +68,8 @@ internal class ReminderCoordinator(
             } catch (_: SQLiteException) {
                 Logx.w(TAG, "reminder_calendar_unavailable")
                 ReminderPlan()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: IllegalStateException) {
                 Logx.w(TAG, "reminder_session_closed")
                 ReminderPlan()

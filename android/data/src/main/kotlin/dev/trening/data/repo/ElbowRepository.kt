@@ -57,6 +57,7 @@ import dev.trening.engine.state.Events
 import dev.trening.engine.state.GuardContext
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.LocalDate
 
@@ -274,6 +275,8 @@ class ElbowRepository internal constructor(
             db.withTransaction { evaluateInTransaction(now, today) }
         } catch (stale: StaleStateException) {
             PhaseEvaluation(failed = true)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (failure: IllegalStateException) {
             PhaseEvaluation(failed = true)
         } catch (failure: IllegalArgumentException) {

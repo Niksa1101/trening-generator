@@ -51,6 +51,7 @@ import dev.trening.designsystem.component.TgEmptyState
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainMoment
+import dev.trening.engine.model.PhaseDecisionKind
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
@@ -352,6 +353,10 @@ private fun ProposalCard(
     TgCard(modifier = Modifier.testTag(lakatProposalTag(proposal.id))) {
         TgCardHeader(title = stringResource(R.string.lakat_proposals_title), description = change)
         reason?.let { BodyText(it) }
+        // Sačuvani dani se samo pooštravaju (D214), pa se to kaže pre potvrde.
+        if (proposal.decision == PhaseDecisionKind.NAPRED) {
+            BodyText(stringResource(R.string.lakat_proposal_forward_note))
+        }
         val plan = proposal.planVersionId
         if (plan != null) {
             TgButton(

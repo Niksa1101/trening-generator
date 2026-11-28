@@ -1,6 +1,6 @@
 package dev.trening.app.feature.test
 
-import android.database.sqlite.SQLiteException
+import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.feature.trening.TreningTimers
@@ -164,7 +164,7 @@ internal class TestDanViewModel(
                     block()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
-                } catch (failure: SQLiteException) {
+                } catch (failure: SQLException) {
                     mutableMessage.value = TestDanMessage.FAILED
                 }
                 reload()
@@ -188,7 +188,7 @@ internal class TestDanViewModel(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (failure: SQLiteException) {
+        } catch (failure: SQLException) {
             TestDanContent.Failed
         } catch (failure: IllegalStateException) {
             TestDanContent.Failed

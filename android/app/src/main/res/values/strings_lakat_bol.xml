@@ -28,6 +28,7 @@
     <string name="lakat_proposals_title">Predlog promene faze</string>
     <string name="lakat_proposal_review">Pregledaj i potvrdi</string>
     <string name="lakat_proposal_confirm">Potvrdi</string>
+    <string name="lakat_proposal_forward_note">Potvrda menja fazu. Doza u već sačuvanim treninzima se ne povećava.</string>
     <string name="lakat_proposal_reject">Ne sada</string>
     <string name="lakat_proposal_stale">Stanje se promenilo. Prikazano je novo stanje.</string>
     <string name="lakat_proposal_failed">Odluka nije sačuvana. Pokušaj ponovo.</string>

@@ -50,6 +50,7 @@ import dev.trening.engine.settings.SettingsRevision
 import dev.trening.engine.settings.SettingsRevisionInput
 import dev.trening.engine.settings.SettingsRules
 import dev.trening.engine.settings.reviseForSettings
+import kotlinx.coroutines.CancellationException
 import java.time.Instant
 import java.time.LocalDate
 
@@ -153,6 +154,8 @@ class TrainingSettingsRepository(
                 val confirmed =
                     try {
                         revisions.confirm(version.id, version.version, now, today)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (_: IllegalStateException) {
                         throw Rollback(SettingsApplyResult.Stale)
                     }

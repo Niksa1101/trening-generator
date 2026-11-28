@@ -81,6 +81,7 @@ class ProblemScreenTest {
         val acknowledged = mutableListOf<Long>()
         val resolved = mutableListOf<Long>()
         var gate: CompletableDeferred<Unit>? = null
+        var failing = false
 
         override suspend fun load(): ProblemState = state
 
@@ -90,6 +91,7 @@ class ProblemScreenTest {
         ): ReportOutcome {
             reports += report to key
             gate?.await()
+            check(!failing) { "pad posle lokalnog upisa" }
             return outcome
         }
 
@@ -224,6 +226,39 @@ class ProblemScreenTest {
         actions.gate?.complete(Unit)
         compose.waitForIdle()
         tag(PROBLEM_DONE_TAG).assertExists()
+    }
+
+    @Test
+    fun `isti sadrzaj prijave ponavlja kljuc, izmenjen dobija nov`() {
+        val actions = FakeActions(state())
+        actions.failing = true
+        show(actions)
+
+        fun toggle(symptom: SafetySymptom) {
+            tag(problemSymptomTag(symptom)).performScrollTo().performClick()
+        }
+
+        fun send() {
+            tag(PROBLEM_STOP_TAG).performScrollTo().performClick()
+            compose.waitForIdle()
+        }
+
+        toggle(SafetySymptom.TINGLING)
+        send()
+        send()
+        toggle(SafetySymptom.NUMBNESS)
+        send()
+        tag(problemRegionTag(BodyRegion.KNEE)).performScrollTo().performClick()
+        send()
+        tag(problemRegionTag(BodyRegion.ELBOW)).performScrollTo().performClick()
+        toggle(SafetySymptom.NUMBNESS)
+        send()
+
+        val keys = actions.reports.map { it.second }
+        assertEquals(5, keys.size)
+        assertEquals(keys[0], keys[1])
+        assertEquals(keys[0], keys[4])
+        assertEquals(3, keys.toSet().size)
     }
 
     @Test
