@@ -23,8 +23,9 @@ import java.time.LocalDate
 
 /**
  * Prelazi stanja koji zavise samo od datuma (DB 5.1, TECH 5.3), pre čitanja "Danas". Svaki ide kroz
- * [TransitionRunner] sa ključem `auto:…:{datum}` (D102), pa dvostruko pokretanje istog dana daje jedan prelaz i jedan
- * audit red. Uslovi se proveravaju unapred, da odbijanje guard-a ne piše red svaki dan.
+ * [TransitionRunner] sa ključem `auto:…:{datum}:v{verzija}` (D102, D226), pa dvostruko pokretanje istog dana daje
+ * jedan prelaz i jedan audit red, a odbijanje zbog zastarele verzije ne blokira prelaz do sutra. Uslovi se proveravaju
+ * unapred, da odbijanje guard-a ne piše red svaki dan.
  *
  * - `training → deload` (prva planirana deload nedelja), `deload → training` (kraj deloada) i
  *   `training/deload → taper` (taper nedelja, u prelazu od dve nedelje posle deloada);
@@ -66,7 +67,14 @@ class StateReconciler(
             runner.run(
                 command =
                     command(
-                        key = TransitionKeys.automatic(Machine.CYCLE, cycle.id, State(target.code), on),
+                        key =
+                            TransitionKeys.automatic(
+                                Machine.CYCLE,
+                                cycle.id,
+                                State(target.code),
+                                on,
+                                cycle.version,
+                            ),
                         machine = Machine.CYCLE,
                         entityId = cycle.id,
                         version = cycle.version,
@@ -104,7 +112,14 @@ class StateReconciler(
             runner.run(
                 command =
                     command(
-                        key = TransitionKeys.automatic(Machine.MACROCYCLE, macrocycle.id, State(REVIEW), on),
+                        key =
+                            TransitionKeys.automatic(
+                                Machine.MACROCYCLE,
+                                macrocycle.id,
+                                State(REVIEW),
+                                on,
+                                macrocycle.version,
+                            ),
                         machine = Machine.MACROCYCLE,
                         entityId = macrocycle.id,
                         version = macrocycle.version,

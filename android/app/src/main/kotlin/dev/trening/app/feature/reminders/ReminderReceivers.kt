@@ -7,6 +7,7 @@ import dev.trening.app.TreningApp
 import dev.trening.app.log.Logx
 import dev.trening.data.prefs.ReminderEntry
 import dev.trening.data.prefs.ReminderKind
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +56,11 @@ private fun BroadcastReceiver.launchReminderWork(
             (context.applicationContext as TreningApp).container.reminderCoordinator.block()
         } catch (_: IOException) {
             Logx.w("Reminders", "reminder_background_work_failed")
+        } catch (cancelled: CancellationException) {
+            // Mora pre RuntimeException grane: otkazivanje je njena podklasa.
+            throw cancelled
+        } catch (e: RuntimeException) {
+            Logx.w("Reminders", "reminder_background_work_failed", e)
         } finally {
             result.finish()
         }

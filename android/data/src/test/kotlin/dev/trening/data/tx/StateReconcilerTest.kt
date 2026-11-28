@@ -58,7 +58,7 @@ class StateReconcilerTest {
         assertEquals(1, transitionRows().size)
         assertEquals(1, auditRows().size)
         assertEquals(AuditEntity.CYCLE, auditRows().single().entityType)
-        assertEquals("auto:cycle:${world.base.cycle}:to_deload:$TODAY", transitionRows().single().idempotencyKey)
+        assertEquals("auto:cycle:${world.base.cycle}:to_deload:$TODAY:v1", transitionRows().single().idempotencyKey)
     }
 
     @Test

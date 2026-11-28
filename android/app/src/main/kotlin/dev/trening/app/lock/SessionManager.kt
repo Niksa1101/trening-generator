@@ -216,13 +216,13 @@ class SessionManager(
                     mutableState.value = LockState.Unlocked(session, restoreHandoff)
                     true
                 } else {
+                    mutableState.value = idleState()
                     false
                 }
             }
         if (!accepted) {
             session.destroyViewModels()
             session.closeDatabase()
-            mutableState.value = idleState()
         }
     }
 

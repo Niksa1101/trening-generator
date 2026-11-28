@@ -2367,3 +2367,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** `start_taper` važi iz `training` i iz `deload`, a `StateReconciler` prvog dana taper nedelje prevodi ciklus iz `deload` u `taper`. Retest i dalje čeka potvrđenu spremnost (D221).
 - **Razlog:** Bez ovog prelaza ciklus celu taper nedelju ostaje u `deload`, "Danas" prikazuje pogrešnu fazu, a istorija nema prelaz u taper.
 - **Fajlovi:** `engine/state/TransitionTables.kt`, `data/tx/StateReconciler.kt`, `TransitionTest`, `StateReconcilerTest`.
+
+## D226-state: ključ automatskog prelaza ciklusa i makrociklusa nosi verziju
+
+- **Kontekst:** D102 daje automatskim prelazima ključ `auto:…:{datum}`. `TransitionRunner` pod ključem pamti i odbijanje, pa je `rejected_stale` (verzija promenjena između čitanja i upisa) odlagao prelaz do sutra.
+- **Odluka:** `StateReconciler` dodaje verziju reda na kraj ključa i za ciklus i makrociklus (`auto:cycle:{id}:to_deload:{datum}:v{verzija}`), kao što već radi za isticanje predloga. Posle promene verzije isti dan dobija nov ključ. Ponovljeno pokretanje i dalje daje jedan prelaz, jer posle njega uslov za prelaz više ne važi.
+- **Razlog:** Retka trka sa korisničkom akcijom ne sme da zadrži ciklus u pogrešnoj fazi ceo dan.
+- **Fajlovi:** `data/tx/StateReconciler.kt`, `StateReconcilerTest`.
