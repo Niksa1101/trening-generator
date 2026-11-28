@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.data.repo.CycleEvaluation
 import dev.trening.engine.model.Goal
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -47,7 +46,7 @@ internal class EvaluacijaViewModel(
         if (current.busy) return
         mutable.value = current.copy(busy = true, saveFailed = false)
         viewModelScope.launch {
-            val applied = attempt { action(current.evaluation) } == true
+            val applied = attemptOrNull { action(current.evaluation) } == true
             if (applied && leaveOnSuccess(current.evaluation)) {
                 mutable.value = EvaluacijaState.Continued
                 return@launch
@@ -58,15 +57,6 @@ internal class EvaluacijaViewModel(
     }
 
     private suspend fun read(saveFailed: Boolean = false): EvaluacijaState =
-        attempt { dependencies.read(cycleId) }?.let { EvaluacijaState.Ready(it, saveFailed = saveFailed) }
+        attemptOrNull { dependencies.read(cycleId) }?.let { EvaluacijaState.Ready(it, saveFailed = saveFailed) }
             ?: EvaluacijaState.Unavailable
-
-    private suspend fun <T> attempt(action: suspend () -> T): T? =
-        try {
-            action()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            null
-        }
 }

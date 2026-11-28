@@ -68,12 +68,15 @@ internal fun AbortEvaluationRoute(
     val finishing = choseEnd || !canContinue
 
     LaunchedEffect(evaluation, input, today, finishing) {
-        preview =
-            if (finishing || (input != null && selected == null)) {
-                null
-            } else {
-                repository.preview(evaluation, selected, today, clock.zone())
+        if (finishing || (input != null && selected == null)) {
+            preview = null
+        } else {
+            val read = attemptOrNull { preview = repository.preview(evaluation, selected, today, clock.zone()) }
+            if (read == null) {
+                preview = null
+                failed = true
             }
+        }
     }
     val confirmed = preview?.takeIf { (input == null || selected == it.start) && it.start >= it.earliestStart }
 
@@ -119,25 +122,26 @@ internal fun AbortEvaluationRoute(
                     busy = true
                     failed = false
                     scope.launch {
-                        val applied =
-                            if (finishing) {
-                                repository.finishMacrocycle(evaluation, clock.now(), clock.today())
-                            } else {
-                                repository.startNext(
-                                    evaluation,
-                                    checkNotNull(confirmed),
-                                    clock.now(),
-                                    clock.today(),
-                                    clock.zone(),
-                                    generate::invoke,
-                                )
-                            }
-                        if (applied) {
-                            onDone()
-                        } else {
-                            failed = true
+                        try {
+                            val applied =
+                                attemptOrNull {
+                                    if (finishing) {
+                                        repository.finishMacrocycle(evaluation, clock.now(), clock.today())
+                                    } else {
+                                        repository.startNext(
+                                            evaluation,
+                                            checkNotNull(confirmed),
+                                            clock.now(),
+                                            clock.today(),
+                                            clock.zone(),
+                                            generate::invoke,
+                                        )
+                                    }
+                                } == true
+                            if (applied) onDone() else failed = true
+                        } finally {
+                            busy = false
                         }
-                        busy = false
                     }
                 }
             },
