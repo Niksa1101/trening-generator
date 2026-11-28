@@ -94,3 +94,21 @@ Ostatak engine-a (šabloni, blokovi, budžet) i većina UI ekrana pregledani su 
 2. 🟡 2: dodati obradu grešaka u `AbortEvaluationRoute` (mala izmena, sprečava pad).
 3. 🟡 1: prelaz `deload → taper` u engine-u i reconciler-u, sa testom kroz pravi redosled nedelja.
 4. 🟢 4-6 u sledećem "review fixes" tiketu.
+
+---
+
+## Status popravki (28. 11. 2026)
+
+| # | Stavka | Ishod |
+|---|---|---|
+| 🟡 1 | `deload → taper` | Popravljeno (`5dcd3ea`, D225): `start_taper` važi iz `training` i `deload`, reconciler pokriva novi prelaz, testovi prolaze kroz redosled nedelja. |
+| 🟡 2 | Pad na `AbortEvaluationRoute` | Popravljeno (`6625eb2`): greška se prikazuje na ekranu, a dugme se otključava. Zajednička funkcija `attemptOrNull` ima svoj test. Posao ostaje u opsegu kompozicije, jer je upis jedna transakcija sa idempotency ključem. |
+| 🟡 3 | Necommitovan rad faze 12 | Popravljeno (`6d8cf8d`): T086, T087, T093 i T088 su `done`, u jednom commitu jer se izmene prepliću u istim fajlovima. |
+| 🟢 4 | Izuzeci u receiver-ima | Popravljeno (`5268919`): `RuntimeException` se loguje kroz `Logx`, otkazivanje prolazi dalje. |
+| 🟢 5 | Stanje van `monitor`-a | Popravljeno (`5268919`). |
+| 🟢 6 | Ključ automatskog prelaza | Popravljeno (`5268919`, D226): ključ ciklusa i makrociklusa nosi verziju. |
+| 🟢 7 | `today` u kompoziciji | Bez izmene: `startNext` pri potvrdi ponovo računa `earliestStart` sa tekućim datumom, pa zastareo datum utiče samo na prikaz. |
+| 🟢 7 | `biometric 1.1.0`, `fragment 1.6.2` | Bez izmene: pin je svesna odluka zbog 16-bitnih request kodova (DECISIONS). |
+| 🟢 7 | `@Suppress("LongParameterList")` | Bez izmene: refaktor se ne isplati. |
+
+**Uočeno tokom popravki, nije popravljeno:** `TestDanScreenTest` ("rezultat ispod minimuma trazi test sa gumom…") je jednom pao sa `SQLException: connection is closed` iz `RetestRepository.blockedTests`, a u ponovljenom `preCommit`-u je prošao. Upit koji pokreće posmatranje baze u `TestDanViewModel` još radi dok se baza zatvara, a `loadContent` hvata `SQLiteException`, ne i nadređeni `SQLException`.
