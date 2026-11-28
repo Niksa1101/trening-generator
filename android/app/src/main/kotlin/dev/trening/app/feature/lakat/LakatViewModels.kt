@@ -10,6 +10,7 @@ import dev.trening.data.repo.PainEntrySetup
 import dev.trening.data.repo.PainSaveOutcome
 import dev.trening.data.repo.PhaseDecisionResult
 import dev.trening.data.repo.PhaseEvaluation
+import dev.trening.data.repo.ReportOutcome
 import dev.trening.data.repo.TurnOffResult
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.FunctionLoss
@@ -156,6 +157,7 @@ internal sealed interface PainState {
 
     data class Saved(
         val evaluation: PhaseEvaluation,
+        val safetyStop: ReportOutcome? = null,
     ) : PainState
 }
 
@@ -202,7 +204,7 @@ internal class PainEntryViewModel(
                 }
             mutableState.value =
                 when (outcome) {
-                    is PainSaveOutcome.Saved -> PainState.Saved(outcome.evaluation)
+                    is PainSaveOutcome.Saved -> PainState.Saved(outcome.evaluation, outcome.safetyStop)
                     is PainSaveOutcome.NotAllowed ->
                         current.copy(setup = current.setup.copy(notAllowed = outcome.reason), saving = false)
                     null -> current.copy(saving = false, failed = true)

@@ -4,6 +4,8 @@ import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
+import dev.trening.data.db.mapper.PhaseEvidence
+import dev.trening.data.db.mapper.symptoms
 import dev.trening.data.revision.RevisionDecision
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.injury.MissingEvidenceField
@@ -20,7 +22,10 @@ import dev.trening.engine.model.PhaseDecisionKind
 import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.PhaseTrigger
 import dev.trening.engine.model.RomStatus
+import dev.trening.engine.model.SafetyAction
+import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.SessionStatus
+import dev.trening.engine.model.SkipReason
 import dev.trening.engine.today.NextActionKind
 import dev.trening.engine.today.resolveNextAction
 import kotlinx.coroutines.runBlocking
@@ -29,6 +34,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -51,8 +57,11 @@ class ElbowRepositoryTest {
     fun setUp() {
         db = TestDatabases.inMemory()
         world = RevisionWorld(db)
-        repo = ElbowRepository(db, world.repo) { proposal, _ -> "Obrazloženje ${proposal.kind.code}" }
+        repo = repository(ReportProblemRepository(db, world.repo, ReportFaults()))
     }
+
+    private fun repository(reports: ReportProblemRepository) =
+        ElbowRepository(db, world.repo, { proposal, _ -> "Obrazloženje ${proposal.kind.code}" }, reports)
 
     @After
     fun tearDown() {
@@ -118,12 +127,13 @@ class ElbowRepositoryTest {
         date: String,
         moment: PainMoment,
         score: Int,
+        functionLoss: FunctionLoss = FunctionLoss.NONE,
     ) = PainEntry(
         date = LocalDate.parse(date),
         moment = moment,
         scores = PainCellKey.ALL.associateWith { score },
         rom = RomStatus.FULL,
-        functionLoss = FunctionLoss.NONE,
+        functionLoss = functionLoss,
     )
 
     private fun save(
@@ -374,6 +384,99 @@ class ElbowRepositoryTest {
         trainedDays(listOf("2026-12-01"))
         val outcome = saveOn("2026-12-02", "2026-12-01", PainMoment.SUTRADAN, 8)
         assertTrue(PhaseKind.L in outcome.evaluation.regressed)
+        assertEquals(ElbowPhase.L1, state().currentLPhase)
+    }
+
+    private fun saveLoss(
+        date: String,
+        moment: PainMoment,
+        score: Int,
+        by: ElbowRepository = repo,
+    ): PainSaveOutcome.Saved =
+        runBlocking {
+            val entry = entry(date, moment, score, FunctionLoss.SIGNIFICANT)
+            by.save(entry, world.now, world.today) as PainSaveOutcome.Saved
+        }
+
+    private fun safetyEvents() = runBlocking { injury.unresolvedSafetyEvents() }
+
+    @Test
+    fun significantLossStopsWorkEvenWithLowScores() {
+        activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        trainedDays(listOf("2026-12-01"))
+        val outcome = saveLoss("2026-12-01", PainMoment.TOKOM, 1)
+        val stop = checkNotNull(outcome.safetyStop)
+        assertEquals(SafetyAction.STOP_AFFECTED, stop.action)
+        val event = safetyEvents().single()
+        assertEquals(stop.safetyEventId, event.id)
+        assertEquals(BodyRegion.ELBOW, event.region)
+        assertEquals(listOf(SafetySymptom.SUDDEN_WEAKNESS), event.symptoms())
+        assertEquals(ElbowPhase.L1 to DipsPhase.P1, state().currentLPhase to state().currentPPhase)
+        runBlocking {
+            val ids = injury.painLogsForDate(world.today).map { it.id.toString() }.toSet()
+            val decision = checkNotNull(injury.lastConfirmedPhaseDecision(state().id, PhaseKind.L))
+            assertEquals(ids, PhaseEvidence.fromJson(decision.evidenceJson).painLogIds.toSet())
+        }
+    }
+
+    @Test
+    fun significantLossWithHighScoresRegressesExactlyOneStep() {
+        activeElbow(elbow = ElbowPhase.L3, dips = DipsPhase.P3)
+        trainedDays(listOf("2026-12-01"))
+        val outcome = saveLoss("2026-12-01", PainMoment.TOKOM, 8)
+        assertNotNull(outcome.safetyStop)
+        assertTrue(outcome.evaluation.regressed.isEmpty())
+        assertEquals(1, regressions(PhaseKind.L))
+        assertEquals(1, regressions(PhaseKind.P))
+        assertEquals(ElbowPhase.L2 to DipsPhase.P2, state().currentLPhase to state().currentPPhase)
+    }
+
+    @Test
+    fun savingSignificantLossAgainAddsNothing() {
+        activeElbow(elbow = ElbowPhase.L3, dips = DipsPhase.P3)
+        trainedDays(listOf("2026-11-30"))
+        saveLoss("2026-11-30", PainMoment.TOKOM, 8)
+        val decisions = runBlocking { injury.phaseDecisionsOfInjury(state().id) }
+        val again = saveLoss("2026-11-30", PainMoment.TOKOM, 9)
+        assertTrue(checkNotNull(again.safetyStop).repeated)
+        saveLoss("2026-11-30", PainMoment.SUTRADAN, 9)
+        assertEquals(1, safetyEvents().size)
+        assertEquals(decisions, runBlocking { injury.phaseDecisionsOfInjury(state().id) })
+    }
+
+    @Test
+    fun significantLossOlderThanYesterdayDoesNotStop() {
+        activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        trainedDays(listOf("2026-11-29"))
+        val outcome = saveLoss("2026-11-29", PainMoment.SUTRADAN, 1)
+        assertNull(outcome.safetyStop)
+        assertTrue(safetyEvents().isEmpty())
+        assertEquals(ElbowPhase.L2, state().currentLPhase)
+    }
+
+    @Test
+    fun significantLossSkipsTodaysUnstartedTraining() {
+        activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        trainedDays(listOf("2026-11-30"))
+        val today = world.session(world.today.toString(), SessionStatus.PLANNED)
+        val outcome = saveLoss("2026-11-30", PainMoment.SUTRADAN, 1)
+        assertTrue(checkNotNull(outcome.safetyStop).todaySkipped)
+        val session = checkNotNull(runBlocking { db.sessionDao().session(today) })
+        assertEquals(SessionStatus.SKIPPED, session.status)
+        assertEquals(SkipReason.SAFETY, session.skipReason)
+    }
+
+    @Test
+    fun failedStopIsNotSwallowedAndRetryCompletesIt() {
+        activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        trainedDays(listOf("2026-12-01"))
+        val faults = ReportFaults(beforeLocalCommit = { error("prekid") })
+        val broken = repository(ReportProblemRepository(db, world.repo, faults))
+        assertThrows(IllegalStateException::class.java) { saveLoss("2026-12-01", PainMoment.TOKOM, 1, broken) }
+        assertEquals(4, runBlocking { injury.painLogsForDate(world.today) }.size)
+        assertTrue(safetyEvents().isEmpty())
+        assertNotNull(saveLoss("2026-12-01", PainMoment.TOKOM, 1).safetyStop)
+        assertEquals(1, safetyEvents().size)
         assertEquals(ElbowPhase.L1, state().currentLPhase)
     }
 

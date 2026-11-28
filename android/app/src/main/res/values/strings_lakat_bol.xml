@@ -94,6 +94,16 @@
     <string name="lakat_pain_eval_failed">Faza sada nije procenjena; biće procenjena pri sledećem unosu.</string>
     <string name="lakat_pain_done">Gotovo</string>
     <string name="lakat_pain_failed">Unos nije sačuvan. Pokušaj ponovo.</string>
+    <string name="lakat_pain_failed_stop">Zaustavljanje nije potvrđeno. Sačuvaj ponovo.</string>
+    <string name="lakat_pain_loss_warning_title">Čuvanje zaustavlja pogođeni rad</string>
+    <string name="lakat_pain_loss_warning_body">Znatno slabija funkcija je sigurnosni signal. Današnji trening koji nije počeo se preskače, a faze lakta idu korak nazad. Istog dana ovo ne može da se poništi.</string>
+    <string name="lakat_pain_stop_title">Pogođeni rad je zaustavljen</string>
+    <string name="lakat_pain_stop_closed">Trening u toku je zatvoren.</string>
+    <string name="lakat_pain_stop_skipped">Današnji trening je preskočen.</string>
+    <string name="lakat_pain_stop_tightened">Faze lakta su vraćene korak nazad.</string>
+    <string name="lakat_pain_stop_repeated">Stop za ovaj trening je već ranije upisan; ovaj unos nije dodao novi.</string>
+    <string name="lakat_pain_stop_body">Javi se lekaru ili fizioterapeutu.</string>
+    <string name="lakat_pain_stop_guide">Otvori uputstvo</string>
     <string name="lakat_pain_not_allowed_off">Lakat režim nije uključen, pa se bol lakta ovde ne beleži.</string>
     <string name="lakat_pain_not_allowed_early">Jutarnji unos se beleži dan posle treninga.</string>
     <string name="lakat_pain_not_allowed_range">Za ovaj datum se unos ne prima.</string>

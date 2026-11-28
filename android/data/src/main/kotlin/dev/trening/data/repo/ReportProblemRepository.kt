@@ -105,15 +105,18 @@ class ReportProblemRepository internal constructor(
 
     // region prijava
 
+    /** [evidencePainLogIds] su unosi bola koji su izazvali prijavu; odluke o fazi ih čuvaju kao dokaz (D229). */
     suspend fun report(
         report: ProblemReport,
         key: String,
         now: Instant,
         today: LocalDate,
+        evidencePainLogIds: List<String> = emptyList(),
     ): ReportOutcome {
         val local =
             db.withTransaction {
-                reportInTransaction(report, key, now, today).also { faults.beforeLocalCommit() }
+                reportInTransaction(report, key, now, today, evidencePainLogIds)
+                    .also { faults.beforeLocalCommit() }
             }
         faults.beforeReplan()
         // Lokalni stop je već upisan; preračun budućih dana ide posle (i ponavlja se ako je prekinut).
@@ -127,6 +130,7 @@ class ReportProblemRepository internal constructor(
         key: String,
         now: Instant,
         today: LocalDate,
+        evidencePainLogIds: List<String>,
     ): ReportOutcome {
         audit.stateTransitionByKey(key)?.let { stored -> return stored.toStoredOutcome().copy(repeated = true) }
         val config = effectiveConfig()
@@ -177,6 +181,7 @@ class ReportProblemRepository internal constructor(
                         functionLoss = (report as? ProblemReport.Limitation)?.functionLoss,
                         safetyEventId = eventId,
                         restrictions = restrictions,
+                        evidencePainLogIds = evidencePainLogIds,
                     ),
                     config,
                     configId,
@@ -284,6 +289,7 @@ class ReportProblemRepository internal constructor(
         val functionLoss: FunctionLoss?,
         val safetyEventId: Long?,
         val restrictions: List<dev.trening.engine.injury.Restriction>,
+        val evidencePainLogIds: List<String>,
     )
 
     private class ElbowResult(
@@ -378,6 +384,7 @@ class ReportProblemRepository internal constructor(
                     1,
                     now,
                     today,
+                    request.evidencePainLogIds,
                 )
             }
         decisions.forEach { injury.insertPhaseDecision(it) }
@@ -444,6 +451,7 @@ class ReportProblemRepository internal constructor(
                     active.version,
                     now,
                     today,
+                    request.evidencePainLogIds,
                 ),
             )
         }
@@ -483,6 +491,7 @@ class ReportProblemRepository internal constructor(
         basedOn: Int,
         now: Instant,
         today: LocalDate,
+        painLogIds: List<String>,
     ) = PhaseDecisionEntity(
         injuryStateId = injuryStateId,
         phaseKind = kind,
@@ -491,7 +500,7 @@ class ReportProblemRepository internal constructor(
         decision = decision,
         trigger = trigger,
         status = DecisionStatus.CONFIRMED,
-        evidenceJson = PhaseEvidence(reason = REPORT_REASON).toJson(),
+        evidenceJson = PhaseEvidence(painLogIds = painLogIds, reason = REPORT_REASON).toJson(),
         effectiveFrom = today,
         engineVersion = ENGINE_VERSION,
         ruleConfigId = configId,

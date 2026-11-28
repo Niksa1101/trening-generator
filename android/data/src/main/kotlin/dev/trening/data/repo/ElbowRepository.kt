@@ -38,6 +38,7 @@ import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainLocation
@@ -47,6 +48,7 @@ import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.PhaseTrigger
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.TrainingDayRole
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.fromCode
@@ -62,6 +64,8 @@ import java.time.LocalDate
  * Bol log lakta, ekran Lakat i odluke o L/P fazi (T080, PRD F7.7-F7.11, F17, DB 3.7, 5.5 korak 4).
  *
  * - [save]: upsert četiri unosa po prirodnom ključu, pa [evaluate]; neuspeh procene ne poništava unos.
+ *   Značajan gubitak funkcije za današnji ili jučerašnji trening pre procene ide kroz hard stop "Prijavi problem"
+ *   (D229); njegova greška se prosleđuje, a ponovljen unos je bezbedan.
  * - [evaluate]: `evaluateInjury` (T038). Nazad se primenjuje odmah (bezbednosna revizija, T059 safety put);
  *   napred i ponovi postaju `phase_decision` predlog sa revizijom plana koja čeka jednu potvrdu.
  * - [confirm] / [reject]: predlog bez otvorene revizije (nema plana); sa revizijom ide list "Potvrdi promenu".
@@ -69,11 +73,18 @@ import java.time.LocalDate
  *
  * Nema sata: `now` i `today` daje pozivalac. Zdravstvene vrednosti se ne loguju.
  */
-class ElbowRepository(
+class ElbowRepository internal constructor(
     private val db: TreningDatabase,
     private val revisions: PlanRevisionRepository,
     private val explainer: PhaseExplainer,
+    private val reports: ReportProblemRepository,
 ) {
+    constructor(
+        db: TreningDatabase,
+        revisions: PlanRevisionRepository,
+        explainer: PhaseExplainer,
+    ) : this(db, revisions, explainer, ReportProblemRepository(db, revisions, ReportFaults()))
+
     private val injury get() = db.injuryDao()
     private val sessions get() = db.sessionDao()
     private val plans get() = db.planDao()
@@ -157,6 +168,7 @@ class ElbowRepository(
                 saved = logs.toEntry(date, moment),
                 exercises = exercises,
                 trained = session?.status in ElbowEvidence.FINISHED,
+                lossStopsWork = lossIsFresh(date, today),
             )
         }
 
@@ -185,6 +197,8 @@ class ElbowRepository(
         require(entry.scores.keys == PainCellKey.ALL.toSet()) { "Unos bola traži sve četiri ćelije" }
         require(entry.scores.values.all { it in 0..MAX_SCORE }) { "Bol mora biti 0-10" }
         require((entry.note?.length ?: 0) <= MAX_NOTE) { "Beleška je predugačka" }
+        var injuryId = 0L
+        var logIds = emptyList<String>()
         val rejected =
             db.withTransaction {
                 notAllowed(entry.date, entry.moment, today)?.also { return@withTransaction it }
@@ -208,11 +222,44 @@ class ElbowRepository(
                         now = now,
                     )
                 }
+                injuryId = state.id
+                logIds =
+                    injury
+                        .painLogsForDate(entry.date)
+                        .filter {
+                            it.region == BodyRegion.ELBOW && it.moment == entry.moment &&
+                                it.location != PainLocation.OPSTE
+                        }.map { it.id.toString() }
                 null
             }
         if (rejected != null) return PainSaveOutcome.NotAllowed(rejected)
-        return PainSaveOutcome.Saved(evaluate(now, today))
+        // Stop ide pre procene: njegovi dokazi troše trening, pa ga pravilo bola ne vraća drugi put.
+        val stop =
+            if (stopsWork(entry, today)) {
+                reports.report(
+                    report = ProblemReport.HardStop(setOf(SafetySymptom.SUDDEN_WEAKNESS), BodyRegion.ELBOW),
+                    key = "pain_function:$injuryId:${entry.date}",
+                    now = now,
+                    today = today,
+                    evidencePainLogIds = logIds,
+                )
+            } else {
+                null
+            }
+        return PainSaveOutcome.Saved(evaluate(now, today), stop)
     }
+
+    /** Značajan gubitak funkcije (PRD F17) zaustavlja rad dok je svež. */
+    private fun stopsWork(
+        entry: PainEntry,
+        today: LocalDate,
+    ): Boolean = entry.functionLoss == FunctionLoss.SIGNIFICANT && lossIsFresh(entry.date, today)
+
+    /** Trening danas ili juče; stariji unos je istorija. */
+    private fun lossIsFresh(
+        date: LocalDate,
+        today: LocalDate,
+    ): Boolean = !date.isBefore(today.minusDays(1))
 
     // endregion
 

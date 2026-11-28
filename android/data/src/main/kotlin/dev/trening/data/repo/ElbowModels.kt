@@ -76,6 +76,8 @@ data class PainEntrySetup(
     val exercises: List<ExerciseCode>,
     /** Postoji odrađena sesija tog dana. */
     val trained: Boolean,
+    /** Značajan gubitak funkcije u ovom unosu zaustavlja rad (D229), pa ekran upozorava pre čuvanja. */
+    val lossStopsWork: Boolean,
 )
 
 /** Ishod procene faze posle unosa. */
@@ -93,6 +95,8 @@ data class PhaseEvaluation(
 sealed interface PainSaveOutcome {
     data class Saved(
         val evaluation: PhaseEvaluation,
+        /** Hard stop zbog značajnog gubitka funkcije (D229); `null` kad ga unos ne traži. */
+        val safetyStop: ReportOutcome? = null,
     ) : PainSaveOutcome
 
     data class NotAllowed(

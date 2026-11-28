@@ -26,8 +26,10 @@ import dev.trening.app.R
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
 import dev.trening.app.format.Labels
+import dev.trening.data.repo.ElbowChangeKind
 import dev.trening.data.repo.PainCellKey
 import dev.trening.data.repo.PainNotAllowed
+import dev.trening.data.repo.ReportOutcome
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
@@ -51,6 +53,9 @@ const val LAKAT_PAIN_MISSING_TAG = "lakat_pain_missing"
 const val LAKAT_PAIN_NOT_ALLOWED_TAG = "lakat_pain_not_allowed"
 const val LAKAT_PAIN_REGRESSED_TAG = "lakat_pain_regressed"
 const val LAKAT_PAIN_PROPOSED_TAG = "lakat_pain_proposed"
+const val LAKAT_PAIN_LOSS_WARNING_TAG = "lakat_pain_loss_warning"
+const val LAKAT_PAIN_STOP_TAG = "lakat_pain_stop"
+const val LAKAT_PAIN_STOP_GUIDE_TAG = "lakat_pain_stop_guide"
 
 fun lakatPainCellTag(cell: PainCellKey): String = "lakat_pain_${cell.side.code}_${cell.location.code}"
 
@@ -189,6 +194,7 @@ private fun PainForm(
 ) {
     val draft = state.draft
     val blocked = state.setup.notAllowed
+    val stopsWork = state.setup.lossStopsWork && draft.functionLoss == FunctionLoss.SIGNIFICANT
     PainFrame(
         bottom = {
             if (blocked == null && !draft.complete) {
@@ -199,7 +205,13 @@ private fun PainForm(
                 )
             }
             if (state.failed) {
-                TgAlert(title = stringResource(R.string.lakat_pain_failed), variant = TgAlertVariant.Warning)
+                TgAlert(
+                    title =
+                        stringResource(
+                            if (stopsWork) R.string.lakat_pain_failed_stop else R.string.lakat_pain_failed,
+                        ),
+                    variant = TgAlertVariant.Warning,
+                )
             }
             TgButton(
                 text = stringResource(R.string.lakat_pain_save),
@@ -284,6 +296,14 @@ private fun PainForm(
                     }
                 },
         )
+        if (stopsWork) {
+            TgAlert(
+                title = stringResource(R.string.lakat_pain_loss_warning_title),
+                description = stringResource(R.string.lakat_pain_loss_warning_body),
+                variant = TgAlertVariant.Warning,
+                modifier = Modifier.testTag(LAKAT_PAIN_LOSS_WARNING_TAG),
+            )
+        }
         ChoiceGroup(
             title = stringResource(R.string.lakat_pain_rom),
             options =
@@ -384,6 +404,7 @@ private fun PainSaved(
             title = stringResource(R.string.lakat_pain_saved_title),
             modifier = Modifier.testTag(LAKAT_PAIN_SAVED_TAG),
         )
+        state.safetyStop?.let { SafetyStopAlert(it, handlers.onReport) }
         val evaluation = state.evaluation
         if (evaluation.regressed.isNotEmpty()) {
             TgAlert(
@@ -400,6 +421,41 @@ private fun PainSaved(
         }
         if (evaluation.failed) BodyText(stringResource(R.string.lakat_pain_eval_failed))
     }
+}
+
+/** Stop zbog gubitka funkcije (D229): šta se desilo i put do uputstva na "Prijavi problem". */
+@Composable
+private fun SafetyStopAlert(
+    stop: ReportOutcome,
+    onGuide: () -> Unit,
+) {
+    val lines =
+        buildList {
+            if (stop.repeated) {
+                add(stringResource(R.string.lakat_pain_stop_repeated))
+            } else {
+                if (stop.sessionClosed) add(stringResource(R.string.lakat_pain_stop_closed))
+                if (stop.todaySkipped) add(stringResource(R.string.lakat_pain_stop_skipped))
+                if (stop.elbow?.kind == ElbowChangeKind.TIGHTENED) {
+                    add(stringResource(R.string.lakat_pain_stop_tightened))
+                }
+            }
+            add(stringResource(R.string.lakat_pain_stop_body))
+        }
+    TgAlert(
+        title = stringResource(R.string.lakat_pain_stop_title),
+        description = lines.joinToString(" "),
+        variant = TgAlertVariant.Destructive,
+        modifier = Modifier.testTag(LAKAT_PAIN_STOP_TAG),
+        action = {
+            TgButton(
+                text = stringResource(R.string.lakat_pain_stop_guide),
+                onClick = onGuide,
+                variant = TgButtonVariant.Outline,
+                modifier = Modifier.testTag(LAKAT_PAIN_STOP_GUIDE_TAG),
+            )
+        },
+    )
 }
 
 private fun notAllowedText(reason: PainNotAllowed): Int =
