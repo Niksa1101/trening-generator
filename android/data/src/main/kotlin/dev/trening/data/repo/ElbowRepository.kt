@@ -246,11 +246,7 @@ class ElbowRepository(
         val outcome = evaluateInjury(context.input, context.config, today)
         val ruleConfigId = evidence.ruleConfigId(context.overrides, now)
         val decisions = injury.phaseDecisionsOfInjury(state.id)
-        val regressions =
-            outcome.proposals.filter {
-                it.decision == PhaseDecisionKind.NAZAD &&
-                    !usedForRegression(it, decisions)
-            }
+        val regressions = outcome.proposals.filter { it.decision == PhaseDecisionKind.NAZAD }
         val regressed = regressions.map { it.kind }
         val proposed = mutableListOf<PhaseKind>()
         if (regressions.isNotEmpty()) regress(regressions, ruleConfigId, now, today, context)
@@ -266,16 +262,6 @@ class ElbowRepository(
         if (proposed.isNotEmpty()) attachRevision(now, today, context)
         return PhaseEvaluation(regressed, proposed, outcome.missingEvidence)
     }
-
-    /** Isti loš trening vraća fazu samo jednom (dokaz koji je već iskorišćen, kao D208). */
-    private fun usedForRegression(
-        proposal: PhaseProposal,
-        decisions: List<PhaseDecisionEntity>,
-    ): Boolean =
-        decisions.any { decision ->
-            decision.phaseKind == proposal.kind && decision.decision == PhaseDecisionKind.NAZAD &&
-                PhaseEvidence.fromJson(decision.evidenceJson).painLogIds.any { it in proposal.evidence }
-        }
 
     /** Nazad: odmah, bez potvrde (F7.8, F17). Revizija plana ide bezbednosnim putem T059; bez plana samo faza. */
     private suspend fun regress(

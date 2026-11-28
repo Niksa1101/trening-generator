@@ -14,6 +14,7 @@ import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.PhaseHistoryEntry
+import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.RomStatus
 import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.Side
@@ -194,6 +195,41 @@ class PhaseDecisionsTest {
         assertTrue(ElbowExitCriterion.SAFETY in symptom.unmet)
         val paused = elbowExitCheck(exitInput(status = InjuryStatus.PAUSED), config, on)
         assertTrue(ElbowExitCriterion.NOT_ACTIVE in paused.unmet)
+    }
+
+    @Test
+    fun laterOfTwoDecisionsOnTheSameDayAnchorsTheWindow() {
+        val input =
+            exitInput(
+                elbow = ElbowPhase.L2,
+                logs = listOf(log(28, PainMoment.SUTRADAN, 8)),
+            ).copy(
+                phaseHistory =
+                    listOf(
+                        PhaseHistoryEntry.Elbow(ElbowPhase.L3, "2026-11-27"),
+                        PhaseHistoryEntry.Elbow(ElbowPhase.L2, "2026-11-27"),
+                        PhaseHistoryEntry.Dips(DipsPhase.P4, "2026-11-10"),
+                    ),
+            )
+        val proposal = evaluateInjury(input, config, on).proposals.single { it.kind == PhaseKind.L }
+        assertEquals("L1", proposal.to)
+        assertEquals("2026-11-27", proposal.windowStart)
+        assertEquals(LocalDate.parse("2026-11-27"), phaseAnchor(input, PhaseKind.L, ElbowPhase.L2.code, on))
+    }
+
+    @Test
+    fun exitIgnoresTrainingsThatAlreadyRegressedThePhase() {
+        val stable =
+            listOf(12, 17, 22, 27).flatMap { listOf(log(it, PainMoment.TOKOM, 1), log(it, PainMoment.SUTRADAN, 1)) }
+        val bad = exitInput(logs = stable + log(11, PainMoment.TOKOM, 8))
+        val unspent = elbowExitCheck(bad, config, on).unmet
+        assertTrue(ElbowExitCriterion.L_NOT_FINAL in unspent && ElbowExitCriterion.P_NOT_FINAL in unspent)
+        val spent = PhaseKind.entries.map { SpentTraining(it, "2026-11-11") }
+        assertTrue(elbowExitCheck(bad.copy(spentTrainings = spent), config, on).met)
+        val onlyElbow = bad.copy(spentTrainings = spent.filter { it.kind == PhaseKind.L })
+        val partly = elbowExitCheck(onlyElbow, config, on).unmet
+        assertFalse(ElbowExitCriterion.L_NOT_FINAL in partly)
+        assertTrue(ElbowExitCriterion.P_NOT_FINAL in partly)
     }
 
     @Test

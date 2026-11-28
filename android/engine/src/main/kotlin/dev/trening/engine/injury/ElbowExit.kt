@@ -72,12 +72,12 @@ fun elbowExitCheck(
         unmet += ElbowExitCriterion.P_TOO_SHORT
     }
     val windowStart = maxOf(lAnchor, pAnchor)
-    val inWindow =
-        input.painLogs.filter { log ->
-            val date = LocalDateIso.parse(log.date)
-            !date.isBefore(windowStart) && !date.isAfter(on)
-        }
     for (kind in listOf(PhaseKind.L, PhaseKind.P)) {
+        val inWindow =
+            painLogsFor(input, kind).filter { log ->
+                val date = LocalDateIso.parse(log.date)
+                !date.isBefore(windowStart) && !date.isAfter(on)
+            }
         val trainings = trainingPains(inWindow, kind)
         val complete = trainings.filter { it.during != null && it.nextDay != null }
         if (complete.size < PainRule.MIN_TRAININGS) unmet += ElbowExitCriterion.NOT_ENOUGH_TRAININGS

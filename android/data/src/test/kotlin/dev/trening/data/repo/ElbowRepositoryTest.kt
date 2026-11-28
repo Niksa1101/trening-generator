@@ -293,6 +293,90 @@ class ElbowRepositoryTest {
         assertEquals(1, decisions.count { it.phaseKind == PhaseKind.L && it.decision == PhaseDecisionKind.NAZAD })
     }
 
+    /** Unos na dan [on] (procena koristi taj datum), kao da trening i unosi teku redom. */
+    private fun saveOn(
+        on: String,
+        date: String,
+        moment: PainMoment,
+        score: Int,
+    ): PainSaveOutcome.Saved =
+        runBlocking {
+            val now = Instant.parse("${on}T20:00:00Z")
+            repo.save(entry(date, moment, score), now, LocalDate.parse(on)) as PainSaveOutcome.Saved
+        }
+
+    private fun regressions(kind: PhaseKind): Int =
+        runBlocking {
+            injury
+                .phaseDecisionsOfInjury(state().id)
+                .count { it.phaseKind == kind && it.decision == PhaseDecisionKind.NAZAD }
+        }
+
+    @Test
+    fun everyNewBadTrainingRegressesExactlyOneStep() {
+        activeElbow(elbow = ElbowPhase.L4, dips = DipsPhase.P4)
+        val expected =
+            listOf(
+                "2026-11-24" to (ElbowPhase.L3 to DipsPhase.P3),
+                "2026-11-26" to (ElbowPhase.L2 to DipsPhase.P2),
+                "2026-11-28" to (ElbowPhase.L1 to DipsPhase.P1),
+                "2026-11-30" to (ElbowPhase.L0 to DipsPhase.P0),
+            )
+        for ((date, phases) in expected) {
+            trainedDays(listOf(date))
+            saveOn(date, date, PainMoment.TOKOM, 8)
+            assertEquals(date, phases, state().currentLPhase to state().currentPPhase)
+        }
+        assertEquals(4, regressions(PhaseKind.L))
+        assertEquals(4, regressions(PhaseKind.P))
+    }
+
+    @Test
+    fun sameTrainingNeverRegressesTwice() {
+        activeElbow(elbow = ElbowPhase.L4, dips = DipsPhase.P4)
+        trainedDays(listOf("2026-11-30"))
+        saveOn("2026-11-30", "2026-11-30", PainMoment.TOKOM, 7)
+        saveOn("2026-11-30", "2026-11-30", PainMoment.TOKOM, 8)
+        val morning = saveOn("2026-12-01", "2026-11-30", PainMoment.SUTRADAN, 8)
+        assertTrue(morning.evaluation.regressed.isEmpty())
+        assertEquals(1, regressions(PhaseKind.L))
+        assertEquals(1, regressions(PhaseKind.P))
+        assertEquals(ElbowPhase.L3, state().currentLPhase)
+    }
+
+    @Test
+    fun stableTrainingsAfterRegressionProposeForward() {
+        activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        trainedDays(listOf("2026-11-24"))
+        saveOn("2026-11-24", "2026-11-24", PainMoment.TOKOM, 8)
+        for ((date, morning) in listOf(
+            "2026-11-28" to "2026-11-29",
+            "2026-12-02" to "2026-12-03",
+            "2026-12-07" to "2026-12-08",
+        )) {
+            trainedDays(listOf(date))
+            saveOn(date, date, PainMoment.TOKOM, 1)
+            saveOn(morning, date, PainMoment.SUTRADAN, 1)
+        }
+        val open = runBlocking { injury.openPhaseDecisions(state().id) }
+        assertEquals(setOf(PhaseKind.L, PhaseKind.P), open.map { it.phaseKind }.toSet())
+        assertTrue(open.all { it.decision == PhaseDecisionKind.NAPRED })
+        assertEquals(ElbowPhase.L1, state().currentLPhase)
+    }
+
+    @Test
+    fun morningPainStillRegressesAfterTwoDecisionsOnTheSameDay() {
+        activeElbow(elbow = ElbowPhase.L4, dips = DipsPhase.P4)
+        trainedDays(listOf("2026-11-29", "2026-11-30"))
+        saveOn("2026-11-30", "2026-11-29", PainMoment.SUTRADAN, 8)
+        saveOn("2026-11-30", "2026-11-30", PainMoment.TOKOM, 8)
+        assertEquals(ElbowPhase.L2, state().currentLPhase)
+        trainedDays(listOf("2026-12-01"))
+        val outcome = saveOn("2026-12-02", "2026-12-01", PainMoment.SUTRADAN, 8)
+        assertTrue(PhaseKind.L in outcome.evaluation.regressed)
+        assertEquals(ElbowPhase.L1, state().currentLPhase)
+    }
+
     @Test
     fun morningRegressionTightensAnOngoingSessionAndRevisesOnlyUnstartedDays() {
         activeElbow(elbow = ElbowPhase.L4, dips = DipsPhase.P4)

@@ -196,6 +196,34 @@ class EvaluateInjuryTest {
     }
 
     @Test
+    fun `potrosen trening ne vraca istu vrstu faze ni uz naknadni unos`() {
+        val logs =
+            listOf(
+                pain(16, PainMoment.TOKOM, 7).copy(planDayId = "d16", exerciseCode = null),
+                pain(16, PainMoment.SUTRADAN, 8).copy(planDayId = "d16", exerciseCode = null),
+            )
+        val base = input(logs, elbow = ElbowPhase.L2, dips = DipsPhase.P2)
+        val both = evaluateInjury(base, config, on)
+        assertEquals(listOf(PhaseKind.L, PhaseKind.P), both.proposals.map { it.kind })
+        val spentL = evaluateInjury(base.copy(spentTrainings = listOf(SpentTraining(PhaseKind.L, "d16"))), config, on)
+        assertEquals(PhaseKind.P, spentL.proposals.single().kind)
+        assertEquals(ElbowPhase.L2, spentL.constraints.elbowPhase)
+        assertEquals(DipsPhase.P1, spentL.constraints.dipsPhase)
+    }
+
+    @Test
+    fun `potrosen trening ne ulazi ni u akutni put a novi i dalje vraca`() {
+        val old = pain(15, PainMoment.POSLE, 8).copy(planDayId = "d15")
+        val spent = listOf(SpentTraining(PhaseKind.L, "d15"))
+        val base = input(listOf(old), elbow = ElbowPhase.L3).copy(spentTrainings = spent)
+        assertTrue(evaluateInjury(base, config, on).proposals.isEmpty())
+        val fresh = pain(16, PainMoment.POSLE, 6).copy(planDayId = "d16")
+        val out = evaluateInjury(base.copy(painLogs = listOf(old, fresh)), config, on)
+        assertEquals("L2", out.proposals.single().to)
+        assertEquals(listOf(fresh.id), out.proposals.single().evidence)
+    }
+
+    @Test
     fun `v2 bol posle treninga i znacajan gubitak funkcije odmah poostravaju`() {
         val after =
             evaluateInjury(

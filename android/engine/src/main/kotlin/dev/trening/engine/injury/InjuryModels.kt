@@ -124,6 +124,13 @@ data class MissingEvidence(
     val field: MissingEvidenceField,
 )
 
+/** Trening ([planDayId]) čiji je bol za vrstu [kind] već vratio fazu (D227). */
+@Serializable
+data class SpentTraining(
+    val kind: PhaseKind,
+    val planDayId: String,
+)
+
 @Serializable
 data class InjuryInput(
     val region: BodyRegion,
@@ -141,6 +148,8 @@ data class InjuryInput(
     val cycleStart: LocalDate? = null,
     val phaseChecks: List<PhaseCheck> = emptyList(),
     val userRestrictions: List<Restriction> = emptyList(),
+    /** Ne ulaze ponovo u pravilo bola za tu vrstu faze. */
+    val spentTrainings: List<SpentTraining> = emptyList(),
 )
 
 @Serializable

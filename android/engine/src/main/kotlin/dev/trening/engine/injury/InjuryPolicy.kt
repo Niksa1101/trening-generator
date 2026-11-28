@@ -2,6 +2,7 @@ package dev.trening.engine.injury
 
 import dev.trening.engine.calendar.formatIsoDate
 import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.elbow.PainLogEntry
 import dev.trening.engine.elbow.PainRule
 import dev.trening.engine.elbow.PhaseCandidate
 import dev.trening.engine.elbow.PhaseProposal
@@ -74,11 +75,12 @@ internal fun evaluateInjuryPolicy(
         for (kind in listOf(PhaseKind.L, PhaseKind.P)) {
             val currentCode = if (kind == PhaseKind.L) checkNotNull(elbow).code else checkNotNull(dips).code
             val anchor = phaseAnchor(input, kind, currentCode, on)
+            val painLogs = painLogsFor(input, kind)
             val candidate =
-                acuteProposal(input, kind, currentCode, anchor, on)?.let { PhaseCandidate(it, emptyList()) }
+                acuteProposal(painLogs, kind, currentCode, anchor, on)?.let { PhaseCandidate(it, emptyList()) }
                     ?: phaseCandidate(
                         kind,
-                        input.painLogs,
+                        painLogs,
                         emptyList(),
                         formatIsoDate(on),
                         ProposeOptions(formatIsoDate(anchor), ElbowPhases(checkNotNull(elbow), checkNotNull(dips))),
@@ -192,6 +194,19 @@ private fun effectivePhases(
     )
 }
 
+/** Unosi bez treninga koji su za tu vrstu već vratili fazu: novi unos istog treninga ne vraća je opet (D227). */
+internal fun painLogsFor(
+    input: InjuryInput,
+    kind: PhaseKind,
+): List<PainLogEntry> {
+    val spent =
+        input.spentTrainings
+            .filter { it.kind == kind }
+            .map { it.planDayId }
+            .toSet()
+    return input.painLogs.filter { it.planDayId !in spent }
+}
+
 internal fun phaseAnchor(
     input: InjuryInput,
     kind: PhaseKind,
@@ -204,7 +219,9 @@ internal fun phaseAnchor(
                 (kind == PhaseKind.L && entry is PhaseHistoryEntry.Elbow) ||
                     (kind == PhaseKind.P && entry is PhaseHistoryEntry.Dips)
             }.filter { !LocalDateIso.parse(it.effectiveFrom).isAfter(on) }
-            .maxByOrNull { it.effectiveFrom }
+            // Kod istog datuma važi kasnija odluka (D228), kao u `Projection.lastAnchor`.
+            .sortedBy { it.effectiveFrom }
+            .lastOrNull()
     val latestCode =
         when (latestAny) {
             is PhaseHistoryEntry.Elbow -> latestAny.phase.code
@@ -227,14 +244,14 @@ internal fun phaseAnchor(
 
 /** v2 `pre_treninga` i `posle` ne ulaze u legacy pravilo; jak bol ipak poostrava odmah. */
 private fun acuteProposal(
-    input: InjuryInput,
+    painLogs: List<PainLogEntry>,
     kind: PhaseKind,
     current: String,
     anchor: LocalDate,
     on: LocalDate,
 ): PhaseProposal? {
     val acute =
-        input.painLogs
+        painLogs
             .filter { log ->
                 val date = LocalDateIso.parse(log.date)
                 val family = log.exerciseCode?.let { getExercise(it).family }
@@ -243,7 +260,7 @@ private fun acuteProposal(
                 relevant && !date.isBefore(anchor) && !date.isAfter(on) && log.score > PainRule.REPEAT_MAX &&
                     log.moment in listOf(PainMoment.PRE_TRENINGA, PainMoment.POSLE)
             }.sortedWith(
-                compareByDescending<dev.trening.engine.elbow.PainLogEntry> { it.score }
+                compareByDescending<PainLogEntry> { it.score }
                     .thenByDescending { it.date }
                     .thenBy { it.id },
             ).firstOrNull() ?: return null

@@ -5,6 +5,7 @@ import dev.trening.data.db.converter.InjuryCodecs
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
+import dev.trening.data.db.mapper.PhaseEvidence
 import dev.trening.data.db.mapper.ruleConfigEntity
 import dev.trening.data.db.mapper.symptoms
 import dev.trening.data.db.mapper.toElbowPhases
@@ -13,6 +14,7 @@ import dev.trening.data.db.mapper.toHistoryEntry
 import dev.trening.data.db.mapper.toProfile
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCheck
+import dev.trening.engine.injury.SpentTraining
 import dev.trening.engine.injury.evaluateInjury
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DecisionStatus
@@ -109,6 +111,7 @@ internal class ElbowEvidence(
                 rom = latestRom,
                 cycleStart = state.activatedOn,
                 phaseChecks = checks,
+                spentTrainings = spentTrainings(state.id, logs),
             )
         return ElbowContext(state, input, config, overrides, logs)
     }
@@ -133,6 +136,23 @@ internal class ElbowEvidence(
 
     suspend fun recentMorningMissing(today: LocalDate): Boolean =
         db.todayDao().trainingDatesMissingMorningPain(today.minusDays(2), today.minusDays(1)).isNotEmpty()
+
+    /** Treninzi koji su već vratili fazu: dani unosa iz dokaza svih odluka `nazad` epizode (D227). */
+    private suspend fun spentTrainings(
+        injuryStateId: Long,
+        logs: List<PainLogEntity>,
+    ): List<SpentTraining> {
+        val dates = logs.associate { it.id.toString() to it.referenceDate.toString() }
+        return injury
+            .phaseDecisionsOfInjury(injuryStateId)
+            .filter { it.decision == PhaseDecisionKind.NAZAD }
+            .flatMap { decision ->
+                PhaseEvidence
+                    .fromJson(decision.evidenceJson)
+                    .painLogIds
+                    .mapNotNull { id -> dates[id]?.let { SpentTraining(decision.phaseKind, it) } }
+            }.distinct()
+    }
 
     /** Potvrđena istorija faza epizode (od `effective_from`). */
     suspend fun history(injuryStateId: Long): List<PhaseHistoryEntry> =
