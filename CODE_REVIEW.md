@@ -112,3 +112,56 @@ Ostatak engine-a (šabloni, blokovi, budžet) i većina UI ekrana pregledani su 
 | 🟢 7 | `@Suppress("LongParameterList")` | Bez izmene: refaktor se ne isplati. |
 
 **Uočeno tokom popravki, nije popravljeno:** `TestDanScreenTest` ("rezultat ispod minimuma trazi test sa gumom…") je jednom pao sa `SQLException: connection is closed` iz `RetestRepository.blockedTests`, a u ponovljenom `preCommit`-u je prošao. Upit koji pokreće posmatranje baze u `TestDanViewModel` još radi dok se baza zatvara, a `loadContent` hvata `SQLiteException`, ne i nadređeni `SQLException`.
+
+---
+
+## Drugi krug (28. 11. 2026): lakat i bezbednosni tokovi
+
+Fokus je ono što prvi krug nije čitao: lakat pravilo bola, prijava problema, bezbednosni prekid sesije, check-in, unos posle treninga, reaktivni deload, training max, upis serija i ekran Trening. Šabloni, blokovi i budžet u engine-u i većina UI ekrana i dalje nisu čitani red po red. Ništa nije provereno na uređaju ili emulatoru.
+
+`./gradlew preCommit --rerun-tasks` (bez keša) **prolazi**. Testovi za nalaze A i B bili su privremeni i obrisani su, pa postojeći testovi te slučajeve ne pokrivaju.
+
+**Ocena:** 🔄 potrebne izmene. Nalazi A i B isključuju automatsku zaštitu lakta.
+
+### 🔴 A. Posle prvog automatskog vraćanja faze, sledeći loši treninzi ne vraćaju fazu
+
+- `data/repo/ElbowRepository.kt:249-253, 271-278` (`usedForRegression`), `engine/elbow/PainRule.kt:201, 214`.
+- Vraćanje faze dobija `effectiveFrom = today`. Prozor pravila bola počinje od tog datuma **uključivo**, pa trening koji je izazvao vraćanje ostaje u prozoru. Dokaz novog predloga su svi "nazad" treninzi u prozoru, dakle i stari. `usedForRegression` odbacuje predlog čim se **bilo koji** ID poklopi.
+- **Provereno privremenim testom** (kroz `ElbowRepository.save`, unos `tokom`): L4/P4, bol 8/10 na treninzima 24, 26, 28. i 30. 11. Faza padne samo prvi put (L3/P3). Sledeća tri unosa daju `regressed=[]`, `failed=false`.
+- **Iz koda, nije testirano:** isti stari trening ostaje "najgori" u prozoru, pa za tu vrstu faze nema ni predloga "napred" ili "ponovi" dok se faza ne promeni drugim putem.
+- Pogađa osnovni tok (unos istog dana: `tokom` ili posle treninga). Jutarnji unos za jučerašnji trening ne upada u prozor.
+- Ekran posle unosa pokazuje samo "sačuvano".
+- **Predlog:** trening koji je već iskorišćen za "nazad" izbaciti iz prozora za tu vrstu faze (po danu treninga, ne po ID-ju unosa, da naknadni `sutradan` za isti trening ne vrati fazu drugi put). Dodati test sa dva uzastopna loša treninga.
+- **Do popravke:** "Prijavi problem → Imam bol / ograničenje" i dalje ručno vraća fazu jedan korak.
+
+### 🔴 B. Dve promene L ili P faze istog dana kvare prozor procene za ostatak epizode
+
+- `engine/injury/InjuryPolicy.kt:201-214` (`phaseAnchor`).
+- `maxByOrNull { it.effectiveFrom }` kod istog datuma vraća **prvi** unos, a istorija je poređana po `decidedAt`, dakle vraća stariju fazu. Ona se razlikuje od trenutne, pa je sidro `on` (današnji dan), i to svakog sledećeg dana.
+- Posledica: prozor je samo danas. Jutarnji bol (datiran na juče) se ne vidi, a "napred" i "ponovi" nikad ne skupe 14 dana.
+- Kako nastaje: dve prijave problema istog dana, aktivacija pa prijava istog dana, ili automatsko vraćanje pa prijava istog dana.
+- **Provereno privremenim testom:** sa dve L odluke 20. 11, jutarnji bol 8/10 za 27. 11. vraća samo P, a L ostaje. Sa jednom odlukom vraća i L i P.
+- **Predlog:** `sortedBy { it.effectiveFrom }.lastOrNull()` (stabilno sortiranje čuva redosled po `decidedAt`), uz test. Isto sidro koriste `ElbowExit.kt:66-67` (kriterijum trajanja za isključivanje režima) i `InjuryConstraints.kt:155` (nedelja u fazi), pa po kodu i oni ostaju na nuli.
+
+### 🟡 C. "Značajan gubitak funkcije" u bol logu ne zaustavlja ništa
+
+- `data/repo/ElbowRepository.kt:246-267`, `feature/lakat/PainEntryScreen.kt:387-401`.
+- `evaluateInjury` za `functionLoss = SIGNIFICANT` vraća `STOP_AFFECTED`, `SEEK_ASSESSMENT` i `assessmentRequired`, a repozitorijum koristi samo `proposals` i `missingEvidence`. Uz niske ocene bola nema prekida, bezbednosnog događaja ni uputstva za procenu. Uz visoke ocene ograničenja stignu samo uzgredno, kroz `regress`.
+- PRD §F17 (hard stop) navodi gubitak funkcije. Check-in i "Prijavi problem" to obrađuju, bol log ne. `REQUIRE_ASSESSMENT` se nigde ne poziva, pa je status `assessment_required` nedostižan.
+- Provereno čitanjem koda, nije testirano.
+- **Predlog:** kad `outcome.assessmentRequired` dolazi od funkcije, primeniti isti put kao "Prijavi problem" i prikazati poruku na ekranu unosa.
+
+### 🟡 D. Android kod nema CI
+
+`.github/workflows/ci.yml` pokreće samo zamrznuti `web/`. `preCommit` za aktivnu aplikaciju radi samo ako ga neko pokrene lokalno. **Predlog:** posao sa JDK 21 koji u `android/` pokreće `./gradlew preCommit`. `backup.yml` (noćni backup web baze) ugasiti ako web baza više ne postoji.
+
+### 🟢 E. Manje stvari
+
+- `ElbowRepository.kt:230` i `ReminderCoordinator.kt:70` hvataju `IllegalStateException`, a `CancellationException` je njena podklasa, pa se otkazivanje guta. Dodati `catch (e: CancellationException) { throw e }` ispred, kao na ostalim mestima.
+- `ProblemViewModel.kt:125-135`: ako se lokalni upis prijave izvrši, a preračun plana baci izuzetak, ponovni pokušaj koristi isti ključ. Ako korisnik u međuvremenu doda simptom, vraća se sačuvan ishod i novi simptom se ne upisuje. Iz koda, redak slučaj.
+- `TestDanViewModel.kt:167, 191`: i dalje hvata `SQLiteException`, ne i `android.database.SQLException` (gore opisan pad testa).
+- Potvrđen predlog "napred" ne ublažava sačuvane buduće dane (`PhaseRevision.kt` samo pooštrava, D214-injury). Odluka je dokumentovana, ali PRD F7.9 govori o preračunu, a korisnik posle potvrde očekuje drugačiji plan. Vredi to reći na ekranu potvrde ili dodati ponovno generisanje budućih dana.
+
+### Predloženi redosled
+
+A i B zajedno (isti deo koda, sa testovima), zatim C, pa D i E.
