@@ -2360,3 +2360,10 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 
 - **Odluka:** Kandidat prvog izdanja nosi verziju `1.0.0` i `versionCode 10000`. Room šema v1 se zamrzava. Svaka naredna izmena šeme dobija novu verziju i migraciju prema D106 i D167.
 - **Provera:** `assembleRelease` uključuje R8 i postojeću konfiguraciju potpisa. Za SQLCipher važe pravila aplikacije, a Room i `kotlinx.serialization` daju pravila uz biblioteke. U APK-u se proveravaju sertifikovani potpis, dozvole manifesta i DEX instrukcije koje pozivaju `Log.v`, `Log.d` ili `Log.i`.
+
+## D225-state: deload → taper u prelaznoj nedelji
+
+- **Kontekst:** DB §5.9 i PRD (stanja ciklusa) imaju `training → deload/taper → retesting`. Podrazumevani prelaz od dve nedelje (`BuildMacrocycle.timeline`) uvek daje prvo deload, pa taper. `start_taper` je bio dozvoljen samo iz `training`.
+- **Odluka:** `start_taper` važi iz `training` i iz `deload`, a `StateReconciler` prvog dana taper nedelje prevodi ciklus iz `deload` u `taper`. Retest i dalje čeka potvrđenu spremnost (D221).
+- **Razlog:** Bez ovog prelaza ciklus celu taper nedelju ostaje u `deload`, "Danas" prikazuje pogrešnu fazu, a istorija nema prelaz u taper.
+- **Fajlovi:** `engine/state/TransitionTables.kt`, `data/tx/StateReconciler.kt`, `TransitionTest`, `StateReconcilerTest`.

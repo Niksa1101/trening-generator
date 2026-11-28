@@ -234,7 +234,11 @@ private val CYCLE =
                 ),
                 Rule(Events.Cycle.START_DELOAD, codes(CycleStatus.TRAINING), CycleStatus.DELOAD.code),
                 Rule(Events.Cycle.END_DELOAD, codes(CycleStatus.DELOAD), CycleStatus.TRAINING.code),
-                Rule(Events.Cycle.START_TAPER, codes(CycleStatus.TRAINING), CycleStatus.TAPER.code),
+                Rule(
+                    Events.Cycle.START_TAPER,
+                    codes(CycleStatus.TRAINING, CycleStatus.DELOAD),
+                    CycleStatus.TAPER.code,
+                ),
                 Rule(
                     Events.Cycle.START_RETEST,
                     codes(CycleStatus.TRAINING, CycleStatus.DELOAD, CycleStatus.TAPER),

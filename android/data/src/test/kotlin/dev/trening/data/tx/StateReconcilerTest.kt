@@ -93,6 +93,68 @@ class StateReconcilerTest {
     }
 
     @Test
+    fun `taper nedelja prebacuje deload u taper jednim prelazom i jednim audit redom`() {
+        val world = TodayFixtures.insert(db, cycle = CycleStatus.DELOAD, weekKind = WeekKind.TAPER)
+
+        assertEquals(1, reconcile())
+        assertEquals(0, reconcile())
+
+        assertEquals(CycleStatus.TAPER, cycle(world.base.cycle).status)
+        assertEquals(1, transitionRows().size)
+        assertEquals(1, auditRows().size)
+    }
+
+    @Test
+    fun `taper nedelja ne menja ciklus koji je vec u taperu`() {
+        val world = TodayFixtures.insert(db, cycle = CycleStatus.TAPER, weekKind = WeekKind.TAPER)
+
+        assertEquals(0, reconcile())
+
+        assertEquals(CycleStatus.TAPER, cycle(world.base.cycle).status)
+        assertEquals(0, transitionRows().size)
+    }
+
+    @Test
+    fun `redosled nedelja makrociklusa prolazi trening, deload i taper, a retest ceka potvrdu`() {
+        // Redosled iz BuildMacrocycle.timeline: razvoj, deload, taper, retest.
+        val world = TodayFixtures.insert(db)
+        addWeek(world, index = 2, kind = WeekKind.DELOAD)
+        addWeek(world, index = 3, kind = WeekKind.TAPER)
+        addWeek(world, index = 4, kind = WeekKind.RETEST, dayType = DayType.TEST)
+
+        val statuses =
+            (0L..3L).map { week ->
+                runBlocking { reconciler.reconcile(TODAY.plusWeeks(week), now) }
+                cycle(world.base.cycle).status
+            }
+
+        assertEquals(
+            listOf(CycleStatus.TRAINING, CycleStatus.DELOAD, CycleStatus.TAPER, CycleStatus.TAPER),
+            statuses,
+        )
+        assertEquals(2, transitionRows().size)
+    }
+
+    private fun addWeek(
+        world: TodayFixtures.World,
+        index: Int,
+        kind: WeekKind,
+        dayType: DayType = DayType.UPPER,
+    ) = runBlocking {
+        val date = TODAY.plusWeeks(index - 1L)
+        val week =
+            db.planDao().insertPlanWeek(
+                PlanFixtures
+                    .newWeek(world.version, world.base.cycle, index)
+                    .copy(weekKind = kind, startDate = date, endDate = date.plusDays(6)),
+            )
+        db.planDao().insertPlanDay(
+            TodayFixtures.day(world.version, week, world.base.cycle, date, dayType, index),
+        )
+        db.planDao().activateDaysOfVersion(world.version)
+    }
+
+    @Test
     fun `datum retesta sam ne menja stanje bez potvrđene spremnosti`() {
         listOf(CycleStatus.DELOAD, CycleStatus.TAPER).forEach { status ->
             val local = TestDatabases.inMemory()

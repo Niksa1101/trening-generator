@@ -69,7 +69,7 @@ class TransitionTest {
                     "testing,calibrating begin_training training",
                     "training start_deload deload",
                     "deload end_deload training",
-                    "training start_taper taper",
+                    "training,deload start_taper taper",
                     "training,deload,taper start_retest retesting",
                     "retesting complete completed",
                     (running + helper.filter { it != "bridge" }).joinToString(",") + " enter_bridge bridge",

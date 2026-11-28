@@ -26,7 +26,8 @@ import java.time.LocalDate
  * [TransitionRunner] sa ključem `auto:…:{datum}` (D102), pa dvostruko pokretanje istog dana daje jedan prelaz i jedan
  * audit red. Uslovi se proveravaju unapred, da odbijanje guard-a ne piše red svaki dan.
  *
- * - `training → deload` (prva planirana deload nedelja), `deload → training` (kraj deloada) i `training → taper`;
+ * - `training → deload` (prva planirana deload nedelja), `deload → training` (kraj deloada) i
+ *   `training/deload → taper` (taper nedelja, u prelazu od dve nedelje posle deloada);
  * - na datum retesta aplikacija nudi procenu spremnosti, pre potvrde korisnika ciklus ostaje u trenutnoj fazi;
  * - makrociklus `active → review` kad nijedan ciklus nije u toku, a bar jedan je završen;
  * - otvoreni predlozi čija je osnova (`based_on_version` roditelja) promenjena postaju `expired`.
@@ -260,6 +261,9 @@ class StateReconciler(
                     Events.Cycle.START_DELOAD to
                         CycleStatus.DELOAD
                 status == CycleStatus.TRAINING && kind == WeekKind.TAPER ->
+                    Events.Cycle.START_TAPER to
+                        CycleStatus.TAPER
+                status == CycleStatus.DELOAD && kind == WeekKind.TAPER ->
                     Events.Cycle.START_TAPER to
                         CycleStatus.TAPER
                 status == CycleStatus.DELOAD && kind == WeekKind.TRENING ->
