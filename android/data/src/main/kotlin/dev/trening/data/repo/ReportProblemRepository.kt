@@ -125,6 +125,23 @@ class ReportProblemRepository internal constructor(
         return local.copy(replan = replan)
     }
 
+    /**
+     * Ključ sledeće prijave iz istog izvora (D231): [base], pa `{base}:2`, `{base}:3`... Prijava čiji je bezbednosni
+     * događaj rešen ("Simptomi su prošli") se preskače, pa nov unos pravi nov stop. Neupisan ili još otvoren stop
+     * zadržava svoj ključ, pa je ponovljen unos i dalje idempotentan.
+     */
+    internal suspend fun nextKey(base: String): String = db.withTransaction { nextKeyInTransaction(base) }
+
+    private suspend fun nextKeyInTransaction(base: String): String {
+        var generation = 1
+        while (true) {
+            val key = if (generation == 1) base else "$base:$generation"
+            val eventId = audit.stateTransitionByKey(key)?.toStoredOutcome()?.safetyEventId ?: return key
+            if (injury.safetyEvent(eventId)?.resolvedAt == null) return key
+            generation++
+        }
+    }
+
     private suspend fun reportInTransaction(
         report: ProblemReport,
         key: String,

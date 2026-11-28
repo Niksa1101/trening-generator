@@ -2395,7 +2395,7 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Kontekst:** nalaz C. PRD F17 navodi gubitak funkcije, a D212 ga već tretira kao simptom "Iznenadna slabost". Unos bola ga je samo upisivao.
 - **Odluka:** `ElbowRepository.save` posle upisa četiri reda, a pre procene, za trening od danas ili juče poziva `ReportProblemRepository.report` (`HardStop(SUDDEN_WEAKNESS, ELBOW)`, ključ `pain_function:{injuryId}:{datum}`). ID-jevi unosa idu u dokaze odluka o fazi, pa je trening potrošen (D227) i faza se vraća tačno jedan korak. Greška stopa se ne guta: ekran javlja neuspeh, a ponovljen unos je bezbedan (upsert i idempotentan ključ). Stariji unos ne zaustavlja ništa. Ekran upozorava pre čuvanja, a posle prikazuje crveno upozorenje sa putem do "Prijavi problem".
 - **Razlog:** Postojeći stop daje bezbednosni događaj, prekid pogođenog rada, preračun budućih dana i uputstvo, bez drugog toka i bez izmene šeme. Istog dana nema poništavanja (D212, AT11).
-- **Poznato ograničenje:** ključ je po datumu treninga. Ako je stop za dan D rešen sutradan ("Simptomi su prošli"), pa se zatim za isti trening unese jutarnji bol sa značajnim gubitkom, nov stop ne nastaje. Ekran to kaže ("već ranije upisan"); nov stop korisnik pravi preko "Prijavi problem".
+- **Poznato ograničenje:** ključ je po datumu treninga, pa rešen stop nije pravio nov. Rešeno u D231.
 - **Fajlovi:** `data/repo/{ElbowRepository,ElbowModels,ReportProblemRepository}.kt`, `app/feature/lakat/{PainEntryScreen,LakatViewModels}.kt`, `res/values/strings_lakat_bol.xml`, `ElbowRepositoryTest`, `PainEntryScreenTest`.
 
 ## D230-release: Android CI, verzija 1.0.1 i verzija engine-a
@@ -2404,3 +2404,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** `.github/workflows/android.yml` na `push` na `main` i na `pull_request` pokreće `./gradlew preCommit` (JDK 21, platforma 36), bez tajni i keystore-a. Filter putanja je `android/**`, plus `DB.md` (testovi šeme ga čitaju) i sam workflow. `app.versionName=1.0.1` (`versionCode 10001`). `ENGINE_VERSION` ostaje `2.0.0`.
 - **Razlog:** Instalacija traži veći `versionCode` (TECH 11.3). Zadržana verzija engine-a odstupa od TECH §4 (minor za nova pravila), kao i kod D225: izdanje razlikuje verzija app-a, a legacy izlaz i parity se ne menjaju. `ci.yml` i `backup.yml` (web) nisu dirani.
 - **Fajlovi:** `.github/workflows/android.yml`, `android/gradle.properties`, `README.md`.
+
+## D231-safety: nov značajan gubitak funkcije posle rešenog stopa pravi nov stop
+
+- **Kontekst:** ograničenje iz D229. Ključ `pain_function:{injuryId}:{datum}` je po danu treninga. Ako je stop za dan D rešen ("Simptomi su prošli", najranije D+1), pa se za isti trening unese jutarnji bol sa značajnim gubitkom funkcije, ključ je već postojao i prijava je vraćala sačuvan ishod. Današnji rad se nije zaustavljao, a faza se nije vraćala.
+- **Odluka:** `ReportProblemRepository.nextKey(base)` bira ključ po generacijama: `base`, pa `base:2`, `base:3`... Generacija čiji je bezbednosni događaj rešen se preskače. Ključ koji nije upisan, ili čiji stop još važi, ostaje isti, pa je ponovljen unos i dalje idempotentan (i posle pada pre ili posle lokalnog commit-a, D229). `ElbowRepository.save` koristi `nextKey`. Nov stop vraća faze još jedan korak (`tighten`), pošto korisnik posle "Simptomi su prošli" ponovo javlja gubitak funkcije. Tekst za ponovljen stop sada kaže da stop "još važi".
+- **Razlog:** Bezbednost ima prednost (PRD F17: pri nesigurnosti konzervativnije). Ručni zaobilazak preko "Prijavi problem" više nije potreban. Šema se ne menja, a postojeći ključevi prve generacije ostaju važeći.
+- **Posledice:** I ponovno čuvanje istog unosa sa "Znatno slabija" posle rešenog stopa pravi nov stop. Ekran pre čuvanja upozorava da čuvanje zaustavlja rad, pa je to namerno. Unos zaustavlja rad samo do dana posle treninga (`lossIsFresh`), a stop se rešava najranije narednog dana, pa po treningu nastaju najviše dva stopa.
+- **Fajlovi:** `data/repo/{ReportProblemRepository,ElbowRepository}.kt`, `res/values/strings_lakat_bol.xml`, `ElbowRepositoryTest`.

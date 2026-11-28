@@ -66,7 +66,7 @@ import java.time.LocalDate
  *
  * - [save]: upsert četiri unosa po prirodnom ključu, pa [evaluate]; neuspeh procene ne poništava unos.
  *   Značajan gubitak funkcije za današnji ili jučerašnji trening pre procene ide kroz hard stop "Prijavi problem"
- *   (D229); njegova greška se prosleđuje, a ponovljen unos je bezbedan.
+ *   (D229); njegova greška se prosleđuje, a ponovljen unos je bezbedan. Posle rešenog stopa nov unos pravi nov (D231).
  * - [evaluate]: `evaluateInjury` (T038). Nazad se primenjuje odmah (bezbednosna revizija, T059 safety put);
  *   napred i ponovi postaju `phase_decision` predlog sa revizijom plana koja čeka jednu potvrdu.
  * - [confirm] / [reject]: predlog bez otvorene revizije (nema plana); sa revizijom ide list "Potvrdi promenu".
@@ -239,7 +239,7 @@ class ElbowRepository internal constructor(
             if (stopsWork(entry, today)) {
                 reports.report(
                     report = ProblemReport.HardStop(setOf(SafetySymptom.SUDDEN_WEAKNESS), BodyRegion.ELBOW),
-                    key = "pain_function:$injuryId:${entry.date}",
+                    key = reports.nextKey("pain_function:$injuryId:${entry.date}"),
                     now = now,
                     today = today,
                     evidencePainLogIds = logIds,

@@ -102,7 +102,7 @@
     <string name="lakat_pain_stop_closed">Trening u toku je zatvoren.</string>
     <string name="lakat_pain_stop_skipped">Današnji trening je preskočen.</string>
     <string name="lakat_pain_stop_tightened">Faze lakta su vraćene korak nazad.</string>
-    <string name="lakat_pain_stop_repeated">Stop za ovaj trening je već ranije upisan; ovaj unos nije dodao novi.</string>
+    <string name="lakat_pain_stop_repeated">Stop za ovaj trening je već upisan i još važi; ovaj unos nije dodao novi.</string>
     <string name="lakat_pain_stop_body">Javi se lekaru ili fizioterapeutu.</string>
     <string name="lakat_pain_stop_guide">Otvori uputstvo</string>
     <string name="lakat_pain_not_allowed_off">Lakat režim nije uključen, pa se bol lakta ovde ne beleži.</string>

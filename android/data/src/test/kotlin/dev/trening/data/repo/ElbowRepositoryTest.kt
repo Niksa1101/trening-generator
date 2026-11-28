@@ -32,6 +32,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -392,10 +393,12 @@ class ElbowRepositoryTest {
         moment: PainMoment,
         score: Int,
         by: ElbowRepository = repo,
+        on: LocalDate = world.today,
     ): PainSaveOutcome.Saved =
         runBlocking {
             val entry = entry(date, moment, score, FunctionLoss.SIGNIFICANT)
-            by.save(entry, world.now, world.today) as PainSaveOutcome.Saved
+            val now = if (on == world.today) world.now else Instant.parse("${on}T20:00:00Z")
+            by.save(entry, now, on) as PainSaveOutcome.Saved
         }
 
     private fun safetyEvents() = runBlocking { injury.unresolvedSafetyEvents() }
@@ -441,6 +444,29 @@ class ElbowRepositoryTest {
         assertTrue(checkNotNull(again.safetyStop).repeated)
         saveLoss("2026-11-30", PainMoment.SUTRADAN, 9)
         assertEquals(1, safetyEvents().size)
+        assertEquals(decisions, runBlocking { injury.phaseDecisionsOfInjury(state().id) })
+    }
+
+    @Test
+    fun significantLossAfterResolvedStopStopsAgain() {
+        activeElbow(elbow = ElbowPhase.L3, dips = DipsPhase.P3)
+        trainedDays(listOf("2026-11-30"))
+        val dayBefore = world.today.minusDays(1)
+        val first = checkNotNull(saveLoss("2026-11-30", PainMoment.TOKOM, 2, on = dayBefore).safetyStop)
+        assertEquals(ElbowPhase.L2, state().currentLPhase)
+        val reports = ReportProblemRepository(db, world.repo, ReportFaults())
+        assertTrue(runBlocking { reports.resolve(checkNotNull(first.safetyEventId), world.now, world.today) })
+        assertTrue(safetyEvents().isEmpty())
+
+        val second = checkNotNull(saveLoss("2026-11-30", PainMoment.SUTRADAN, 2).safetyStop)
+        assertFalse(second.repeated)
+        assertNotEquals(first.safetyEventId, second.safetyEventId)
+        assertEquals(second.safetyEventId, safetyEvents().single().id)
+        assertEquals(ElbowPhase.L1 to DipsPhase.P1, state().currentLPhase to state().currentPPhase)
+
+        // Isti unos ponovo, dok je nov stop otvoren: ništa novo.
+        val decisions = runBlocking { injury.phaseDecisionsOfInjury(state().id) }
+        assertTrue(checkNotNull(saveLoss("2026-11-30", PainMoment.SUTRADAN, 3).safetyStop).repeated)
         assertEquals(decisions, runBlocking { injury.phaseDecisionsOfInjury(state().id) })
     }
 
