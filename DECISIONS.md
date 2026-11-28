@@ -2374,3 +2374,33 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Odluka:** `StateReconciler` dodaje verziju reda na kraj ključa i za ciklus i makrociklus (`auto:cycle:{id}:to_deload:{datum}:v{verzija}`), kao što već radi za isticanje predloga. Posle promene verzije isti dan dobija nov ključ. Ponovljeno pokretanje i dalje daje jedan prelaz, jer posle njega uslov za prelaz više ne važi.
 - **Razlog:** Retka trka sa korisničkom akcijom ne sme da zadrži ciklus u pogrešnoj fazi ceo dan.
 - **Fajlovi:** `data/tx/StateReconciler.kt`, `StateReconcilerTest`.
+
+## D227-injury: trening koji je vratio fazu ne računa se ponovo
+
+- **Kontekst:** nalaz A iz `CODE_REVIEW.md`. Vraćanje faze važi od istog dana, pa trening koji ga je izazvao ostaje u prozoru pravila bola. `usedForRegression` je odbacivao predlog na bilo kom zajedničkom ID-ju unosa, pa novi loši treninzi nisu vraćali fazu, a "napred" i "ponovi" nisu nastajali.
+- **Odluka:** `InjuryInput.spentTrainings` (vrsta faze + dan treninga) puni se iz dokaza (`PhaseEvidence.painLogIds`) svih `nazad` odluka epizode. Engine unose potrošenog dana izbacuje za tu vrstu faze pre akutnog puta, pravila bola i kriterijuma za isključivanje režima. `usedForRegression` je obrisan, pa postoji jedan mehanizam. Prenos faze pri aktivaciji (`effectivePhases`) i legacy `proposePhase` / `phaseCandidate` nisu menjani (TS parity).
+- **Razlog:** Po danu, a ne po ID-ju: naknadni `sutradan` za isti trening ne vraća fazu drugi put, a svaki nov loš trening je vraća tačno jednom.
+- **Posledice:** Posle ažuriranja ranije ignorisan loš trening u prozoru može pri prvom sledećem unosu bola spustiti fazu jedan korak (namerno). Sačuvani budući dani se samo pooštravaju (D214), pa se doza u tekućem ciklusu posle toga ne vraća.
+- **Fajlovi:** `engine/injury/{InjuryModels,InjuryPolicy,ElbowExit}.kt`, `data/repo/{ElbowEvidence,ElbowRepository}.kt`, `EvaluateInjuryTest`, `PhaseDecisionsTest`, `ElbowRepositoryTest`.
+
+## D228-injury: kod dve odluke istog dana sidro faze je kasnija
+
+- **Kontekst:** nalaz B. `phaseAnchor` je sa `maxByOrNull` kod istog datuma uzimao stariju odluku, čija se faza razlikuje od trenutne, pa je sidro svakog dana bilo "danas" i prozor procene nikad nije rastao.
+- **Odluka:** `sortedBy { effectiveFrom }.lastOrNull()`: kod istog datuma važi kasnija odluka, kao u `Projection.lastAnchor`. Istorija iz baze je poređana po `decided_at, id`.
+- **Razlog:** Isto sidro koriste predlog faze, kriterijum trajanja za isključivanje režima i nedelja u fazi.
+- **Fajlovi:** `engine/injury/InjuryPolicy.kt`, `PhaseDecisionsTest`, `ElbowRepositoryTest`.
+
+## D229-safety: značajan gubitak funkcije u bol logu je hard stop
+
+- **Kontekst:** nalaz C. PRD F17 navodi gubitak funkcije, a D212 ga već tretira kao simptom "Iznenadna slabost". Unos bola ga je samo upisivao.
+- **Odluka:** `ElbowRepository.save` posle upisa četiri reda, a pre procene, za trening od danas ili juče poziva `ReportProblemRepository.report` (`HardStop(SUDDEN_WEAKNESS, ELBOW)`, ključ `pain_function:{injuryId}:{datum}`). ID-jevi unosa idu u dokaze odluka o fazi, pa je trening potrošen (D227) i faza se vraća tačno jedan korak. Greška stopa se ne guta: ekran javlja neuspeh, a ponovljen unos je bezbedan (upsert i idempotentan ključ). Stariji unos ne zaustavlja ništa. Ekran upozorava pre čuvanja, a posle prikazuje crveno upozorenje sa putem do "Prijavi problem".
+- **Razlog:** Postojeći stop daje bezbednosni događaj, prekid pogođenog rada, preračun budućih dana i uputstvo, bez drugog toka i bez izmene šeme. Istog dana nema poništavanja (D212, AT11).
+- **Poznato ograničenje:** ključ je po datumu treninga. Ako je stop za dan D rešen sutradan ("Simptomi su prošli"), pa se zatim za isti trening unese jutarnji bol sa značajnim gubitkom, nov stop ne nastaje. Ekran to kaže ("već ranije upisan"); nov stop korisnik pravi preko "Prijavi problem".
+- **Fajlovi:** `data/repo/{ElbowRepository,ElbowModels,ReportProblemRepository}.kt`, `app/feature/lakat/{PainEntryScreen,LakatViewModels}.kt`, `res/values/strings_lakat_bol.xml`, `ElbowRepositoryTest`, `PainEntryScreenTest`.
+
+## D230-release: Android CI, verzija 1.0.1 i verzija engine-a
+
+- **Kontekst:** nalaz D. CI je pokretao samo zamrznuti `web/`. Popravke nalaza A–E idu na telefon kao nova instalacija.
+- **Odluka:** `.github/workflows/android.yml` na `push` na `main` i na `pull_request` pokreće `./gradlew preCommit` (JDK 21, platforma 36), bez tajni i keystore-a. Filter putanja je `android/**`, plus `DB.md` (testovi šeme ga čitaju) i sam workflow. `app.versionName=1.0.1` (`versionCode 10001`). `ENGINE_VERSION` ostaje `2.0.0`.
+- **Razlog:** Instalacija traži veći `versionCode` (TECH 11.3). Zadržana verzija engine-a odstupa od TECH §4 (minor za nova pravila), kao i kod D225: izdanje razlikuje verzija app-a, a legacy izlaz i parity se ne menjaju. `ci.yml` i `backup.yml` (web) nisu dirani.
+- **Fajlovi:** `.github/workflows/android.yml`, `android/gradle.properties`, `README.md`.

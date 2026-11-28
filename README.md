@@ -18,7 +18,7 @@ Izvori istine: [`PRD.md`](PRD.md) (šta), [`TECH.md`](TECH.md) (kako), [`DB.md`]
 ```
 .
 ├── PRD.md, TECH.md, DB.md, DECISIONS.md, SECURITY_REVIEW.md
-├── .github/workflows/       ci.yml (typecheck, lint, testovi), backup.yml (noćni pg_dump)
+├── .github/workflows/       android.yml (Android preCommit), ci.yml (web), backup.yml (noćni pg_dump)
 └── web/                     Next.js 16 aplikacija (sve pnpm komande se pokreću odavde)
     ├── src/app/             rute: (auth) login/2FA, (app) Danas, Plan, Lakat, Istorija,
     │                        Podešavanja, čarobnjak; api/ (auth, today, sync, export, cron)

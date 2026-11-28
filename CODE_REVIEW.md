@@ -165,3 +165,20 @@ Fokus je ono što prvi krug nije čitao: lakat pravilo bola, prijava problema, b
 ### Predloženi redosled
 
 A i B zajedno (isti deo koda, sa testovima), zatim C, pa D i E.
+
+---
+
+## Status popravki drugog kruga (28. 11. 2026)
+
+| # | Stavka | Ishod |
+|---|---|---|
+| 🔴 A | Sledeći loši treninzi ne vraćaju fazu | Popravljeno (`576d41a`, D227): potrošen je dan treninga po vrsti faze, a `usedForRegression` je obrisan. Testovi pokrivaju četiri uzastopna loša treninga, isti trening i predlog "napred" posle vraćanja. |
+| 🔴 B | Dve odluke istog dana | Popravljeno (`576d41a`, D228): kod istog datuma sidro je kasnija odluka. |
+| 🟡 C | Značajan gubitak funkcije | Popravljeno (`8c61be2`, D229): svež unos ide kroz hard stop, uz upozorenje pre i posle čuvanja. Ograničenje ključa po datumu je opisano u D229. Status `assessment_required` se i dalje ne postavlja (procenu nosi bezbednosni događaj, D212). |
+| 🟡 D | Android bez CI | Dodat `.github/workflows/android.yml` (D230). **Nije proveren**: pokreće se tek posle push-a. `backup.yml` nije diran. |
+| 🟢 E | Gutanje otkazivanja | Popravljeno (`8b2b75d`) u `ElbowRepository`, `ReminderCoordinator` i `TrainingSettingsRepository`. |
+| 🟢 E | Ključ prijave problema | Popravljeno (`8b2b75d`): ključ zavisi od sadržaja prijave. |
+| 🟢 E | `SQLException` na ekranu test dana | Popravljeno (`8b2b75d`). |
+| 🟢 E | "Napred" ne menja sačuvane dane | Ekran predloga to sada kaže (`8b2b75d`). D214 ostaje, plan se ne generiše ponovo. |
+
+Ništa od ovoga nije provereno na uređaju ili emulatoru.
