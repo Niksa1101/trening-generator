@@ -52,6 +52,7 @@ data class TodaySnapshot(
     val initialTestScheduled: Boolean = false,
     /** Datum kraja još otvorene početne baterije. Vodi na pregled nedelje i kad taj datum prođe. */
     val initialTestReviewDate: LocalDate? = null,
+    val bridgeReviewDue: Boolean = false,
 )
 
 /** Glavna akcija "Danas", jedna (D101, pravila 1-12 redom). */

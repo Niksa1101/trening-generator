@@ -199,6 +199,15 @@ interface TestDao {
         batteryId: Long,
     ): TestObservationEntity?
 
+    @Query(
+        "UPDATE test_battery SET kind = 'partial_retest', version = version + 1 " +
+            "WHERE id = :id AND version = :version AND kind = 'retest' AND status IN ('planned', 'in_progress')",
+    )
+    suspend fun markRetestPartial(
+        id: Long,
+        version: Int,
+    ): Int
+
     private companion object {
         const val CURRENT_TRAINING_MAXES =
             "SELECT t.* FROM training_max_revision t WHERE t.status = 'confirmed' AND t.effective_from <= :date " +

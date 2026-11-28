@@ -8,17 +8,21 @@ import dev.trening.app.feature.danas.DanasDestination
 import dev.trening.app.feature.danas.actionDestination
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.UserRestrictionEntity
 import dev.trening.data.db.mapper.toGeneratedDay
 import dev.trening.data.repo.BaselineResult
 import dev.trening.data.repo.LockInitialTestsResult
 import dev.trening.data.tx.TransitionKeys
+import dev.trening.engine.catalog.isDipsFamily
 import dev.trening.engine.legacy.generateCycle
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DEFAULT_FIXED_ITEMS
 import dev.trening.engine.model.EngineException
+import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.ScheduleDay
 import dev.trening.engine.model.ScheduleSlot
 import dev.trening.engine.model.TemplateId
@@ -100,6 +104,42 @@ class LockInitialTestBatteryFlowTest {
             val changed = runCatching { tests.updateTestObservation(observation.copy(observedReps = 46)) }
             assertTrue(changed.exceptionOrNull() is SQLiteConstraintException)
             assertEquals(observation, tests.observation(batteryId, TestCode.Z))
+        }
+
+    @Test
+    fun `zabrana propadanja dozvoljava zakljucavanje sa preostalim rezultatima`() =
+        runBlocking {
+            val batteryId = TestDanFixture.insert(db, trainingSchedule = GOLDEN_SCHEDULE, fixedItems = false)
+            db.profileDao().insertUserRestriction(
+                UserRestrictionEntity(
+                    kind = RestrictionKind.FORBID_FAMILY,
+                    targetCode = ExerciseFamily.PROPADANJE.code,
+                    activeFrom = clock.today(),
+                    createdAt = clock.now(),
+                ),
+            )
+            val banned = setOf(TestCode.P, TestCode.Ps, TestCode.BEEP_P)
+            for ((code, reps) in LETNJI_MAXES.filterKeys { it !in banned }) {
+                TestDanFixture.enter(db, batteryId, code, reps)
+            }
+            val model = (repository.load(start.plusDays(6), review = true) as TestDayLoad.Ready).model
+            assertTrue(model.cards.none { it.code in banned })
+            assertTrue(model.missingTests.isEmpty())
+
+            val locked = repository.lockInitialResults(model) as LockInitialTestsResult.Locked
+
+            val cycle = checkNotNull(db.cycleDao().activeCycle())
+            assertEquals(TestBatteryStatus.LOCKED, tests.battery(batteryId)?.status)
+            assertEquals(CycleStatus.TRAINING, cycle.status)
+            assertEquals(locked.planVersionId, cycle.currentPlanVersionId)
+            val items =
+                db
+                    .planDao()
+                    .dayTreesOfVersion(locked.planVersionId)
+                    .flatMap { day -> day.toGeneratedDay(WeekKind.TRENING).blocks.flatMap { it.items } }
+            assertTrue(items.none { isDipsFamily(it.exerciseCode) })
+            assertTrue(items.any { it.baseCode == TestCode.S && it.substitutedFrom?.let(::isDipsFamily) == true })
+            assertNull(tests.currentTrainingMax(TestCode.P, clock.today()))
         }
 
     @Test

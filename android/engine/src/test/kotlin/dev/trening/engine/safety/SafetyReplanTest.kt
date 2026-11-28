@@ -132,6 +132,48 @@ class SafetyReplanTest {
     }
 
     @Test
+    fun `poostravanje L4 na L3 cuva L1 deloada i nezavisno bira strozu P fazu`() {
+        val pushup =
+            block(0, ExerciseCode.SKLEK).let { block ->
+                block.copy(items = listOf(block.items.single().copy(pct = 1.0, baseValue = 20, reps = 20)))
+            }
+        val deload =
+            day(on.toString(), DayType.UPPER, listOf(pushup, block(1, ExerciseCode.CHIN_UP))).copy(
+                weekKind = WeekKind.LAKAT_DELOAD,
+                elbowPhase = ElbowPhase.L1,
+                dipsPhase = DipsPhase.P4,
+            )
+        val next =
+            day(on.plusDays(1).toString(), DayType.UPPER, listOf(pushup)).copy(
+                elbowPhase = ElbowPhase.L4,
+                dipsPhase = DipsPhase.P1,
+            )
+        val constraints = SafetyConstraints(elbowPhase = ElbowPhase.L3, dipsPhase = DipsPhase.P3)
+        val result = replanForSafety(input(constraints).copy(days = listOf(deload, next)), config, on)
+        val (revisedDeload, revisedNext) = result.plan.days
+        assertEquals(ElbowPhase.L1, revisedDeload.elbowPhase)
+        assertEquals(DipsPhase.P3, revisedDeload.dipsPhase)
+        val deloadItem =
+            revisedDeload.blocks
+                .single()
+                .items
+                .single()
+        assertEquals(ExerciseCode.SKLEK, deloadItem.exerciseCode)
+        assertEquals(0.75, deloadItem.pct)
+        assertEquals(15, deloadItem.reps)
+        assertEquals(ElbowPhase.L3, revisedNext.elbowPhase)
+        assertEquals(DipsPhase.P1, revisedNext.dipsPhase)
+        assertEquals(
+            0.9,
+            revisedNext.blocks
+                .single()
+                .items
+                .single()
+                .pct,
+        )
+    }
+
+    @Test
     fun `isti ulaz daje isti izlaz i isti hash`() {
         val first = replanForSafety(input(), config, on)
         val second = replanForSafety(input(), config, on)

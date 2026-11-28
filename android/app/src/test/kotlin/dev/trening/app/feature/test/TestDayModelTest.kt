@@ -2,6 +2,7 @@ package dev.trening.app.feature.test
 
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
+import dev.trening.data.repo.requiredTestCodes
 import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.EngineException
@@ -281,11 +282,12 @@ class TestDayModelTest {
 
     @Test
     fun `parsiranje potrebnih kodova je blago`() {
-        assertEquals(setOf(TestCode.Z, TestCode.A), parseRequiredCodes("""["Z","A","nepoznat"]"""))
-        assertEquals(setOf(TestCode.Z), parseRequiredCodes("""[{"testCode":"Z"}]"""))
-        assertNull(parseRequiredCodes("[]"))
-        assertNull(parseRequiredCodes("nije json"))
-        assertNull(parseRequiredCodes("{}"))
+        fun codes(json: String) = battery().copy(requiredCodesJson = json).requiredTestCodes()
+        assertEquals(setOf(TestCode.Z, TestCode.A), codes("""["Z","A","nepoznat"]"""))
+        assertEquals(setOf(TestCode.Z), codes("""[{"testCode":"Z"}]"""))
+        assertNull(codes("[]"))
+        assertNull(codes("nije json"))
+        assertNull(codes("{}"))
     }
 
     private companion object {

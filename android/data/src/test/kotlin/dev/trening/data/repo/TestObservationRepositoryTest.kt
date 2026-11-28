@@ -73,7 +73,12 @@ class TestObservationRepositoryTest {
     private fun newBattery(
         kind: TestBatteryKind = TestBatteryKind.INITIAL,
         status: TestBatteryStatus = TestBatteryStatus.PLANNED,
-    ): Long = runBlocking { tests.insertTestBattery(MacrocycleFixtures.battery(cycleId, kind, status)) }
+    ): Long =
+        runBlocking {
+            val battery = MacrocycleFixtures.battery(cycleId, kind, status)
+            val approved = if (kind.isRetest) encodeRetestProtocols(mapOf(TestCode.Z to TestProtocol.MAX)) else "[]"
+            tests.insertTestBattery(battery.copy(requiredCodesJson = approved))
+        }
 
     private suspend fun save(
         battery: Long,
@@ -168,28 +173,6 @@ class TestObservationRepositoryTest {
     fun `nepostojeca baterija nije greska`() =
         runBlocking {
             assertEquals(TestResultOutcome.NoBattery, save(999, draft()))
-        }
-
-    @Test
-    fun `uporedivost i referenca prate prethodnu zakljucanu bateriju`() =
-        runBlocking {
-            val first = newBattery()
-            val previous = save(first, draft(reps = 10, band = "crvena")).saved()
-            lock(first)
-
-            val retest = newBattery(TestBatteryKind.RETEST)
-            val same = save(retest, draft(reps = 12, band = "CRVENA")).saved()
-            assertEquals(TestComparability.COMPARABLE, same.comparability)
-            assertEquals(previous.id, same.referenceObservationId)
-
-            val other = save(retest, draft(reps = 12, band = "plava")).saved()
-            assertEquals(TestComparability.NOT_COMPARABLE, other.comparability)
-            assertEquals(previous.id, other.referenceObservationId)
-
-            val (lockedBattery, observations) = checkNotNull(repo.previousLocked(retest))
-            assertEquals(first, lockedBattery.id)
-            assertEquals(listOf(previous.id), observations.map { it.id })
-            assertNull(repo.previousLocked(first))
         }
 
     @Test

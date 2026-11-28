@@ -4,7 +4,11 @@ import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.Dose
+import dev.trening.engine.model.ElbowPhase
+import dev.trening.engine.model.ElbowPhases
+import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedDay
 import dev.trening.engine.model.GeneratedItem
@@ -29,21 +33,22 @@ internal data class SafetyDayRebuild(
 internal fun rebuildSafetyDays(
     existing: List<GeneratedDay>,
     source: CyclePlanInput,
-    constraints: SafetyConstraints,
     config: RuleConfig,
     on: LocalDate,
+    limits: (GeneratedDay) -> SafetyConstraints,
 ): SafetyDayRebuild {
-    val input = source.copy(cycle = source.cycle.copy(elbowMode = true), safety = constraints)
-    val generatedDays = buildCyclePlan(input, config, on).plan.days
-    val alternatives =
-        generatedDays
-            .mapNotNull { day -> day.templateKey()?.let { it to day } }
-            .groupBy({ it.first }, { it.second })
+    val alternatives = mutableMapOf<SafetyConstraints, Map<TemplateDayKey, List<GeneratedDay>>>()
     val modifications = mutableListOf<Modification>()
     val days =
         existing.map { day ->
             val key = day.templateKey() ?: return@map day
-            val matches = alternatives[key].orEmpty()
+            val constraints = limits(day)
+            val matches =
+                alternatives
+                    .getOrPut(
+                        constraints,
+                    ) { alternativesFor(source, constraints, config, on) }[key]
+                    .orEmpty()
             val rebuilt =
                 matches.firstOrNull { it.date == day.date } ?: matches.singleOrNull() ?: return@map day
             val candidates = rebuilt.blocks.associateBy { it.position }
@@ -58,6 +63,34 @@ internal fun rebuildSafetyDays(
             )
         }
     return SafetyDayRebuild(days, modifications)
+}
+
+private fun alternativesFor(
+    source: CyclePlanInput,
+    constraints: SafetyConstraints,
+    config: RuleConfig,
+    on: LocalDate,
+): Map<TemplateDayKey, List<GeneratedDay>> {
+    val previous = source.cycle.startPhases
+    val phases =
+        ElbowPhases(
+            constraints.elbowPhase ?: previous?.elbow ?: ElbowPhase.L0,
+            constraints.dipsPhase ?: previous?.dips ?: DipsPhase.P0,
+        )
+    val input =
+        source.copy(
+            cycle = source.cycle.copy(elbowMode = true, startPhases = phases),
+            safety = constraints,
+            phaseHistory = emptyList(),
+        )
+    return try {
+        buildCyclePlan(input, config, on)
+            .plan.days
+            .mapNotNull { day -> day.templateKey()?.let { it to day } }
+            .groupBy({ it.first }, { it.second })
+    } catch (_: EngineException) {
+        emptyMap()
+    }
 }
 
 private data class TemplateDayKey(

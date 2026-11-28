@@ -13,12 +13,14 @@ import dev.trening.data.db.entity.ReadinessLogEntity
 import dev.trening.data.db.entity.RehabLogEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
+import dev.trening.data.db.mapper.withSafetyDose
 import dev.trening.data.db.relation.PlanDayWithBlocks
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RehabKind
 import dev.trening.engine.model.SessionEndReason
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SkipReason
+import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
 
@@ -68,7 +70,12 @@ interface SessionDao {
     /** Snapshot sa blokovima i stavkama (čita se preko `toGeneratedDay`, `EngineStorageJson`, D121). */
     @Transaction
     @Query("SELECT * FROM plan_day WHERE session_id = :sessionId AND layer = 'session'")
-    suspend fun snapshotOfSession(sessionId: Long): PlanDayWithBlocks?
+    suspend fun storedSnapshotOfSession(sessionId: Long): PlanDayWithBlocks?
+
+    /** Izvorni snapshot ostaje zamrznut. Bezbednosne izmene doze važe za preostali rad. */
+    @Transaction
+    suspend fun snapshotOfSession(sessionId: Long): PlanDayWithBlocks? =
+        storedSnapshotOfSession(sessionId)?.withSafetyDose(safetyDoseAdjustments(sessionId))
 
     /** Stavke snapshot-a, po bloku pa po poziciji (cilj za `set_log`). */
     @Query(
@@ -89,7 +96,8 @@ interface SessionDao {
 
     /**
      * Upis serije (DB 5.3): upsert po `(plan_item_id, set_index)`, pa dupli tap daje isti red. `logged_at` i cilj
-     * ostaju od prvog upisa. Guard (stavka iz otvorene sesije, opseg `set_index`, `cancelled_from_set`) proverava
+     * ostaju od prvog upisa. Kada se preskočena serija prvi put čekira, upisuje se tada važeći cilj.
+     * Guard (stavka iz otvorene sesije, opseg `set_index`, `cancelled_from_set`) proverava
      * `RecordSet` u istoj transakciji. Produkcioni pozivaoci koriste `RecordSet`.
      */
     @Query(
@@ -100,6 +108,10 @@ interface SessionDao {
             ":actualDurationSec, :done, :skipReason, :rir, :isRirReference, :techniqueOk, :loadG, " +
             ":supportHeightCm, :bandLabel, :loggedAt, :updatedAt) " +
             "ON CONFLICT (plan_item_id, set_index) DO UPDATE SET " +
+            "target_reps = CASE WHEN set_log.done = 0 AND excluded.done = 1 " +
+            "THEN excluded.target_reps ELSE set_log.target_reps END, " +
+            "target_duration_sec = CASE WHEN set_log.done = 0 AND excluded.done = 1 " +
+            "THEN excluded.target_duration_sec ELSE set_log.target_duration_sec END, " +
             "actual_reps = excluded.actual_reps, actual_duration_sec = excluded.actual_duration_sec, " +
             "done = excluded.done, skip_reason = excluded.skip_reason, rir = excluded.rir, " +
             "is_rir_reference = excluded.is_rir_reference, technique_ok = excluded.technique_ok, " +
@@ -361,4 +373,15 @@ interface SessionDao {
         fromSet: Int,
         reason: ReasonCode,
     ): Int
+
+    @Query(
+        "SELECT * FROM plan_adjustment WHERE session_id = :sessionId AND source = 'safety' " +
+            "AND reason_code IN ('safety_stop', 'injury_activated', 'injury_tightened', " +
+            "'phase_immediate_regression') " +
+            "AND action IN ('reduce_pct', 'reduce_reps', 'extend_rest') ORDER BY id",
+    )
+    suspend fun safetyDoseAdjustments(sessionId: Long): List<PlanAdjustmentEntity>
+
+    @Query("SELECT * FROM readiness_log WHERE local_date = :date")
+    fun observeReadinessOn(date: LocalDate): Flow<ReadinessLogEntity?>
 }

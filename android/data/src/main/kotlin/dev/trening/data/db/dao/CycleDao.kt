@@ -6,6 +6,8 @@ import androidx.room.Query
 import dev.trening.data.db.entity.CycleEntity
 import dev.trening.data.db.entity.TestObservationEntity
 import dev.trening.engine.model.CycleStatus
+import dev.trening.engine.model.Goal
+import dev.trening.engine.model.TemplateId
 import kotlinx.coroutines.flow.Flow
 import java.time.Instant
 import java.time.LocalDate
@@ -203,5 +205,33 @@ interface CycleDao {
         version: Int,
         plannedStartDate: LocalDate,
         plannedEndDate: LocalDate,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET macrocycle_revision_id = :revisionId, goal = :goal, template_id = :template, " +
+            "template_version = :templateVersion, development_weeks = :developmentWeeks, " +
+            "planned_start_date = :start, planned_end_date = :end, version = version + 1 " +
+            "WHERE id = :id AND version = :version AND status = 'proposed'",
+    )
+    suspend fun reviseProvisionalCycle(
+        id: Long,
+        version: Int,
+        revisionId: Long,
+        goal: Goal,
+        template: TemplateId,
+        templateVersion: String,
+        developmentWeeks: Int,
+        start: LocalDate,
+        end: LocalDate,
+    ): Int
+
+    @Query(
+        "UPDATE cycle SET previous_cycle_id = :previousCycleId, version = version + 1 " +
+            "WHERE id = :id AND version = :version AND status = 'proposed'",
+    )
+    suspend fun setPreviousCycle(
+        id: Long,
+        version: Int,
+        previousCycleId: Long,
     ): Int
 }

@@ -15,13 +15,11 @@ import dev.trening.data.db.mapper.beforeDose
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DayType
-import dev.trening.engine.model.EngineStorageJson
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TestBatteryStatus
-import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.templates.TestWeekKind
@@ -29,7 +27,6 @@ import dev.trening.engine.templates.TestWeekOptions
 import dev.trening.engine.templates.TestWeekTemplate
 import dev.trening.engine.today.OpenProposal
 import dev.trening.engine.today.TodaySnapshot
-import kotlinx.serialization.builtins.ListSerializer
 import java.time.LocalDate
 
 /**
@@ -68,11 +65,15 @@ class TodayReader(
                 emptyList()
             }
         val initialTest = planDay == null && on in testDates
-        val session = db.sessionDao().sessionOn(on)
-        val week = cycle?.let { c -> planDay?.let { db.planDao().currentPlanWeek(c.id, it.weekIndex) } }
         val ended = lastEndedCycle(macrocycle, cycle)
+        val session =
+            db.sessionDao().sessionOn(on)?.takeIf {
+                if (cycle != null) it.cycleId == cycle.id else ended?.status != CycleStatus.ABORTED
+            }
+        val week = cycle?.let { c -> planDay?.let { db.planDao().currentPlanWeek(c.id, it.weekIndex) } }
         val testDone = planDay?.dayType == DayType.TEST && testBatteryLocked(checkNotNull(cycle))
         val retestLocked = cycle?.status == CycleStatus.RETESTING && retestBatteryLocked(cycle)
+        val retestDue = cycle != null && !retestLocked && retestDue(cycle, week?.weekKind, on)
         val adjustments = adjustmentsOf(planDay, session)
         val openPlan = cycle?.let { db.planDao().openProposal(it.id) }
 
@@ -85,7 +86,12 @@ class TodayReader(
                 macrocycleStatus = macrocycle?.status,
                 cycleStatus = cycle?.status ?: ended?.status?.takeIf { it == CycleStatus.COMPLETED },
                 wizardStep = wizard?.step,
-                todayDayType = planDay?.dayType ?: DayType.TEST.takeIf { initialTest },
+                todayDayType =
+                    if (week?.weekKind == WeekKind.RETEST) {
+                        null
+                    } else {
+                        planDay?.dayType ?: DayType.TEST.takeIf { initialTest }
+                    },
                 todaySessionStatus = sessionStatus,
                 openProposals = openProposals(macrocycle, cycle, injuries),
                 elbowMode = elbow?.status == InjuryStatus.ACTIVE,
@@ -94,7 +100,8 @@ class TodayReader(
                     db.todayDao().trainingDatesMissingMorningPain(on.minusDays(2), on.minusDays(1)),
                 checkInDone = db.sessionDao().readinessOn(on) != null,
                 postWorkoutDone = testDone || session?.let { postWorkoutDone(it) } == true,
-                retestReady = cycle?.status == CycleStatus.RETESTING && !retestLocked,
+                retestReady = retestDue,
+                bridgeReviewDue = cycle?.let { dueContinuationBridge(db, it, on) } != null,
                 cycleEndPending = retestLocked || (cycle == null && macrocycle != null && ended != null),
                 nextTrainingDate = cycle?.let { nextDay(it, on, TRAINING_TYPES) } ?: testDates.firstOrNull { it > on },
                 backupFailed = backup.lastAttemptFailed,
@@ -139,12 +146,7 @@ class TodayReader(
         elbowMode: Boolean,
     ): List<LocalDate> =
         runCatching {
-            val codes =
-                EngineStorageJson
-                    .decodeFromString(
-                        ListSerializer(TestCode.serializer()),
-                        battery.requiredCodesJson,
-                    ).toSet()
+            val codes = battery.requiredTestCodes().orEmpty()
             val schedule = cycle.scheduleSnapshotJson?.let(ScheduleJson::decode)
             val specs =
                 TestWeekTemplate.days(
@@ -244,6 +246,18 @@ class TodayReader(
 
     private suspend fun retestBatteryLocked(cycle: CycleEntity): Boolean = batteryLocked(cycle.retestBatteryId)
 
+    private suspend fun retestDue(
+        cycle: CycleEntity,
+        kind: WeekKind?,
+        on: LocalDate,
+    ): Boolean {
+        if (cycle.status !in RETEST_STATES) return false
+        if (kind == WeekKind.RETEST) return true
+        if (on < cycle.plannedEndDate.minusDays(6)) return false
+        val retest = db.planDao().currentPlanWeeks(cycle.id).lastOrNull { it.weekKind == WeekKind.RETEST }
+        return retest != null && on >= retest.startDate
+    }
+
     private suspend fun batteryLocked(id: Long?): Boolean =
         id != null && db.testDao().battery(id)?.status == TestBatteryStatus.LOCKED
 
@@ -281,5 +295,13 @@ class TodayReader(
         const val ELBOW_WARNING_SCORE = 4
         const val SETS_ARG = "sets"
         val TRAINING_TYPES = listOf(DayType.UPPER, DayType.NOGE, DayType.TEST)
+        val RETEST_STATES =
+            setOf(
+                CycleStatus.TRAINING,
+                CycleStatus.DELOAD,
+                CycleStatus.TAPER,
+                CycleStatus.RETESTING,
+                CycleStatus.BRIDGE,
+            )
     }
 }

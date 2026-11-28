@@ -5,9 +5,13 @@ import android.os.Bundle
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.trening.app.di.SessionContainer
+import dev.trening.app.feature.test.TestDayLoad
+import dev.trening.app.feature.test.TestDayRepository
 import dev.trening.app.time.AppClock
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.CycleEntity
+import dev.trening.data.db.entity.EquipmentItemEntity
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.MacrocycleEntity
 import dev.trening.data.db.entity.MacrocycleRevisionEntity
@@ -15,16 +19,23 @@ import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
 import dev.trening.data.db.mapper.ScheduleJson
+import dev.trening.data.db.mapper.toEntity
 import dev.trening.data.repo.BaselineResult
 import dev.trening.data.repo.CyclePlanRepository
+import dev.trening.data.repo.LockInitialTestsResult
 import dev.trening.data.security.DatabaseOpener
 import dev.trening.data.security.OpenResult
+import dev.trening.engine.injury.Restriction
+import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CycleStatus
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseFamily
 import dev.trening.engine.model.Goal
 import dev.trening.engine.model.InjuryActivationSource
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.TemplateId
 import dev.trening.engine.model.TestBatteryKind
 import dev.trening.engine.model.TestBatteryStatus
@@ -33,9 +44,11 @@ import dev.trening.engine.model.TestProtocol
 import dev.trening.engine.model.TestResultStatus
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.trainingmax.TestResolutionInput
+import dev.trening.engine.trainingmax.forbiddenTestCodes
 import dev.trening.engine.trainingmax.resolveTests
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -68,6 +81,24 @@ class CyclePlanPerformanceInstrumentedTest {
         opened.forEach { it.close() }
         names.forEach { context.deleteDatabase(it) }
     }
+
+    @Test
+    fun zakljucavanjeTestNedeljeUzZabranuPropadanja() =
+        runBlocking {
+            val db = open("cycle-plan-no-dips-${UUID.randomUUID()}.db")
+            val ban = Restriction(RestrictionKind.FORBID_FAMILY, family = ExerciseFamily.PROPADANJE)
+            val cycle = insertWorld(db, TemplateId.LETNJI, Goal.MAX, elbow = false, restriction = ban)
+            val repository = TestDayRepository(SessionContainer(db), clock)
+            val model = (repository.load(clock.today(), review = true) as TestDayLoad.Ready).model
+            assertTrue(model.missingTests.isEmpty())
+            assertTrue(model.cards.none { it.code == TestCode.P || it.code == TestCode.Ps })
+
+            val locked = repository.lockInitialResults(model) as LockInitialTestsResult.Locked
+
+            assertEquals(TestBatteryStatus.LOCKED, db.testDao().battery(model.batteryId)?.status)
+            assertEquals(CycleStatus.TRAINING, db.cycleDao().cycle(cycle)?.status)
+            assertTrue(db.planDao().daysOfVersion(locked.planVersionId).isNotEmpty())
+        }
 
     @Test
     fun generisanjeCiklusaTrajeManjeOdDveSekunde() {
@@ -118,9 +149,19 @@ class CyclePlanPerformanceInstrumentedTest {
         template: TemplateId,
         goal: Goal,
         elbow: Boolean,
+        restriction: Restriction? = null,
     ): Long {
         val now = clock.now()
         val rule = db.profileDao().insertRuleConfig(RuleConfigEntity(configHash = "perf", createdAt = now))
+        for (kind in EquipmentKind.entries) {
+            db.profileDao().insertEquipmentItem(
+                EquipmentItemEntity(
+                    kind = kind,
+                    loadG = 5_000.takeIf { kind == EquipmentKind.DUMBBELL },
+                    addedAt = now,
+                ),
+            )
+        }
         val macro =
             db.macrocycleDao().insertMacrocycle(
                 MacrocycleEntity(
@@ -193,8 +234,16 @@ class CyclePlanPerformanceInstrumentedTest {
                 ),
             )
         check(db.cycleDao().setInitialBattery(cycle, 1, battery) == 1)
-        val required =
-            resolveTests(TestResolutionInput(goal = goal, elbowMode = elbow), RuleConfigs.current, START).tests
+        if (restriction != null) {
+            db.profileDao().insertUserRestriction(restriction.toEntity(activeFrom = START, createdAt = now))
+        }
+        val input =
+            TestResolutionInput(
+                goal = goal,
+                elbowMode = elbow,
+                forbiddenTests = SafetyConstraints(restrictions = listOfNotNull(restriction)).forbiddenTestCodes(),
+            )
+        val required = resolveTests(input, RuleConfigs.current, START).tests
         for (test in required) {
             if (test.status != null) continue
             val value = MAXES[test.testCode] ?: if (test.protocol == TestProtocol.BEEP) BEEP_LEVEL else continue
@@ -220,7 +269,9 @@ class CyclePlanPerformanceInstrumentedTest {
                 ),
             )
         }
-        check(db.testDao().updateBatteryState(battery, 1, TestBatteryStatus.LOCKED, now) == 1)
+        if (restriction == null) {
+            check(db.testDao().updateBatteryState(battery, 1, TestBatteryStatus.LOCKED, now) == 1)
+        }
         return cycle
     }
 

@@ -38,7 +38,7 @@ class RebuildSafetyDaysTest {
     fun `generated substitution preserves the date and previously reduced dose`() {
         val (templateDay, replacement) = derivedAlternative()
         val stored = earlierRevision(templateDay, replacement)
-        val result = rebuildSafetyDays(listOf(stored), source, constraints, config, on)
+        val result = rebuildSafetyDays(listOf(stored), source, config, on) { constraints }
 
         val updated = result.days.single()
         val block = updated.blocks.single()
@@ -68,7 +68,7 @@ class RebuildSafetyDaysTest {
                 stored.copy(blocks = listOf(smaller)),
                 stored.copy(date = LocalDate.parse(stored.date).plusDays(1).toString(), templateDay = null),
             )
-        val result = rebuildSafetyDays(days, source, constraints, config, on)
+        val result = rebuildSafetyDays(days, source, config, on) { constraints }
         assertEquals(days, result.days)
         assertTrue(result.modifications.isEmpty())
     }

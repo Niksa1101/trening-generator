@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
 import dev.trening.app.format.Labels
+import dev.trening.data.repo.isRetest
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgConfirmDialog
@@ -55,7 +56,16 @@ internal fun TestResultsLockAction(
         if (confirming && enabled) {
             TgConfirmDialog(
                 title = stringResource(R.string.test_dan_lock_title),
-                message = stringResource(R.string.test_dan_lock_body),
+                message =
+                    when {
+                        model.testsToDefer.isNotEmpty() ->
+                            stringResource(
+                                R.string.test_dan_lock_retest_defer,
+                                model.testsToDefer.joinToString { Labels.test(it) },
+                            )
+                        model.kind.isRetest -> stringResource(R.string.test_dan_lock_retest_body)
+                        else -> stringResource(R.string.test_dan_lock_body)
+                    },
                 confirmLabel = stringResource(R.string.test_dan_lock_action),
                 onConfirm = {
                     confirming = false
@@ -64,5 +74,30 @@ internal fun TestResultsLockAction(
                 onDismiss = { confirming = false },
             )
         }
+    }
+}
+
+@Composable
+internal fun DeferRetestAction(
+    enabled: Boolean,
+    onDefer: () -> Unit,
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    TgButton(
+        text = stringResource(R.string.test_dan_retest_defer_action),
+        onClick = { confirming = true },
+        enabled = enabled,
+    )
+    if (confirming && enabled) {
+        TgConfirmDialog(
+            title = stringResource(R.string.test_dan_retest_defer_action),
+            message = stringResource(R.string.test_dan_retest_defer_body),
+            confirmLabel = stringResource(R.string.test_dan_retest_defer_action),
+            onConfirm = {
+                confirming = false
+                onDefer()
+            },
+            onDismiss = { confirming = false },
+        )
     }
 }

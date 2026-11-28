@@ -4,29 +4,33 @@ import dev.trening.app.di.SessionContainer
 import dev.trening.app.domain.plan.GenerateCyclePlanUseCase
 import dev.trening.app.time.AppClock
 import dev.trening.data.db.mapper.ScheduleJson
+import dev.trening.data.db.mapper.symptoms
 import dev.trening.data.db.mapper.toProfile
 import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.db.mapper.toTestRecord
 import dev.trening.data.repo.LockInitialTestsResult
 import dev.trening.data.repo.TestResultDraft
 import dev.trening.data.repo.TestResultOutcome
+import dev.trening.data.repo.isRetest
+import dev.trening.data.repo.requiredTestCodes
+import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.evaluateInjury
 import dev.trening.engine.model.BodyRegion
+import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DataSource
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestProtocol
 import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.rules.RuleConfigs
+import dev.trening.engine.safety.stopsSession
 import dev.trening.engine.templates.TEST_DEFS
 import dev.trening.engine.trainingmax.TestRecord
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
+import dev.trening.engine.trainingmax.forbiddenTestCodes
 import java.time.LocalDate
 
 /** Ishod ucitavanja ekrana. */
@@ -66,6 +70,31 @@ internal class TestDayRepository(
 ) {
     private val observations get() = session.testObservationRepository
 
+    val safetyChanges get() = session.injuryDao.observeUnresolvedSafetyEvents()
+
+    fun readinessChanges(date: LocalDate) = session.sessionDao.observeReadinessOn(date)
+
+    suspend fun blockedTests(): Set<TestCode> {
+        val events = session.injuryDao.unresolvedSafetyEvents()
+        if (events.any { it.action == SafetyAction.STOP_SESSION || it.action == SafetyAction.URGENT_CARE }) {
+            return TEST_DEFS.keys
+        }
+        val constraints =
+            events.filter { it.action == SafetyAction.STOP_AFFECTED }.map { event ->
+                evaluateInjury(
+                    InjuryInput(event.region ?: BodyRegion.OTHER, symptoms = event.symptoms()),
+                    RuleConfigs.current,
+                    clock.today(),
+                ).constraints
+            }
+        val blocked =
+            TEST_DEFS
+                .filterValues { test ->
+                    constraints.any { it.stopsSession() || it.forbids(test.exercise) }
+                }.keys
+        return blocked + session.retestRepository.blockedTests(clock.today())
+    }
+
     suspend fun load(
         date: LocalDate,
         review: Boolean = false,
@@ -73,17 +102,20 @@ internal class TestDayRepository(
         val battery = observations.batteryOn(date) ?: return TestDayLoad.NoBattery
         val cycle = session.cycleDao.cycle(battery.cycleId) ?: return TestDayLoad.NoBattery
         val profile = session.profileDao.trainingProfile()
-        if (profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED) {
+        if (!battery.kind.isRetest &&
+            (profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED)
+        ) {
             return TestDayLoad.Problem
         }
+        val zone = clock.zone()
+        val today = clock.today()
+        val evaluatedOn = battery.lockedAt?.atZone(zone)?.toLocalDate() ?: today
         val safety =
-            SafetyConstraints(restrictions = session.profileDao.activeUserRestrictions(date).map { it.toRestriction() })
-        val storedCodes = parseRequiredCodes(battery.requiredCodesJson) ?: TEST_DEFS.keys
-        val allowed =
-            storedCodes.filterTo(mutableSetOf()) { code ->
-                TEST_DEFS[code]?.let { !safety.forbids(it.exercise) } ==
-                    true
-            }
+            SafetyConstraints(
+                restrictions = session.profileDao.activeUserRestrictions(evaluatedOn).map { it.toRestriction() },
+            )
+        val forbidden = safety.forbiddenTestCodes()
+        val storedCodes = battery.requiredTestCodes() ?: TEST_DEFS.keys
         val config: RuleConfig =
             runCatching { profile?.toProfile()?.ruleOverrides?.applyTo(RuleConfigs.current) }.getOrNull()
                 ?: RuleConfigs.current
@@ -92,21 +124,36 @@ internal class TestDayRepository(
                 runCatching { ScheduleJson.decode(it) }.getOrNull()
             }
         val injury = session.injuryDao.activeInjury(BodyRegion.ELBOW)
-        val zone = clock.zone()
+        val retest = battery.kind.isRetest
+        val previousCycle = cycle.previousCycleId?.let { session.cycleDao.cycle(it) }
         val previous: List<TestRecord> =
-            observations
-                .previousLocked(battery.id)
-                ?.let { (locked, rows) ->
-                    val day = locked.lockedAt?.atZone(zone)?.toLocalDate() ?: locked.endDate
-                    rows.map { it.toTestRecord(it.observedAt?.atZone(zone)?.toLocalDate() ?: day) }
-                }.orEmpty()
+            if (retest || previousCycle?.status == CycleStatus.ABORTED) {
+                emptyList()
+            } else {
+                observations
+                    .previousLocked(battery.id)
+                    ?.let { (locked, rows) ->
+                        val day = locked.lockedAt?.atZone(zone)?.toLocalDate() ?: locked.endDate
+                        rows.map { it.toTestRecord(it.observedAt?.atZone(zone)?.toLocalDate() ?: day) }
+                    }.orEmpty()
+            }
+        val nextGoal =
+            if (retest) {
+                session.cycleDao
+                    .nextPlannedCycle(
+                        cycle.macrocycleId,
+                        cycle.sequenceNo,
+                    )?.goal
+            } else {
+                null
+            }
         val input =
             TestDayInput(
                 date = date,
                 battery = battery,
-                requiredCodes = allowed,
+                requiredCodes = storedCodes - forbidden.toSet(),
                 goal = cycle.goal,
-                nextGoal = null,
+                nextGoal = nextGoal,
                 elbowMode = injury != null,
                 elbowPhase = injury?.currentLPhase,
                 dipsPhase = injury?.currentPPhase,
@@ -117,6 +164,8 @@ internal class TestDayRepository(
                 config = config,
                 zone = zone,
                 review = review,
+                forbiddenTests = forbidden,
+                evaluatedOn = today,
             )
         return try {
             TestDayLoad.Ready(buildTestDay(input))
@@ -135,6 +184,12 @@ internal class TestDayRepository(
             generate = generator::invoke,
         )
     }
+
+    suspend fun lockRetestResults(
+        model: TestDayModel,
+        deferRemaining: Boolean,
+    ): Boolean =
+        session.retestRepository.lock(model.batteryId, model.batteryVersion, clock.today(), clock.now(), deferRemaining)
 
     /** Upisuje rezultat kartice; unos mora odgovarati protokolu (beep nivo, ostalo ponavljanja i RIR). */
     suspend fun save(
@@ -179,9 +234,12 @@ internal class TestDayRepository(
         entry: ResultEntry,
     ): SaveOutcome {
         val battery = observations.batteryOn(date) ?: return SaveOutcome.NO_BATTERY
+        if (battery.kind.isRetest && (clock.today() != date || !canEditRetest(date, code))) return SaveOutcome.INVALID
         val profile = session.profileDao.trainingProfile()
         val safety =
-            SafetyConstraints(restrictions = session.profileDao.activeUserRestrictions(date).map { it.toRestriction() })
+            SafetyConstraints(
+                restrictions = session.profileDao.activeUserRestrictions(clock.today()).map { it.toRestriction() },
+            )
         if (profile?.medicalTrainingRestriction == true || profile?.thyroidStatus == ThyroidStatus.UNREGULATED ||
             safety.forbids(exercise)
         ) {
@@ -203,30 +261,19 @@ internal class TestDayRepository(
             } catch (invalid: IllegalArgumentException) {
                 return SaveOutcome.INVALID
             }
-        return when (observations.save(battery.id, date, draft, clock.now())) {
+        return when (observations.save(battery.id, date, draft, clock.now(), clock.zone())) {
             is TestResultOutcome.Saved -> SaveOutcome.SAVED
             TestResultOutcome.BatteryClosed -> SaveOutcome.LOCKED
             TestResultOutcome.NoBattery -> SaveOutcome.NO_BATTERY
+            TestResultOutcome.NotAllowed -> SaveOutcome.INVALID
         }
     }
-}
 
-/**
- * `required_codes_json` (DB 3.4) je JSON niz kodova testova; nepoznat oblik ili prazan niz znaci "nepoznato"
- * i ne sakriva nijedan test.
- */
-internal fun parseRequiredCodes(json: String): Set<TestCode>? {
-    val element = runCatching { Json.parseToJsonElement(json) }.getOrNull()
-    val array = element as? JsonArray ?: return null
-    val codes =
-        array.mapNotNull { item ->
-            val raw =
-                when (item) {
-                    is JsonPrimitive -> item.contentOrNull
-                    is JsonObject -> ((item["testCode"] ?: item["code"]) as? JsonPrimitive)?.contentOrNull
-                    else -> null
-                }
-            TestCode.entries.firstOrNull { it.code == raw }
-        }
-    return codes.toSet().takeIf { it.isNotEmpty() }
+    private suspend fun canEditRetest(
+        date: LocalDate,
+        code: TestCode,
+    ): Boolean {
+        val model = (load(date, review = false) as? TestDayLoad.Ready)?.model ?: return false
+        return !model.entriesClosed && model.cards.any { it.code == code } && code !in blockedTests()
+    }
 }

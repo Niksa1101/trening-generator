@@ -1,6 +1,6 @@
 # Phases
 
-**12 phases, 95 tickets** (91 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
+**12 phases, 96 tickets** (92 for agents, 4 manual checks on the phone for the user). Protocol for agents: [README.md](README.md). Live status: `bash Tickets/status.sh`.
 
 ## How the order works
 
@@ -25,8 +25,8 @@
 | 9 | Week builder & onboarding | 6 | T073–T077, T095 | A1, S0, S1, S2 |
 | 10 | Plan generation & injury flows | 4 | T078–T081 | A2, S0, S1 |
 | 11 | Test week, training max, reminders, accessories | 4 | T082–T085 | A2, S2, S3 |
-| 12 | Cycle closure & release | 5 | T086–T089, T093 | S1, S2, release |
-| | **Total** | **95** | | |
+| 12 | Cycle closure & release | 6 | T086–T089, T093, T096 | S1, S2, release |
+| | **Total** | **96** | | |
 
 ## Phase by phase
 
@@ -64,8 +64,10 @@ T078 Cycle plan generation · T079 Report problem & hard stop flow · T080 Pain 
 ### Phase 11: Test week, training max, reminders, accessories (4)
 T082 Test week flow: lock results → plan · T083 Training max revisions · T084 Reminders · T085 Accessories & specialization in the app.
 
-### Phase 12: Cycle closure & release (5, one after another)
+### Phase 12: Cycle closure & release (5 in sequence, 1 follow-up)
 T086 Retest & continuation → T087 Cycle evaluation & next-cycle recommendation → T093 Next cycle after abort → T088 ⛔ Release hardening & full E2E (**ALONE**) → 👤 T089 Phone: full cycle walkthrough.
+
+T096 follows T088 and tracks safety plan recompute performance on the emulator.
 
 ## Critical path
 

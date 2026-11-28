@@ -93,7 +93,7 @@ class StateReconcilerTest {
     }
 
     @Test
-    fun `retest nedelja prebacuje deload i taper u retesting`() {
+    fun `datum retesta sam ne menja stanje bez potvrđene spremnosti`() {
         listOf(CycleStatus.DELOAD, CycleStatus.TAPER).forEach { status ->
             val local = TestDatabases.inMemory()
             try {
@@ -104,8 +104,8 @@ class StateReconcilerTest {
                         weekKind = WeekKind.RETEST,
                         dayType = DayType.TEST,
                     )
-                assertEquals(1, runBlocking { StateReconciler(local).reconcile(TODAY, now) })
-                assertEquals(CycleStatus.RETESTING, runBlocking { local.cycleDao().cycle(world.base.cycle) }?.status)
+                assertEquals(0, runBlocking { StateReconciler(local).reconcile(TODAY, now) })
+                assertEquals(status, runBlocking { local.cycleDao().cycle(world.base.cycle) }?.status)
             } finally {
                 local.close()
             }

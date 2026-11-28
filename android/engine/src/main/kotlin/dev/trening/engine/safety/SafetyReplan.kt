@@ -3,9 +3,16 @@
 package dev.trening.engine.safety
 
 import dev.trening.engine.ENGINE_VERSION
+import dev.trening.engine.elbow.dipsParams
+import dev.trening.engine.elbow.elbowParams
+import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.injuryConstraints
+import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.DraftDay
+import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.EngineException
 import dev.trening.engine.model.EngineStamp
 import dev.trening.engine.model.GeneratedDay
@@ -13,6 +20,7 @@ import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.GeneratedWeek
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
+import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.ReasonCode
@@ -22,6 +30,7 @@ import dev.trening.engine.provenance.EngineStamps
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.validation.validatePlan
 import dev.trening.engine.week.CyclePlanInput
+import dev.trening.engine.week.combinedSafety
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
@@ -45,6 +54,7 @@ data class SafetyReplanInput(
     val trainingWeeks: Int,
     /** Ulazi početnog plana za ponovni prolaz kroz buildWeek, ako postoje u sačuvanom ciklusu. */
     val source: CyclePlanInput? = null,
+    val phaseHistory: List<PhaseHistoryEntry> = emptyList(),
 )
 
 /** Revidiran plan od [SafetyReplanInput.from] i izmene validatora (za `plan_adjustment` i provenance). */
@@ -58,7 +68,7 @@ data class SafetyReplan(
 )
 
 /**
- * Primeni [SafetyReplanInput.constraints] na dane od `from`: faza lakta dana postaje nova faza, a validator
+ * Primeni [SafetyReplanInput.constraints] na dane od `from`: stroža L i P faza važe nezavisno, a validator
  * izbacuje zabranjene vezbe i blokove i spusta plafone (procenat, serije, pauza). Dan bez blokova postaje odmor.
  */
 fun replanForSafety(
@@ -72,16 +82,25 @@ fun replanForSafety(
         input.days
             .filter { LocalDate.parse(it.date) >= input.from }
             .sortedBy { it.date }
+    val daily =
+        future.associate { day ->
+            LocalDate.parse(day.date) to
+                input.constraints.forStoredPhases(day.elbowPhase, day.dipsPhase, input.phaseHistory, on)
+        }
     val rebuilt =
         input.source?.let {
-            try {
-                rebuildSafetyDays(future, it, input.constraints, config, on)
-            } catch (_: EngineException) {
-                null
-            }
+            rebuildSafetyDays(future, it, config, on) { daily.getValue(LocalDate.parse(it.date)) }
         }
-    val phased = (rebuilt?.days ?: future).map { it.withPhases(input.constraints) }
-    val validated = validatePlan(PlanDraft(phased.map { it.toDraft() }), input.constraints, config)
+    val phased = (rebuilt?.days ?: future).map { it.withPhases(daily.getValue(LocalDate.parse(it.date))) }
+    val validationLimits =
+        future.associate { day ->
+            val date = LocalDate.parse(day.date)
+            date to daily.getValue(date).relativeToStoredPhases(day.elbowPhase, day.dipsPhase)
+        }
+    val validated =
+        validatePlan(PlanDraft(phased.map { it.toDraft() }), config, PlanDraft(future.map { it.toDraft() })) {
+            validationLimits.getValue(it.date)
+        }
     val roles = input.roles.toMutableMap()
     val days =
         validated.draft.days.map { day ->
@@ -121,6 +140,49 @@ fun replanForSafety(
         modifications = modifications,
         changed = days != future,
         stamp = stamp,
+    )
+}
+
+/** Faza dana je gornja granica i kada nova odluka važi za ceo ciklus. */
+fun SafetyConstraints.forStoredPhases(
+    elbow: ElbowPhase?,
+    dips: DipsPhase?,
+    history: List<PhaseHistoryEntry>,
+    on: LocalDate,
+): SafetyConstraints {
+    val l = listOfNotNull(elbowPhase, elbow).minOrNull()
+    val p = listOfNotNull(dipsPhase, dips).minOrNull()
+    if (l == null && p == null) return this
+    val daily = injuryConstraints(InjuryInput(BodyRegion.ELBOW, phaseHistory = history), l, p, emptyList(), on)
+    return combinedSafety(this, daily)
+}
+
+/** Sačuvana doza već sadrži faktore svoje faze. Preračun se primenjuje samo na razliku. */
+fun SafetyConstraints.relativeToStoredPhases(
+    elbow: ElbowPhase?,
+    dips: DipsPhase?,
+): SafetyConstraints {
+    val previousL = elbow?.let(::elbowParams)
+    val previousRest = listOfNotNull(previousL?.restFactor, dips?.let { dipsParams(it).restFactor }).maxOrNull() ?: 1.0
+    return copy(
+        phaseCaps =
+            phaseCaps.copy(
+                pullVolumeFactor =
+                    phaseCaps.pullVolumeFactor?.let {
+                        (it / (previousL?.volume?.vuca ?: 1.0)).takeIf { ratio ->
+                            ratio <
+                                1.0
+                        }
+                    },
+                pushVolumeFactor =
+                    phaseCaps.pushVolumeFactor?.let {
+                        (it / (previousL?.volume?.potisak ?: 1.0)).takeIf { ratio ->
+                            ratio <
+                                1.0
+                        }
+                    },
+                restFactor = phaseCaps.restFactor?.div(previousRest)?.takeIf { it > 1.0 },
+            ),
     )
 }
 

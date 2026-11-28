@@ -52,6 +52,19 @@ data class TestResolutionInput(
     val forbiddenTests: List<TestCode> = emptyList(),
     /** Uslovi novog testa po kodu (kljuc uporedivosti); prethodni rezultat sa drugim kljucem se ne koristi ponovo. */
     val intendedConditions: Map<TestCode, String> = emptyMap(),
+    /** Zaključana baterija prethodnog ciklusa. Prenose se samo prethodno potvrđene baze. */
+    val retestContinuation: RetestContinuation? = null,
+)
+
+@Serializable
+data class RetestContinuation(
+    val previousMaxes: Map<TestCode, ConfirmedTrainingMax>,
+)
+
+@Serializable
+data class ConfirmedTrainingMax(
+    val value: Int,
+    val bandLabel: String? = null,
 )
 
 /**

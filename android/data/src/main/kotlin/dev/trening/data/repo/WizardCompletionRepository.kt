@@ -14,10 +14,13 @@ import dev.trening.data.db.entity.UserRestrictionEntity
 import dev.trening.data.db.mapper.ruleConfigEntity
 import dev.trening.data.db.mapper.toCycleEntity
 import dev.trening.data.db.mapper.toEntity
+import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.db.mapper.toRevisionEntity
 import dev.trening.data.tx.TransitionCommand
 import dev.trening.data.tx.TransitionRunner
 import dev.trening.data.tx.VersionedState
+import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CommandStatus
 import dev.trening.engine.model.CycleStatus
@@ -33,19 +36,25 @@ import dev.trening.engine.model.PhaseTrigger
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.TestBatteryKind
 import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.ToleratedSource
 import dev.trening.engine.model.ToleratedVolume
 import dev.trening.engine.model.WizardStep
 import dev.trening.engine.periodization.MacrocycleInput
 import dev.trening.engine.periodization.MacrocyclePlan
+import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrides
 import dev.trening.engine.state.Events
 import dev.trening.engine.state.GuardContext
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import dev.trening.engine.trainingmax.TestResolutionInput
+import dev.trening.engine.trainingmax.forbiddenTestCodes
+import dev.trening.engine.trainingmax.resolveTests
 import kotlinx.serialization.builtins.ListSerializer
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 data class WizardConfirmation(
     val completionKey: String,
@@ -88,8 +97,10 @@ class WizardCompletionRepository(
             check(macrocycles.activeMacrocycle() == null)
             val configId = profile.ensureRuleConfig(ruleConfigEntity(RuleOverrides.NONE, request.now))
             writeProfile(request)
+            if (request.input.elbowMode && db.injuryDao().activeInjury(BodyRegion.ELBOW) == null) {
+                writeInjury(request, configId)
+            }
             val macrocycleId = createPlan(request, configId)
-            if (request.input.elbowMode) writeInjury(request, configId)
             val updated =
                 draft.copy(
                     step = WizardStep.BACKUP,
@@ -195,10 +206,11 @@ class WizardCompletionRepository(
         val revisionId = macrocycles.insertMacrocycleRevision(revision)
         check(macrocycles.decideRevision(revisionId, 1, DecisionStatus.CONFIRMED, null, request.now) == 1)
         var previousId: Long? = null
+        var firstId: Long? = null
         for (planned in request.plan.cycles) {
             val cycle = planned.toCycleEntity(macrocycleId, revisionId, request.now, previousId)
             val cycleId = cycles.insertCycle(cycle)
-            if (planned.ordinal == 1) startCycle(request, cycleId)
+            if (firstId == null) firstId = cycleId
             previousId = cycleId
         }
         check(macrocycles.setCurrentRevision(macrocycleId, 1, revisionId, last.endDate) == 1)
@@ -235,7 +247,66 @@ class WizardCompletionRepository(
                 guards = { GuardContext(macrocycleRevisionConfirmed = true, firstCycleExists = true) },
             )
         check(activated.status == CommandStatus.APPLIED)
+        val first = checkNotNull(firstId)
+        if (!startWithPreviousRetest(request, first)) startCycle(request, first)
         return macrocycleId
+    }
+
+    private suspend fun startWithPreviousRetest(
+        request: WizardConfirmation,
+        firstId: Long,
+    ): Boolean {
+        if (request.profile.medicalTrainingRestriction || request.profile.thyroidStatus == ThyroidStatus.UNREGULATED ||
+            db.injuryDao().unresolvedSafetyEventCount() > 0
+        ) {
+            return false
+        }
+        val previous = cycles.closedCycles().firstOrNull() ?: return false
+        if (previous.status != CycleStatus.COMPLETED ||
+            macrocycles.macrocycle(previous.macrocycleId)?.status != MacrocycleStatus.COMPLETED
+        ) {
+            return false
+        }
+        val start = request.input.startDate
+        val zone = ZoneId.of(request.profile.timezone)
+        val elbow = db.injuryDao().activeInjury(BodyRegion.ELBOW)
+        val restrictions = profile.activeUserRestrictions(start).map { it.toRestriction() }
+        val tests =
+            resolveTests(
+                TestResolutionInput(
+                    goal =
+                        request.plan.cycles
+                            .first()
+                            .goal,
+                    nextGoal =
+                        request.plan.cycles
+                            .getOrNull(1)
+                            ?.goal,
+                    elbowMode = elbow != null,
+                    elbowPhase = elbow?.currentLPhase,
+                    dipsPhase = elbow?.currentPPhase,
+                    forbiddenTests = SafetyConstraints(restrictions = restrictions).forbiddenTestCodes(),
+                ),
+                RuleConfigs.current,
+                start,
+            ).tests
+        val battery = reusableBattery(db, previous, tests, start, zone) ?: return false
+        val first = checkNotNull(cycles.cycle(firstId))
+        val plans = CyclePlanRepository(db)
+        CycleContinuationRepository(
+            db,
+        ).activateWithLockedBattery(first, battery, start, request.now, request.today) { id ->
+            val source = checkNotNull(plans.load(id, zone, request.today))
+            when (val prepared = prepareBaseline(source)) {
+                is BaselinePreparation.Ready -> plans.write(prepared.draft, request.now, request.today)
+                is BaselinePreparation.MissingTests ->
+                    BaselineResult.NotReady(
+                        ReasonCode.GUARD_BASELINE_MISSING,
+                        prepared.codes,
+                    )
+            }
+        }
+        return true
     }
 
     private suspend fun startCycle(

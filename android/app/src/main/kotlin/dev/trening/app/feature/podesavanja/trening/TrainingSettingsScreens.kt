@@ -397,8 +397,6 @@ private fun OutcomeContent(
                     title = stringResource(R.string.trening_settings_done_revised, DateFormat.format(outcome.from)),
                     modifier = modifier,
                 )
-            SettingsOutcome.AwaitingConfirmation ->
-                TgAlert(title = stringResource(R.string.trening_settings_done_awaiting), modifier = modifier)
             SettingsOutcome.Stale -> {
                 TgAlert(
                     title = stringResource(R.string.trening_settings_stale_title),

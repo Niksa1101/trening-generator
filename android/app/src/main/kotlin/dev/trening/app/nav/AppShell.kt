@@ -36,6 +36,7 @@ import dev.trening.app.feature.plan.Plan
 import dev.trening.app.feature.plan.planDestinations
 import dev.trening.app.feature.podesavanja.Podesavanja
 import dev.trening.app.feature.podesavanja.podesavanjaDestinations
+import dev.trening.app.feature.retest.retestDestinations
 import dev.trening.app.feature.test.testDestinations
 import dev.trening.app.feature.trening.treningDestinations
 import dev.trening.app.feature.wizard.Wizard
@@ -123,6 +124,7 @@ internal fun buildAppGraph(
         checkinDestinations(context)
         treningDestinations(context)
         testDestinations(context)
+        retestDestinations(context)
         lakatDestinations(context)
         evaluacijaDestinations(context)
         kljucDestinations(context)

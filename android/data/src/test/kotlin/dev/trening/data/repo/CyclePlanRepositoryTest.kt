@@ -4,25 +4,37 @@ import dev.trening.data.db.InjuryTestFixtures
 import dev.trening.data.db.MacrocycleFixtures
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.EntityMarkers
+import dev.trening.data.db.entity.EquipmentItemEntity
 import dev.trening.data.db.entity.TestObservationEntity
+import dev.trening.data.db.entity.TrainingProfileEntity
 import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.provenance
 import dev.trening.data.db.mapper.toGeneratedDay
 import dev.trening.data.db.mapper.toGeneratedWeek
 import dev.trening.engine.canonical.Canonical
+import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.Goal
 import dev.trening.engine.model.MacrocycleStatus
+import dev.trening.engine.model.MetaKeys
 import dev.trening.engine.model.PlanVersionKind
+import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryPhaseType
 import dev.trening.engine.model.RecoveryStatus
 import dev.trening.engine.model.TemplateId
+import dev.trening.engine.model.TestBatteryKind
 import dev.trening.engine.model.TestBatteryStatus
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestProtocol
 import dev.trening.engine.model.TestResultStatus
+import dev.trening.engine.model.TmReason
+import dev.trening.engine.model.fromCode
+import dev.trening.engine.model.stringOrNull
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.trainingmax.TestResolutionInput
 import dev.trening.engine.trainingmax.resolveTests
@@ -30,6 +42,7 @@ import dev.trening.engine.week.outputHash
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -61,6 +74,105 @@ class CyclePlanRepositoryTest {
 
     @After
     fun tearDown() = db.close()
+
+    @Test
+    fun `macrocycle review cannot complete with a proposed cycle remaining`() =
+        runBlocking {
+            world()
+            val macrocycles = db.macrocycleDao()
+            val draft = checkNotNull(macrocycles.macrocycle(macrocycle))
+            assertEquals(1, macrocycles.updateMacrocycleState(draft.id, draft.version, MacrocycleStatus.REVIEW, 1))
+            val closing = checkNotNull(db.cycleDao().cycle(cycle))
+            assertEquals(
+                1,
+                db.cycleDao().updateCycleState(closing.id, closing.version, CycleStatus.COMPLETED, null, 1),
+            )
+            val review = checkNotNull(macrocycles.macrocycle(macrocycle))
+            val continuation = CycleContinuationRepository(db)
+            assertFalse(continuation.completeMacrocycle(review.id, review.version, now, today))
+            val proposed = checkNotNull(db.cycleDao().cycle(nextCycle))
+            assertEquals(
+                1,
+                db.cycleDao().updateCycleState(proposed.id, proposed.version, CycleStatus.DISCARDED, null, null),
+            )
+            assertTrue(continuation.completeMacrocycle(review.id, review.version, now, today))
+            assertTrue(continuation.completeMacrocycle(review.id, review.version, now, today))
+            assertEquals(MacrocycleStatus.COMPLETED, macrocycles.macrocycle(macrocycle)?.status)
+        }
+
+    @Test
+    fun `AT14 - locked retest activates a new plan only once without a new test week`() =
+        runBlocking {
+            world()
+            db.profileDao().insertTrainingProfile(TrainingProfileEntity(createdAt = now, updatedAt = now))
+            val original = repo.write(prepare(), now, today) as BaselineResult.Written
+            val current = checkNotNull(db.cycleDao().cycle(cycle))
+            val retestEnd = current.plannedEndDate
+            val assessmentDate = retestEnd.plusDays(2)
+            val completedAt = assessmentDate.atStartOfDay(zone).toInstant()
+            val retest =
+                db.testDao().insertTestBattery(
+                    MacrocycleFixtures.battery(cycle, TestBatteryKind.PARTIAL_RETEST).copy(
+                        startDate = retestEnd.minusDays(6),
+                        endDate = retestEnd,
+                    ),
+                )
+            for ((code, value) in GOLDEN) {
+                val old = checkNotNull(db.testDao().observation(checkNotNull(current.initialBatteryId), code))
+                val result = observation(retest, code, old.method, value, null)
+                db.testDao().insertTestObservation(
+                    if (code == TestCode.P) {
+                        result.copy(
+                            resultStatus = TestResultStatus.DEFERRED,
+                            observedReps = null,
+                            observedAt = null,
+                            deferredReasonCode = ReasonCode.RETEST_DEFERRED,
+                        )
+                    } else {
+                        result.copy(referenceObservationId = old.id, observedAt = completedAt)
+                    },
+                )
+            }
+            check(db.testDao().updateBatteryState(retest, 1, TestBatteryStatus.LOCKED, completedAt) == 1)
+            check(db.cycleDao().setRetestBattery(cycle, current.version, retest) == 1)
+            check(
+                db.cycleDao().updateCycleState(
+                    cycle,
+                    current.version + 1,
+                    CycleStatus.RETESTING,
+                    EntityMarkers.ONE,
+                    EntityMarkers.ONE,
+                ) == 1,
+            )
+            val evaluation = checkNotNull(CycleEvaluationReader(db).read(cycle, assessmentDate))
+            val continuation = CycleContinuationRepository(db)
+
+            suspend fun apply() =
+                continuation.continueAfterRetest(evaluation, Goal.IZDRZLJIVOST, completedAt, assessmentDate) { id ->
+                    val source = checkNotNull(repo.load(id, zone, assessmentDate))
+                    val prepared = prepareBaseline(source) as BaselinePreparation.Ready
+                    repo.write(prepared.draft, completedAt, assessmentDate)
+                }
+
+            assertTrue(apply())
+            assertTrue(apply())
+            val next = checkNotNull(db.cycleDao().cycle(nextCycle))
+            assertEquals(CycleStatus.COMPLETED, db.cycleDao().cycle(cycle)?.status)
+            assertEquals(CycleStatus.TRAINING, next.status)
+            assertEquals(retest, next.initialBatteryId)
+            assertTrue(db.testDao().batteriesOfCycle(nextCycle).isEmpty())
+            val nextPlan = checkNotNull(next.currentPlanVersionId)
+            val nextDates = db.planDao().dayTreesOfVersion(nextPlan).map { it.day.date }
+            val priorDates = db.planDao().dayTreesOfVersion(original.planVersionId).map { it.day.date }
+            assertEquals(assessmentDate.plusDays(1), nextDates.minOrNull())
+            assertTrue(nextDates.intersect(priorDates.toSet()).isEmpty())
+            val bases = db.testDao().currentTrainingMaxes(nextDates.min()).associateBy { it.baseCode }
+            assertEquals(TmReason.RETEST, bases[TestCode.Z]?.reason)
+            assertEquals(db.testDao().observation(retest, TestCode.Z)?.id, bases[TestCode.Z]?.sourceObservationId)
+            assertEquals(TmReason.CARRIED_OVER, bases[TestCode.P]?.reason)
+            assertEquals(48, bases[TestCode.P]?.value)
+            assertNull(bases[TestCode.P]?.sourceObservationId)
+        }
 
     @Test
     fun `stored baseline equals the engine output for a full cycle`() =
@@ -156,6 +268,39 @@ class CyclePlanRepositoryTest {
         }
 
     @Test
+    fun `novi ciklus bez specijalizacije i sipke ne propisuje vezbe sa sipkom i ima stabilne heseve`() =
+        runBlocking {
+            world()
+            db.profileDao().insertTrainingProfile(TrainingProfileEntity(createdAt = now, updatedAt = now))
+
+            fun exercises(draft: BaselineDraft) =
+                draft.plan.plan.days.flatMap { it.blocks }.flatMap { block ->
+                    val embedded = block.meta.stringOrNull(MetaKeys.EXERCISE_CODE)?.let { fromCode<ExerciseCode>(it) }
+                    block.items.map { it.exerciseCode } + listOfNotNull(embedded)
+                }
+            val withBar = prepare()
+            assertTrue(exercises(withBar).any { EquipmentKind.PULLUP_BAR in getExercise(it).equipment })
+            val settings = TrainingSettingsRepository(db)
+            val change =
+                SettingsChange.Oprema(
+                    db.profileDao().availableEquipment().filter { it.kind != EquipmentKind.PULLUP_BAR }.map {
+                        EquipmentSpec(it.kind, loadG = it.loadG)
+                    },
+                )
+            assertEquals(SettingsApplyResult.Saved, settings.apply(settings.preview(change, today), null, now, today))
+
+            val withoutBar = prepare()
+            assertNull(withoutBar.source.specialization)
+            assertTrue(exercises(withoutBar).isNotEmpty())
+            assertTrue(exercises(withoutBar).none { EquipmentKind.PULLUP_BAR in getExercise(it).equipment })
+            assertTrue(withBar.inputsHash != withoutBar.inputsHash)
+            val repeated = prepare()
+            assertEquals(withoutBar.inputsHash, repeated.inputsHash)
+            assertEquals(withoutBar.outputHash, repeated.outputHash)
+            assertTrue(repo.write(withoutBar, now, today) is BaselineResult.Written)
+        }
+
+    @Test
     fun `overlapping elbow checkpoint and final deload are stored merged`() =
         runBlocking {
             world(elbow = true)
@@ -232,6 +377,15 @@ class CyclePlanRepositoryTest {
         skip: Set<TestCode> = emptySet(),
     ) = runBlocking {
         val rule = db.profileDao().insertRuleConfig(MacrocycleFixtures.ruleConfig())
+        for (kind in EquipmentKind.entries) {
+            db.profileDao().insertEquipmentItem(
+                EquipmentItemEntity(
+                    kind = kind,
+                    loadG = 5_000.takeIf { kind == EquipmentKind.DUMBBELL },
+                    addedAt = now,
+                ),
+            )
+        }
         macrocycle =
             db.macrocycleDao().insertMacrocycle(
                 MacrocycleFixtures

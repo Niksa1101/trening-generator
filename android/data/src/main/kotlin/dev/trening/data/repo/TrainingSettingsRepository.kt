@@ -1,5 +1,6 @@
 package dev.trening.data.repo
 
+import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.CycleEntity
@@ -17,6 +18,7 @@ import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.db.mapper.toRuleOverrides
 import dev.trening.data.db.mapper.toToleratedVolume
 import dev.trening.data.revision.ProposeResult
+import dev.trening.data.revision.RevisionDecision
 import dev.trening.data.revision.RevisionDiffs
 import dev.trening.data.revision.RevisionDraft
 import dev.trening.data.revision.RevisionInputs
@@ -55,8 +57,8 @@ import java.time.LocalDate
  * Podešavanja treninga (T081, PRD F11, F13.3, F9, F7.4): čitanje, pregled posledica i upis.
  *
  * Posledice po plan računa `:engine` `settings/reviseForSettings` nad sačuvanim važećim danima od
- * `effective_from` (DB 5.4). Upis izmene i predlog revizije su jedna transakcija; potvrdu radi pozivalac kroz
- * generički tok revizije (T059), pa je za korisnika to jedan korak ("Potvrdi"). Raspored i prioriteti važe za
+ * `effective_from` (DB 5.4). Provera pregleda, upis izmene i potvrda revizije (T059) su jedna transakcija.
+ * Raspored i prioriteti važe za
  * sledeći ciklus, pragovi za sledeće procene: oni ne prave reviziju.
  */
 class TrainingSettingsRepository(
@@ -80,32 +82,43 @@ class TrainingSettingsRepository(
             )
         }
 
-    /**
-     * Pregled posledica izmene (samo čitanje). [basis] je raniji pregled iste izmene: posle "Stanje se promenilo"
-     * izmena je možda već sačuvana, pa razlika ostaje u odnosu na podešavanja koja je plan poštovao pre nje.
-     */
     suspend fun preview(
         change: SettingsChange,
         today: LocalDate,
-        basis: SettingsPreview? = null,
-    ): SettingsPreview =
-        db.withTransaction {
-            val before = basis?.before ?: currentRules(today)
-            val removed = basis?.removedEquipment ?: removedEquipment(change)
-            val consequence =
-                when (change) {
-                    is SettingsChange.Raspored, is SettingsChange.Prioriteti ->
-                        SettingsConsequence.NextCycle(db.cycleDao().activeCycle()?.plannedEndDate)
-                    is SettingsChange.Pragovi -> SettingsConsequence.FutureEvaluations
-                    else -> revisionOf(change, before, today, removed)?.toConsequence() ?: SettingsConsequence.NoPlan
-                }
-            SettingsPreview(change, before, consequence, removed)
-        }
+    ): SettingsPreview = db.withTransaction { prepare(change, today).first }
+
+    private suspend fun prepare(
+        change: SettingsChange,
+        today: LocalDate,
+    ): Pair<SettingsPreview, PendingRevision?> {
+        val before = currentRules(today)
+        val equipment = if (change is SettingsChange.Oprema) profiles.availableEquipment() else emptyList()
+        val removed = removedEquipment(change, equipment)
+        val cycle = db.cycleDao().activeCycle()
+        val pending = revisionOf(change, before, today, removed)
+        val consequence =
+            when (change) {
+                is SettingsChange.Raspored, is SettingsChange.Prioriteti ->
+                    SettingsConsequence.NextCycle(
+                        cycle?.plannedEndDate,
+                    )
+                is SettingsChange.Pragovi -> SettingsConsequence.FutureEvaluations
+                else -> pending?.toConsequence() ?: SettingsConsequence.NoPlan
+            }
+        return SettingsPreview(
+            change,
+            before,
+            consequence,
+            removed,
+            profiles.trainingProfile()?.version,
+            equipment,
+            cycle?.version,
+            pending?.revision?.stamp?.inputsHash,
+        ) to pending
+    }
 
     /**
-     * Upis izmene iz [preview] i, kad menja buduće dane, predlog revizije (`source = user`) u istoj transakciji.
-     * Plan se računa ponovo pre upisa. Ako se prikazane posledice razlikuju, potreban je novi pregled.
-     * [SettingsPreview.before] ostaje osnova razlike i pri ponovnom računanju.
+     * Ponovo računa posledice iz [preview], čuva izmenu i potvrđuje reviziju (`source = user`) u istoj transakciji.
      */
     suspend fun apply(
         preview: SettingsPreview,
@@ -117,6 +130,8 @@ class TrainingSettingsRepository(
             db.withTransaction { applyInTransaction(preview, explanation, now, today) }
         } catch (rollback: Rollback) {
             rollback.result
+        } catch (_: SQLiteException) {
+            SettingsApplyResult.Stale
         }
 
     private suspend fun applyInTransaction(
@@ -127,25 +142,24 @@ class TrainingSettingsRepository(
     ): SettingsApplyResult {
         val change = preview.change
         val profile = profiles.trainingProfile() ?: return SettingsApplyResult.Invalid("no_profile")
-        if (change is SettingsChange.Raspored || change is SettingsChange.Prioriteti ||
-            change is SettingsChange.Pragovi
-        ) {
-            save(change, profile, now, today)
-            return SettingsApplyResult.Saved
-        }
-        val pending = revisionOf(change, preview.before, today, preview.removedEquipment)
-        val consequence = pending?.toConsequence() ?: SettingsConsequence.NoPlan
-        if (consequence != preview.consequence) return SettingsApplyResult.Stale
+        val (current, pending) = prepare(change, today)
+        if (current != preview) return SettingsApplyResult.Stale
         save(change, profile, now, today)
         if (pending == null || !pending.revision.changed) return SettingsApplyResult.Saved
         val draft = pending.draft(reasonOf(change), explanation)
         return when (val result = revisions.propose(draft, now, today)) {
             is ProposeResult.Proposed -> {
-                val version = checkNotNull(plans.planVersion(result.planVersionId)).version
-                SettingsApplyResult.Proposed(result.planVersionId, version)
+                val version = plans.planVersion(result.planVersionId) ?: throw Rollback(SettingsApplyResult.Stale)
+                val confirmed =
+                    try {
+                        revisions.confirm(version.id, version.version, now, today)
+                    } catch (_: IllegalStateException) {
+                        throw Rollback(SettingsApplyResult.Stale)
+                    }
+                if (confirmed !is RevisionDecision.Applied) throw Rollback(SettingsApplyResult.Stale)
+                SettingsApplyResult.Revised(version.id, result.effectiveFrom)
             }
-            ProposeResult.Stale -> throw Rollback(SettingsApplyResult.Stale)
-            ProposeResult.NothingToRevise, is ProposeResult.NotRevisable -> SettingsApplyResult.Saved
+            else -> throw Rollback(SettingsApplyResult.Stale)
         }
     }
 
@@ -343,9 +357,12 @@ class TrainingSettingsRepository(
         }
 
     /** Vrste opreme koje posle izmene više nema (ni jedan dostupan komad). */
-    private suspend fun removedEquipment(change: SettingsChange): List<EquipmentKind> {
+    private fun removedEquipment(
+        change: SettingsChange,
+        equipment: List<EquipmentItemEntity>,
+    ): List<EquipmentKind> {
         if (change !is SettingsChange.Oprema) return emptyList()
-        val before = profiles.availableEquipment().map { it.kind }.toSet()
+        val before = equipment.map { it.kind }.toSet()
         val after = change.items.map { it.kind }.toSet()
         return (before - after).sortedBy { it.ordinal }
     }
@@ -418,8 +435,13 @@ class TrainingSettingsRepository(
         change: SettingsChange,
         before: SettingsRules,
         today: LocalDate,
-        removed: List<EquipmentKind>? = null,
+        removed: List<EquipmentKind>,
     ): PendingRevision? {
+        if (change is SettingsChange.Raspored || change is SettingsChange.Prioriteti ||
+            change is SettingsChange.Pragovi
+        ) {
+            return null
+        }
         val cycle = db.cycleDao().activeCycle() ?: return null
         if (cycle.status !in REVISABLE) return null
         val current = cycle.currentPlanVersionId?.let { plans.planVersion(it) } ?: return null
@@ -434,7 +456,7 @@ class TrainingSettingsRepository(
                 .activeUserRestrictions(today)
                 .filter { it.injuryStateId != null }
                 .mapNotNull { runCatching { it.toRestriction() }.getOrNull() }
-        val after = before.with(change, removed ?: removedEquipment(change), injuryRestrictions)
+        val after = before.with(change, removed, injuryRestrictions)
         val input = SettingsRevisionInput(from, days, elbowMode(), before, after)
         val trainingMaxes =
             trees

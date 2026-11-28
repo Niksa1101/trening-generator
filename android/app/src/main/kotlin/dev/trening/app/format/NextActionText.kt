@@ -119,18 +119,25 @@ object NextActionText {
     fun banners(action: NextAction): List<BannerText> = action.banners.map(::banner)
 
     private fun retestOrEvaluation(mode: String?): ActionText =
-        if (mode == NextActionArgs.MODE_RETEST) {
-            ActionText(
-                title = "Vreme je za retest",
-                detail = "Ciklus je gotov: proveri da li si napredovao.",
-                cta = "Počni retest",
-            )
-        } else {
-            ActionText(
-                title = "Kraj ciklusa: pregled",
-                detail = "Pogledaj rezultate i izaberi sledeći korak.",
-                cta = "Pogledaj rezultate",
-            )
+        when (mode) {
+            NextActionArgs.MODE_BRIDGE ->
+                ActionText(
+                    title = "Prelazna faza je za proveru",
+                    detail = "Proveri spremnost i bazu za početak treninga.",
+                    cta = "Ponovo proceni",
+                )
+            NextActionArgs.MODE_RETEST ->
+                ActionText(
+                    title = "Vreme je za retest",
+                    detail = "Ciklus je gotov: proveri da li si napredovao.",
+                    cta = "Počni retest",
+                )
+            else ->
+                ActionText(
+                    title = "Kraj ciklusa: pregled",
+                    detail = "Pogledaj rezultate i izaberi sledeći korak.",
+                    cta = "Pogledaj rezultate",
+                )
         }
 
     private fun trainingSuffix(dayType: DayType?): String =

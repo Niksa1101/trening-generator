@@ -8,6 +8,7 @@ import dev.trening.engine.bases.ELBOW_NOT_TESTED
 import dev.trening.engine.bases.MINIMUMS
 import dev.trening.engine.bases.RIR_CODES
 import dev.trening.engine.formula.ceilSafe
+import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.Dose
@@ -26,6 +27,7 @@ import dev.trening.engine.model.TestResultStatus
 import dev.trening.engine.model.TmReason
 import dev.trening.engine.provenance.EngineStamps
 import dev.trening.engine.rules.RuleConfig
+import dev.trening.engine.templates.TEST_DEFS
 import java.time.LocalDate
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -39,6 +41,7 @@ private const val MAX_REPS = 500
 private const val MAX_LEVEL = 100
 private const val MAX_RIR = 5
 private const val BP = 10_000
+private const val RETEST_CARRY_FACTOR = 0.8
 
 /** Redosled testova (Sistem 2.2): Ns se ne koristi (F2.5), beep i burpi se dodaju po cilju. */
 private val BASE_ORDER =
@@ -69,6 +72,9 @@ private val SIXTY_SECONDS = setOf(TestCode.B, TestCode.BUR)
 
 /** Lakat rezim: ako vuca ne moze da se testira, stari max x 0.8 (Sistem 13.3). */
 private val ELBOW_FALLBACK_CODES = listOf(TestCode.Z, TestCode.N, TestCode.A)
+
+fun SafetyConstraints.forbiddenTestCodes(): List<TestCode> =
+    TEST_DEFS.filterValues { forbids(it.exercise) }.keys.toList()
 
 fun resolveTests(
     input: TestResolutionInput,
@@ -133,7 +139,8 @@ fun resolveTests(
             continue
         }
         val previous = latestObserved(input.previous, code)
-        val reusable = previous?.takeIf { isReusable(it, code, protocol, input) }
+        val continuation = input.retestContinuation
+        val reusable = previous?.takeIf { continuation == null && isReusable(it, code, protocol, input) }
         val recordedDeferral =
             record?.takeIf {
                 it.status == TestResultStatus.DEFERRED ||
@@ -142,8 +149,11 @@ fun resolveTests(
         when {
             record?.status == TestResultStatus.OBSERVED ->
                 add(
-                    initialProposal(record, previous, TmReason.INITIAL_TEST, input, factor),
+                    initialProposal(record, previous, TmReason.INITIAL_TEST, input, factor).let {
+                        if (continuation == null) it else it.copy(reason = TmReason.RETEST)
+                    },
                 )
+            continuation != null -> carryTrainingMax(code, protocol, continuation)?.let(::add)
             reusable != null -> add(initialProposal(reusable, reusable, TmReason.CARRIED_OVER, input, factor))
             else -> elbowFallback(code, input, previous)?.let(::add)
         }
@@ -312,6 +322,27 @@ private fun latestObserved(
     records
         .filter { it.testCode == code && it.status == TestResultStatus.OBSERVED }
         .maxByOrNull { it.date }
+
+private fun carryTrainingMax(
+    code: TestCode,
+    protocol: TestProtocol,
+    continuation: RetestContinuation,
+): TrainingMaxProposal? {
+    val previous = continuation.previousMaxes[code] ?: return null
+    val value = floor(previous.value * RETEST_CARRY_FACTOR).toInt()
+    if (value <= 0) return null
+    return TrainingMaxProposal(
+        baseCode = code,
+        trainingMax = value,
+        reason = TmReason.CARRIED_OVER,
+        reasonCode = ReasonCode.TM_CONSERVATIVE_FACTOR,
+        comparability = TestComparability.UNKNOWN,
+        isLevel = protocol == TestProtocol.BEEP,
+        conservativeFactorBp = (RETEST_CARRY_FACTOR * BP).roundToInt(),
+        protocol = protocol,
+        bandLabel = previous.bandLabel,
+    )
+}
 
 /** Prethodni rezultat se ne ponavlja ako je isti protokol i uslovi i nije ispod minimuma bez gume (F19.1, F19.3 PK). */
 private fun isReusable(

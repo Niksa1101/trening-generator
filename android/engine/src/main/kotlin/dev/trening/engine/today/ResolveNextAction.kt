@@ -22,6 +22,7 @@ object NextActionArgs {
     const val MODE = "mode"
     const val NEXT_TRAINING = "nextTrainingDate"
 
+    const val MODE_BRIDGE = "bridge"
     const val MODE_RETEST = "retest"
     const val MODE_EVALUATION = "evaluation"
     const val MODE_TEST_REVIEW = "test_review"
@@ -101,6 +102,7 @@ private fun mainAction(
         trainingDay && sessionOpen -> act(NextActionKind.START_SESSION, NextActionArgs.DAY_TYPE to dayArg)
         // 10: zavrsen ili delimican trening bez unosa posle treninga
         s.todaySessionStatus in FINISHED && !s.postWorkoutDone -> act(NextActionKind.POST_WORKOUT)
+        s.bridgeReviewDue -> act(NextActionKind.RETEST_OR_EVALUATION, NextActionArgs.MODE to NextActionArgs.MODE_BRIDGE)
         // 11: kraj ciklusa
         s.retestReady -> act(NextActionKind.RETEST_OR_EVALUATION, NextActionArgs.MODE to NextActionArgs.MODE_RETEST)
         isCycleEnd(s) ->

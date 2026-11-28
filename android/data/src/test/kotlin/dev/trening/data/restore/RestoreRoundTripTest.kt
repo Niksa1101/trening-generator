@@ -1,6 +1,7 @@
 package dev.trening.data.restore
 
 import android.content.Context
+import android.database.SQLException
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
@@ -11,6 +12,7 @@ import dev.trening.data.backup.BackupRow
 import dev.trening.data.backup.BackupTableOrder
 import dev.trening.data.backup.FAST_KDF
 import dev.trening.data.backup.TEST_PASSWORD
+import dev.trening.data.db.MacrocycleFixtures
 import dev.trening.data.db.PlanFixtures
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
@@ -23,6 +25,8 @@ import dev.trening.data.security.DbOpenFailures
 import dev.trening.data.security.OpenResult
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.TestBatteryStatus
+import dev.trening.engine.model.TestCode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonNull
@@ -223,6 +227,29 @@ class RestoreRoundTripTest {
                 .getValue("schedule_json"),
             restored.getValue("training_profile").single().getValue("schedule_json"),
         )
+    }
+
+    @Test
+    fun `AT29 vraca zakljucane rezultate i ponovo stiti bateriju od novih unosa`() {
+        val battery =
+            runBlocking {
+                val tests = source.testDao()
+                val macrocycle = source.macrocycleDao().allMacrocycles().single()
+                val cycle = source.cycleDao().cyclesOf(macrocycle.id).single()
+                val id = tests.insertTestBattery(MacrocycleFixtures.battery(cycle.id))
+                tests.insertTestObservation(MacrocycleFixtures.observation(id))
+                check(tests.updateBatteryState(id, 1, TestBatteryStatus.LOCKED, PlanFixtures.NOW) == 1)
+                id
+            }
+        val payload = throughFile(exportPayload())
+        staging.stage(payload, dbKey, NOW.toEpochMilli())
+        assertEquals(payload.tables, restoredTables())
+        val restored = opened.single()
+        assertThrows(SQLException::class.java) {
+            runBlocking {
+                restored.testDao().insertTestObservation(MacrocycleFixtures.observation(battery, testCode = TestCode.S))
+            }
+        }
     }
 
     @Test

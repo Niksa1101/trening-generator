@@ -32,6 +32,7 @@ import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.Scope
 import dev.trening.engine.model.SpecPriority
+import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.WeekDraft
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.provenance.EngineStamps
@@ -56,6 +57,7 @@ internal class AccessoryPlanRevision(
     private val weeks: List<PlanWeekEntity>,
     private val trees: List<PlanDayWithBlocks>,
     val config: RuleConfig,
+    private val trainingMaxes: Map<TestCode, Long>,
 ) {
     val ruleConfigId: Long get() = current.ruleConfigId
 
@@ -328,13 +330,7 @@ internal class AccessoryPlanRevision(
                 ),
             dayRoles = trees.associate { it.day.date.toString() to it.day.dayRole },
             modifications = provenance,
-            trainingMaxes =
-                trees
-                    .flatMap { tree -> tree.blocks.flatMap { it.items } }
-                    .mapNotNull { item ->
-                        item.baseCode?.let { base -> item.trainingMaxRevisionId?.let { base to it } }
-                    }.distinctBy { it.first }
-                    .toMap(),
+            trainingMaxes = trainingMaxes,
             recoveryPhaseByWeek =
                 weeks
                     .mapNotNull { week ->

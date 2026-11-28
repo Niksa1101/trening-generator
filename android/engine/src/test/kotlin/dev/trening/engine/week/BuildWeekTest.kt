@@ -117,6 +117,34 @@ class BuildWeekTest {
         }
 
     @Test
+    fun appliesRestrictionToOneTrainingDayAndLeavesLaterDaysAvailable() {
+        val input = CyclePlanInput(cycle = letnji)
+        val original = buildCyclePlan(input, config, evaluation)
+        val exercise = ExerciseCode.SKLEK
+        val withExercise =
+            original.plan.days.filter { day ->
+                day.blocks.any { block ->
+                    block.items.any {
+                        it.exerciseCode ==
+                            exercise
+                    }
+                }
+            }
+        val date = LocalDate.parse(withExercise.first().date)
+        val restriction =
+            DatedRestriction(Restriction(RestrictionKind.FORBID_EXERCISE, exercise = exercise), date, date)
+        val restricted = buildCyclePlan(input.copy(datedRestrictions = listOf(restriction)), config, evaluation)
+        val exerciseDays =
+            restricted.plan.days.filter { day ->
+                day.blocks.any { block -> block.items.any { it.exerciseCode == exercise } }
+            }
+        val affected = restricted.plan.days.single { it.date == date.toString() }
+        assertTrue(affected.blocks.flatMap { it.items }.none { it.exerciseCode == exercise })
+        assertEquals(withExercise.drop(1).map { it.date }, exerciseDays.map { it.date })
+        assertTrue(withExercise.size > 1)
+    }
+
+    @Test
     fun `training max supplies the base and companion metadata`() {
         val input =
             WeekInput(

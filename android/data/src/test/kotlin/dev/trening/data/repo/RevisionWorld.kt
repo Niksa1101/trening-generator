@@ -5,6 +5,8 @@ import dev.trening.data.db.MacrocycleFixtures
 import dev.trening.data.db.ParityPlans
 import dev.trening.data.db.PlanFixtures
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.PlanBlockEntity
+import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.ReadinessLogEntity
 import dev.trening.data.db.entity.RuleConfigEntity
 import dev.trening.data.db.entity.SessionEntity
@@ -14,14 +16,17 @@ import dev.trening.data.db.mapper.toGeneratedDay
 import dev.trening.data.revision.RevisionCause
 import dev.trening.data.revision.RevisionDraft
 import dev.trening.data.revision.RevisionInputs
+import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DecisionStatus
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.model.PlanLayer
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.WeekKind
@@ -214,6 +219,48 @@ internal class RevisionWorld(
             val state = injury.insertInjuryState(InjuryTestFixtures.injuryState())
             injury.insertPhaseDecision(InjuryTestFixtures.phaseDecision(state, ruleConfig))
         }
+
+    /** Dodaje serije sklekova na 100% u tekući snapshot i čekira prvu. */
+    suspend fun pushupsAtFullDose(
+        session: Long,
+        baseValue: Int? = 20,
+    ): Long {
+        val snapshot = checkNotNull(sessions.snapshotOfSession(session))
+        val block =
+            plans.insertPlanBlock(
+                PlanBlockEntity(
+                    planDayId = snapshot.day.id,
+                    position = (snapshot.blocks.maxOfOrNull { it.block.position } ?: -1) + 1,
+                    kind = BlockKind.RAVNE,
+                    sets = 4,
+                    restKind = RestKind.FIKSNA,
+                    restSec = 90,
+                ),
+            )
+        val item =
+            plans.insertPlanItem(
+                PlanItemEntity(
+                    planBlockId = block,
+                    position = 0,
+                    exerciseCode = ExerciseCode.SKLEK.code,
+                    baseCode = TestCode.S,
+                    baseValue = baseValue,
+                    reps = 20,
+                    pctBp = 10_000,
+                ),
+            )
+        sessions.insertSetLog(
+            SetLogEntity(
+                planItemId = item,
+                sessionId = session,
+                setIndex = 0,
+                targetReps = 20,
+                loggedAt = now,
+                updatedAt = now,
+            ),
+        )
+        return item
+    }
 
     fun trainingMax(): Long =
         runBlocking { db.testDao().insertTrainingMaxRevision(MacrocycleFixtures.trainingMax(ruleConfig)) }

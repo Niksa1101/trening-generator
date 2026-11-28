@@ -31,7 +31,6 @@
 
     <string name="trening_settings_done_saved">Sačuvano.</string>
     <string name="trening_settings_done_revised">Sačuvano. Plan je promenjen od %1$s.</string>
-    <string name="trening_settings_done_awaiting">Sačuvano. Promena plana čeka potvrdu na ekranu Danas.</string>
     <string name="trening_settings_stale_title">Stanje se promenilo</string>
     <string name="trening_settings_stale_body">Plan se promenio dok se računalo. Izračunaj ponovo pre potvrde.</string>
     <string name="trening_settings_recompute">Izračunaj ponovo</string>

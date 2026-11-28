@@ -127,15 +127,9 @@ class TrainingMaxRevisionRepository(
         val weeks = plans.currentPlanWeeks(cycle.id)
         val firstWeek = weeks.firstOrNull { from in it.startDate..it.endDate } ?: return null
         val trees = plans.currentPlanDayTreesFrom(cycle.id, firstWeek.startDate)
-        val rows = plans.trainingMaxesOfVersion(version.id).associate { it.baseCode to it.trainingMaxRevisionId }
-        val itemRefs =
-            trees
-                .filter { it.day.date >= from }
-                .flatMap { it.blocks.flatMap { block -> block.items } }
-                .mapNotNull { item -> item.baseCode?.let { base -> item.trainingMaxRevisionId?.let { base to it } } }
-                .toMap()
         val trainingMaxes =
-            (itemRefs + rows)
+            plans
+                .trainingMaxRefs(version.id, trees, from)
                 .mapNotNull { (base, id) ->
                     tests.trainingMaxRevision(id)?.takeIf { it.status == DecisionStatus.CONFIRMED }?.let { base to it }
                 }.toMap()

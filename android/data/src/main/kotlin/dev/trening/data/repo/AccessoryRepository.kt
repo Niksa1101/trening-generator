@@ -3,6 +3,7 @@ package dev.trening.data.repo
 import androidx.room.withTransaction
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.AuditLogEntity
+import dev.trening.data.db.entity.CycleEntity
 import dev.trening.data.db.entity.EquipmentItemEntity
 import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.SetLogEntity
@@ -61,6 +62,20 @@ class AccessoryRepository(
     fun targets() = injury.observeActiveSpecializationTargets()
 
     suspend fun equipment(): AccessoryEquipment = profiles.availableEquipment().toAccessoryEquipment()
+
+    internal suspend fun lateralRaiseExposures(
+        previousCycle: CycleEntity,
+        on: LocalDate,
+    ): List<AccessoryExposure> =
+        readExposures(
+            previousCycle.id,
+            on,
+            requireNextDayPain = true,
+            from = previousCycle.startDate ?: previousCycle.plannedStartDate,
+        ).filterKeys { it.exercise == ExerciseCode.ODRUCENJE_BUCICAMA }
+            .values
+            .flatten()
+            .map { it.exposure }
 
     suspend fun setTarget(
         muscle: MuscleGroup,
@@ -251,7 +266,8 @@ class AccessoryRepository(
             profiles.ruleConfig(version.ruleConfigId)?.let { runCatching { it.toEffectiveConfig() }.getOrNull() }
                 ?: RuleConfigs.current
         if (trees.isEmpty()) return null
-        return AccessoryPlanRevision(cycle, version, from, today, weeks, trees, config)
+        val trainingMaxes = plans.trainingMaxRefs(version.id, trees, from)
+        return AccessoryPlanRevision(cycle, version, from, today, weeks, trees, config, trainingMaxes)
     }
 
     private suspend fun currentSafety(today: LocalDate): SafetyConstraints {
@@ -276,9 +292,10 @@ class AccessoryRepository(
         cycleId: Long,
         today: LocalDate,
         requireNextDayPain: Boolean,
+        from: LocalDate = today.minusDays(HISTORY_DAYS),
     ): Map<AccessoryKey, List<AccessorySample>> =
         sessions
-            .sessionsFrom(cycleId, today.minusDays(HISTORY_DAYS))
+            .sessionsFrom(cycleId, from)
             .filter {
                 it.localDate < today && it.status in listOf(SessionStatus.COMPLETED, SessionStatus.PARTIAL) &&
                     it.sessionRpe != null && it.endReason != SessionEndReason.SAFETY_STOP

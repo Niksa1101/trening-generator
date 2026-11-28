@@ -26,7 +26,6 @@ internal class ReminderCoordinator(
 ) {
     private val mutex = Mutex()
     private val mutableOpenRequested = MutableStateFlow(false)
-    private var scheduledPlan: ReminderPlan? = null
     val openRequested = mutableOpenRequested.asStateFlow()
 
     fun requestOpen() {
@@ -63,10 +62,7 @@ internal class ReminderCoordinator(
                 if (!saved.sameScheduleAs(next)) {
                     preferences.setReminderPlan(next)
                 }
-                if (scheduledPlan?.sameScheduleAs(next) != true) {
-                    alarms.schedule(next, now, zone)
-                    scheduledPlan = next
-                }
+                alarms.update(saved, next, now, zone)
                 next
             } catch (_: SQLiteException) {
                 Logx.w(TAG, "reminder_calendar_unavailable")
@@ -87,8 +83,7 @@ internal class ReminderCoordinator(
             val stored = preferences.reminderPlan.first()
             val retimed = retimeReminderPlan(stored, preferences.reminderSettings.first(), zone)
             if (retimed != stored) preferences.setReminderPlan(retimed)
-            alarms.schedule(retimed, clock.now(), zone)
-            scheduledPlan = retimed
+            alarms.update(stored, retimed, clock.now(), zone, rescheduleFuture = true)
         }
     }
 
@@ -113,7 +108,6 @@ internal class ReminderCoordinator(
         mutex.withLock {
             clearOpenRequest()
             alarms.cancelAll()
-            scheduledPlan = null
             preferences.setReminderPlan(ReminderPlan())
         }
     }

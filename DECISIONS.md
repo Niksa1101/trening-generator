@@ -2332,3 +2332,31 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - Odluka: Početni plan daje probnu submaksimalnu dozu na najmanjoj dostupnoj opremi kad postoji budžet. U režimu lakta zadržavaju se postojeće provere tolerancije i ograničenja. Proba ne daje novu preskripciju dok nije evidentiran unos posle treninga i prošao dan izloženosti. Aktivni lakat zahteva i jutarnji unos. Serije moraju imati iste parametre, upisan ciljani RIR i potvrđenu kontrolu pokreta. Odbijen predlog se ne ponavlja iz iste sesije.
 - Odluka: Veza između predloga dodatne vežbe i plan revizije čuva se u audit redu sa oba identifikatora. T059 odlučuje o oba zapisa u jednoj transakciji i proverava dostupnost opreme pri potvrdi. Napredovanje menja samo budući razvojni rad. Izvršeni snapshot-i i baseline ostaju sačuvani.
 - Fajlovi: `data/repo/AccessoryRepository.kt`, `AccessoryPlanRevision.kt`, `PlanRevisionRepository.kt`, `engine/specialization/`, `app/feature/trening/AccessorySetSheet.kt` i `app/feature/podesavanja/MisicneGrupeScreen.kt`.
+
+## D221-retest: potvrđena spremnost, pomeren kalendar i poređenje (T086)
+
+- **Kontekst:** F18.2 i DB §5.6 vezuju završni retest za spremnost, toleranciju i uslove testa. Raniji D187 je otvarao stanje `retesting` na osnovu kalendara.
+- **Odluka:** Danas na datum retesta otvara proveru, koristi današnji check-in i poslednje sesije sa dokazom o toleranciji. Potvrda ponovo proverava dokaze i tek onda pokreće retest, odlaganje ili prelaznu nedelju. Ograničenja L/P i korisnička ograničenja se ponovo proveravaju pri upisu testa. Protokoli bez submaksimalne varijante se odlažu kada je potreban submaksimalni rad.
+- **Kalendar:** Odlaganje ponavlja procenu posle pune nedelje oporavka. Bridge koristi najviše jedan dodatno smanjen blok ravnih serija iz podnete sesije rasterećenja sa čekiranim dozama. Potvrda čuva plan i reviziju makrociklusa u istoj transakciji, pomera datume preostalih okvirnih ciklusa i čuva protekle dane. Provera ostaje dostupna i posle isteka prvobitne nedelje.
+- **Zapisi:** Retest u `required_codes_json` čuva parove koda i odobrenog protokola. Odloženi testovi imaju redove bez izmerene vrednosti. Na kraju baterije mogu se odložiti i neizvršeni testovi. Zaključavanje upisuje referencu na početni test istog ciklusa i njegovu uporedivost pre aktiviranja DB zaštite. Nastavak makrociklusa se potvrđuje na evaluaciji.
+- **Fajlovi:** `data/repo/RetestRepository.kt`, `RetestTiming.kt`, `MacrocycleRevisionRepository.kt`, `TodayReader.kt`, `StateReconciler.kt`, `app/feature/retest/` i `app/feature/test/`.
+
+## D222-cycle-evaluation: nastavak sa zaključanim retestom (T087)
+
+- **Odluka:** Potvrda u jednoj transakciji upisuje evaluaciju i zatvara ciklus, a zatim aktivira naredni ciklus sa istim ID-jem zaključane retest baterije. Prvi razvojni dan sledi posle završetka ciklusa i baterije. Ako korisnik potvrdi drugi dozvoljeni cilj, bira se njegov šablon i potvrđuje revizija okvirnih datuma.
+- **Baze:** Nova merenja dobijaju oznaku `retest`. Za odložene testove koristi se do 80% važeće potvrđene baze prethodnog ciklusa, zaokruženo naniže, uz primenu pravila Sistema za izvedene baze. Ako bezbedna baza nedostaje, ciklus ulazi u `bridge` bez objavljivanja punog plana.
+- **Makrociklus:** Završni pregled i zatvaranje dostupni su kad su završeni svi važeći ciklusi. Wizard može da prenese završni retest prethodnog makrociklusa kad odgovara svim potrebnim testovima i pravilu D223.
+- **Fajlovi:** `data/repo/CycleContinuationRepository.kt`, `CycleEvaluationReader.kt`, `CyclePlanRepository.kt`, `WizardCompletionRepository.kt`, `engine/trainingmax/` i `app/feature/evaluacija/`.
+
+## D223-cycle-abort: izbor sledećeg koraka i svežina baterije (T093)
+
+- **Kontekst:** F19.1 traži iste uslove testa. F19.3 dopušta prenos neposrednog retesta. Sistem 2.4 i 9.5 razlikuju test sa gumom i retest na kraju prelazne faze. Prekinuti ciklus može imati otvorenu nedelju testiranja ili validan zaključani retest.
+- **Odluka:** Sledeći ciklus po pravilu počinje novom test nedeljom. Početak može biti najranije dan posle prekida i van ranije zakazanih neotkazanih baterija. Računanje potrebnih testova nove baterije kreće bez nasleđenih rezultata.
+- **Ponovna upotreba:** Prenosi se samo zaključani retest ili parcijalni retest koji pripada prethodnom ciklusu. Svaki potreban test mora biti zabeležen u okviru te baterije i najviše 14 dana pre novog početka. Važeća verzija protokola, pokret, metod, pauze i kanonski ključ standardnih uslova moraju se poklopiti. Ako zapis ima referencu, mora biti uporediv sa početnim posmatranjem istog ciklusa. Ako nema referencu, prihvatljiv je samo rezultat iz standardnih uslova. Nedostajući, nedovoljni ili asistirani rezultati zahtevaju novu test nedelju.
+- **Izbor:** Danas otvara pregled prekinutog ciklusa. Ako postoji sledeći ciklus, prikazuje se njegov datum početka i posledica za preostale okvirne cikluse. Završetak makrociklusa odbacuje okvirni nastavak i primenjuje `active → review → completed` u jednoj transakciji. Poslednji prekid i dalje pokreće postojeći automatski `review`.
+- **Fajlovi:** `data/repo/AbortContinuationRepository.kt`, `data/repo/ReusableTestBattery.kt`, `app/feature/evaluacija/AbortEvaluationRoute.kt`.
+
+## D224-release: Android 1.0.0 i Room šema v1 (T088)
+
+- **Odluka:** Kandidat prvog izdanja nosi verziju `1.0.0` i `versionCode 10000`. Room šema v1 se zamrzava. Svaka naredna izmena šeme dobija novu verziju i migraciju prema D106 i D167.
+- **Provera:** `assembleRelease` uključuje R8 i postojeću konfiguraciju potpisa. Za SQLCipher važe pravila aplikacije, a Room i `kotlinx.serialization` daju pravila uz biblioteke. U APK-u se proveravaju sertifikovani potpis, dozvole manifesta i DEX instrukcije koje pozivaju `Log.v`, `Log.d` ili `Log.i`.

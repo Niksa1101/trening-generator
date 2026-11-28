@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abort_evaluation_title">Ciklus je prekinut</string>
+    <string name="abort_evaluation_date">Datum prekida: %1$s</string>
+    <string name="abort_evaluation_sessions">Završeni treninzi: %1$d</string>
+    <string name="abort_evaluation_continue">Nastavi sa sledećim ciklusom</string>
+    <string name="abort_evaluation_next_reason">Sledeći planirani cilj je %1$s. Datumi preostalih ciklusa se pomeraju od izabranog početka.</string>
+    <string name="abort_evaluation_start">Datum početka</string>
+    <string name="abort_evaluation_earliest">Najraniji datum bez preklapanja je %1$s</string>
+    <string name="abort_evaluation_fresh">Od ovog datuma počinje nova test nedelja.</string>
+    <string name="abort_evaluation_reused">Od ovog datuma počinje razvojna faza sa skorim, uporedivim rezultatima.</string>
+    <string name="abort_evaluation_end">Završi makrociklus</string>
+    <string name="abort_evaluation_end_reason">Preostali okvirni ciklusi se odbacuju. Sa ekrana Danas možeš da započneš novi makrociklus.</string>
+    <string name="abort_evaluation_edit">Izmeni</string>
+    <string name="abort_evaluation_changed">Izmena nije primenjena. Vrati se na Danas i otvori pregled ponovo.</string>
+</resources>

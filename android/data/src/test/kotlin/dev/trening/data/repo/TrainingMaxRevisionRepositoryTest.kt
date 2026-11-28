@@ -3,12 +3,17 @@ package dev.trening.data.repo
 import dev.trening.data.db.MacrocycleFixtures
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.EquipmentItemEntity
 import dev.trening.data.db.entity.PlanVersionTrainingMaxEntity
 import dev.trening.data.db.mapper.ruleConfigEntity
 import dev.trening.data.revision.RevisionDecision
 import dev.trening.engine.model.DecisionStatus
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
+import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.SessionStatus
+import dev.trening.engine.model.SpecPriority
 import dev.trening.engine.model.TestBatteryStatus
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.rules.RuleOverrides
@@ -99,6 +104,67 @@ class TrainingMaxRevisionRepositoryTest {
                 plans.dayTreesOfVersion(world.baselineId).map { it.blocks },
             )
             assertEquals(2, tests.observation(checkNotNull(original.sourceObservationId))?.observedReps)
+        }
+
+    @Test
+    fun `accessory revision keeps the new max even if this week started with the old max`() =
+        checkMaxThroughAccessoryRevision(removeVersionLinks = false)
+
+    @Test
+    fun `legacy plan without max links reads items starting at the revision date`() =
+        checkMaxThroughAccessoryRevision(removeVersionLinks = true)
+
+    private fun checkMaxThroughAccessoryRevision(removeVersionLinks: Boolean) =
+        runBlocking {
+            val original = seedTrainingMax()
+            db.openHelper.writableDatabase.execSQL(
+                "UPDATE plan_item SET training_max_revision_id = ? WHERE base_code = 'Z'",
+                arrayOf(original.id),
+            )
+            world.session(world.today.toString(), SessionStatus.COMPLETED)
+            val proposal =
+                repository.proposeManual(TestCode.Z, 2, 1, world.now, world.today) as TrainingMaxProposal.Ready
+            val maxVersion = checkNotNull(plans.planVersion(proposal.planVersionId))
+            assertEquals(
+                RevisionDecision.Applied(maxVersion.id, DecisionStatus.CONFIRMED),
+                world.repo.confirm(maxVersion.id, maxVersion.version, world.now, world.today),
+            )
+            val updated = checkNotNull(tests.currentTrainingMax(TestCode.Z, maxVersion.effectiveFrom))
+            assertEquals(1, updated.value)
+            if (removeVersionLinks) {
+                db.openHelper.writableDatabase.execSQL(
+                    "DELETE FROM plan_version_training_max WHERE plan_version_id = ?",
+                    arrayOf(maxVersion.id),
+                )
+            }
+            db.profileDao().insertEquipmentItem(
+                EquipmentItemEntity(kind = EquipmentKind.DUMBBELL, loadG = 1500, quantity = 2, addedAt = world.now),
+            )
+
+            val accessory = AccessoryRepository(db)
+            assertEquals(
+                SpecializationSave.PROPOSED,
+                accessory.setTarget(MuscleGroup.DELT_SIDE, SpecPriority.HIGH, world.today, world.now),
+            )
+            val accessoryVersion = checkNotNull(plans.openProposal(world.cycle))
+            assertEquals(maxVersion.effectiveFrom, accessoryVersion.effectiveFrom)
+            assertEquals(
+                RevisionDecision.Applied(accessoryVersion.id, DecisionStatus.CONFIRMED),
+                world.repo.confirm(accessoryVersion.id, accessoryVersion.version, world.now, world.today),
+            )
+            val items =
+                plans
+                    .currentPlanDayTreesFrom(world.cycle, accessoryVersion.effectiveFrom)
+                    .flatMap { tree -> tree.blocks.flatMap { it.items } }
+            assertTrue(items.any { it.exerciseCode == ExerciseCode.ODRUCENJE_BUCICAMA.code })
+            val pulls = items.filter { it.baseCode == TestCode.Z }
+            assertTrue(pulls.isNotEmpty())
+            assertTrue(pulls.all { it.baseValue == updated.value && it.trainingMaxRevisionId == updated.id })
+            assertEquals(updated.id, plans.trainingMaxesOfVersion(accessoryVersion.id).single().trainingMaxRevisionId)
+            val displayed = ProgressReader(db).read(world.today).trainingMaxes.single { it.baseCode == TestCode.Z }
+            assertEquals(updated.value, displayed.current.value)
+            val next = repository.proposeManual(displayed.baseCode, displayed.current.value, 0, world.now, world.today)
+            assertTrue(next is TrainingMaxProposal.Ready)
         }
 
     @Test

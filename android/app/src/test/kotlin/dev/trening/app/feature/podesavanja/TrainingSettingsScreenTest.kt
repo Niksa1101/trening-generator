@@ -94,10 +94,7 @@ class TrainingSettingsScreenTest {
         override suspend fun load(): TrainingSettings =
             TrainingSettings(profile, 1, equipment, emptyList(), emptyList(), elbowMode = false, activeCycleEnd = null)
 
-        override suspend fun preview(
-            change: SettingsChange,
-            basis: SettingsPreview?,
-        ): SettingsPreview =
+        override suspend fun preview(change: SettingsChange): SettingsPreview =
             SettingsPreview(
                 change,
                 SettingsRules(),

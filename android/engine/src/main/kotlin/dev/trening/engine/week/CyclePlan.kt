@@ -11,6 +11,7 @@ import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.EngineStamp
+import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.GeneratedDay
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.GeneratedWeek
@@ -28,6 +29,8 @@ import dev.trening.engine.recovery.mergeRecoveryPhases
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.specialization.SpecializationInput
 import dev.trening.engine.templates.Templates
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import kotlinx.serialization.json.JsonObject
@@ -45,6 +48,10 @@ data class CyclePlanInput(
     val safety: SafetyConstraints? = null,
     val specialization: SpecializationInput? = null,
     val phaseHistory: List<PhaseHistoryEntry> = emptyList(),
+    val equipment: List<EquipmentKind>? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val datedRestrictions: List<DatedRestriction> = emptyList(),
 )
 
 /** Planirana prelazna faza: [phase] je spojena (prezivela) faza, [sources] su izvorne faze pre spajanja. */
@@ -109,6 +116,8 @@ fun buildCyclePlan(
                     specialization = input.specialization,
                     phaseHistory = input.phaseHistory,
                     elbowDeload = week.weekIndex in mergedElbowWeeks,
+                    equipment = input.equipment,
+                    datedRestrictions = input.datedRestrictions,
                 ),
                 config,
                 on,

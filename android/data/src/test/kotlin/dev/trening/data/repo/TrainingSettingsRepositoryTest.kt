@@ -8,7 +8,6 @@ import dev.trening.data.db.entity.TrainingProfileEntity
 import dev.trening.data.db.mapper.GoalPriorities
 import dev.trening.data.db.mapper.ScheduleJson
 import dev.trening.data.db.mapper.toGeneratedDay
-import dev.trening.data.revision.RevisionDecision
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.model.BlockKind
@@ -81,9 +80,8 @@ class TrainingSettingsRepositoryTest {
         runBlocking {
             val preview = repo.preview(change, w.today)
             val result = repo.apply(preview, "Probno objašnjenje", w.now, w.today)
-            val proposed = result as SettingsApplyResult.Proposed
-            val decision = w.repo.confirm(proposed.planVersionId, proposed.version, w.now, w.today)
-            assertTrue(decision is RevisionDecision.Applied)
+            val revised = result as SettingsApplyResult.Revised
+            assertEquals(DecisionStatus.CONFIRMED, plans.planVersion(revised.planVersionId)?.status)
             preview
         }
 
@@ -150,6 +148,38 @@ class TrainingSettingsRepositoryTest {
             assertEquals("Probno objašnjenje", revision.explanation)
         }
     }
+
+    @Test
+    fun `prekid potvrde vraca opremu predlog i dane na prethodno stanje`() =
+        runBlocking {
+            val before = currentDays()
+            val change = SettingsChange.Oprema(listOf(EquipmentSpec(EquipmentKind.DIP_BARS)))
+            val preview = repo.preview(change, w.today)
+            val sql = db.openHelper.writableDatabase
+            sql.execSQL(
+                """
+                CREATE TRIGGER fail_confirmation BEFORE UPDATE OF status ON plan_version
+                WHEN NEW.status = 'confirmed' AND OLD.status = 'proposed'
+                BEGIN SELECT RAISE(ABORT, 'simulirani prekid potvrde'); END
+                """.trimIndent(),
+            )
+            assertEquals(SettingsApplyResult.Stale, repo.apply(preview, null, w.now, w.today))
+            assertEquals(
+                setOf(EquipmentKind.PULLUP_BAR, EquipmentKind.DIP_BARS),
+                profiles
+                    .availableEquipment()
+                    .map {
+                        it.kind
+                    }.toSet(),
+            )
+            assertEquals(before, currentDays())
+            assertEquals(1, plans.maxRevisionNo(w.cycle))
+            sql.execSQL("DROP TRIGGER fail_confirmation")
+            val fresh = repo.preview(change, w.today)
+            assertTrue(repo.apply(fresh, null, w.now, w.today) is SettingsApplyResult.Revised)
+            assertEquals(listOf(EquipmentKind.DIP_BARS), profiles.availableEquipment().map { it.kind })
+            assertEquals(2, plans.maxRevisionNo(w.cycle))
+        }
 
     @Test
     fun `kada se datum primene promeni oprema se ne cuva bez novog pregleda`() =

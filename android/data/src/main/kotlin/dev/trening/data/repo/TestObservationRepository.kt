@@ -12,6 +12,7 @@ import dev.trening.data.tx.TransitionKeys
 import dev.trening.data.tx.TransitionRunner
 import dev.trening.data.tx.VersionedState
 import dev.trening.engine.model.ChangeSource
+import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.TestBatteryStatus
 import dev.trening.engine.model.TestCode
@@ -21,6 +22,7 @@ import dev.trening.engine.model.fromCode
 import dev.trening.engine.state.Events
 import dev.trening.engine.state.Machine
 import dev.trening.engine.state.State
+import dev.trening.engine.templates.TEST_DEFS
 import dev.trening.engine.trainingmax.TEST_PROTOCOL_VERSION
 import dev.trening.engine.trainingmax.estimatedMax
 import dev.trening.engine.trainingmax.normalizeBandLabel
@@ -28,6 +30,7 @@ import dev.trening.engine.trainingmax.testComparability
 import dev.trening.engine.trainingmax.testConditionsKey
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** Najveci dozvoljeni opsezi (DB 3.4): ponavljanja 0-500, beep nivo 0-100, RIR 0-5. */
 private const val MAX_REPS = 500
@@ -69,6 +72,8 @@ sealed interface TestResultOutcome {
     data object BatteryClosed : TestResultOutcome
 
     data object NoBattery : TestResultOutcome
+
+    data object NotAllowed : TestResultOutcome
 }
 
 /**
@@ -99,14 +104,10 @@ class TestObservationRepository(
         date: LocalDate,
         draft: TestResultDraft,
         now: Instant,
-    ): TestResultOutcome {
-        val battery = tests.battery(batteryId) ?: return TestResultOutcome.NoBattery
-        if (battery.status != TestBatteryStatus.PLANNED && battery.status != TestBatteryStatus.IN_PROGRESS) {
-            return TestResultOutcome.BatteryClosed
-        }
-        startIfPlanned(battery, date, now)
-        return try {
-            database.withTransaction { write(batteryId, draft, now) }
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): TestResultOutcome =
+        try {
+            database.withTransaction { write(batteryId, date, draft, now, zone) }
         } catch (rejected: SQLiteConstraintException) {
             // Trigger zakljucavanja: baterija je zakljucana u medjuvremenu. Druge greske idu dalje.
             val status = tests.battery(batteryId)?.status
@@ -116,20 +117,35 @@ class TestObservationRepository(
                 throw rejected
             }
         }
-    }
 
     private suspend fun write(
         batteryId: Long,
+        date: LocalDate,
         draft: TestResultDraft,
         now: Instant,
+        zone: ZoneId,
     ): TestResultOutcome {
         val battery = tests.battery(batteryId) ?: return TestResultOutcome.NoBattery
         if (battery.status == TestBatteryStatus.LOCKED || battery.status == TestBatteryStatus.CANCELLED) {
             return TestResultOutcome.BatteryClosed
         }
+        if (battery.kind.isRetest && (date != LocalDate.ofInstant(now, zone) || !allowedRetest(battery, date, draft))) {
+            return TestResultOutcome.NotAllowed
+        }
+        startIfPlanned(battery, date, now)
         val band = normalizeBandLabel(draft.bandLabel)
         val key = testConditionsKey(draft.code, draft.protocol, draft.exercise, draft.paused, bandLabel = band)
-        val previous = tests.previousObservedObservation(draft.code, batteryId)
+        val previous =
+            if (battery.kind.isRetest) {
+                database
+                    .cycleDao()
+                    .cycle(battery.cycleId)
+                    ?.initialBatteryId
+                    ?.let { tests.observation(it, draft.code) }
+                    ?.takeIf { it.resultStatus == TestResultStatus.OBSERVED }
+            } else {
+                tests.previousObservedObservation(draft.code, batteryId)
+            }
         val existing = tests.observation(batteryId, draft.code)
         val entity =
             TestObservationEntity(
@@ -168,6 +184,23 @@ class TestObservationRepository(
                 entity
             }
         return TestResultOutcome.Saved(saved)
+    }
+
+    private suspend fun allowedRetest(
+        battery: TestBatteryEntity,
+        date: LocalDate,
+        draft: TestResultDraft,
+    ): Boolean {
+        val definition = TEST_DEFS[draft.code] ?: return false
+        val cycle = database.cycleDao().cycle(battery.cycleId) ?: return false
+        return date in battery.startDate..battery.endDate &&
+            cycle.status == CycleStatus.RETESTING &&
+            cycle.retestBatteryId == battery.id &&
+            battery.retestProtocols()[draft.code] == draft.protocol &&
+            draft.exercise == definition.exercise &&
+            draft.paused == definition.paused &&
+            (draft.protocol !in setOf(TestProtocol.SUBMAKS_RIR, TestProtocol.KALIBRACIJA) || draft.rir != null) &&
+            draft.code !in RetestRepository(database).blockedOn(battery, date)
     }
 
     /** `planned -> in_progress` (DB 5.9); ponovljen ili zakasneli poziv je bezopasan (isti kljuc, zastarela verzija). */

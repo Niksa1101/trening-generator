@@ -106,7 +106,20 @@ class HistoryRepository(
         }
 
     private suspend fun historyCycle(cycle: CycleEntity): HistoryCycle {
-        val end = cycle.endDate ?: cycle.plannedEndDate
+        val performance = cyclePerformance(cycle)
+        return HistoryCycle(
+            cycle = cycle,
+            priorities = macrocycles.macrocycleRevision(cycle.macrocycleRevisionId)?.priorities(),
+            elbowMode = performance.elbowMode,
+            results = results(cycle),
+            sets = performance.sets,
+        )
+    }
+
+    internal suspend fun cyclePerformance(
+        cycle: CycleEntity,
+        end: LocalDate = cycle.endDate ?: cycle.plannedEndDate,
+    ): CyclePerformance {
         val baseline =
             plan
                 .baseline(cycle.id)
@@ -115,13 +128,10 @@ class HistoryRepository(
                 .filter { it.day.date <= end }
         val current = plan.currentPlanDayTreesFrom(cycle.id, MIN_DATE).filter { it.day.date <= end }
         val performed = cycleSessions(cycle.id)
-        return HistoryCycle(
-            cycle = cycle,
-            priorities = macrocycles.macrocycleRevision(cycle.macrocycleRevisionId)?.priorities(),
+        return CyclePerformance(
             elbowMode =
                 (baseline + current).any { it.day.elbowPhase != null } ||
                     performed.any { it.tree.day.elbowPhase != null },
-            results = results(cycle),
             sets = sets(baseline, current, performed, end),
         )
     }
@@ -186,6 +196,11 @@ class HistoryRepository(
         val STARTED = setOf(SessionStatus.IN_PROGRESS, SessionStatus.COMPLETED, SessionStatus.PARTIAL)
     }
 }
+
+internal data class CyclePerformance(
+    val elbowMode: Boolean,
+    val sets: HistorySets,
+)
 
 /** Dan kao snapshot sesije za brojanje serija plus mapa `plan_item.id` -> (pozicija bloka, pozicija stavke). */
 internal fun PlanDayWithBlocks.toSessionDay(): Pair<SessionDay, Map<Long, Pair<Int, Int>>> {

@@ -4,6 +4,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -21,10 +25,19 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.InMemoryPreferencesStore
+import dev.trening.app.feature.lakat.lakatDestinations
+import dev.trening.app.feature.problem.PROBLEM_BACK_TAG
+import dev.trening.app.feature.problem.PROBLEM_DONE_TAG
+import dev.trening.app.feature.problem.PROBLEM_STOP_TAG
+import dev.trening.app.feature.problem.problemSymptomTag
+import dev.trening.app.nav.AppNavigator
+import dev.trening.app.nav.FeatureContext
 import dev.trening.app.time.FakeAppClock
 import dev.trening.app.timer.logic.Moment
 import dev.trening.app.timer.logic.TimerOwner
@@ -38,6 +51,8 @@ import dev.trening.designsystem.component.tgScaleTag
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.Goal
+import dev.trening.engine.model.SafetyAction
+import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.TestBatteryStatus
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestProtocol
@@ -327,6 +342,66 @@ class TestDanScreenTest {
         save()
         waitForText("Poslednji završeni nivo: 9")
         assertEquals(9, observation(TestCode.BEEP_Z)?.observedLevel)
+    }
+
+    @Test
+    fun `akutna bolest prekida beep i sprecava pokretanje posle povratka i novog otvaranja`() {
+        seed(goal = Goal.IZDRZLJIVOST)
+        val route = TestDan(TestDanFixture.monday.plusDays(5))
+        runBlocking {
+            assertEquals(
+                SaveOutcome.SAVED,
+                dependencies.repository.recordBeep(route.localDate, TestCode.BEEP_S, 7),
+            )
+        }
+        var opening by mutableIntStateOf(0)
+        compose.setContent {
+            TgTheme {
+                key(opening) {
+                    val nav = rememberNavController()
+                    val context = FeatureContext(dependencies.app, dependencies.session, AppNavigator(nav))
+                    NavHost(nav, startDestination = route) {
+                        testDestinations(context)
+                        lakatDestinations(context)
+                    }
+                }
+            }
+        }
+        waitForText("Beep zgib")
+        tag(testBeepStartTag("BEEP_Z")).performScrollTo().performClick()
+        waitFor("aktivan beep tajmer") { timer.state.value?.owner == TimerOwner.TEST_BATTERY }
+        tag(TIMER_SAFETY_TAG).performClick()
+        val symptom = problemSymptomTag(SafetySymptom.ACUTE_ILLNESS)
+        waitFor("prijava akutne bolesti") { compose.onAllNodes(hasTestTag(symptom)).fetchSemanticsNodes().isNotEmpty() }
+        tag(symptom).performScrollTo().performClick()
+        tag(PROBLEM_STOP_TAG).performScrollTo().performClick()
+        waitFor(
+            "prijava sačuvana",
+        ) { compose.onAllNodes(hasTestTag(PROBLEM_DONE_TAG)).fetchSemanticsNodes().isNotEmpty() }
+        waitFor("beep zaustavljen") { timer.state.value == null }
+        assertEquals(
+            SafetyAction.STOP_SESSION,
+            runBlocking {
+                database
+                    .injuryDao()
+                    .unresolvedSafetyEvents()
+                    .single()
+                    .action
+            },
+        )
+        tag(PROBLEM_BACK_TAG).performClick()
+
+        val stopped = "Testiranje je zaustavljeno zbog aktivne bezbednosne prijave."
+        waitForText(stopped)
+        tag(testBeepStartTag("BEEP_Z")).assertDoesNotExist()
+        waitForText("Poslednji završeni nivo: 7")
+
+        compose.runOnUiThread { opening++ }
+        waitForText(stopped)
+        tag(testBeepStartTag("BEEP_Z")).assertDoesNotExist()
+        waitForText("Poslednji završeni nivo: 7")
+        assertEquals(7, observation(TestCode.BEEP_S)?.observedLevel)
+        assertNull(timer.state.value)
     }
 
     @Test

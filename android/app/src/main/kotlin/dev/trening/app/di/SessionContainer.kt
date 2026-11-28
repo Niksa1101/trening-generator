@@ -18,8 +18,11 @@ import dev.trening.data.db.dao.ProgressDao
 import dev.trening.data.db.dao.SessionDao
 import dev.trening.data.db.dao.TestDao
 import dev.trening.data.db.dao.TodayDao
+import dev.trening.data.repo.AbortContinuationRepository
 import dev.trening.data.repo.AccessoryRepository
 import dev.trening.data.repo.CheckInRepository
+import dev.trening.data.repo.CycleContinuationRepository
+import dev.trening.data.repo.CycleEvaluationReader
 import dev.trening.data.repo.CycleLifecycleRepository
 import dev.trening.data.repo.CyclePlanRepository
 import dev.trening.data.repo.ElbowRepository
@@ -35,6 +38,7 @@ import dev.trening.data.repo.ReminderCalendarReader
 import dev.trening.data.repo.ReportProblemRepository
 import dev.trening.data.repo.RetentionJob
 import dev.trening.data.repo.RetentionRunner
+import dev.trening.data.repo.RetestRepository
 import dev.trening.data.repo.TestObservationRepository
 import dev.trening.data.repo.TodayReader
 import dev.trening.data.repo.TrainingMaxRevisionRepository
@@ -106,6 +110,10 @@ class SessionContainer(
     /** Istorija završenih ciklusa, samo čitanje (T065). */
     val historyRepository: HistoryRepository get() = HistoryRepository(requireDatabase())
 
+    val cycleEvaluationReader: CycleEvaluationReader get() = CycleEvaluationReader(requireDatabase())
+
+    val cycleContinuationRepository: CycleContinuationRepository get() = CycleContinuationRepository(requireDatabase())
+
     val accessoryRepository: AccessoryRepository get() = AccessoryRepository(requireDatabase())
 
     /** Predlog, potvrda i odbijanje revizije plana (T059); use case-ovi su u `domain/revision/`. */
@@ -132,6 +140,8 @@ class SessionContainer(
     /** Prekid ciklusa i odbacivanje okvirnih ciklusa kroz reviziju makrociklusa (T067). */
     val cycleLifecycleRepository: CycleLifecycleRepository get() = CycleLifecycleRepository(requireDatabase())
 
+    val abortContinuationRepository: AbortContinuationRepository get() = AbortContinuationRepository(requireDatabase())
+
     /** Autosave wizarda (T057); [now] je sat aplikacije (`AppClock.now`). */
     fun wizardDraftRepository(now: () -> Instant): WizardDraftRepository = WizardDraftRepository(requireDatabase(), now)
 
@@ -142,6 +152,8 @@ class SessionContainer(
 
     /** Upis rezultata test nedelje (T063, DB 3.4). */
     val testObservationRepository: TestObservationRepository get() = TestObservationRepository(requireDatabase())
+
+    val retestRepository: RetestRepository get() = RetestRepository(requireDatabase())
 
     /** Dnevni check-in i session snapshot (T071, DB 5.2). */
     val checkInRepository: CheckInRepository get() = CheckInRepository(requireDatabase())

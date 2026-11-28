@@ -2,10 +2,12 @@
 
 package dev.trening.engine.week
 
+import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.EngineStamp
+import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
 import dev.trening.engine.model.OmittedDay
@@ -17,6 +19,8 @@ import dev.trening.engine.recovery.ExecutedWeek
 import dev.trening.engine.recovery.RecoveryDisposition
 import dev.trening.engine.recovery.RecoveryPhase
 import dev.trening.engine.specialization.SpecializationInput
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import java.time.LocalDate
@@ -45,7 +49,22 @@ data class WeekInput(
     val calendarWeekIndex: Int? = null,
     /** Planirani deload koji ujedno sluzi kao kontrolna nedelja lakta. */
     val elbowDeload: Boolean = false,
+    /** `null` je legacy ulaz bez inventara. Prazna lista znači da nema opreme. */
+    val equipment: List<EquipmentKind>? = null,
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val datedRestrictions: List<DatedRestriction> = emptyList(),
 )
+
+/** Datumi važenja korisničkog ograničenja, uključujući oba kraja intervala. */
+@Serializable
+data class DatedRestriction(
+    val restriction: Restriction,
+    val from: LocalDate,
+    val through: LocalDate? = null,
+) {
+    fun appliesOn(date: LocalDate): Boolean = from <= date && (through == null || date <= through)
+}
 
 /** Baseline doza jednog mikrociklusa, vec proverena validatorom. */
 @Serializable

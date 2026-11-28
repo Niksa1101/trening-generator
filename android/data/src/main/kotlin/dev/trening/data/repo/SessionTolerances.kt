@@ -148,10 +148,12 @@ internal class SessionTolerances(
             for (item in block.items) {
                 for (index in setIndexes(block, item)) {
                     val target = setTarget(item.toSessionItem(), index)
-                    planned += target.reps ?: target.durationSec ?: 0
                     val log = byKey[item.id to index]?.takeIf { it.done }
+                    val plannedDose =
+                        log?.targetReps ?: log?.targetDurationSec ?: target.reps ?: target.durationSec ?: 0
+                    planned += plannedDose
                     actual +=
-                        log?.let { it.actualReps ?: it.actualDurationSec ?: target.reps ?: target.durationSec } ?: 0
+                        log?.let { it.actualReps ?: it.actualDurationSec ?: plannedDose } ?: 0
                 }
             }
         }

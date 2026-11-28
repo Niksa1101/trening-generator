@@ -2,6 +2,7 @@ package dev.trening.data.repo
 
 import androidx.room.withTransaction
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.dao.PlanDao
 import dev.trening.data.db.entity.AccessoryProgressEntity
 import dev.trening.data.db.entity.AuditLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
@@ -45,6 +46,7 @@ import dev.trening.engine.model.PlanVersionKind
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryStatus
 import dev.trening.engine.model.SessionStatus
+import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.state.Event
@@ -89,6 +91,13 @@ class PlanRevisionRepository(
         today: LocalDate,
     ): LocalDate? = db.withTransaction { computeEffectiveFrom(cycleId, today) }
 
+    /** Retest može produžiti plan i kad su svi prvobitni dani već prošli. */
+    internal suspend fun effectiveForRetest(
+        cycleId: Long,
+        today: LocalDate,
+    ): LocalDate =
+        computeEffectiveFrom(cycleId, today) ?: startedDates(cycleId, today).maxOrNull()?.plusDays(1) ?: today
+
     // region predlog
 
     suspend fun propose(
@@ -112,7 +121,12 @@ class PlanRevisionRepository(
         val lastRevision = plans.maxRevisionNo(cycle.id)
         if (lastRevision < 1) return ProposeResult.NotRevisable(ReasonCode.GUARD_BASELINE_MISSING)
         if (cycle.version != draft.basedOnVersion) return ProposeResult.Stale
-        val from = computeEffectiveFrom(cycle.id, today) ?: return ProposeResult.NothingToRevise
+        val from =
+            if (draft.reason in RETEST_EXTENSIONS) {
+                effectiveForRetest(cycle.id, today)
+            } else {
+                computeEffectiveFrom(cycle.id, today) ?: return ProposeResult.NothingToRevise
+            }
         val days = draft.plan.days.filter { LocalDateIso.parse(it.date) >= from }
         if (days.isEmpty()) return ProposeResult.NothingToRevise
         val weekIndexes = days.map { it.weekIndex }.toSet()
@@ -890,10 +904,26 @@ class PlanRevisionRepository(
     // endregion
 
     private companion object {
+        val RETEST_EXTENSIONS = setOf(ReasonCode.RETEST_DEFERRED, ReasonCode.BRIDGE_ENTRY)
         const val MAX_EXPLANATION = 600
         const val STARTING_VERSION = 1
         val FAR_FUTURE: LocalDate = LocalDate.of(9999, 12, 31)
         val OPEN_SESSIONS = setOf(SessionStatus.PLANNED, SessionStatus.READY, SessionStatus.ADJUSTED)
         val LIVE_RECOVERY = setOf(RecoveryStatus.SCHEDULED, RecoveryStatus.ACTIVE)
     }
+}
+
+/** Veze verzije imaju prednost; stariji zapisi mogu da ih imaju samo na važećim budućim stavkama. */
+internal suspend fun PlanDao.trainingMaxRefs(
+    versionId: Long,
+    trees: List<PlanDayWithBlocks>,
+    from: LocalDate,
+): Map<TestCode, Long> {
+    val itemRefs =
+        trees
+            .filter { it.day.date >= from }
+            .flatMap { it.blocks.flatMap { block -> block.items } }
+            .mapNotNull { item -> item.baseCode?.let { base -> item.trainingMaxRevisionId?.let { base to it } } }
+            .toMap()
+    return itemRefs + trainingMaxesOfVersion(versionId).associate { it.baseCode to it.trainingMaxRevisionId }
 }

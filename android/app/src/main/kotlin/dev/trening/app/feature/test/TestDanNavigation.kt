@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.trening.app.R
+import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
@@ -31,13 +32,16 @@ data class TestDan(
 fun NavGraphBuilder.testDestinations(context: FeatureContext) {
     val dependencies = TestDanDependencies(context.app, context.session)
     composable<TestDan> { entry ->
+        val route = entry.toRoute<TestDan>()
         TestDanScreen(
-            route = entry.toRoute<TestDan>(),
+            route = route,
             dependencies = dependencies,
             title = stringResource(R.string.test_dan_title),
             onBack = { context.navigator.back() },
             onSafetyStop = { context.navigator.navigate(PrijaviProblem) },
             onPlanReady = { context.navigator.back() },
+            onCheckIn = { context.navigator.navigate(CheckIn) },
+            onReview = { context.navigator.navigate(route.copy(review = true)) },
         )
     }
 }

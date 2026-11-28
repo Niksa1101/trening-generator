@@ -294,6 +294,42 @@ class ElbowRepositoryTest {
     }
 
     @Test
+    fun morningRegressionTightensAnOngoingSessionAndRevisesOnlyUnstartedDays() {
+        activeElbow(elbow = ElbowPhase.L4, dips = DipsPhase.P4)
+        val yesterday = world.today.minusDays(1)
+        trainedDays(listOf(yesterday.toString()))
+        val session = world.session(world.today.toString(), SessionStatus.IN_PROGRESS)
+        val (item, checked, before) =
+            runBlocking {
+                val item = world.pushupsAtFullDose(session)
+                val checked = db.sessionDao().setLogsOfSession(session)
+                val before = listOf(world.currentDay(yesterday.toString()), world.currentDay(world.today.toString()))
+                Triple(item, checked, before)
+            }
+
+        val outcome = save(yesterday.toString(), PainMoment.SUTRADAN, 8) as PainSaveOutcome.Saved
+        assertEquals(setOf(PhaseKind.L, PhaseKind.P), outcome.evaluation.regressed.toSet())
+        assertEquals(ElbowPhase.L3, state().currentLPhase)
+        assertEquals(world.today, state().lPhaseSince)
+        runBlocking {
+            val after =
+                checkNotNull(db.sessionDao().snapshotOfSession(session)).blocks.flatMap { it.items }.single {
+                    it.id ==
+                        item
+                }
+            assertEquals(9_000, after.pctBp)
+            assertEquals(18, after.reps)
+            assertEquals(checked, db.sessionDao().setLogsOfSession(session))
+            assertEquals(before, before.map { world.currentDay(it.date.toString()) })
+            val current = checkNotNull(db.cycleDao().cycle(world.cycle)?.currentPlanVersionId)
+            val revision = checkNotNull(db.planDao().planVersion(current))
+            assertEquals(DecisionStatus.CONFIRMED, revision.status)
+            assertEquals(world.today.plusDays(1), revision.effectiveFrom)
+            assertEquals(2, revision.revisionNo)
+        }
+    }
+
+    @Test
     fun dipsNeverDropToP0FromP2() {
         activeElbow(elbow = ElbowPhase.L2, dips = DipsPhase.P2)
         trainedDays(listOf("2026-11-30"))

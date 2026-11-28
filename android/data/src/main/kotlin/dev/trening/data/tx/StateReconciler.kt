@@ -11,7 +11,6 @@ import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.MacrocycleStatus
 import dev.trening.engine.model.RecoveryStatus
-import dev.trening.engine.model.RetestReadiness
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.state.Event
@@ -28,7 +27,7 @@ import java.time.LocalDate
  * audit red. Uslovi se proveravaju unapred, da odbijanje guard-a ne piše red svaki dan.
  *
  * - `training → deload` (prva planirana deload nedelja), `deload → training` (kraj deloada) i `training → taper`;
- * - `training`/`deload`/`taper → retesting` na prvi dan retest nedelje (D187: bez bezbednosnog događaja i bez procene);
+ * - na datum retesta aplikacija nudi procenu spremnosti, pre potvrde korisnika ciklus ostaje u trenutnoj fazi;
  * - makrociklus `active → review` kad nijedan ciklus nije u toku, a bar jedan je završen;
  * - otvoreni predlozi čija je osnova (`based_on_version` roditelja) promenjena postaju `expired`.
  *
@@ -52,14 +51,8 @@ class StateReconciler(
         val day = db.planDao().currentPlanDay(cycle.id, on) ?: return 0
         val kind = db.planDao().currentPlanWeek(cycle.id, day.weekIndex)?.weekKind ?: return 0
         val (event, target) = cycleStep(cycle.status, kind) ?: return 0
-        if (target == CycleStatus.RETESTING && retestBlocked()) return 0
         return applyCycle(cycle, event, target, on, now)
     }
-
-    /** Retest se ne ulazi dok postoji nerešen bezbednosni događaj ili povreda čeka procenu (D187). */
-    private suspend fun retestBlocked(): Boolean =
-        db.injuryDao().unresolvedSafetyEventCount() > 0 ||
-            db.todayDao().activeInjuries().any { it.status == InjuryStatus.ASSESSMENT_REQUIRED }
 
     private suspend fun applyCycle(
         cycle: CycleEntity,
@@ -92,10 +85,6 @@ class StateReconciler(
                         activeMarker = EntityMarkers.activeCycle(status),
                         planMarker = EntityMarkers.planCycle(status),
                     )
-                },
-                guards = {
-                    // Datum je stigao u retest nedelju; dnevna spremnost se proverava na danu testa (T063, D175).
-                    GuardContext(retestReadiness = RetestReadiness.STANDARD)
                 },
             )
         }
@@ -267,7 +256,6 @@ class StateReconciler(
             kind: WeekKind,
         ): Pair<Event, CycleStatus>? =
             when {
-                kind == WeekKind.RETEST && status in RETEST_FROM -> Events.Cycle.START_RETEST to CycleStatus.RETESTING
                 status == CycleStatus.TRAINING && kind in DELOAD_WEEKS ->
                     Events.Cycle.START_DELOAD to
                         CycleStatus.DELOAD
@@ -279,7 +267,5 @@ class StateReconciler(
                         CycleStatus.TRAINING
                 else -> null
             }
-
-        val RETEST_FROM = setOf(CycleStatus.TRAINING, CycleStatus.DELOAD, CycleStatus.TAPER)
     }
 }

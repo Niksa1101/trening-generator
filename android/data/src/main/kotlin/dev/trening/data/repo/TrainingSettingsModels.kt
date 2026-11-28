@@ -119,16 +119,20 @@ data class SettingsPreview(
     val consequence: SettingsConsequence,
     /** Vrste opreme koje izmena uklanja (računa se pre upisa, pa važi i za ponovno računanje). */
     val removedEquipment: List<EquipmentKind> = emptyList(),
+    internal val profileVersion: Int? = null,
+    internal val equipment: List<EquipmentItemEntity> = emptyList(),
+    internal val cycleVersion: Int? = null,
+    internal val revisionInputsHash: String? = null,
 )
 
 sealed interface SettingsApplyResult {
     /** Sačuvano; plan se ne menja. */
     data object Saved : SettingsApplyResult
 
-    /** Sačuvano i upisan predlog revizije koji treba potvrditi ([version] ide u ključ potvrde). */
-    data class Proposed(
+    /** Podešavanje i potvrđena revizija su sačuvani zajedno. */
+    data class Revised(
         val planVersionId: Long,
-        val version: Int,
+        val from: LocalDate,
     ) : SettingsApplyResult
 
     /** Profil ili ciklus se u međuvremenu promenio; ništa nije upisano. */

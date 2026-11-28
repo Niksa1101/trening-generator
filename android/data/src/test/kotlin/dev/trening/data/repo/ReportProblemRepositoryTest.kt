@@ -1,6 +1,8 @@
 package dev.trening.data.repo
 
 import dev.trening.data.db.InjuryTestFixtures
+import dev.trening.data.db.RecordSet
+import dev.trening.data.db.SetPerformance
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.SetLogEntity
@@ -161,6 +163,37 @@ class ReportProblemRepositoryTest {
                         ElbowPhase.L0
                 },
             )
+        }
+
+    @Test
+    fun `poostravanje L4 na L3 menja samo preostalu dozu i ponavljanje ne pravi izmene`() =
+        runBlocking {
+            injury.insertInjuryState(
+                InjuryTestFixtures.injuryState().copy(currentLPhase = ElbowPhase.L4, currentPPhase = DipsPhase.P4),
+            )
+            val session = w.session(w.today.toString(), SessionStatus.IN_PROGRESS)
+            val pushup = w.pushupsAtFullDose(session)
+            val unavailableBase = w.pushupsAtFullDose(session, baseValue = null)
+            val checked = sessions.setLogsOfSession(session)
+            val report = ProblemReport.Limitation(rom = RomStatus.LIMITED)
+            repo.report(report, "dose", w.now, w.today)
+
+            val items =
+                checkNotNull(
+                    sessions.snapshotOfSession(session),
+                ).blocks.flatMap { it.items }.associateBy { it.id }
+            val reduced = items.getValue(pushup)
+            assertEquals(9_000, reduced.pctBp)
+            assertEquals(18, reduced.reps)
+            assertNull(reduced.cancelledFromSet)
+            assertEquals(1, items.getValue(unavailableBase).cancelledFromSet)
+            assertEquals(checked, sessions.setLogsOfSession(session))
+            val adjustments = sessions.adjustmentsOfSession(session)
+            assertTrue(adjustments.any { it.planItemId == pushup && it.action == AdjustmentAction.REDUCE_PCT })
+            assertTrue(repo.report(report, "dose", w.now, w.today).repeated)
+            assertEquals(adjustments, sessions.adjustmentsOfSession(session))
+            assertEquals(10_000, sessions.snapshotItems(session).first { it.id == pushup }.pctBp)
+            assertEquals(18, RecordSet(db).record(session, pushup, 1, SetPerformance(), w.now).targetReps)
         }
 
     @Test

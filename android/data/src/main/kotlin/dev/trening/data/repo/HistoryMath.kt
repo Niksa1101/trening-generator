@@ -4,11 +4,13 @@ import dev.trening.data.db.entity.TestObservationEntity
 import dev.trening.engine.model.TestCode
 import dev.trening.engine.model.TestComparability
 import dev.trening.engine.model.TestResultStatus
+import kotlinx.serialization.Serializable
 import kotlin.math.floor
 
 // Istorija (PRD F10, F19.1): čisto računanje rezultata pre/posle i procenata serija. Bez baze i sata.
 
 /** Ishod poređenja jednog testa između početne baterije i retesta. */
+@Serializable
 enum class HistoryResultKind {
     /** Isti protokol i uslovi: razlika i % imaju smisla. */
     COMPARED,
@@ -35,6 +37,7 @@ data class HistoryResult(
 )
 
 /** Serije jednog ciklusa ili makrociklusa prema tri nivoa plana (DB 3.5, F10). */
+@Serializable
 data class HistorySets(
     /** Serije početnog plana (do kraja ciklusa). */
     val baselineTotal: Int,

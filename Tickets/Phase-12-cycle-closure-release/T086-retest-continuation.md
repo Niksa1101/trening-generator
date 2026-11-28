@@ -1,7 +1,7 @@
 # T086 — Retest & continuation into the next cycle
 
 **Phase:** 12 — Cycle closure & release
-**Status:** ready-for-agent
+**Status:** done
 **Run:** PARALLEL
 **Owner:** agent
 **Blocked by:** T048, T059, T082
@@ -27,11 +27,14 @@ The Danas "Retest" action routes here.
 - Using the retest as the next cycle's initial test, and the next plan itself, belong to T087, after the evaluation and "Nastavi".
 
 ## Acceptance criteria
-- [ ] AT13: an unsafe retest → defer, partial or bridge; the macrocycle is shifted; no forced max test.
-- [ ] A deferred item doesn't block the plan (test).
-- [ ] The burpee test is added only when the next cycle is Izdržljivost.
-- [ ] Comparability is stored on each retest observation.
-- [ ] Definition of done (README §4).
+- [x] AT13: an unsafe retest → defer, partial or bridge; the macrocycle is shifted; no forced max test.
+- [x] A deferred item doesn't block the plan (test).
+- [x] The burpee test is added only when the next cycle is Izdržljivost.
+- [x] Comparability is stored on each retest observation.
+- [x] Definition of done (README §4).
 
 ## Completion notes
-_(filled in by the agent when done)_
+- Danas otvara proveru retesta. Sačuvani check-in i dokazi iz nedavnih sesija daju jedan predlog. Potvrda ponovo čita dokaze, pa pokreće TestDan ili pomera retest i okvirne cikluse u istoj transakciji.
+- TestDan učitava potvrđene protokole i redove odloženih testova. Burpi se planira za naredni cilj Izdržljivost. Zaključavanje poredi zapise sa početnom baterijom ciklusa i predaje Danas evaluaciji.
+- D221 opisuje promenu kalendarskog reconciler-a, odlaganje submaksimalno neizvodljivih protokola, uslove prelazne nedelje i zapise bez promene Room šeme.
+- Provere iz `android/`: `./gradlew :data:testDebugUnitTest --tests '*RetestRepositoryTest' --tests '*StateReconcilerTest' --tests '*TestObservationRepositoryTest'` i `./gradlew :app:testDebugUnitTest --tests '*Danas*Test' --tests '*TestDan*Test' --tests '*TestDay*Test'`.

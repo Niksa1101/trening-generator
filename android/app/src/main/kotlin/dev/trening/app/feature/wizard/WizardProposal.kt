@@ -20,8 +20,8 @@ import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.periodization.MacrocycleInput
 import dev.trening.engine.periodization.MacrocyclePlan
 import dev.trening.engine.rules.RuleConfigs
-import dev.trening.engine.templates.TEST_DEFS
 import dev.trening.engine.trainingmax.TestResolutionInput
+import dev.trening.engine.trainingmax.forbiddenTestCodes
 import java.time.Instant
 import java.time.LocalDate
 
@@ -63,7 +63,6 @@ internal fun WizardPayload.proposal(today: LocalDate): WizardProposal? {
         }
     val plan = if (input == original) baseline else Engine.buildMacrocycle(input, config, today)
     val safety = SafetyConstraints(restrictions = restrictions)
-    val forbidden = TEST_DEFS.filterValues { safety.forbids(it.exercise) }.keys.toList()
     val goal = plan.cycles.first().goal
     val resolution =
         Engine.resolveTests(
@@ -72,7 +71,7 @@ internal fun WizardPayload.proposal(today: LocalDate): WizardProposal? {
                 elbowMode = state.elbowInjury,
                 elbowPhase = ElbowPhase.L0.takeIf { state.elbowInjury },
                 dipsPhase = DipsPhase.P0.takeIf { state.elbowInjury },
-                forbiddenTests = forbidden,
+                forbiddenTests = safety.forbiddenTestCodes(),
             ),
             config,
             today,

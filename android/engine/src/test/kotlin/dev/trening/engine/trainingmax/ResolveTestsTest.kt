@@ -27,6 +27,38 @@ import java.time.LocalDate
 class ResolveTestsTest {
     private val earlier: LocalDate = on.minusDays(70)
 
+    @Test
+    fun `nastavak razlikuje rezultat retesta od umanjene prenete baze`() {
+        val result =
+            resolveTests(
+                input(
+                    previous = listOf(rec(TestCode.Z, 35), rec(TestCode.P, 90)),
+                    current = listOf(rec(TestCode.Z, 40), rec(TestCode.P, status = TestResultStatus.DEFERRED)),
+                ).copy(
+                    retestContinuation =
+                        RetestContinuation(
+                            mapOf(
+                                TestCode.Z to ConfirmedTrainingMax(50),
+                                TestCode.P to ConfirmedTrainingMax(31, "laka"),
+                                TestCode.A to ConfirmedTrainingMax(1),
+                            ),
+                        ),
+                ),
+                config,
+                on,
+            )
+        val bases = result.trainingMaxes.associateBy { it.baseCode }
+        val observed = requireNotNull(bases[TestCode.Z])
+        val carried = requireNotNull(bases[TestCode.P])
+        assertEquals(TmReason.RETEST, observed.reason)
+        assertEquals(40, observed.trainingMax)
+        assertEquals(TmReason.CARRIED_OVER, carried.reason)
+        assertEquals(24, carried.trainingMax)
+        assertEquals("laka", carried.bandLabel)
+        assertNull(carried.observed)
+        assertTrue(TestCode.A in result.missing)
+    }
+
     private fun rec(
         code: TestCode,
         reps: Int? = null,

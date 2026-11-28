@@ -79,6 +79,7 @@ class ElbowRepository(
     private val plans get() = db.planDao()
     private val evidence = ElbowEvidence(db)
     private val runner = TransitionRunner(db)
+    private val sessionSafety = SessionSafety(db)
 
     // region čitanje
 
@@ -245,13 +246,14 @@ class ElbowRepository(
         val outcome = evaluateInjury(context.input, context.config, today)
         val ruleConfigId = evidence.ruleConfigId(context.overrides, now)
         val decisions = injury.phaseDecisionsOfInjury(state.id)
-        val regressed = mutableListOf<PhaseKind>()
+        val regressions =
+            outcome.proposals.filter {
+                it.decision == PhaseDecisionKind.NAZAD &&
+                    !usedForRegression(it, decisions)
+            }
+        val regressed = regressions.map { it.kind }
         val proposed = mutableListOf<PhaseKind>()
-        for (proposal in outcome.proposals.filter { it.decision == PhaseDecisionKind.NAZAD }) {
-            if (usedForRegression(proposal, decisions)) continue
-            regress(proposal, ruleConfigId, now, today, context)
-            regressed += proposal.kind
-        }
+        if (regressions.isNotEmpty()) regress(regressions, ruleConfigId, now, today, context)
         val morningMissing = evidence.recentMorningMissing(today)
         for (proposal in outcome.proposals.filter { it.decision != PhaseDecisionKind.NAZAD }) {
             if (proposal.kind in regressed ||
@@ -277,17 +279,59 @@ class ElbowRepository(
 
     /** Nazad: odmah, bez potvrde (F7.8, F17). Revizija plana ide bezbednosnim putem T059; bez plana samo faza. */
     private suspend fun regress(
-        proposal: PhaseProposal,
+        proposals: List<PhaseProposal>,
         ruleConfigId: Long,
         now: Instant,
         today: LocalDate,
         context: ElbowContext,
     ) {
-        val state = checkNotNull(injury.injuryState(context.injury.id))
+        val reason = ReasonCode.PHASE_IMMEDIATE_REGRESSION
+        val ids = proposals.map { insertRegression(it, ruleConfigId, now, today, context.injury.id) }
+        val explanation = proposals.joinToString("\n") { explainer.explain(it, today) }
+        val revised = revise(ids, ChangeSource.SAFETY, reason, explanation, now, today, context)
+        if (!revised) {
+            for (id in ids) {
+                val decision = checkNotNull(injury.phaseDecision(id))
+                val result = decide(decision, Events.Proposal.CONFIRM, ChangeSource.SAFETY, now, today)
+                check(result.status == CommandStatus.APPLIED)
+            }
+        }
+        val updated = checkNotNull(injury.injuryState(context.injury.id))
+        val history = evidence.history(updated.id)
+        val constraints =
+            evaluateInjury(
+                context.input.copy(
+                    elbowPhase = updated.currentLPhase,
+                    dipsPhase = updated.currentPPhase,
+                    phaseHistory = history,
+                    symptoms = emptyList(),
+                    painLogs = emptyList(),
+                    phaseChecks = emptyList(),
+                ),
+                context.config,
+                today,
+            ).constraints
+        sessionSafety.stopToday(
+            sessions.sessionOn(today),
+            listOf(constraints),
+            SessionSafety.StopContext(reason, false, "elbow_regression:${ids.first()}", now, today, history),
+            context.config,
+            constraints,
+        )
+    }
+
+    private suspend fun insertRegression(
+        proposal: PhaseProposal,
+        ruleConfigId: Long,
+        now: Instant,
+        today: LocalDate,
+        injuryId: Long,
+    ): Long {
+        val state = checkNotNull(injury.injuryState(injuryId))
         closeOpen(state.id, proposal.kind, now)
-        val id =
-            injury.insertPhaseDecision(
-                proposal.toDecisionEntity(
+        return injury.insertPhaseDecision(
+            proposal
+                .toDecisionEntity(
                     injuryStateId = state.id,
                     ruleConfigId = ruleConfigId,
                     engineVersion = ENGINE_VERSION,
@@ -297,14 +341,8 @@ class ElbowRepository(
                     explanation = explainer.explain(proposal, today).take(MAX_EXPLANATION),
                     completeness = COMPLETENESS_PAIN,
                     reason = ReasonCode.PHASE_IMMEDIATE_REGRESSION.code,
-                ),
-            )
-        val explanation = explainer.explain(proposal, today)
-        revise(listOf(id), ChangeSource.SAFETY, ReasonCode.PHASE_IMMEDIATE_REGRESSION, explanation, now, today, context)
-        val decision = checkNotNull(injury.phaseDecision(id))
-        if (decision.status == DecisionStatus.PROPOSED) {
-            decide(decision, Events.Proposal.CONFIRM, ChangeSource.SAFETY, now, today)
-        }
+                ).copy(effectiveFrom = today),
+        )
     }
 
     /** Napred ili ponovi: predlog sa jednom potvrdom; isti već odlučen dokaz ne pravi isti predlog ponovo. */
@@ -413,7 +451,7 @@ class ElbowRepository(
         if (source != ChangeSource.SAFETY && openForeignRevision() != null) return false
         val from = revisions.effectiveFrom(cycle.id, today) ?: return false
         val decisions = decisionIds.mapNotNull { injury.phaseDecision(it) }
-        val history = evidence.history(context.injury.id) + decisions.map { it.historyEntry(from) }
+        val history = evidence.history(context.injury.id) + decisions.map { it.historyEntry(it.effectiveFrom ?: from) }
         val weeks = plans.currentPlanWeeks(cycle.id)
         val weekKinds = weeks.associate { it.weekIndex to it.weekKind }
         val trees = plans.currentPlanDayTreesFrom(cycle.id, from)
@@ -468,7 +506,11 @@ class ElbowRepository(
                         }.toMap(),
                 causes = decisionIds.map { RevisionCause.Phase(it) },
             )
-        return revisions.propose(draft, now, today) is ProposeResult.Proposed
+        val result = revisions.propose(draft, now, today)
+        if (source == ChangeSource.SAFETY && result !is ProposeResult.NotRevisable) {
+            check(result is ProposeResult.Proposed && result.status == DecisionStatus.CONFIRMED)
+        }
+        return result is ProposeResult.Proposed
     }
 
     private suspend fun openForeignRevision(): PlanVersionEntity? {
@@ -596,7 +638,13 @@ class ElbowRepository(
         },
         guards = {
             val state = injury.injuryState(decision.injuryStateId)
-            GuardContext(basedOnCurrent = state?.version == decision.basedOnVersion)
+            val samePhase =
+                when (decision.phaseKind) {
+                    PhaseKind.L -> state?.currentLPhase?.code == decision.fromPhase
+                    PhaseKind.P -> state?.currentPPhase?.code == decision.fromPhase
+                }
+            val immediate = by == ChangeSource.SAFETY && decision.decision == PhaseDecisionKind.NAZAD
+            GuardContext(basedOnCurrent = state?.version == decision.basedOnVersion || (immediate && samePhase))
         },
         effects = {
             if (event == Events.Proposal.CONFIRM) ElbowPhaseCache.apply(db, decision.id, now)

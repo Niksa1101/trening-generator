@@ -121,6 +121,15 @@ abstract class ProfileDao {
     abstract suspend fun activeUserRestrictions(date: LocalDate): List<UserRestrictionEntity>
 
     @Query(
+        "SELECT * FROM user_restriction WHERE active_from <= :through " +
+            "AND (active_to IS NULL OR active_to >= :from) ORDER BY id",
+    )
+    abstract suspend fun userRestrictionsOverlapping(
+        from: LocalDate,
+        through: LocalDate,
+    ): List<UserRestrictionEntity>
+
+    @Query(
         "SELECT * FROM user_restriction WHERE active_from <= :date AND (active_to IS NULL OR active_to >= :date) ORDER BY id",
     )
     abstract fun observeActiveUserRestrictions(date: LocalDate): Flow<List<UserRestrictionEntity>>

@@ -12,12 +12,17 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.MainActivity
 import dev.trening.app.TreningApp
 import dev.trening.app.di.AppContainer
+import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.backup.InMemoryPreferencesStore
+import dev.trening.app.feature.danas.DanasFixture
 import dev.trening.app.time.FakeAppClock
+import dev.trening.data.db.TreningDatabase
 import dev.trening.data.prefs.AppPreferences
 import dev.trening.data.prefs.ReminderEntry
 import dev.trening.data.prefs.ReminderKind
 import dev.trening.data.prefs.ReminderPlan
+import dev.trening.engine.model.DayType
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -81,7 +86,7 @@ class ReminderReceiverTest {
             Intent.ACTION_MY_PACKAGE_REPLACED,
         )) {
             if (action == Intent.ACTION_TIMEZONE_CHANGED) clock.zoneId = ZoneId.of("America/New_York")
-            app.getSystemService(AlarmManager::class.java).cancelAll()
+            if (action != Intent.ACTION_TIMEZONE_CHANGED) app.getSystemService(AlarmManager::class.java).cancelAll()
             deliver(ReminderRescheduleReceiver(), Intent(action))
 
             val alarm = alarms.scheduledAlarms.single()
@@ -100,6 +105,45 @@ class ReminderReceiverTest {
             assertEquals(ComponentName(app, ReminderReceiver::class.java), operation.savedIntent.component)
         }
     }
+
+    @Test
+    fun `refresh keeps a waiting alarm and disabling it cancels the schedule`() =
+        runBlocking {
+            val db = TreningDatabase.inMemoryBuilder(app).build()
+            try {
+                val fixture = DanasFixture(db)
+                val date = DanasFixture.today
+                val scheduledAt = date.atTime(18, 0).atZone(clock.zone()).toInstant()
+                clock.instant = scheduledAt.minusSeconds(60)
+                fixture.world()
+                val coordinator = app.container.reminderCoordinator
+                val session = SessionContainer(db)
+                val originalPlan = coordinator.refresh(session)
+                val pending = requireNotNull(alarms.scheduledAlarms.single().operation)
+
+                clock.advance(Duration.ofMinutes(2))
+                fixture.addDay(date.plusDays(2), DayType.UPPER)
+                val refreshed = coordinator.refresh(session)
+                assertEquals(2, refreshed.entries.size)
+                assertEquals(originalPlan.entries.single(), refreshed.entries.first())
+                assertEquals(
+                    pending,
+                    alarms.scheduledAlarms.single { it.triggerAtMs == scheduledAt.toEpochMilli() }.operation,
+                )
+                deliver(ReminderReceiver(), shadowOf(pending).savedIntent)
+                assertEquals(1, notifications.allNotifications.size)
+
+                coordinator.updateSettings(session) { it.copy(checkIn = it.checkIn.copy(enabled = false)) }
+                assertTrue(alarms.scheduledAlarms.isEmpty())
+                val disabledPlan = preferences.reminderPlan.first()
+                assertTrue(disabledPlan.entries.isEmpty())
+                assertTrue(notifications.allNotifications.isEmpty())
+                deliver(ReminderReceiver(), shadowOf(pending).savedIntent)
+                assertTrue(notifications.allNotifications.isEmpty())
+            } finally {
+                db.close()
+            }
+        }
 
     @Test
     fun `receiver posts generic private notices with an immutable action only open intent`() {

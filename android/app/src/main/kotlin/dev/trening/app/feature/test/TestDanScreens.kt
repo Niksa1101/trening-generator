@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
@@ -39,6 +41,7 @@ import dev.trening.app.feature.trening.rememberTimerPresentation
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Labels
 import dev.trening.app.timer.logic.TimerOwner
+import dev.trening.data.repo.isRetest
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgBadge
@@ -92,11 +95,14 @@ internal fun TestDanScreen(
     onBack: () -> Unit = {},
     onSafetyStop: () -> Unit = {},
     onPlanReady: () -> Unit = {},
+    onCheckIn: () -> Unit = {},
+    onReview: () -> Unit = {},
     viewModel: TestDanViewModel =
         viewModel(key = "test_dan:${route.date}:${route.review}") {
             TestDanViewModel(route.localDate, dependencies.repository, dependencies.timers, route.review)
         },
 ) {
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
     val content by viewModel.content.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val locking by viewModel.locking.collectAsStateWithLifecycle()
@@ -120,7 +126,10 @@ internal fun TestDanScreen(
                 onSave = viewModel::saveResult,
                 onStartBeep = viewModel::startBeep,
                 onSaveMass = viewModel::saveBodyMass,
-                onLockResults = viewModel::lockResults,
+                onLockResults = { viewModel.lockResults() },
+                onCheckIn = onCheckIn,
+                onReview = onReview,
+                onDeferRemaining = { viewModel.lockResults(deferRemaining = true) },
             ),
         timerSlot = { TimerBar(presentation) },
         modifier = modifier,
@@ -146,6 +155,9 @@ internal class TestDanCallbacks(
     val onStartBeep: (TestCard) -> Unit,
     val onSaveMass: (Int) -> Unit,
     val onLockResults: () -> Unit,
+    val onCheckIn: () -> Unit = {},
+    val onReview: () -> Unit = {},
+    val onDeferRemaining: () -> Unit = {},
 )
 
 @Composable
@@ -198,7 +210,7 @@ internal fun TestDanView(
                 )
             is TestDanContent.Ready -> {
                 timerSlot()
-                DayContent(content.model, message, title, callbacks, locking, beepActive)
+                DayContent(content.model, content.blockedTests, message, title, callbacks, locking, beepActive)
             }
         }
     }
@@ -242,6 +254,7 @@ private data class EditTarget(
 @Composable
 private fun ColumnScope.DayContent(
     model: TestDayModel,
+    blockedTests: Set<TestCode>,
     message: TestDanMessage?,
     title: String,
     callbacks: TestDanCallbacks,
@@ -258,6 +271,31 @@ private fun ColumnScope.DayContent(
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
         Header(model, title)
+        val canReassess = model.kind.isRetest && !model.locked && model.missingTests.any { it in blockedTests }
+        if (canReassess || model.cards.any { it.code in blockedTests }) {
+            TgAlert(
+                title =
+                    stringResource(
+                        if (model.kind.isRetest) R.string.test_dan_retest_blocked else R.string.test_dan_safety_blocked,
+                    ),
+                variant = TgAlertVariant.Warning,
+            )
+        }
+        if (canReassess) {
+            TgButton(
+                text = stringResource(R.string.test_dan_retest_reassess),
+                onClick = callbacks.onCheckIn,
+                enabled = !locking,
+            )
+            if (model.entered > 0 && !model.reviewDay) {
+                TgButton(
+                    text = stringResource(R.string.test_dan_retest_review),
+                    onClick = callbacks.onReview,
+                    variant = TgButtonVariant.Secondary,
+                )
+            }
+            DeferRetestAction(enabled = !locking && !beepActive, onDefer = callbacks.onDeferRemaining)
+        }
         if (message != null && message != TestDanMessage.LOCK_FAILED) {
             MessageBanner(message, callbacks.onDismissMessage)
         }
@@ -285,7 +323,7 @@ private fun ColumnScope.DayContent(
         model.cards.forEach { card ->
             TestCardView(
                 card = card,
-                locked = model.locked || locking,
+                locked = model.locked || model.entriesClosed || locking || card.code in blockedTests,
                 onEnter = { editing = EditTarget(card.code, fresh = false) },
                 onBandRetest = { editing = EditTarget(card.code, fresh = true) },
                 onStartBeep = { callbacks.onStartBeep(card) },
@@ -293,14 +331,16 @@ private fun ColumnScope.DayContent(
         }
         SkippedSection(model)
         DerivedSection(model)
-        if (!model.locked && !locking) BodyMassCard(model, callbacks.onSaveMass)
+        if (!model.locked && !model.entriesClosed && !locking) BodyMassCard(model, callbacks.onSaveMass)
         if (message == TestDanMessage.LOCK_FAILED) MessageBanner(message, callbacks.onDismissMessage)
-        if (model.canLockInitialResults) TestResultsLockAction(model, locking, beepActive, callbacks.onLockResults)
+        if (model.canLockResults) TestResultsLockAction(model, locking, beepActive, callbacks.onLockResults)
         Spacer(Modifier.height(TgTheme.spacing.lg))
     }
     val target = editing
     val card = target?.let { t -> model.cards.firstOrNull { it.code == t.code } }
-    if (target != null && card != null && !model.locked && !locking) {
+    if (target != null && card != null && !model.locked && !model.entriesClosed && !locking &&
+        card.code !in blockedTests
+    ) {
         ResultSheet(
             card = card,
             fresh = target.fresh,

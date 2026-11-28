@@ -29,6 +29,7 @@ import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.retest.Retest
 import dev.trening.app.feature.revision.REVISION_SHEET_TAG
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.Trening
@@ -264,12 +265,12 @@ class DanasScreenTest {
     }
 
     @Test
-    fun `pravilo 11 retest nedelja vodi na prvi dan testa`() {
+    fun `pravilo 11 retest nedelja vodi na proveru spremnosti`() {
         arrange {
             world(cycleStatus = CycleStatus.RETESTING, dayType = DayType.ODMOR, weekKind = WeekKind.RETEST)
             addDay(today.plusDays(1), DayType.TEST)
         }
-        expect("Vreme je za retest", "Počni retest", route(TestDan(today.plusDays(1))))
+        expect("Vreme je za retest", "Počni retest", route(Retest(1)))
     }
 
     @Test

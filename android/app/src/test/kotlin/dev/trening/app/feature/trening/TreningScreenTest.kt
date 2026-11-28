@@ -33,10 +33,14 @@ import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
 import dev.trening.app.di.SessionContainer
 import dev.trening.app.domain.IdempotencyKeys
+import dev.trening.app.feature.backup.InMemoryPreferencesStore
 import dev.trening.app.testing.UI_WAIT_MS
 import dev.trening.app.time.FakeAppClock
+import dev.trening.app.timer.logic.Moment
+import dev.trening.app.timer.service.TimerController
 import dev.trening.data.db.SetPerformance
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.prefs.AppPreferences
 import dev.trening.designsystem.component.TG_CONFIRM_BUTTON_TAG
 import dev.trening.designsystem.component.TG_STEPPER_PLUS_TAG
 import dev.trening.designsystem.theme.TgTheme
@@ -90,7 +94,17 @@ class TreningScreenTest {
         fontScale: Float = 1f,
         day: LocalDate = date,
     ): @Composable () -> Unit {
-        val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
+        // Ovi testovi proveravaju unos serija. TreningTimerTest proverava i modalni prikaz tajmera.
+        val controller =
+            TimerController(AppPreferences(InMemoryPreferencesStore()), { Moment(0, 0) }) {
+                error("Servis tajmera nije dostupan u testu unosa serija")
+            }
+        val app =
+            AppContainer(
+                ApplicationProvider.getApplicationContext(),
+                clock = FakeAppClock(),
+                controllerOverride = controller,
+            )
         val dependencies = TreningDependencies(app, SessionContainer(database)) { events += it }
         return {
             val density = LocalDensity.current

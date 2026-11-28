@@ -322,16 +322,19 @@ internal object TreningMapper {
                         cancelFrom != null && index >= cancelFrom -> SquareStatus.CANCELLED
                         else -> SquareStatus.PENDING
                     }
-                val reps = log?.takeIf { it.done }?.actualReps ?: target.reps
-                val seconds = log?.takeIf { it.done }?.actualDurationSec ?: target.durationSec
+                val checked = log?.takeIf { it.done }
+                val targetReps = checked?.targetReps ?: target.reps
+                val targetDuration = checked?.targetDurationSec ?: target.durationSec
+                val reps = log?.takeIf { it.done }?.actualReps ?: targetReps
+                val seconds = log?.takeIf { it.done }?.actualDurationSec ?: targetDuration
                 SquareModel(
                     index = index,
                     setNumber = if (groupSize != null) index / groupSize + 1 else index + 1,
                     partNumber = groupSize?.let { index % it + 1 },
                     label = reps?.toString() ?: seconds?.let { "${it}s" } ?: (index + 1).toString(),
                     status = status,
-                    targetReps = target.reps,
-                    targetDurationSec = target.durationSec,
+                    targetReps = targetReps,
+                    targetDurationSec = targetDuration,
                     actualReps = log?.actualReps,
                     actualDurationSec = log?.actualDurationSec,
                     skipReason = log?.takeIf { !it.done }?.skipReason,

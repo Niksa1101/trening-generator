@@ -32,6 +32,7 @@ import dev.trening.app.feature.checkin.POSTWORKOUT_SCREEN_TAG
 import dev.trening.app.feature.checkin.PostWorkout
 import dev.trening.app.feature.danas.DANAS_SCREEN_TAG
 import dev.trening.app.feature.danas.Danas
+import dev.trening.app.feature.evaluacija.EVALUATION_SCREEN_TAG
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.kljuc.KljucNevazi
 import dev.trening.app.feature.lakat.LAKAT_PAIN_SCREEN_TAG
@@ -191,6 +192,7 @@ class AppNavigationTest {
             "PostWorkout" -> POSTWORKOUT_SCREEN_TAG
             "Napredak" -> NAPREDAK_SCREEN_TAG
             "PrijaviProblem" -> PROBLEM_SCREEN_TAG
+            "Evaluacija" -> EVALUATION_SCREEN_TAG
             "Lakat" -> LAKAT_SCREEN_TAG
             "LakatBol" -> LAKAT_PAIN_SCREEN_TAG
             else -> placeholderTag(name)
@@ -227,7 +229,7 @@ class AppNavigationTest {
         assertEquals(PlanDay(day), navController.currentBackStackEntry?.toRoute<PlanDay>())
         assertEquals(day, PlanDay(day).localDate)
         navigate(Evaluacija(cycleId = 42))
-        composeRule.onNodeWithText("cycleId: 42").assertExists()
+        assertEquals(Evaluacija(cycleId = 42), navController.currentBackStackEntry?.toRoute<Evaluacija>())
     }
 
     @Test

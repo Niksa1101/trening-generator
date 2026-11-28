@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="retest_title">Spremnost za retest</string>
+    <string name="retest_loading">Učitavamo spremnost…</string>
+    <string name="retest_back">Nazad na Danas</string>
+    <string name="retest_unavailable">Retest trenutno nije dostupan.</string>
+    <string name="retest_retry">Pokušaj ponovo</string>
+    <string name="retest_check_in_body">Popuni današnju proveru spremnosti pre pregleda retesta.</string>
+    <string name="retest_check_in_action">Proveri spremnost</string>
+    <string name="retest_waiting">Sledeća provera spremnosti je %1$s.</string>
+    <string name="retest_sessions">Poslednje relevantne sesije</string>
+    <string name="retest_session_tolerated">%1$s · Dobro podneta</string>
+    <string name="retest_session_not_tolerated">%1$s · Slabije podneta</string>
+    <string name="retest_standard">Standardni retest</string>
+    <string name="retest_submaximal">Submaksimalni retest</string>
+    <string name="retest_partial">Delimičan retest</string>
+    <string name="retest_defer">Odloži retest</string>
+    <string name="retest_bridge">Prelazna nedelja</string>
+    <string name="retest_start_date">Početak retesta je %1$s.</string>
+    <string name="retest_shift_preview">Retest se pomera sa %1$s na %2$s. Naredni ciklusi se pomeraju za isti broj dana.</string>
+    <string name="retest_assessment">Pre ponovnog testiranja potraži stručnu procenu.</string>
+    <string name="retest_deferred_tests">Odloženi testovi: %1$s</string>
+    <string name="retest_confirm_shift">Potvrdi novi raspored</string>
+    <string name="retest_confirm_start">Potvrdi retest</string>
+</resources>

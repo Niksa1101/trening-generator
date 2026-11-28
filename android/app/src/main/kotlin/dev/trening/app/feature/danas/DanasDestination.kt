@@ -3,11 +3,13 @@ package dev.trening.app.feature.danas
 import dev.trening.app.feature.backup.Backup
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.PostWorkout
+import dev.trening.app.feature.evaluacija.BridgeReview
 import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.plan.PlanDay
+import dev.trening.app.feature.retest.Retest
 import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.trening.Trening
 import dev.trening.app.feature.wizard.Wizard
@@ -116,8 +118,11 @@ private fun retestOrEvaluation(
     action: NextAction,
     view: TodayView,
 ): DanasDestination {
+    if (action.args[NextActionArgs.MODE] == NextActionArgs.MODE_BRIDGE) {
+        return view.cycle?.let { route(BridgeReview(it.id)) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
+    }
     if (action.args[NextActionArgs.MODE] == NextActionArgs.MODE_RETEST) {
-        return route(TestDan(view.nextTestDate ?: view.date))
+        return view.cycle?.let { route(Retest(it.id)) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
     }
     return view.evaluationCycleId?.let { route(Evaluacija(it)) } ?: DanasDestination.Tab(TopLevelTab.PLAN)
 }

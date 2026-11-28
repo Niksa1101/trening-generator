@@ -21,6 +21,7 @@ import dev.trening.data.db.mapper.toToleratedVolume
 import dev.trening.data.tx.TransitionKeys
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.legacy.cycleCalendar
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
@@ -30,6 +31,8 @@ import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.ElbowPhases
 import dev.trening.engine.model.EngineStorageJson
+import dev.trening.engine.model.EquipmentKind
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.FixedItemSettings
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PlanVersionKind
@@ -41,6 +44,7 @@ import dev.trening.engine.model.TestInput
 import dev.trening.engine.model.TestResultStatus
 import dev.trening.engine.model.TmReason
 import dev.trening.engine.model.TrainingDayRole
+import dev.trening.engine.model.WeekKind
 import dev.trening.engine.recovery.RecoveryLimits
 import dev.trening.engine.recovery.RecoveryPhase
 import dev.trening.engine.rules.RuleConfig
@@ -48,11 +52,15 @@ import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrides
 import dev.trening.engine.specialization.LateralRaiseWeekInput
 import dev.trening.engine.specialization.SpecializationInput
+import dev.trening.engine.trainingmax.ConfirmedTrainingMax
+import dev.trening.engine.trainingmax.RetestContinuation
 import dev.trening.engine.trainingmax.TestResolutionInput
 import dev.trening.engine.trainingmax.TrainingMaxProposal
+import dev.trening.engine.trainingmax.forbiddenTestCodes
 import dev.trening.engine.trainingmax.resolveTests
 import dev.trening.engine.week.CyclePlan
 import dev.trening.engine.week.CyclePlanInput
+import dev.trening.engine.week.DatedRestriction
 import dev.trening.engine.week.PlannedRecoveryPhase
 import dev.trening.engine.week.buildCyclePlan
 import dev.trening.engine.week.cyclePlanInputsJson
@@ -84,8 +92,10 @@ data class CyclePlanSource(
     /** Legacy ulaz bez `tests` (popunjava ih [prepareBaseline] iz `resolveTests`). */
     val cycle: CycleInput,
     val safety: SafetyConstraints?,
+    val datedRestrictions: List<DatedRestriction>,
     val specialization: SpecializationInput?,
     val overrides: RuleOverrides,
+    val equipment: List<EquipmentKind>,
 ) {
     val config: RuleConfig get() = overrides.applyTo(RuleConfigs.current)
 }
@@ -106,7 +116,7 @@ sealed interface BaselinePreparation {
         val draft: BaselineDraft,
     ) : BaselinePreparation
 
-    /** Obavezne baze nemaju vrednost ni dozvoljen bezbedan put (F19, `resolveTests.missing`). */
+    /** Obavezne baze nedostaju ili ograničenja ne ostavljaju bezbednu dozu (F19, `resolveTests.missing`). */
     data class MissingTests(
         val codes: List<TestCode>,
     ) : BaselinePreparation
@@ -143,17 +153,30 @@ fun prepareBaseline(source: CyclePlanSource): BaselinePreparation {
     if (!resolution.canBuildPlan) return BaselinePreparation.MissingTests(resolution.missing)
     val proposals = resolution.trainingMaxes.sortedBy { it.baseCode }
     val tests =
-        proposals
-            .filter { it.observed != null && it.derivedFrom == null }
-            .map { TestInput(it.baseCode, it.observed, it.bandLabel) }
+        proposals.mapNotNull { proposal ->
+            when {
+                proposal.derivedFrom != null -> null
+                source.tests.retestContinuation != null && proposal.reason == TmReason.CARRIED_OVER ->
+                    TestInput(proposal.baseCode, proposal.trainingMax, proposal.bandLabel, carried = true)
+                proposal.observed != null -> TestInput(proposal.baseCode, proposal.observed, proposal.bandLabel)
+                else -> null
+            }
+        }
     val input =
         CyclePlanInput(
             cycle = source.cycle.copy(tests = tests),
             trainingMaxes = proposals.associate { it.baseCode to it.trainingMax },
             safety = source.safety,
             specialization = source.specialization,
+            equipment = source.equipment,
+            datedRestrictions = source.datedRestrictions,
         )
     val plan = buildCyclePlan(input, config, on)
+    if (source.tests.retestContinuation != null &&
+        plan.plan.days.none { it.weekKind == WeekKind.TRENING && it.dayType in TRAINING_DAY_TYPES }
+    ) {
+        return BaselinePreparation.MissingTests(emptyList())
+    }
     return BaselinePreparation.Ready(
         BaselineDraft(
             source = source,
@@ -194,20 +217,61 @@ class CyclePlanRepository(
             val lockedOn = battery.lockedAt?.atZone(zone)?.toLocalDate()
             val on = lockedOn ?: today
             val current = tests.observationsOf(battery.id)
+            val sourceCycle = battery.cycleId.takeUnless { it == cycle.id }?.let { cycles.cycle(it) }
+            val previousCycleAborted =
+                cycle.previousCycleId?.let { cycles.cycle(it)?.status } == CycleStatus.ABORTED
             val previous =
-                tests
-                    .latestLockedBatteryBefore(battery.id)
-                    ?.let { locked ->
-                        val day = locked.lockedAt?.atZone(zone)?.toLocalDate() ?: locked.endDate
-                        tests.observationsOf(locked.id).map { it.toTestRecord(it.dayIn(zone, day)) }
-                    }.orEmpty()
+                when {
+                    sourceCycle != null ->
+                        sourceCycle.initialBatteryId?.takeUnless { it == battery.id }?.let {
+                            tests
+                                .battery(
+                                    it,
+                                )
+                        }
+                    previousCycleAborted -> null
+                    else -> tests.latestLockedBatteryBefore(battery.id)
+                }?.let { locked ->
+                    val day = locked.lockedAt?.atZone(zone)?.toLocalDate() ?: locked.endDate
+                    tests.observationsOf(locked.id).map { it.toTestRecord(it.dayIn(zone, day)) }
+                }.orEmpty()
             val elbow = injury.activeInjury(BodyRegion.ELBOW)?.takeIf { it.status == InjuryStatus.ACTIVE }
             val next = cycles.nextPlannedCycle(cycle.macrocycleId, cycle.sequenceNo)
             val schedule =
                 cycle.scheduleSnapshotJson?.let(ScheduleJson::decode)
                     ?: checkNotNull(profile) { "Nema profila treninga" }.schedule
-            val restrictions = profiles.activeUserRestrictions(on).map { it.toRestriction() }
+            val calendarAnchor =
+                if (cycle.status == CycleStatus.BRIDGE && sourceCycle != null) {
+                    maxOf(today, battery.endDate.plusDays(1)).minusWeeks(1)
+                } else if (sourceCycle == null) {
+                    battery.startDate
+                } else {
+                    maxOf(battery.startDate, battery.endDate.minusDays(6), (cycle.startDate ?: today).minusWeeks(1))
+                }
+            val calendar = cycleCalendar(cycle.goal, calendarAnchor.toString(), elbow != null, cycle.templateId)
+            val planStart = LocalDate.parse(calendar[1].startDate)
+            val continuation =
+                sourceCycle?.let { previousCycle ->
+                    RetestContinuation(
+                        tests
+                            .currentTrainingMaxes(planStart)
+                            .filter { it.cycleId == previousCycle.id }
+                            .associate { it.baseCode to ConfirmedTrainingMax(it.value, it.bandLabel) },
+                    )
+                }
+            val restrictions = profiles.userRestrictionsOverlapping(planStart, LocalDate.parse(calendar.last().endDate))
+            val (permanent, dated) = restrictions.partition { it.activeFrom <= planStart && it.activeTo == null }
+            val safety = SafetyConstraints(restrictions = permanent.map { it.toRestriction() })
+            val observationIds =
+                current.filter { it.resultStatus == TestResultStatus.OBSERVED }.associate { it.testCode to it.id }
+            val closedCycles = cycles.closedCycles()
             val targets = injury.activeSpecializationTargets().map { it.toEngine() }
+            val equipmentItems = profiles.availableEquipment()
+            val equipment =
+                equipmentItems
+                    .map { it.kind }
+                    .distinct()
+                    .sortedBy { it.code }
             CyclePlanSource(
                 cycleId = cycle.id,
                 cycleVersion = cycle.version,
@@ -224,15 +288,17 @@ class CyclePlanRepository(
                         dipsPhase = elbow?.currentPPhase,
                         previous = previous,
                         current = current.map { it.toTestRecord(it.dayIn(zone, battery.endDate)) },
+                        forbiddenTests =
+                            safety.forbiddenTestCodes().filterNot { sourceCycle != null && it in observationIds },
+                        retestContinuation = continuation,
                     ),
-                observationIds =
-                    current.filter { it.resultStatus == TestResultStatus.OBSERVED }.associate { it.testCode to it.id },
+                observationIds = observationIds,
                 cycle =
                     CycleInput(
                         goal = cycle.goal,
                         template = cycle.templateId,
                         elbowMode = elbow != null,
-                        startDate = battery.startDate.toString(),
+                        startDate = calendarAnchor.toString(),
                         schedule = schedule,
                         tests = emptyList(),
                         settings =
@@ -243,28 +309,44 @@ class CyclePlanRepository(
                             elbow?.let { profiles.currentToleratedReferences().map { it.toToleratedVolume() } },
                         startPhases = elbow?.let { ElbowPhases(it.currentLPhase ?: L0, it.currentPPhase ?: P0) },
                         nextGoal = next?.goal,
-                        cycleOrdinal = cycles.closedCycles().count { it.status == CycleStatus.COMPLETED } + 1,
+                        cycleOrdinal = closedCycles.count { it.status == CycleStatus.COMPLETED } + 1,
                     ),
-                safety = SafetyConstraints(restrictions = restrictions).takeIf { restrictions.isNotEmpty() },
+                safety = safety.takeIf { permanent.isNotEmpty() },
+                datedRestrictions = dated.map { DatedRestriction(it.toRestriction(), it.activeFrom, it.activeTo) },
                 specialization =
                     targets.takeIf { it.isNotEmpty() }?.let {
-                        val equipment = profiles.availableEquipment()
-                        val options = equipment.toAccessoryEquipment()
+                        val options = equipmentItems.toAccessoryEquipment()
+                        val accessories = injury.currentAccessories(on).map { item -> item.toEngine() }
+                        val previousCycle =
+                            closedCycles.firstOrNull { closed ->
+                                closed.macrocycleId < cycle.macrocycleId ||
+                                    (closed.macrocycleId == cycle.macrocycleId && closed.sequenceNo < cycle.sequenceNo)
+                            }
+                        val exposures =
+                            if (previousCycle != null &&
+                                accessories.any { it.exercise == ExerciseCode.ODRUCENJE_BUCICAMA }
+                            ) {
+                                AccessoryRepository(db).lateralRaiseExposures(previousCycle, on)
+                            } else {
+                                emptyList()
+                            }
                         SpecializationInput(
                             goal = cycle.goal,
                             targets = it,
-                            equipment = equipment.map { item -> item.kind }.distinct(),
-                            accessories = injury.currentAccessories(on).map { item -> item.toEngine() },
+                            equipment = equipment,
+                            accessories = accessories,
                             elbowMode = elbow != null,
                             lateralRaise =
                                 LateralRaiseWeekInput(
                                     availableLoadsG = options.loadsG,
+                                    exposures = exposures,
                                     offerCalibration = true,
                                 ),
                             supportHeightsCm = options.supportHeightsCm,
                         )
                     },
                 overrides = overrides,
+                equipment = equipment,
             )
         }
 

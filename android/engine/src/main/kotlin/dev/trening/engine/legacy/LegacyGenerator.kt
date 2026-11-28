@@ -21,6 +21,7 @@ import dev.trening.engine.elbow.ElbowWeekContext
 import dev.trening.engine.elbow.ProjectionWeek
 import dev.trening.engine.elbow.defaultElbowPolicyFactory
 import dev.trening.engine.elbow.projectedEnvironment
+import dev.trening.engine.elbow.substituteUnmeasuredDips
 import dev.trening.engine.model.BlockSpec
 import dev.trening.engine.model.CycleInput
 import dev.trening.engine.model.DEFAULT_FIXED_ITEMS
@@ -182,6 +183,7 @@ private class CoreContext(
     val input: CycleInput,
     val settings: FixedItemSettings,
     val policy: ElbowPolicy,
+    val substituteUnmeasuredDips: Boolean,
 )
 
 private fun generateCore(
@@ -229,7 +231,12 @@ private fun prepareCore(
         }
     val knownCodes = tests.map { it.code }.toSet()
     val supplied = trainingMaxes.filterKeys { it !in knownCodes }.map { (code, value) -> TestInput(code, value) }
-    val resolved = resolveMaxes(tests + supplied, ResolveOptions(template, input.elbowMode, input.previousMaxes))
+    val allowMissingDipsMax = selection?.allowMissingDipsMax == true
+    val resolved =
+        resolveMaxes(
+            tests + supplied,
+            ResolveOptions(template, input.elbowMode, input.previousMaxes, allowMissingDipsMax),
+        )
     if (resolved.missing.isNotEmpty()) {
         throw EngineException("missing_max", "Nedostaju maxevi: ${resolved.missing.joinToString(", ") { it.code }}")
     }
@@ -256,7 +263,15 @@ private fun prepareCore(
             ),
             history,
         )
-    return CoreContext(template, maxes, resolved.values, input, input.settings ?: DEFAULT_FIXED_ITEMS, policy) to
+    return CoreContext(
+        template,
+        maxes,
+        resolved.values,
+        input,
+        input.settings ?: DEFAULT_FIXED_ITEMS,
+        policy,
+        substituteUnmeasuredDips = allowMissingDipsMax && resolved.noDipsMax,
+    ) to
         calendar
 }
 
@@ -267,6 +282,7 @@ internal data class LegacyWeekRequest(
     val phaseHistory: List<PhaseHistoryEntry>,
     val captureReference: Boolean,
     val elbowDeload: Boolean,
+    val allowMissingDipsMax: Boolean,
 )
 
 internal data class LegacyWeekSlice(
@@ -471,7 +487,11 @@ private fun trainingDay(
                 phases = it,
             )
         }
-    if (dctx != null) tday = core.policy.transformDay(tday, dctx)
+    if (dctx != null) {
+        tday = core.policy.transformDay(tday, dctx)
+    } else if (core.substituteUnmeasuredDips) {
+        tday = substituteUnmeasuredDips(tday, core.maxes)
+    }
     val slotMods = slotModifiers(d.md.caps)
     val minEmom = maxOf(d.md.minEmomIntervalSec ?: 0, dctx?.let { core.policy.minEmomIntervalSec(it) } ?: 0)
     val specs = tday.blocks + fixedItems(d.md, core.settings)

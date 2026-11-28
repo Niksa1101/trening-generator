@@ -1,12 +1,14 @@
 package dev.trening.engine.week
 
 import dev.trening.engine.calendar.formatIsoDate
+import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.elbow.ElbowModifierEnv
 import dev.trening.engine.elbow.byWeek
 import dev.trening.engine.elbow.dipsParams
 import dev.trening.engine.elbow.elbowParams
 import dev.trening.engine.elbow.pullCapFor
 import dev.trening.engine.injury.PhaseCaps
+import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.legacy.LegacyWeekRequest
 import dev.trening.engine.legacy.generateLegacyWeek
@@ -17,6 +19,7 @@ import dev.trening.engine.model.Dose
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.EngineException
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedDay
 import dev.trening.engine.model.ItemRef
 import dev.trening.engine.model.Modification
@@ -25,6 +28,7 @@ import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RecoveryPhaseType
+import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.Scope
@@ -51,12 +55,34 @@ fun buildWeek(
         throw EngineException("invalid_input", "Indeks nedelje mora biti pozitivan, a TM ne sme biti negativan")
     }
 
-    val safety = combinedSafety(input.safety ?: SafetyConstraints(), input.specialization?.safety)
+    val baseSafety = combinedSafety(input.safety ?: SafetyConstraints(), input.specialization?.safety)
+    val unavailable =
+        input.equipment
+            ?.toSet()
+            ?.let { equipment ->
+                ExerciseCode.entries.filterNot { equipment.containsAll(getExercise(it).equipment) }.map { code ->
+                    Restriction(RestrictionKind.FORBID_EXERCISE, exercise = code, reason = ReasonCode.EQUIPMENT_CHANGE)
+                }
+            }.orEmpty()
+    val safety = baseSafety.copy(restrictions = (baseSafety.restrictions + unavailable).distinct())
+    val datedByDay =
+        if (input.datedRestrictions.isEmpty()) {
+            emptyMap()
+        } else {
+            (0L..6L)
+                .mapNotNull { offset ->
+                    val date = input.weekStart.plusDays(offset)
+                    val restrictions = input.datedRestrictions.filter { it.appliesOn(date) }.map { it.restriction }
+                    date.takeIf { restrictions.isNotEmpty() }?.let {
+                        it to safety.copy(restrictions = (safety.restrictions + restrictions).distinct())
+                    }
+                }.toMap()
+        }
     val calendarIndex = input.calendarWeekIndex ?: input.weekIndex
     if (calendarIndex !in 1..input.weekIndex || (calendarIndex == 1 && input.weekIndex != 1)) {
         throw EngineException("invalid_input", "Neispravan indeks izvornog kalendara")
     }
-    val baseline = baselineWeek(input, calendarIndex, config, safety.phaseCaps)
+    val baseline = baselineWeek(input, calendarIndex, config, baseSafety)
     val phases = input.activeRecovery()
     val budgetHistory =
         input.actualWeeks.filter {
@@ -77,14 +103,18 @@ fun buildWeek(
         trainingMaxes.isNotEmpty() && (input.cycle.elbowMode || input.trainingMaxes.values.any { it == 0 })
     val overlays =
         validateTrainingMaxes || input.specialization != null || safety != SafetyConstraints() ||
-            phases.isNotEmpty() || budgetHistory.isNotEmpty() || input.previousWeekMissed
-    val injured = applySafety(baseline.draft, safety, config, baseline.safetyReference)
+            datedByDay.isNotEmpty() || phases.isNotEmpty() || budgetHistory.isNotEmpty() || input.previousWeekMissed
+    val injured = applySafety(baseline.draft, safety, config, baseline.safetyReference, datedByDay)
     val specialized =
         input.specialization?.takeUnless { testing }?.let { specialization ->
             val result =
                 applySpecialization(
                     injured,
-                    specialization.copy(safety = safety, elbowMode = input.cycle.elbowMode),
+                    specialization.copy(
+                        safety = safety,
+                        elbowMode = input.cycle.elbowMode,
+                        equipment = input.equipment ?: specialization.equipment,
+                    ),
                     config,
                 )
             result.draft.append(result.modifications)
@@ -129,8 +159,10 @@ fun buildWeek(
                     config,
                     baseline.safetyReference,
                 ) { day ->
-                    baseline.elbowEnvironments[formatIsoDate(day.date)]
-                        ?.let { combinedSafety(safety, it.validationLimits()) } ?: safety
+                    combinedSafety(
+                        datedByDay[day.date] ?: safety,
+                        baseline.elbowEnvironments[formatIsoDate(day.date)]?.validationLimits(),
+                    )
                 }
             val days =
                 validated.draft.days.map { day ->
@@ -168,7 +200,7 @@ private fun baselineWeek(
     input: WeekInput,
     calendarIndex: Int,
     config: RuleConfig,
-    caps: PhaseCaps,
+    safety: SafetyConstraints,
 ): BaselineWeek {
     val cycle = input.cycle
     val index = input.weekIndex
@@ -185,6 +217,7 @@ private fun baselineWeek(
     }
 
     var slots: SlotMapResult? = null
+    val caps = safety.phaseCaps
     // Legacy numbering starts at zero; keep it for the alternating slots.
     val captureReference =
         cycle.elbowMode &&
@@ -197,6 +230,7 @@ private fun baselineWeek(
             phaseHistory = input.phaseHistory,
             captureReference = captureReference,
             elbowDeload = input.elbowDeload,
+            allowMissingDipsMax = safety.forbids(ExerciseCode.PROPADANJE),
         )
     val output =
         generateLegacyWeek(cycle, request) { template, options ->
@@ -292,9 +326,10 @@ private fun applySafety(
     safety: SafetyConstraints,
     config: RuleConfig,
     reference: PlanDraft,
+    datedByDay: Map<LocalDate, SafetyConstraints>,
 ): WeekDraft {
-    if (safety == SafetyConstraints()) return draft
-    val checked = validatePlan(PlanDraft(draft.days), safety, config, reference)
+    if (safety == SafetyConstraints() && datedByDay.isEmpty()) return draft
+    val checked = validatePlan(PlanDraft(draft.days), config, reference) { day -> datedByDay[day.date] ?: safety }
     return draft.copy(days = checked.draft.days).append(
         checked.modifications.map { change ->
             val reason =
@@ -337,7 +372,7 @@ private fun ElbowModifierEnv.validationLimits(): SafetyConstraints =
             ),
     )
 
-private fun combinedSafety(
+internal fun combinedSafety(
     first: SafetyConstraints,
     second: SafetyConstraints?,
 ): SafetyConstraints {

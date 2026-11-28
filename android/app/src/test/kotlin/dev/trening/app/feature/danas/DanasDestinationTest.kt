@@ -5,7 +5,6 @@ import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.plan.PlanDay
-import dev.trening.app.feature.test.TestDan
 import dev.trening.app.feature.wizard.Wizard
 import dev.trening.app.nav.TopLevelTab
 import dev.trening.data.repo.TodayView
@@ -88,15 +87,11 @@ class DanasDestinationTest {
     }
 
     @Test
-    fun `retest bez planiranog testa vodi na danasnji dan, evaluacija bez ciklusa na Plan`() {
+    fun `retest i evaluacija bez ciklusa vode na Plan`() {
         val retest = mapOf(NextActionArgs.MODE to NextActionArgs.MODE_RETEST)
         val evaluation = mapOf(NextActionArgs.MODE to NextActionArgs.MODE_EVALUATION)
 
-        assertEquals(DanasDestination.Route(TestDan(today)), destination(NextActionKind.RETEST_OR_EVALUATION, retest))
-        assertEquals(
-            DanasDestination.Route(TestDan(today.plusDays(2))),
-            destination(NextActionKind.RETEST_OR_EVALUATION, retest, view(nextTestDate = today.plusDays(2))),
-        )
+        assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), destination(NextActionKind.RETEST_OR_EVALUATION, retest))
         assertEquals(
             DanasDestination.Tab(TopLevelTab.PLAN),
             destination(NextActionKind.RETEST_OR_EVALUATION, evaluation),

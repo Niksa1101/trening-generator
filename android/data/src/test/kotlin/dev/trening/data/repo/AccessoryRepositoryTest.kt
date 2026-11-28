@@ -1,20 +1,30 @@
 package dev.trening.data.repo
 
+import dev.trening.data.db.InjuryTestFixtures
+import dev.trening.data.db.MacrocycleFixtures
 import dev.trening.data.db.RecordSet
 import dev.trening.data.db.SetPerformance
 import dev.trening.data.db.TestDatabases
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.EntityMarkers
 import dev.trening.data.db.entity.EquipmentItemEntity
+import dev.trening.data.db.entity.UserRestrictionEntity
 import dev.trening.data.db.mapper.provenance
 import dev.trening.data.revision.ProposeResult
 import dev.trening.data.revision.RevisionDecision
+import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.EquipmentKind
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.MuscleGroup
+import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.SpecPriority
+import dev.trening.engine.model.TestBatteryStatus
+import dev.trening.engine.model.TestCode
+import dev.trening.engine.model.TestProtocol
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,6 +36,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
+import java.time.ZoneOffset
 
 @RunWith(RobolectricTestRunner::class)
 class AccessoryRepositoryTest {
@@ -97,6 +108,52 @@ class AccessoryRepositoryTest {
         }
 
     @Test
+    fun `novi ciklus u lakat rezimu zadrzava odrucenje samo sa dokumentovanom tolerancijom i bez zabrane`() =
+        runBlocking {
+            db.profileDao().insertEquipmentItem(
+                EquipmentItemEntity(kind = EquipmentKind.DUMBBELL, loadG = 1500, quantity = 2, addedAt = world.now),
+            )
+            assertEquals(SpecializationSave.PROPOSED, updateTarget(SpecPriority.HIGH))
+            confirm(planProposal(), world.today)
+            val (probe, exposure) = accessoryDays(world.today)
+            saveExposure(probe, 12)
+            val calibrationDay = probe.plusDays(1)
+            confirm(requireNotNull(repository.proposeProgress(calibrationDay, world.now)), calibrationDay)
+            val prescription = checkNotNull(injury.currentAccessory(EXERCISE, "std", exposure))
+            val session = saveExposure(exposure, 12)
+            val next = nextElbowCycle(exposure.plusDays(7))
+            val on = exposure.plusDays(13)
+            val baseline = CyclePlanRepository(db)
+
+            suspend fun newLateralRaises(): List<Int?> {
+                val source = checkNotNull(baseline.load(next, ZoneOffset.UTC, on))
+                val ready = prepareBaseline(source) as BaselinePreparation.Ready
+                return ready.draft.plan.plan.days
+                    .flatMap { day -> day.blocks.flatMap { it.items } }
+                    .filter { it.exerciseCode.code == EXERCISE }
+                    .map { it.loadG }
+            }
+
+            assertTrue(newLateralRaises().isEmpty())
+            injury.insertPainLog(
+                InjuryTestFixtures
+                    .painLog(date = exposure, moment = PainMoment.SUTRADAN, score = 0)
+                    .copy(sessionId = session),
+            )
+            assertEquals(setOf(prescription.loadG), newLateralRaises().toSet())
+
+            db.profileDao().insertUserRestriction(
+                UserRestrictionEntity(
+                    kind = RestrictionKind.FORBID_EXERCISE,
+                    targetCode = EXERCISE,
+                    activeFrom = on,
+                    createdAt = world.now,
+                ),
+            )
+            assertTrue(newLateralRaises().isEmpty())
+        }
+
+    @Test
     fun `promena prioriteta cuva istoriju i prikazuje razlog izostavljanja na danu`() =
         runBlocking {
             assertEquals(SpecializationSave.PROPOSED, updateTarget(SpecPriority.HIGH))
@@ -121,6 +178,54 @@ class AccessoryRepositoryTest {
 
     private suspend fun updateTarget(priority: SpecPriority?) =
         repository.setTarget(MuscleGroup.DELT_SIDE, priority, world.today, world.now)
+
+    private suspend fun nextElbowCycle(start: LocalDate): Long {
+        val cycles = db.cycleDao()
+        val previous = checkNotNull(cycles.cycle(world.cycle))
+        val status = CycleStatus.COMPLETED
+        check(
+            cycles.updateCycleState(
+                previous.id,
+                previous.version,
+                status,
+                EntityMarkers.activeCycle(status),
+                EntityMarkers.planCycle(status),
+                endDate = start.minusDays(1),
+                completedAt = world.now,
+            ) == 1,
+        )
+        injury.insertInjuryState(InjuryTestFixtures.injuryState())
+        val next =
+            cycles.insertCycle(
+                MacrocycleFixtures
+                    .cycle(previous.macrocycleId, previous.macrocycleRevisionId, 2, CycleStatus.TESTING)
+                    .copy(
+                        plannedStartDate = start,
+                        plannedEndDate = start.plusWeeks(9),
+                        scheduleSnapshotJson =
+                            """
+                            {"pon":"upper","uto":"noge","sre":"odmor",
+                             "cet":"upper","pet":"noge","sub":"odmor","ned":"odmor"}
+                            """.trimIndent(),
+                    ),
+            )
+        val tests = db.testDao()
+        val end = start.plusDays(6)
+        val locked = end.atTime(18, 0).toInstant(ZoneOffset.UTC)
+        val battery = tests.insertTestBattery(MacrocycleFixtures.battery(next).copy(startDate = start, endDate = end))
+        check(cycles.setInitialBattery(next, 1, battery) == 1)
+        for ((code, reps) in mapOf(TestCode.Z to 20, TestCode.A to 25, TestCode.S to 30, TestCode.B to 20)) {
+            val pull = code == TestCode.Z || code == TestCode.A
+            val protocol = if (pull) TestProtocol.SUBMAKS_RIR else TestProtocol.MAX
+            tests.insertTestObservation(
+                MacrocycleFixtures
+                    .observation(battery, code, reps, rir = 2.takeIf { pull })
+                    .copy(protocolCode = protocol.code, method = protocol, observedAt = locked),
+            )
+        }
+        check(tests.updateBatteryState(battery, 1, TestBatteryStatus.LOCKED, locked) == 1)
+        return next
+    }
 
     private suspend fun planProposal(): ProposeResult.Proposed {
         val plan = checkNotNull(plans.openProposal(world.cycle))

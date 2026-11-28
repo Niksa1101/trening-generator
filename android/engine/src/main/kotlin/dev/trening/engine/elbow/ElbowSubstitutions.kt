@@ -79,13 +79,14 @@ private fun lower(e: ExerciseCode): String = getExercise(e).name.lowercase(Local
 /** "umesto propadanja: P1 zadrzaj na pola puta (propadanje)" (PRD F4.4). */
 fun substitutionNote(
     from: ExerciseCode,
-    phase: String,
+    phase: String?,
     to: ExerciseCode,
     extra: String? = null,
 ): String {
     val of = GENITIVE[from] ?: lower(from)
     val tail = if (extra.isNullOrEmpty()) "" else " ($extra)"
-    return "umesto $of: $phase ${lower(to)}$tail"
+    val phaseLabel = phase?.let { "$it " }.orEmpty()
+    return "umesto $of: $phaseLabel${lower(to)}$tail"
 }
 
 private fun joinNote(
@@ -103,7 +104,7 @@ private fun baseOf(item: ItemSpec): TestCode? = item.base ?: getExercise(item.ex
 private fun formulaItem(
     item: ItemSpec,
     r: FormulaReplacement,
-    phase: String,
+    phase: String?,
     extra: String?,
 ): ItemSpec {
     val hint = extra ?: if (r.pctFactor != 1.0) "% od ${r.base.code} × ${jsNumberToString(r.pctFactor)}" else null
@@ -323,9 +324,14 @@ fun substituteBlock(
     ctx: SubstitutionContext,
 ): BlockSpec {
     standaloneDips(spec, ctx)?.let { return it }
+    return substituteBlockItems(spec) { substituteItem(it, ctx) }
+}
 
-    fun sub(i: ItemSpec): ItemSpec = substituteItem(i, ctx)
-    return when (spec) {
+private fun substituteBlockItems(
+    spec: BlockSpec,
+    sub: (ItemSpec) -> ItemSpec,
+): BlockSpec =
+    when (spec) {
         is BlockSpec.Ravne -> spec.copy(item = sub(spec.item))
         is BlockSpec.Tempo -> spec.copy(item = sub(spec.item))
         is BlockSpec.Silazne -> spec.copy(item = sub(spec.item))
@@ -361,15 +367,15 @@ fun substituteBlock(
             spec.copy(item = item, peak = followPeak(spec.peak, spec.item, item))
         }
         is BlockSpec.PiramidaSilazna -> {
-            val items = spec.items.map(::sub)
+            val items = spec.items.map(sub)
             spec.copy(items = items, peak = followPeak(spec.peak, spec.items.firstOrNull(), items.firstOrNull()))
         }
         is BlockSpec.PiramidaPuna -> {
-            val items = spec.items.map(::sub)
+            val items = spec.items.map(sub)
             spec.copy(items = items, peak = followPeak(spec.peak, spec.items.firstOrNull(), items.firstOrNull()))
         }
         is BlockSpec.Lestvica -> {
-            val items = spec.items.map(::sub)
+            val items = spec.items.map(sub)
             if (spec.target is ToFailure) {
                 spec.copy(items = items)
             } else {
@@ -379,21 +385,38 @@ fun substituteBlock(
                 )
             }
         }
-        is BlockSpec.Superset -> spec.copy(items = spec.items.map(::sub))
-        is BlockSpec.Kompleks -> spec.copy(items = spec.items.map(::sub))
-        is BlockSpec.Emom -> spec.copy(items = spec.items.map(::sub))
-        is BlockSpec.Talas -> spec.copy(items = spec.items.map(::sub))
-        is BlockSpec.Kruzni -> spec.copy(items = spec.items.map(::sub))
+        is BlockSpec.Superset -> spec.copy(items = spec.items.map(sub))
+        is BlockSpec.Kompleks -> spec.copy(items = spec.items.map(sub))
+        is BlockSpec.Emom -> spec.copy(items = spec.items.map(sub))
+        is BlockSpec.Talas -> spec.copy(items = spec.items.map(sub))
+        is BlockSpec.Kruzni -> spec.copy(items = spec.items.map(sub))
         is BlockSpec.ActiveRest -> {
             val exercise = spec.exercise
-            val to = exercise?.let { substituteItem(ItemSpec(exercise = it), ctx).exercise }
+            val to = exercise?.let { sub(ItemSpec(exercise = it)).exercise }
             if (to != null && to != exercise) spec.copy(exercise = to) else spec
         }
         is BlockSpec.Abs, is BlockSpec.Hiit, is BlockSpec.Tekst, is BlockSpec.Test -> spec
     }
-}
 
 fun substituteDay(
     day: TemplateDay,
     ctx: SubstitutionContext,
 ): TemplateDay = day.copy(blocks = day.blocks.map { substituteBlock(it, ctx) })
+
+internal fun substituteUnmeasuredDips(
+    day: TemplateDay,
+    maxes: MaxTable,
+): TemplateDay =
+    day.copy(
+        blocks =
+            day.blocks.map { block ->
+                substituteBlockItems(block) { item ->
+                    val base = baseOf(item)
+                    if (isDipsFamily(item.exercise) && base != null && base !in maxes) {
+                        formulaItem(item, NARROW_PUSHUP, phase = null, extra = "nema maxa ${base.code}")
+                    } else {
+                        item
+                    }
+                }
+            },
+    )

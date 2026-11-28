@@ -18,6 +18,7 @@ data class ResolveOptions(
     val elbowMode: Boolean = false,
     /** Stari efektivni maxevi: u lakat rezimu, ako vuca nije mogla da se testira, koristi se ceil(0.8 x stari) (Sistem 13.3). */
     val previous: Map<TestCode, Int>? = null,
+    val allowMissingDipsMax: Boolean = false,
 )
 
 /** Baza ispod minimuma bez gume: trazi ponovni test sa gumom. */
@@ -36,7 +37,7 @@ data class ResolvedMaxes(
     val bezAZ: Boolean,
     /** Beast bez BUR: burpi u EMOM-u je fiksno [BUR_FALLBACK_REPS]. */
     val burFallback: Boolean,
-    /** Lakat rezim bez P: P0 sa zamenama od S (PRD F2.6). */
+    /** Plan bez P koristi zamene od S (PRD F2.6). */
     val noDipsMax: Boolean,
     /** Uneti testovi koji se ne koriste (lakat varijanta test nedelje). */
     val ignored: List<TestCode>,
@@ -235,7 +236,8 @@ fun resolveMaxes(
     val az = values[TestCode.AZ]
     val bezAZ = elbow || az == null || az.value < AZ_MIN
     val burFallback = opts.template == TemplateId.BEAST && TestCode.BUR !in values
-    val noDipsMax = elbow && TestCode.P !in values
+    val noDipsMax =
+        TestCode.P !in values && (elbow || (opts.allowMissingDipsMax && (values[TestCode.S]?.value ?: 0) > 0))
     val missing = REQUIRED.filter { it !in values && !(it == TestCode.P && noDipsMax) }
     val bandRetest = bandRetestRequired(tests, elbow)
 

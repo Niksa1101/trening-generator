@@ -1,14 +1,11 @@
 package dev.trening.data.repo
 
-import android.database.sqlite.SQLiteConstraintException
 import androidx.room.withTransaction
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.AuditLogEntity
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
-import dev.trening.data.db.entity.PlanAdjustmentEntity
 import dev.trening.data.db.entity.SafetyEventEntity
-import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.StateTransitionEntity
 import dev.trening.data.db.mapper.AuditDetails
 import dev.trening.data.db.mapper.PhaseEvidence
@@ -25,27 +22,22 @@ import dev.trening.data.db.mapper.toRestriction
 import dev.trening.data.revision.ProposeResult
 import dev.trening.data.revision.RevisionDraft
 import dev.trening.data.revision.RevisionInputs
-import dev.trening.data.tx.TransitionCommand
 import dev.trening.data.tx.TransitionRunner
-import dev.trening.data.tx.VersionedState
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.evaluateInjury
-import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.AdjustmentScope
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CommandStatus
-import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DecisionStatus
 import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.ElbowPhases
 import dev.trening.engine.model.EngineJson
 import dev.trening.engine.model.EngineStorageJson
-import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.InjuryActivationSource
 import dev.trening.engine.model.InjuryStatus
@@ -53,34 +45,16 @@ import dev.trening.engine.model.PhaseDecisionKind
 import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PhaseKind
 import dev.trening.engine.model.PhaseTrigger
-import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RomStatus
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.SafetySymptom
-import dev.trening.engine.model.SessionEndReason
 import dev.trening.engine.model.SessionStatus
-import dev.trening.engine.model.SkipReason
 import dev.trening.engine.model.WeekKind
-import dev.trening.engine.model.fromCode
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.rules.RuleOverrides
 import dev.trening.engine.safety.SafetyReplanInput
-import dev.trening.engine.safety.StopItem
-import dev.trening.engine.safety.StopMark
 import dev.trening.engine.safety.replanForSafety
-import dev.trening.engine.safety.stopMarks
-import dev.trening.engine.safety.stopsSession
-import dev.trening.engine.session.DayStatusResult
-import dev.trening.engine.session.SetMark
-import dev.trening.engine.session.dayProgress
-import dev.trening.engine.session.itemSetCount
-import dev.trening.engine.session.resolveDayStatus
-import dev.trening.engine.state.Event
-import dev.trening.engine.state.Events
-import dev.trening.engine.state.GuardContext
-import dev.trening.engine.state.Machine
-import dev.trening.engine.state.State
 import dev.trening.engine.week.CyclePlanInput
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -112,6 +86,7 @@ class ReportProblemRepository internal constructor(
     private val sessions get() = db.sessionDao()
     private val plans get() = db.planDao()
     private val audit get() = db.auditDao()
+    private val sessionSafety = SessionSafety(db)
     private val runner = TransitionRunner(db)
 
     // region čitanje
@@ -224,10 +199,12 @@ class ReportProblemRepository internal constructor(
                 else -> ReasonCode.INJURY_TIGHTENED
             }
         val stop =
-            stopToday(
+            sessionSafety.stopToday(
                 todaySession,
                 listOfNotNull(symptomConstraints, elbowConstraints),
-                StopContext(stopReason, hardStop != null, key, now, today),
+                SessionSafety.StopContext(stopReason, hardStop != null, key, now, today, elbow?.history.orEmpty()),
+                config,
+                elbowConstraints?.takeIf { elbow.change.kind != ElbowChangeKind.UNCHANGED },
             )
 
         val outcome =
@@ -547,190 +524,6 @@ class ReportProblemRepository internal constructor(
 
     // endregion
 
-    // region današnji trening
-
-    private class StopContext(
-        val reason: ReasonCode,
-        val hardStop: Boolean,
-        val key: String,
-        val now: Instant,
-        val today: LocalDate,
-    )
-
-    private class StopResult(
-        val stoppedItems: Int = 0,
-        val sessionClosed: Boolean = false,
-        val todaySkipped: Boolean = false,
-    )
-
-    private suspend fun stopToday(
-        session: SessionEntity?,
-        constraints: List<SafetyConstraints>,
-        context: StopContext,
-    ): StopResult =
-        when {
-            session?.status == SessionStatus.IN_PROGRESS -> stopInProgress(session, constraints, context)
-            context.hardStop && (session == null || session.status in OPEN) -> skipNotStarted(session, context)
-            else -> StopResult()
-        }
-
-    /** DB 5.5 korak 2: pogođene stavke dobijaju `cancelled_from_set` = prva nečekirana serija; čekirane ostaju. */
-    private suspend fun stopInProgress(
-        session: SessionEntity,
-        constraints: List<SafetyConstraints>,
-        context: StopContext,
-    ): StopResult {
-        val tree = sessions.snapshotOfSession(session.id) ?: return StopResult()
-        val logs = sessions.setLogsOfSession(session.id)
-        val done = logs.filter { it.done }.groupBy({ it.planItemId }, { it.setIndex })
-        val itemIds = mutableMapOf<Pair<Int, Int>, Long>()
-        val sessionDay = tree.toSessionDay().first
-        val items =
-            tree.blocks.flatMap { entry ->
-                val rows = entry.items.sortedBy { it.position }
-                val sessionBlock = sessionDay.blocks.first { it.position == entry.block.position }
-                rows.mapNotNull { row ->
-                    val exercise = fromCode<ExerciseCode>(row.exerciseCode) ?: return@mapNotNull null
-                    val sessionItem = sessionBlock.items.first { it.position == row.position }
-                    itemIds[entry.block.position to row.position] = row.id
-                    StopItem(
-                        blockPosition = entry.block.position,
-                        itemPosition = row.position,
-                        blockKind = entry.block.kind,
-                        exercise = exercise,
-                        setCount = itemSetCount(sessionBlock, sessionItem, sessionBlock.items.size),
-                        done = done[row.id].orEmpty().toSet(),
-                        cancelledFromSet = row.cancelledFromSet,
-                    )
-                }
-            }
-        val marks =
-            constraints
-                .flatMap { stopMarks(items, it) }
-                .groupBy { it.blockPosition to it.itemPosition }
-                .map { (_, list) -> list.minBy(StopMark::cancelFrom) }
-        var stopped = 0
-        val adjustments = mutableListOf<PlanAdjustmentEntity>()
-        for (mark in marks) {
-            val itemId = checkNotNull(itemIds[mark.blockPosition to mark.itemPosition])
-            if (sessions.cancelSnapshotItemFrom(itemId, mark.cancelFrom, context.reason) == 1) {
-                stopped++
-                adjustments +=
-                    PlanAdjustmentEntity(
-                        sessionId = session.id,
-                        scope = AdjustmentScope.ITEM,
-                        action = AdjustmentAction.STOP_REMAINING,
-                        planDayId = tree.day.id,
-                        planItemId = itemId,
-                        setIndex = mark.cancelFrom,
-                        reasonCode = context.reason,
-                        source = ChangeSource.SAFETY,
-                        createdAt = context.now,
-                    )
-            }
-        }
-        if (adjustments.isNotEmpty()) sessions.insertPlanAdjustments(adjustments)
-
-        // Posle prekida: cela sesija staje (hitni simptomi), ili se zatvara kad ništa obavezno nije ostalo.
-        val updated = checkNotNull(sessions.snapshotOfSession(session.id))
-        val (day, positions) = updated.toSessionDay()
-        val setMarks =
-            logs.mapNotNull { log ->
-                positions[log.planItemId]?.let { (block, item) -> SetMark(block, item, log.setIndex, log.done) }
-            }
-        val status = (resolveDayStatus(day, setMarks) as? DayStatusResult.Resolved)?.status
-        val stopAll = constraints.any { it.stopsSession() }
-        val event =
-            when {
-                status == SessionStatus.COMPLETED -> Events.Session.COMPLETE
-                stopAll && status == SessionStatus.PARTIAL -> Events.Session.FINISH_PARTIAL
-                else -> null
-            }
-        val closed =
-            event != null &&
-                transitionSession(session, event, null, context, SessionEndReason.SAFETY_STOP)
-        return StopResult(stoppedItems = stopped, sessionClosed = closed)
-    }
-
-    /** Hard stop pre početka: današnji trening se preskače (razlog `safety`); dan bez plana treninga se ne dira. */
-    private suspend fun skipNotStarted(
-        session: SessionEntity?,
-        context: StopContext,
-    ): StopResult {
-        val planDay = plans.currentPlanDayOn(context.today) ?: return StopResult()
-        if (planDay.dayType == DayType.ODMOR) return StopResult()
-        val existing = session ?: createSession(planDay, context)
-        val skipped = transitionSession(existing, Events.Session.SKIP, SkipReason.SAFETY, context, null)
-        return StopResult(todaySkipped = skipped)
-    }
-
-    private suspend fun createSession(
-        planDay: dev.trening.data.db.entity.PlanDayEntity,
-        context: StopContext,
-    ): SessionEntity {
-        val version = plans.planVersion(planDay.planVersionId)
-        val entity =
-            SessionEntity(
-                cycleId = planDay.cycleId,
-                localDate = context.today,
-                planDayId = planDay.id,
-                readinessStatus = ReadinessStatus.MISSING,
-                engineVersion = version?.engineVersion,
-                ruleConfigId = version?.ruleConfigId,
-                createdAt = context.now,
-                updatedAt = context.now,
-            )
-        val id =
-            try {
-                sessions.insertSession(entity)
-            } catch (duplicate: SQLiteConstraintException) {
-                sessions.sessionOn(context.today)?.id ?: throw duplicate
-            }
-        return checkNotNull(sessions.session(id))
-    }
-
-    private suspend fun transitionSession(
-        session: SessionEntity,
-        event: Event,
-        skipReason: SkipReason?,
-        context: StopContext,
-        endReason: SessionEndReason?,
-    ): Boolean {
-        val stored =
-            runner.run(
-                command =
-                    TransitionCommand(
-                        idempotencyKey = "${context.key}:session:${event.code}",
-                        name = "Session.${event.code}",
-                        machine = Machine.SESSION,
-                        entityId = session.id,
-                        expectedVersion = session.version,
-                        event = event,
-                        source = ChangeSource.SAFETY,
-                        occurredAt = context.now,
-                        localDate = context.today,
-                    ),
-                load = { sessions.session(session.id)?.let { VersionedState(State(it.status.code), it.version) } },
-                update = { to, expected ->
-                    val status = checkNotNull(fromCode<SessionStatus>(to.code))
-                    val closing = status == SessionStatus.COMPLETED || status == SessionStatus.PARTIAL
-                    sessions.transitionSession(
-                        id = session.id,
-                        expectedVersion = expected,
-                        status = status,
-                        endedAt = if (closing) context.now else null,
-                        endReason = if (closing) endReason else null,
-                        skipReason = skipReason,
-                        now = context.now,
-                    )
-                },
-                guards = { GuardContext(skipReason = skipReason) },
-            )
-        return stored.status == CommandStatus.APPLIED
-    }
-
-    // endregion
-
     // region budući dani
 
     /**
@@ -803,6 +596,14 @@ class ReportProblemRepository internal constructor(
                     trainingMaxes = currentMaxes.ifEmpty { it.trainingMaxes },
                     safety = constraints,
                     phaseHistory = history,
+                    equipment =
+                        db
+                            .profileDao()
+                            .availableEquipment()
+                            .map { item ->
+                                item.kind
+                            }.distinct()
+                            .sortedBy { kind -> kind.code },
                 )
             }
         val input =
@@ -815,6 +616,7 @@ class ReportProblemRepository internal constructor(
                 endDate = cycle.plannedEndDate.toString(),
                 trainingWeeks = cycle.developmentWeeks,
                 source = weekSource,
+                phaseHistory = history,
             )
         val result = replanForSafety(input, config, today)
         if (!result.changed) return ReplanOutcome.NothingToRevise
@@ -972,7 +774,6 @@ class ReportProblemRepository internal constructor(
 
         /** Svež bol za bezbedan prenos faze (F7.2: trening pre 1-2 dana). */
         private const val PAIN_LOOKBACK_DAYS = 3L
-        private val OPEN = setOf(SessionStatus.PLANNED, SessionStatus.READY, SessionStatus.ADJUSTED)
         private val ACTION_ORDER =
             listOf(
                 SafetyAction.URGENT_CARE,

@@ -5,6 +5,8 @@ import dev.trening.app.format.ReasonText
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
 import dev.trening.data.db.mapper.toTestRecord
+import dev.trening.data.repo.isRetest
+import dev.trening.data.repo.retestProtocols
 import dev.trening.engine.bases.MINIMUMS
 import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.ElbowPhase
@@ -100,12 +102,17 @@ internal data class TestDayModel(
     val required: Int,
     val batteryVersion: Int,
     val missingTests: List<TestCode>,
+    val entriesClosed: Boolean = false,
+    val testsToDefer: List<TestCode> = emptyList(),
 ) {
     /** Zakljucana (ili otkazana) baterija: rezultati se ne menjaju (DB 3.4). */
     val locked: Boolean get() = status != TestBatteryStatus.PLANNED && status != TestBatteryStatus.IN_PROGRESS
 
     val canLockInitialResults: Boolean
         get() = !locked && (kind == TestBatteryKind.INITIAL || kind == TestBatteryKind.CALIBRATION)
+
+    val canLockResults: Boolean
+        get() = canLockInitialResults || (!locked && kind.isRetest)
 }
 
 internal data class TestDayInput(
@@ -125,6 +132,8 @@ internal data class TestDayInput(
     val config: RuleConfig,
     val zone: ZoneId,
     val review: Boolean = false,
+    val forbiddenTests: List<TestCode> = emptyList(),
+    val evaluatedOn: LocalDate = date,
 )
 
 private const val WEEK_DAYS = 7
@@ -132,6 +141,7 @@ private const val WEEK_DAYS = 7
 /** Pravi model dana; `EngineException` (npr. raspored bez upper dana u lakat varijanti) ide pozivaocu. */
 internal fun buildTestDay(input: TestDayInput): TestDayModel {
     val battery = input.battery
+    if (battery.kind.isRetest && battery.retestProtocols().isNotEmpty()) return buildConfirmedRetest(input)
     val current = input.observations.map { it.toTestRecord(recordDate(it, battery, input.zone)) }
     val resolution =
         resolveTests(
@@ -143,6 +153,7 @@ internal fun buildTestDay(input: TestDayInput): TestDayModel {
                 dipsPhase = input.dipsPhase,
                 previous = input.previous,
                 current = current,
+                forbiddenTests = input.forbiddenTests,
             ),
             input.config,
             input.date,
@@ -150,9 +161,9 @@ internal fun buildTestDay(input: TestDayInput): TestDayModel {
     val week =
         TestWeekTemplate.days(
             TestWeekOptions(
-                kind = if (battery.kind.isRetest()) TestWeekKind.RETEST else TestWeekKind.TEST,
+                kind = if (battery.kind.isRetest) TestWeekKind.RETEST else TestWeekKind.TEST,
                 goal = input.goal,
-                nextGoal = input.nextGoal ?: input.goal,
+                nextGoal = input.nextGoal,
                 elbowMode = input.elbowMode,
                 schedule = input.schedule,
             ),
@@ -207,8 +218,78 @@ internal fun buildTestDay(input: TestDayInput): TestDayModel {
     )
 }
 
-private fun TestBatteryKind.isRetest(): Boolean =
-    this == TestBatteryKind.RETEST || this == TestBatteryKind.PARTIAL_RETEST
+private fun buildConfirmedRetest(input: TestDayInput): TestDayModel {
+    val battery = input.battery
+    val approved = battery.retestProtocols()
+    val observed = input.observations.associateBy { it.testCode }
+    val deferred = input.observations.filter { it.resultStatus == TestResultStatus.DEFERRED }
+    val missed = approved.keys.filter { observed[it]?.resultStatus != TestResultStatus.OBSERVED }
+    val nextGoal =
+        if (TestCode.BUR in approved || deferred.any { it.testCode == TestCode.BUR }) Goal.IZDRZLJIVOST else null
+    val week =
+        TestWeekTemplate.days(
+            TestWeekOptions(
+                kind = TestWeekKind.RETEST,
+                goal = input.goal,
+                nextGoal = nextGoal,
+                elbowMode = input.elbowMode,
+                schedule = input.schedule,
+            ),
+        )
+    val dayIndex =
+        if (input.elbowMode) {
+            input.date.dayOfWeek.value - 1
+        } else {
+            ChronoUnit.DAYS.between(battery.startDate, input.date).toInt()
+        }
+    val spec = week.getOrNull(dayIndex)
+    val currentCodes = spec?.tests.orEmpty()
+    val review = input.review || currentCodes.none { it in approved }
+    val entriesClosed =
+        input.review || input.evaluatedOn != input.date || input.date !in battery.startDate..battery.endDate
+    val codes = if (review) currentCodes + observed.keys else currentCodes
+    val cards =
+        codes.distinct().mapNotNull { code ->
+            val protocol = approved[code] ?: return@mapNotNull null
+            val record = observed[code]?.takeIf { it.resultStatus == TestResultStatus.OBSERVED }
+            val belowMin = record?.observedReps?.let { reps -> MINIMUMS[code]?.let { reps < it } } == true
+            card(
+                code,
+                RequiredTest(code, protocol, record?.resultStatus),
+                record,
+                bandRetest = belowMin && record?.bandLabel == null,
+            )
+        }
+    val canOmit = input.evaluatedOn >= battery.endDate
+    return TestDayModel(
+        date = input.date,
+        batteryId = battery.id,
+        kind = battery.kind,
+        status = battery.status,
+        elbowMode = input.elbowMode,
+        reviewDay = review,
+        dayNumber = if (input.elbowMode) null else spec?.day,
+        cards = cards,
+        deferred =
+            deferred.map {
+                card(
+                    it.testCode,
+                    RequiredTest(it.testCode, it.method, it.resultStatus, it.deferredReasonCode),
+                    null,
+                    false,
+                )
+            },
+        notTested = emptyList(),
+        derived = emptyList(),
+        bodyMassG = input.bodyMassG,
+        entered = approved.size - missed.size,
+        required = approved.size,
+        batteryVersion = battery.version,
+        missingTests = if (canOmit) emptyList() else missed,
+        entriesClosed = entriesClosed,
+        testsToDefer = if (canOmit && battery.status != TestBatteryStatus.LOCKED) missed else emptyList(),
+    )
+}
 
 private fun recordDate(
     observation: TestObservationEntity,

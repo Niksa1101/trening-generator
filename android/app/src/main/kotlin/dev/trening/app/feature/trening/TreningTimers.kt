@@ -131,6 +131,14 @@ internal class TreningTimers(
 
     suspend fun markEmomChecked(intervalIndex: Int) = controller.markEmomChecked(intervalIndex)
 
+    suspend fun stopBlockedTest(codes: Set<TestCode>) {
+        if (codes.isEmpty()) return
+        controller.restore()
+        controller.endSessionIf { active ->
+            active is BeepTimerState && active.owner == TimerOwner.TEST_BATTERY && active.testCode in codes
+        }
+    }
+
     /**
      * Dan je zatvoren (zavrsen, delimican, preskocen): servis tajmera staje, auto-lock se vraca na normalno.
      * [closedHere] = `false` pri samom otvaranju ekrana: zatvoren je stariji dan, pa se dira samo njegov tajmer.

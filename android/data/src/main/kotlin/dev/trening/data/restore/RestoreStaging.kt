@@ -124,10 +124,17 @@ object RestoreTemp {
         nowEpochMs: Long,
         constraintsFor: (Int) -> List<Constraint> = { DbConstraints.all },
     ) {
-        val helper = RestoreDatabaseBuilder.open(factory, configuration, schema, constraintsFor)
+        val constraints = constraintsFor(schema.version)
+        val lockedObservationGuard = constraints.singleOrNull { it.name == LOCKED_OBSERVATION_INSERT }
+        val helper =
+            RestoreDatabaseBuilder.open(factory, configuration, schema) {
+                constraints.filterNot { it == lockedObservationGuard }
+            }
         try {
             val db: SupportSQLiteDatabase = helper.writableDatabase
             RestoreDatabaseBuilder.insertRows(db, steps)
+            // U praznu privremenu bazu se vraćaju i posmatranja koja su postojala pre zaključavanja baterije.
+            lockedObservationGuard?.createSql()?.forEach(db::execSQL)
             RestoreDatabaseBuilder.insertAppMeta(db, installationId, nowEpochMs, schema.version)
             RestoreDatabaseBuilder.verify(db)
         } catch (e: RestoreInvalidException) {
@@ -140,6 +147,8 @@ object RestoreTemp {
             helper.close()
         }
     }
+
+    private const val LOCKED_OBSERVATION_INSERT = "imm_test_observation_locked_new"
 }
 
 /** Priprema i dovršavanje privremene baze restore-a; [RestoreStaging] je prava, testovi mogu da prosleđuju lažnu. */

@@ -8,6 +8,7 @@ import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.Dose
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.ItemRef
@@ -17,14 +18,17 @@ import dev.trening.engine.model.Pattern
 import dev.trening.engine.model.PipelineStage
 import dev.trening.engine.model.PlanDraft
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestrictionKind
 import dev.trening.engine.model.RuleRef
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.Scope
 import dev.trening.engine.model.descending
+import dev.trening.engine.model.fromCode
 import dev.trening.engine.model.outerSets
 import dev.trening.engine.model.repetitions
 import dev.trening.engine.model.schemeUsesSets
 import dev.trening.engine.model.setFormulas
+import dev.trening.engine.model.stringOrNull
 import dev.trening.engine.model.syncSchemeMeta
 import dev.trening.engine.model.with
 import dev.trening.engine.rules.RuleConfig
@@ -44,6 +48,12 @@ internal fun safetyPass(
     val days =
         current.days.mapIndexed { dayIndex, day ->
             val constraints = constraintsForDay(day)
+            val unequipped =
+                constraints.restrictions
+                    .filter {
+                        it.kind == RestrictionKind.FORBID_EXERCISE && it.reason == ReasonCode.EQUIPMENT_CHANGE
+                    }.map { it.exercise }
+                    .toSet()
             val baseline = original.days.getOrNull(dayIndex) ?: day
             val consumed = mutableMapOf<dev.trening.engine.model.ExerciseCode, Int>()
             val pullDayOverCap =
@@ -79,15 +89,33 @@ internal fun safetyPass(
                             ) {
                                 return@mapNotNull omit(ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK)
                             }
-                            // Empty text/test/placeholder blocks carry information, not a zero exercise dose.
-                            if (block.items.isEmpty()) return@mapNotNull block
+                            if (block.items.isEmpty()) {
+                                val exercise =
+                                    block.meta
+                                        .stringOrNull(
+                                            MetaKeys.EXERCISE_CODE,
+                                        )?.let { fromCode<ExerciseCode>(it) }
+                                return@mapNotNull if (exercise in
+                                    unequipped
+                                ) {
+                                    omit(ReasonCode.EQUIPMENT_CHANGE)
+                                } else {
+                                    block
+                                }
+                            }
                             val forbidden =
                                 block.items.filter {
                                     constraints.forbids(it.exerciseCode, block.kind) ||
                                         (pullDayOverCap && getExercise(it.exerciseCode).pattern == Pattern.VUCA)
                                 }
                             if (forbidden.isNotEmpty() && block.kind == BlockKind.KOMPLEKS) {
-                                return@mapNotNull omit(ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK)
+                                val reason =
+                                    if (forbidden.any { it.exerciseCode in unequipped }) {
+                                        ReasonCode.EQUIPMENT_CHANGE
+                                    } else {
+                                        ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK
+                                    }
+                                return@mapNotNull omit(reason)
                             }
                             val kept =
                                 block.items.filterNot { item ->
@@ -95,11 +123,17 @@ internal fun safetyPass(
                                         false
                                     } else {
                                         val target = ref(day, block, item)
+                                        val reason =
+                                            if (item.exerciseCode in unequipped) {
+                                                ReasonCode.EQUIPMENT_CHANGE
+                                            } else {
+                                                ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK
+                                            }
                                         changes +=
                                             change(
                                                 config,
                                                 target,
-                                                ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK,
+                                                reason,
                                                 AdjustmentAction.REMOVE_ITEM,
                                                 itemDose(item, block),
                                                 null,
@@ -108,7 +142,7 @@ internal fun safetyPass(
                                             ItemVerdict(
                                                 target,
                                                 ValidatorVerdict.SKIP,
-                                                ReasonCode.VALIDATOR_FORBIDDEN_IN_HIDDEN_BLOCK,
+                                                reason,
                                             )
                                         true
                                     }

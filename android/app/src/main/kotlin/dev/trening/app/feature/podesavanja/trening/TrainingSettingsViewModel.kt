@@ -3,7 +3,6 @@ package dev.trening.app.feature.podesavanja.trening
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.trening.app.di.SessionContainer
-import dev.trening.app.domain.revision.ConfirmRevisionUseCase
 import dev.trening.app.feature.wizard.WizardPayload
 import dev.trening.app.time.AppClock
 import dev.trening.data.repo.SettingsApplyResult
@@ -12,7 +11,6 @@ import dev.trening.data.repo.SettingsConsequence
 import dev.trening.data.repo.SettingsPreview
 import dev.trening.data.repo.TrainingSettings
 import dev.trening.data.repo.TrainingSettingsRepository
-import dev.trening.data.revision.RevisionDecision
 import dev.trening.engine.model.FixedItemSettings
 import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrideKey
@@ -34,9 +32,6 @@ sealed interface SettingsOutcome {
         val from: LocalDate,
     ) : SettingsOutcome
 
-    /** Sačuvano; predlog promene plana čeka potvrdu na "Danas". */
-    data object AwaitingConfirmation : SettingsOutcome
-
     /** Stanje se promenilo dok se računalo; treba izračunati ponovo. */
     data object Stale : SettingsOutcome
 
@@ -48,32 +43,21 @@ sealed interface SettingsOutcome {
 interface TrainingSettingsActions {
     suspend fun load(): TrainingSettings?
 
-    suspend fun preview(
-        change: SettingsChange,
-        basis: SettingsPreview? = null,
-    ): SettingsPreview
+    suspend fun preview(change: SettingsChange): SettingsPreview
 
     suspend fun apply(preview: SettingsPreview): SettingsOutcome
 }
 
-/**
- * Upis izmene i potvrda revizije jednim korakom korisnika (T059): repozitorijum u jednoj transakciji čuva izmenu i
- * upisuje predlog, a ovde se on odmah potvrđuje (isti ključ `confirm:plan_version:{id}:v{version}`).
- */
 class TrainingSettingsUseCase(
     private val repository: TrainingSettingsRepository,
-    private val confirm: ConfirmRevisionUseCase,
     private val clock: AppClock,
 ) : TrainingSettingsActions {
     constructor(session: SessionContainer, clock: AppClock) :
-        this(session.trainingSettingsRepository, ConfirmRevisionUseCase(session, clock), clock)
+        this(session.trainingSettingsRepository, clock)
 
     override suspend fun load(): TrainingSettings? = repository.load(clock.today())
 
-    override suspend fun preview(
-        change: SettingsChange,
-        basis: SettingsPreview?,
-    ): SettingsPreview = repository.preview(change, clock.today(), basis)
+    override suspend fun preview(change: SettingsChange): SettingsPreview = repository.preview(change, clock.today())
 
     override suspend fun apply(preview: SettingsPreview): SettingsOutcome {
         val result =
@@ -87,15 +71,7 @@ class TrainingSettingsUseCase(
             SettingsApplyResult.Saved -> SettingsOutcome.Saved
             SettingsApplyResult.Stale -> SettingsOutcome.Stale
             is SettingsApplyResult.Invalid -> SettingsOutcome.Invalid
-            is SettingsApplyResult.Proposed ->
-                when (val decision = confirm(result.planVersionId, result.version)) {
-                    is RevisionDecision.Applied -> {
-                        val from = (preview.consequence as? SettingsConsequence.Revision)?.from ?: clock.today()
-                        SettingsOutcome.Revised(from)
-                    }
-                    RevisionDecision.Stale -> SettingsOutcome.Stale
-                    is RevisionDecision.NotAllowed, RevisionDecision.Missing -> SettingsOutcome.AwaitingConfirmation
-                }
+            is SettingsApplyResult.Revised -> SettingsOutcome.Revised(result.from)
         }
     }
 }
@@ -209,7 +185,7 @@ internal class TrainingSettingsViewModel(
         val done = state.value.step as? SettingsStep.Done ?: return
         val basis = done.preview ?: return
         run {
-            val preview = actions.preview(basis.change, basis)
+            val preview = actions.preview(basis.change)
             mutableState.update { it.copy(step = SettingsStep.Previewing(preview)) }
         }
     }

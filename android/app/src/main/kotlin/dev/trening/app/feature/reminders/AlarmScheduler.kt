@@ -22,18 +22,30 @@ internal class AlarmScheduler(
 ) {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)
 
-    fun schedule(
-        plan: ReminderPlan,
+    fun update(
+        previous: ReminderPlan,
+        next: ReminderPlan,
         now: Instant,
         zone: ZoneId,
+        rescheduleFuture: Boolean = false,
     ) {
-        cancelAll()
+        val previousZone = previous.zoneId?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: zone
+        val oldAlarms = previous.entries.filter { it.kind in SCHEDULED_KINDS }.toSet()
+        val newAlarms = next.entries.filter { it.kind in SCHEDULED_KINDS }.toSet()
+        for (removed in oldAlarms - newAlarms) {
+            cancel(removed.kind, localDate(removed, previousZone).dayOfWeek.value)
+        }
+
         val today = LocalDate.ofInstant(now, zone)
         val through = today.plusDays(REMINDER_WINDOW_DAYS - 1)
-        plan.entries.forEach { entry ->
+        for (entry in newAlarms) {
             val date = localDate(entry, zone)
-            if (entry.kind in SCHEDULED_KINDS && entry.atEpochMs > now.toEpochMilli() && date in today..through) {
-                val dayOfWeek = date.dayOfWeek.value
+            // Već zakazan termin Android može još da isporuči unutar prozora posle početka.
+            if (entry.atEpochMs <= now.toEpochMilli() || date !in today..through) continue
+            val dayOfWeek = date.dayOfWeek.value
+            if (rescheduleFuture || entry !in oldAlarms ||
+                alarmIntent(entry.kind, dayOfWeek, PendingIntent.FLAG_NO_CREATE) == null
+            ) {
                 val request =
                     requireNotNull(alarmIntent(entry.kind, dayOfWeek, PendingIntent.FLAG_UPDATE_CURRENT, entry))
                 alarmManager.setWindow(AlarmManager.RTC_WAKEUP, entry.atEpochMs, WINDOW_MS, request)
@@ -44,11 +56,18 @@ internal class AlarmScheduler(
     fun cancelAll() {
         for (kind in SCHEDULED_KINDS) {
             for (dayOfWeek in 1..7) {
-                alarmIntent(kind, dayOfWeek, PendingIntent.FLAG_NO_CREATE)?.let {
-                    alarmManager.cancel(it)
-                    it.cancel()
-                }
+                cancel(kind, dayOfWeek)
             }
+        }
+    }
+
+    private fun cancel(
+        kind: ReminderKind,
+        dayOfWeek: Int,
+    ) {
+        alarmIntent(kind, dayOfWeek, PendingIntent.FLAG_NO_CREATE)?.let {
+            alarmManager.cancel(it)
+            it.cancel()
         }
     }
 
