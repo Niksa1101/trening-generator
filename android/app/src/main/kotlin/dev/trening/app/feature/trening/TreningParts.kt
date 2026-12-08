@@ -28,6 +28,7 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgNumberStepper
 import dev.trening.designsystem.component.TgSetSquare
 import dev.trening.designsystem.component.TgSetSquareGroup
@@ -76,13 +77,15 @@ internal fun BlockCard(
     day: DayModel,
     actions: TreningActions,
     modifier: Modifier = Modifier,
+    items: List<ItemModel> = block.items,
 ) {
     val rehab = block.rehab
     if (rehab != null) {
         RehabCard(block, rehab, actions, modifier)
         return
     }
-    TgCard(modifier = modifier) {
+    // Stranica jedne vežbe (D237): zaglavlje bloka (pauza, uputstva, tajmer) ostaje, ispod je samo ta vežba.
+    TgCard(modifier = modifier, tone = TgCardTone.Elevated) {
         Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
             Text(
                 text = block.title,
@@ -105,7 +108,7 @@ internal fun BlockCard(
             }
         }
         BlockTimerButton(block, day, actions)
-        block.items.forEach { item -> ItemSection(item, day, actions) }
+        items.forEach { item -> ItemSection(item, day, actions) }
     }
 }
 
@@ -162,7 +165,7 @@ private fun ItemSection(
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
                 Text(
                     text = item.name,
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.semantics { heading() },
                 )
                 if (item.dose.isNotEmpty()) Text(text = item.dose, style = TgTheme.type.dose)
@@ -299,7 +302,7 @@ private fun RehabCard(
                 R.string.trening_rehab_name_prehab
             },
         )
-    TgCard(modifier = modifier) {
+    TgCard(modifier = modifier, tone = TgCardTone.Elevated) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
             verticalAlignment = Alignment.CenterVertically,

@@ -47,6 +47,19 @@
     <string name="trening_penalty_hint">Broji se koliko si kaznenih serija uradio (najviše %1$d).</string>
     <string name="trening_penalty_counted">Kaznene serije: %1$d od najviše %2$d</string>
 
+    <!-- Stranice: jedna vežba po ekranu (D237) -->
+    <string name="trening_page_position">Vežba %1$d od %2$d</string>
+    <string name="trening_page_all">Sve vežbe</string>
+    <string name="trening_page_prev">Prethodna</string>
+    <string name="trening_page_next">Sledeća</string>
+    <string name="trening_page_row">%1$d. %2$s</string>
+    <string name="trening_page_row_current">%1$d. %2$s (sada)</string>
+    <string name="trening_page_sets_done">Urađeno %1$d od %2$d</string>
+    <string name="trening_page_status_planned">Nije počelo</string>
+    <string name="trening_page_status_partial">Delimično</string>
+    <string name="trening_page_status_done">Urađeno</string>
+    <string name="trening_page_status_skipped">Preskočeno</string>
+
     <!-- Izmena stvarnog broja -->
     <string name="trening_edit_title">%1$s: serija %2$d</string>
     <string name="trening_edit_target_reps">Cilj: %1$d ponavljanja</string>

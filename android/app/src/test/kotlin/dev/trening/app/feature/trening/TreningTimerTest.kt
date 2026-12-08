@@ -197,6 +197,9 @@ class TreningTimerTest {
     @Test
     fun `EMOM dugme otvara ekran sa sigurnosnim stopom, a cekiranje intervala upisuje serije`() {
         show()
+        waitForTag(treningSquareTag(0, 0, 0))
+        // D237: EMOM je svoja stranica.
+        compose.goToPage(TreningFixture.emom)
         waitForTag(TRENING_EMOM_START_TAG)
         compose.onNodeWithTag(TRENING_EMOM_START_TAG).performScrollTo().performClick()
         waitFor("EMOM je pokrenut") { controller.state.value is EmomTimerState }
