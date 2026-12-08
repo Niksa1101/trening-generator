@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.trening.designsystem.theme.TgIcon
 import dev.trening.designsystem.theme.TgTheme
 
@@ -55,9 +56,9 @@ fun TgButton(
         }
     val textStyle =
         if (size == TgButtonSize.Large) {
-            MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
+            MaterialTheme.typography.bodyLarge.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         } else {
-            MaterialTheme.typography.labelLarge
+            MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
         }
     Button(
         onClick = onClick,

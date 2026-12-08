@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,6 +28,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -44,10 +52,10 @@ import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgBadge
 import dev.trening.designsystem.component.TgBadgeVariant
+import dev.trening.designsystem.component.TgBottomAction
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgConfirmDialog
 import dev.trening.designsystem.component.TgEmptyState
 import dev.trening.designsystem.component.TgProgress
@@ -190,34 +198,50 @@ internal fun TreningView(
                 .background(MaterialTheme.colorScheme.background)
                 .testTag(TRENING_SCREEN_TAG),
     ) {
-        TopBar(callbacks)
-        timerSlot()
-        when (content) {
-            TreningContent.Loading ->
-                Text(
-                    text = stringResource(R.string.trening_loading),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.padding(TgTheme.spacing.gutter),
-                )
-            TreningContent.NoPlan ->
-                TgEmptyState(
-                    title = stringResource(R.string.trening_no_plan_title),
-                    description = stringResource(R.string.trening_no_plan_body),
-                )
-            TreningContent.Failed ->
-                TgEmptyState(
-                    title = stringResource(R.string.trening_error_title),
-                    description = stringResource(R.string.trening_error_body),
-                    action = {
-                        TgButton(
-                            text = stringResource(R.string.trening_retry),
-                            onClick = callbacks.onRetry,
-                            size = TgButtonSize.Large,
-                        )
-                    },
-                )
-            is TreningContent.Ready -> DayContent(content.day, message, beepLevel, beepSaved, title, callbacks)
+        // Ekran ne zavisi od roditelja (Scaffold) za boju teksta.
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+            TreningBody(content, message, title, callbacks, beepLevel, beepSaved, timerSlot)
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.TreningBody(
+    content: TreningContent,
+    message: TreningMessage?,
+    title: String,
+    callbacks: TreningCallbacks,
+    beepLevel: Int?,
+    beepSaved: Boolean,
+    timerSlot: @Composable () -> Unit,
+) {
+    TopBar(callbacks)
+    timerSlot()
+    when (content) {
+        TreningContent.Loading ->
+            Text(
+                text = stringResource(R.string.trening_loading),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(TgTheme.spacing.gutter),
+            )
+        TreningContent.NoPlan ->
+            TgEmptyState(
+                title = stringResource(R.string.trening_no_plan_title),
+                description = stringResource(R.string.trening_no_plan_body),
+            )
+        TreningContent.Failed ->
+            TgEmptyState(
+                title = stringResource(R.string.trening_error_title),
+                description = stringResource(R.string.trening_error_body),
+                action = {
+                    TgButton(
+                        text = stringResource(R.string.trening_retry),
+                        onClick = callbacks.onRetry,
+                        size = TgButtonSize.Large,
+                    )
+                },
+            )
+        is TreningContent.Ready -> DayContent(content.day, message, beepLevel, beepSaved, title, callbacks)
     }
 }
 
@@ -227,11 +251,7 @@ private fun TopBar(
     callbacks: TreningCallbacks,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(
-        modifier = modifier.fillMaxWidth().padding(horizontal = TgTheme.spacing.sm, vertical = TgTheme.spacing.sm),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-    ) {
+    val back: @Composable () -> Unit = {
         TgButton(
             text = stringResource(R.string.trening_top_back),
             onClick = callbacks.onBack,
@@ -239,16 +259,42 @@ private fun TopBar(
             size = TgButtonSize.Large,
             leadingIcon = TgIcons.chevronLeft,
         )
+    }
+    val safety: @Composable (Modifier) -> Unit = {
         TgButton(
             text = stringResource(R.string.trening_action_safety),
             onClick = callbacks.onSafetyStop,
             variant = TgButtonVariant.Outline,
             size = TgButtonSize.Large,
             leadingIcon = TgIcons.warning,
-            modifier = Modifier.testTag(TRENING_SAFETY_TAG),
+            modifier = it.testTag(TRENING_SAFETY_TAG),
         )
     }
+    val barModifier = modifier.fillMaxWidth().padding(horizontal = TgTheme.spacing.sm, vertical = TgTheme.spacing.sm)
+    if (LocalDensity.current.fontScale > TOP_BAR_STACKED_FONT_SCALE) {
+        // Veliki font: svako dugme u svom redu, da se reči ne lome.
+        FlowRow(
+            modifier = barModifier,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+        ) {
+            back()
+            safety(Modifier)
+        }
+    } else {
+        // Jedan red (D237): stop zauzima ostatak širine i po potrebi prelama tekst u dva reda.
+        Row(
+            modifier = barModifier,
+            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            back()
+            safety(Modifier.weight(1f))
+        }
+    }
 }
+
+private const val TOP_BAR_STACKED_FONT_SCALE = 1.3f
 
 private sealed interface Overlay {
     data class Edit(
@@ -313,44 +359,101 @@ private fun ColumnScope.DayContent(
                 onStartBeep = callbacks.onStartBeep,
             )
         }
-    Column(
-        modifier =
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = TgTheme.spacing.gutter),
-        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-    ) {
-        Header(day, title)
-        message?.let { MessageBanner(it, callbacks.onDismissMessage) }
-        beepLevel?.let {
-            val text = if (beepSaved) R.string.trening_beep_result_saved else R.string.trening_beep_result
-            TgAlert(title = stringResource(text, it))
-        }
-        ClosedBanner(day)
-        ReadinessBanner(day)
-        day.notes.forEach {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        if (day.dayType == DayType.ODMOR) Text(stringResource(R.string.trening_day_type_rest))
-        if (day.dayType == DayType.TEST) Text(stringResource(R.string.trening_day_type_test))
-        day.blocks.forEach { BlockCard(it, day, actions) }
-        Spacer(Modifier.height(TgTheme.spacing.sm))
+    // Jedna vežba po ekranu (D237): indeks stranice preživljava rotaciju i novi proces.
+    val pages = remember(day) { pagesOf(day) }
+    val activePage = remember(day, pages) { activePageIndex(day, pages) }
+    var page by rememberSaveable { mutableIntStateOf(activePage ?: 0) }
+    var previousActive by rememberSaveable { mutableStateOf(activePage) }
+    var pagesOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(activePage) {
+        autoAdvance(page, previousActive, activePage)?.let { page = it }
+        previousActive = activePage
     }
-    BottomBar(
-        day = day,
-        callbacks = callbacks,
-        onFinish = {
-            if (day.progress.missing > 0) overlay = Overlay.FinishConfirm else callbacks.onFinish()
-        },
-        onSkipDay = { overlay = Overlay.Reason(ReasonTarget.Day) },
-    )
+    val current = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+    val onPage: (Int) -> Unit = { page = it.coerceIn(0, (pages.size - 1).coerceAtLeast(0)) }
+    // Pri velikom fontu ili niskom ekranu (npr. vodoravno) zakačeni su samo stop i traka tajmera;
+    // stranice i akcije dana idu na kraj skrola, da bi vežba i kvadratići imali mesta.
+    val compact =
+        LocalDensity.current.fontScale >= COMPACT_FONT_SCALE ||
+            LocalConfiguration.current.screenHeightDp < COMPACT_HEIGHT_DP
+    val bottom: @Composable () -> Unit = {
+        BottomBar(
+            day = day,
+            callbacks = callbacks,
+            onFinish = {
+                if (day.progress.missing > 0) overlay = Overlay.FinishConfirm else callbacks.onFinish()
+            },
+            onSkipDay = { overlay = Overlay.Reason(ReasonTarget.Day) },
+            navigation = if (pages.size > 1) ({ PageNavigation(current, pages.size, onPage) }) else null,
+        )
+    }
+    val scroll = rememberScrollState()
+    var pageTop by remember { mutableIntStateOf(0) }
+    LaunchedEffect(current) {
+        // Nova stranica počinje od "Vežba N od M", a ne od sredine prethodne.
+        if (scroll.value > pageTop) scroll.scrollTo(pageTop)
+    }
+    Column(modifier = Modifier.weight(1f).verticalScroll(scroll)) {
+        Column(
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
+        ) {
+            Header(day, title)
+            message?.let { MessageBanner(it, callbacks.onDismissMessage) }
+            beepLevel?.let {
+                val text = if (beepSaved) R.string.trening_beep_result_saved else R.string.trening_beep_result
+                TgAlert(title = stringResource(text, it))
+            }
+            ClosedBanner(day)
+            ReadinessBanner(day)
+            day.notes.forEach {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (day.dayType == DayType.ODMOR) Text(stringResource(R.string.trening_day_type_rest))
+            if (day.dayType == DayType.TEST) Text(stringResource(R.string.trening_day_type_test))
+            if (pages.size > 1) {
+                PagePosition(
+                    index = current,
+                    count = pages.size,
+                    onAll = { pagesOpen = true },
+                    modifier = Modifier.onPlaced { pageTop = it.positionInParent().y.toInt() },
+                )
+            }
+            if (pages.isNotEmpty()) {
+                PageContent(index = current, count = pages.size, onPage = onPage) { shown ->
+                    val shownPage = pages.getOrNull(shown)
+                    val block = shownPage?.let(day::blockAt)
+                    if (shownPage != null && block != null) {
+                        BlockCard(block, day, actions, items = block.itemsOn(shownPage))
+                    }
+                }
+            }
+            Spacer(Modifier.height(TgTheme.spacing.sm))
+        }
+        if (compact) bottom()
+    }
+    if (!compact) bottom()
+    if (pagesOpen) {
+        PagesSheet(
+            day = day,
+            pages = pages,
+            current = current,
+            onPage = {
+                onPage(it)
+                pagesOpen = false
+            },
+            onDismiss = { pagesOpen = false },
+        )
+    }
     Overlays(day, overlay, callbacks, onClose = { overlay = null }, onOverlay = { overlay = it })
 }
+
+private const val COMPACT_FONT_SCALE = 1.5f
+private const val COMPACT_HEIGHT_DP = 600
 
 @Composable
 private fun Header(
@@ -358,24 +461,31 @@ private fun Header(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    TgCard(modifier = modifier) {
+    // Kompaktno zaglavlje dana (D237): naslov, datum i stanje u jednom redu, ispod napredak dana.
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
         Text(
             text = day.title.ifBlank { title },
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            text = DateFormat.format(day.date),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TgBadge(text = statusText(day.status), variant = statusVariant(day.status))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = DateFormat.format(day.date),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TgBadge(text = statusText(day.status), variant = statusVariant(day.status))
+        }
         if (day.hasSets) {
             val progress = day.progress
             val label = stringResource(R.string.trening_progress_done, progress.done, progress.required)
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.testTag(TRENING_PROGRESS_TAG).semantics { liveRegion = LiveRegionMode.Polite },
             )
             TgProgress(
@@ -472,22 +582,17 @@ private fun BottomBar(
     onFinish: () -> Unit,
     onSkipDay: () -> Unit,
     modifier: Modifier = Modifier,
+    navigation: (@Composable () -> Unit)? = null,
 ) {
     val open = !day.closed && day.status != SessionStatus.IN_PROGRESS
     val showFinish = day.status == SessionStatus.IN_PROGRESS && day.progress.done > 0
     val showSkip = open && day.hasSets && day.progress.done == 0
     val afterWorkout = day.status == SessionStatus.COMPLETED || day.status == SessionStatus.PARTIAL
     val showDone = day.closed || !day.hasSets
-    if (!(showFinish || showSkip || showDone)) return
-    Column(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surface)
-                .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.sm),
-        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    if (navigation == null && !(showFinish || showSkip || showDone)) return
+    // Donja zona: "Prethodna"/"Sledeća" (D237), pa akcija dana kao i ranije.
+    TgBottomAction(modifier = modifier) {
+        navigation?.invoke()
         if (showFinish) {
             TgButton(
                 text = stringResource(R.string.trening_action_finish),

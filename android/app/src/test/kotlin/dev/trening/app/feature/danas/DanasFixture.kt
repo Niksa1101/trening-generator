@@ -8,7 +8,9 @@ import dev.trening.data.db.entity.MacrocycleEntity
 import dev.trening.data.db.entity.MacrocycleRevisionEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PlanAdjustmentEntity
+import dev.trening.data.db.entity.PlanBlockEntity
 import dev.trening.data.db.entity.PlanDayEntity
+import dev.trening.data.db.entity.PlanItemEntity
 import dev.trening.data.db.entity.PlanVersionEntity
 import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.entity.ReadinessLogEntity
@@ -18,6 +20,7 @@ import dev.trening.data.db.entity.SessionEntity
 import dev.trening.data.db.entity.WizardDraftEntity
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.AdjustmentScope
+import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.CycleStatus
@@ -32,6 +35,7 @@ import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.PlanVersionKind
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
+import dev.trening.engine.model.RestKind
 import dev.trening.engine.model.SafetyAction
 import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.model.Side
@@ -149,6 +153,26 @@ internal class DanasFixture(
             )
         db.planDao().activateDaysOfVersion(version)
         return id
+    }
+
+    /** [count] vežbi u jednom bloku današnjeg dana (kratak spisak na kartici dana). */
+    suspend fun exercises(count: Int) {
+        val block =
+            db.planDao().insertPlanBlock(
+                PlanBlockEntity(
+                    planDayId = day,
+                    position = 0,
+                    kind = BlockKind.RAVNE,
+                    sets = 3,
+                    restKind = RestKind.FIKSNA,
+                    restSec = 90,
+                ),
+            )
+        repeat(count) { index ->
+            db.planDao().insertPlanItem(
+                PlanItemEntity(planBlockId = block, position = index, exerciseCode = "sklek", reps = 10 + index),
+            )
+        }
     }
 
     suspend fun session(

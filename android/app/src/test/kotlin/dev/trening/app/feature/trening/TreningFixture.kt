@@ -1,5 +1,10 @@
 package dev.trening.app.feature.trening
 
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.CycleEntity
 import dev.trening.data.db.entity.MacrocycleEntity
@@ -46,6 +51,9 @@ internal object TreningFixture {
 
     /** Potrebne serije dana: zgib 3, sklek 3, TH/BH 4, silazne 3, EMOM 3, ABS 2, zid 2 (kaznena se ne racuna). */
     const val REQUIRED_SETS = 20
+
+    /** Stranice treninga (D237): zgib, sklek, TH/BH, penalty blok, EMOM blok, ABS, zid, rehab. */
+    const val PAGES = 8
 
     data class Ids(
         val cycle: Long,
@@ -253,4 +261,28 @@ internal object TreningFixture {
             meta = """{"exerciseCode":"rehab_podlaktice"}""",
         )
     }
+}
+
+/**
+ * Otvara stranicu vežbe [key] preko spiska "Sve vežbe" (D237): stranica jedne vežbe ako postoji,
+ * inače stranica celog bloka (krug, EMOM, penalty, rehab).
+ */
+internal fun ComposeTestRule.goToPage(key: ItemKey) {
+    openPages()
+    val itemTag = treningPageTag(key.block, key.item)
+    val tag = if (onAllNodesWithTag(itemTag).fetchSemanticsNodes().isNotEmpty()) itemTag else treningPageTag(key.block)
+    onNodeWithTag(tag).performScrollTo().performClick()
+    waitForIdle()
+}
+
+/** Otvara stranicu celog bloka [block] (npr. rehab). */
+internal fun ComposeTestRule.goToBlockPage(block: Int) {
+    openPages()
+    onNodeWithTag(treningPageTag(block)).performScrollTo().performClick()
+    waitForIdle()
+}
+
+private fun ComposeTestRule.openPages() {
+    onNodeWithTag(TRENING_PAGES_TAG).performScrollTo().performClick()
+    waitForIdle()
 }

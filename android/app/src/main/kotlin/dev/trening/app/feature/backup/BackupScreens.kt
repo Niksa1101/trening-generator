@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.fragment.app.FragmentActivity
@@ -48,6 +47,7 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.theme.TgTheme
 import java.time.Instant
@@ -120,16 +120,7 @@ internal fun BackupScreen(
                 .padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        TgButton(
-            text = stringResource(R.string.common_back),
-            variant = TgButtonVariant.Ghost,
-            onClick = onBack,
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.fillMaxWidth().semantics { heading() },
-        )
+        TgScreenHeader(title = title, onBack = onBack)
         val facts = state.snapshot
         if (facts == null) {
             Body(stringResource(R.string.backup_loading))

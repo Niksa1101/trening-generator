@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import dev.trening.designsystem.theme.TgIcon
 import dev.trening.designsystem.theme.TgTheme
 
-/** Varijante značke (TECH 9.4). [Warning] je za lakat/oprez oznake. */
+/** Varijante značke (TECH 9.4). [Warning] je za lakat/oprez oznake i oznaku "Izmenjeno" (D234). */
 enum class TgBadgeVariant { Default, Secondary, Outline, Warning, Destructive }
 
 private const val BADGE_BORDER_ALPHA = 0.4f
@@ -41,9 +41,9 @@ fun TgBadge(
     val border: BorderStroke?
     when (variant) {
         TgBadgeVariant.Default -> {
-            container = scheme.primary
-            content = scheme.onPrimary
-            border = null
+            container = scheme.surfaceContainerHighest
+            content = scheme.onSurface
+            border = BorderStroke(1.dp, scheme.outline)
         }
         TgBadgeVariant.Secondary -> {
             container = scheme.secondaryContainer

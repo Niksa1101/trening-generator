@@ -125,6 +125,16 @@ class DanasDestinationTest {
     }
 
     @Test
+    fun `broj nedelja ciklusa postoji samo kad tekuca nedelja staje u njega`() {
+        val end = today.plusWeeks(6).minusDays(1)
+        assertEquals(6, DanasText.cycleWeeks(today, end, 1))
+        assertEquals(6, DanasText.cycleWeeks(today, end, 6))
+        assertEquals(7, DanasText.cycleWeeks(today, end.plusDays(1), 3))
+        assertNull(DanasText.cycleWeeks(today, end, 7))
+        assertNull(DanasText.cycleWeeks(today, end, null))
+    }
+
+    @Test
     fun `svaka faza ciklusa ima tekst`() {
         assertEquals(
             CycleStatus.entries.size,

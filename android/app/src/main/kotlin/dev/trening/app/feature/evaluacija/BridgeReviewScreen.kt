@@ -3,10 +3,10 @@ package dev.trening.app.feature.evaluacija
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,7 +23,11 @@ import dev.trening.data.repo.BridgeContinuation
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
+import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.ReasonCode
 import kotlinx.coroutines.CancellationException
@@ -42,8 +46,10 @@ internal fun BridgeReviewScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        Text(stringResource(R.string.bridge_review_title), style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.bridge_review_body))
+        TgScreenHeader(stringResource(R.string.bridge_review_title))
+        TgCard(modifier = Modifier.fillMaxWidth(), tone = TgCardTone.Highlight) {
+            Text(stringResource(R.string.bridge_review_body))
+        }
         when (val result = outcome) {
             is BridgeContinuation.Blocked -> {
                 val reason =
@@ -71,10 +77,13 @@ internal fun BridgeReviewScreen(
             onClick = onCheckIn,
             enabled = !busy,
             variant = TgButtonVariant.Secondary,
+            modifier = Modifier.fillMaxWidth(),
         )
         TgButton(
             text = stringResource(R.string.bridge_review_confirm),
             enabled = !busy,
+            size = TgButtonSize.Large,
+            modifier = Modifier.fillMaxWidth(),
             onClick = {
                 busy = true
                 scope.launch {
@@ -97,6 +106,7 @@ internal fun BridgeReviewScreen(
             onClick = onBack,
             enabled = !busy,
             variant = TgButtonVariant.Ghost,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }

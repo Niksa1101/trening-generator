@@ -67,6 +67,7 @@ fun TgThemeGallery(modifier: Modifier = Modifier) {
                 IconSection()
                 TgOverlayControlsGallery()
                 TgCoreComponentsGallery()
+                TgLayoutGallery()
             }
         }
     }
@@ -105,6 +106,15 @@ private fun ColorSection() {
             Swatch("warningContainer", tg.warningContainer, tg.onWarningContainer),
             Swatch("ring", tg.ring, scheme.background),
             Swatch("ringFocus", tg.ringFocus, scheme.onBackground),
+            Swatch("statusDone", tg.statusDone, tg.onStatusDone),
+            Swatch("statusPartial", tg.statusPartial, tg.onStatusPartial),
+            Swatch("statusMissed", tg.statusMissed, tg.onStatusMissed),
+            Swatch("statusToday", tg.statusToday, tg.onStatusToday),
+            Swatch("statusPlanned", tg.statusPlanned, scheme.background),
+            Swatch("statusRest", tg.statusRest, scheme.background),
+            Swatch("statusProvisional", tg.statusProvisional, tg.onStatusProvisional),
+            Swatch("changedContainer", tg.changedContainer, tg.onChangedContainer),
+            Swatch("chartLine", tg.chartLine, scheme.background),
         ) + tg.chart.mapIndexed { i, c -> Swatch("chart[$i]", c, scheme.background) }
     Section("Boje") {
         swatches.forEach { SwatchRow(it) }
@@ -201,13 +211,14 @@ private fun TypographySection() {
     val styles: List<Pair<String, TextStyle>> =
         listOf(
             "displayLarge 64sp (tajmer)" to t.displayLarge,
-            "headlineMedium 28sp" to t.headlineMedium,
+            "headlineMedium 24sp" to t.headlineMedium,
             "titleLarge 22sp" to t.titleLarge,
             "titleMedium 18sp" to t.titleMedium,
             "bodyLarge 16sp" to t.bodyLarge,
-            "bodyMedium 14sp" to t.bodyMedium,
-            "labelLarge 14sp/500" to t.labelLarge,
-            "type.dose 20sp" to TgTheme.type.dose,
+            "bodyMedium 16sp" to t.bodyMedium,
+            "labelLarge 16sp/500" to t.labelLarge,
+            "labelMedium 13sp/500" to t.labelMedium,
+            "type.dose 28sp" to TgTheme.type.dose,
             "type.number 16sp" to TgTheme.type.number,
         )
     Section("Tipografija") {

@@ -24,6 +24,20 @@ internal object DanasText {
 
     fun shortDate(date: LocalDate): String = DateFormat.format(date, DateStyle.DAY_MONTH)
 
+    /**
+     * Ukupno nedelja ciklusa (od testa do retesta) za "nedelja X od Y"; `null` kad Y ne bi imao smisla
+     * (nema plana za danas ili je plan prerastao planirani kraj).
+     */
+    fun cycleWeeks(
+        start: LocalDate,
+        plannedEnd: LocalDate,
+        weekIndex: Int?,
+    ): Int? {
+        if (weekIndex == null || weekIndex <= 0) return null
+        val weeks = ((ChronoUnit.DAYS.between(start, plannedEnd) + DAYS_PER_WEEK) / DAYS_PER_WEEK).toInt()
+        return weeks.takeIf { weekIndex <= it }
+    }
+
     fun phase(status: CycleStatus): PhaseKey =
         when (status) {
             CycleStatus.PROPOSED -> PhaseKey.PROPOSED

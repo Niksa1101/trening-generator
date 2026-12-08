@@ -37,8 +37,8 @@ private val TabMinHeight = 64.dp
  * Donja traka (TECH 5.5, PRD F22): četiri taba, svaki uvek sa ikonom **i** natpisom.
  * Natpis je u jednom redu; širina taba je fiksna, pa natpis raste sa fontom do širine taba i
  * smanjuje se (auto-size) samo ako ne staje, ali nikad ispod veličine koju ima na `fontScale` 1.0.
- * Ostaje ceo vidljiv i na `fontScale` 2.0 i 360dp. Izabrani tab ima popunjenu ikonu, zelen tekst i
- * semantiku `selected` (ne samo boju).
+ * Ostaje ceo vidljiv i na `fontScale` 2.0 i 360dp. Izabrani tab ima popunjenu ikonu, svetao i
+ * podebljan tekst i semantiku `selected` (ne samo boju).
  */
 @Composable
 fun AppBottomBar(
@@ -46,7 +46,7 @@ fun AppBottomBar(
     onSelect: (TopLevelTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(modifier = modifier, color = MaterialTheme.colorScheme.background) {
+    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
@@ -76,9 +76,9 @@ private fun BottomBarItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val color = if (isSelected) TgTheme.colors.primaryEmphasis else MaterialTheme.colorScheme.onSurfaceVariant
+    val color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = MaterialTheme.typography.labelMedium
-    // Najmanje onoliko koliko bi natpis bio na fontScale 1.0 (12 dp preračunato u sp): nikad sitniji
+    // Najmanje onoliko koliko bi natpis bio na fontScale 1.0 (13 dp preračunato u sp): nikad sitniji
     // od normalnog, a raste sa fontom do širine taba.
     val maxFontSize = labelStyle.fontSize
     val normalFontSize = with(LocalDensity.current) { maxFontSize.value.dp.toSp() }

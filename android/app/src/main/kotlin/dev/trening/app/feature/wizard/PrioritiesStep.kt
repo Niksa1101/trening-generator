@@ -10,9 +10,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
+import dev.trening.app.ui.FormSection
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgNumberStepper
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.Goal
@@ -42,9 +42,8 @@ internal fun PrioritiesStep(
         }
         WizardBodyText(stringResource(R.string.wizard_priorities_edit_hint, Priorities.TOTAL))
         Goal.entries.forEach { goal ->
-            TgCard {
-                val label = goalName(goal)
-                WizardSectionTitle(label)
+            val label = goalName(goal)
+            FormSection(label) {
                 TgNumberStepper(
                     value = priorities[goal] ?: 0,
                     onValueChange = { value -> onUpdate { it.withPriorityEdit(goal, value) } },

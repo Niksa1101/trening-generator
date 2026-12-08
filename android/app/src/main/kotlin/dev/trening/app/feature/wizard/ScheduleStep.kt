@@ -9,11 +9,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
 import dev.trening.app.format.Labels
+import dev.trening.app.ui.FormSection
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.ScheduleDay
 import dev.trening.engine.model.ScheduleSlot
@@ -74,8 +75,7 @@ internal fun ScheduleStep(
         if (elbow) WizardBodyText(stringResource(R.string.wizard_schedule_elbow_rule))
         ScheduleDay.entries.forEach { day ->
             val name = Labels.scheduleDay(day)
-            TgCard {
-                WizardSectionTitle(name)
+            FormSection(name) {
                 WizardChipChoice(
                     options = ScheduleSlot.entries,
                     selected = schedule.getValue(day),
@@ -123,8 +123,11 @@ private fun SchedulePreview(
     elbow: Boolean,
 ) {
     val order = slotOrder(schedule)
-    TgCard(modifier = Modifier.testTag(WIZARD_SCHEDULE_PREVIEW_TAG)) {
-        WizardSectionTitle(stringResource(R.string.wizard_schedule_preview_title))
+    FormSection(
+        title = stringResource(R.string.wizard_schedule_preview_title),
+        modifier = Modifier.testTag(WIZARD_SCHEDULE_PREVIEW_TAG),
+        tone = TgCardTone.Elevated,
+    ) {
         WizardBodyText(stringResource(R.string.wizard_schedule_preview_intro))
         order.upper.forEachIndexed { index, day ->
             val slot = index + 1

@@ -1,22 +1,24 @@
 package dev.trening.app.feature.podesavanja
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import dev.trening.app.R
 import dev.trening.app.feature.backup.Backup
 import dev.trening.app.feature.backup.Restore
 import dev.trening.app.nav.AppRoute
 import dev.trening.designsystem.component.TgListItem
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSeparator
-import dev.trening.designsystem.theme.TgIcon
-import dev.trening.designsystem.theme.TgIcons
-import dev.trening.designsystem.theme.TgTheme
+import dev.trening.designsystem.theme.TgRadius
 
 /** Jedan red huba: ruta, ime rute za tag u testovima i tekstovi. */
 internal data class PodesavanjaHubEntry(
@@ -38,6 +40,30 @@ internal data class PodesavanjaHubGroup(
  */
 internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
     listOf(
+        PodesavanjaHubGroup(
+            title = R.string.podesavanja_hub_group_podaci,
+            entries =
+                listOf(
+                    PodesavanjaHubEntry(
+                        Backup,
+                        "Backup",
+                        R.string.podesavanja_hub_backup_title,
+                        R.string.podesavanja_hub_backup_opis,
+                    ),
+                    PodesavanjaHubEntry(
+                        Restore,
+                        "Restore",
+                        R.string.podesavanja_hub_restore_title,
+                        R.string.podesavanja_hub_restore_opis,
+                    ),
+                    PodesavanjaHubEntry(
+                        Podaci,
+                        "Podaci",
+                        R.string.podesavanja_hub_podaci_title,
+                        R.string.podesavanja_hub_podaci_opis,
+                    ),
+                ),
+        ),
         PodesavanjaHubGroup(
             title = R.string.podesavanja_hub_group_trening,
             entries =
@@ -61,6 +87,12 @@ internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
                         R.string.podesavanja_hub_prioriteti_opis,
                     ),
                     PodesavanjaHubEntry(
+                        MisicneGrupe,
+                        "MisicneGrupe",
+                        R.string.podesavanja_misicne_grupe_title,
+                        R.string.podesavanja_hub_misicne_grupe_opis,
+                    ),
+                    PodesavanjaHubEntry(
                         StanjeIOgranicenja,
                         "StanjeIOgranicenja",
                         R.string.trening_settings_stanje_title,
@@ -77,12 +109,6 @@ internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
                         "RehabPrehab",
                         R.string.trening_settings_rehab_title,
                         R.string.trening_settings_hub_rehab_opis,
-                    ),
-                    PodesavanjaHubEntry(
-                        MisicneGrupe,
-                        "MisicneGrupe",
-                        R.string.podesavanja_misicne_grupe_title,
-                        R.string.podesavanja_hub_misicne_grupe_opis,
                     ),
                     PodesavanjaHubEntry(
                         Napredno,
@@ -122,58 +148,52 @@ internal val podesavanjaHubGroups: List<PodesavanjaHubGroup> =
                     ),
                 ),
         ),
-        PodesavanjaHubGroup(
-            title = R.string.podesavanja_hub_group_podaci,
-            entries =
-                listOf(
-                    PodesavanjaHubEntry(
-                        Backup,
-                        "Backup",
-                        R.string.podesavanja_hub_backup_title,
-                        R.string.podesavanja_hub_backup_opis,
-                    ),
-                    PodesavanjaHubEntry(
-                        Restore,
-                        "Restore",
-                        R.string.podesavanja_hub_restore_title,
-                        R.string.podesavanja_hub_restore_opis,
-                    ),
-                    PodesavanjaHubEntry(
-                        Podaci,
-                        "Podaci",
-                        R.string.podesavanja_podaci_title,
-                        R.string.podesavanja_hub_podaci_opis,
-                    ),
-                ),
-        ),
     )
 
 internal fun podesavanjaHubItemTag(routeName: String): String = "podesavanja_hub_$routeName"
 
-/** Hub Podešavanja (tab): svaki podekran je jedan red od najmanje 56dp, sa tekstom i strelicom. */
+/**
+ * Hub Podešavanja (tab): grupe redova od najmanje 56dp, samo tekst. Red "Backup" na vrhu grupe "Podaci"
+ * nosi i stanje backupa ([backup] je `null` dok se ne učita, pa red ima samo opis).
+ */
 @Composable
 internal fun PodesavanjaHubScreen(
     title: String,
     onOpen: (AppRoute) -> Unit,
     modifier: Modifier = Modifier,
+    backup: BackupHubStatus? = null,
 ) {
     PodesavanjaPage(title = title, routeName = "Podesavanja", modifier = modifier) {
         podesavanjaHubGroups.forEach { group ->
-            PodesavanjaSectionHeading(stringResource(group.title))
-            Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
+            TgSectionTitle(stringResource(group.title))
+            HubGroup {
                 group.entries.forEachIndexed { index, entry ->
                     if (index > 0) TgSeparator()
-                    TgListItem(
-                        headline = stringResource(entry.title),
-                        supporting = stringResource(entry.description),
-                        trailing = {
-                            TgIcon(icon = TgIcons.chevronRight, contentDescription = null, size = 20.dp)
-                        },
-                        onClick = { onOpen(entry.route) },
-                        modifier = Modifier.testTag(podesavanjaHubItemTag(entry.routeName)),
-                    )
+                    val tag = Modifier.testTag(podesavanjaHubItemTag(entry.routeName))
+                    if (entry.route == Backup) {
+                        BackupHubRow(status = backup, onClick = { onOpen(entry.route) }, modifier = tag)
+                    } else {
+                        TgListItem(
+                            headline = stringResource(entry.title),
+                            supporting = stringResource(entry.description),
+                            onClick = { onOpen(entry.route) },
+                            modifier = tag,
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+/** Površina kao `TgCard`, ali bez unutrašnjeg razmaka, da redovi i linije idu od ivice do ivice. */
+@Composable
+private fun HubGroup(content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = RoundedCornerShape(TgRadius.card),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(content = content)
     }
 }

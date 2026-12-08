@@ -5,6 +5,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import dev.trening.app.R
 import dev.trening.app.feature.istorija.Istorija
+import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
@@ -25,6 +26,7 @@ fun NavGraphBuilder.napredakDestinations(context: FeatureContext) {
             dependencies = dependencies,
             title = stringResource(R.string.napredak_title),
             onOpenHistory = { context.navigator.navigate(Istorija) },
+            onOpenElbow = { context.navigator.navigate(Lakat) },
         )
     }
 }

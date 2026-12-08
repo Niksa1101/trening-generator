@@ -38,6 +38,7 @@ import dev.trening.data.db.TreningDatabase
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
 import dev.trening.data.repo.HistoryRepository
+import dev.trening.designsystem.component.TG_OVERFLOW_MENU_TAG
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.CycleStatus
@@ -144,6 +145,9 @@ class IstorijaTest {
     @Test
     fun planTabImaDugmeIstorijaCiklusaKojeOtvaraListu() {
         show(Plan)
+        // D235-plan: ulaz u Istoriju je u meniju ⋮ kalendara.
+        waitForTag(TG_OVERFLOW_MENU_TAG)
+        compose.onNodeWithTag(TG_OVERFLOW_MENU_TAG).performClick()
         waitForText("Istorija ciklusa")
         compose.onNodeWithText("Istorija ciklusa").performScrollTo().performClick()
         waitForText("Još nema završenih ciklusa")

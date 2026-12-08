@@ -34,6 +34,14 @@ data class StoredPlanDaySummary(
     val status: SessionStatus,
 )
 
+/** Jedan dan mesečnog kalendara: važeći dan plana i status za prikaz (kao u [StoredPlanDaySummary]). */
+data class CalendarDaySummary(
+    val date: LocalDate,
+    val cycleId: Long,
+    val day: PlanDayEntity,
+    val status: SessionStatus,
+)
+
 data class StoredPlanDose(
     val tree: PlanDayWithBlocks,
     val trainingMaxBases: Set<TestCode>,
@@ -94,6 +102,34 @@ class PlanRepository(
                 }
             StoredPlanWeek(week, days)
         }
+
+    /**
+     * Važeći dani datih ciklusa u opsegu [from]..[to] (uključivo), po datumu. Kad se dva ciklusa preklapaju na
+     * isti datum, važi veći `cycleId`, isto kao `PlanDao.currentPlanDayOn`.
+     */
+    fun observeCalendar(
+        cycleIds: List<Long>,
+        from: LocalDate,
+        to: LocalDate,
+    ): Flow<List<CalendarDaySummary>> =
+        observe("plan_day", "plan_week", "plan_version", "session") {
+            val byDate = sortedMapOf<LocalDate, CalendarDaySummary>()
+            if (from <= to) {
+                // Rastući redosled: kasniji (veći) ciklus prepisuje raniji na istom datumu.
+                for (cycleId in cycleIds.distinct().sorted()) {
+                    val baselineId = plan.baseline(cycleId)?.id
+                    val sessionsByDate = sessions.sessionsInRange(cycleId, from, to).associateBy { it.localDate }
+                    for (day in plan.currentPlanDays(cycleId, from, to)) {
+                        val status = displayStatus(day, baselineId, sessionsByDate[day.date]?.status)
+                        byDate[day.date] = CalendarDaySummary(day.date, cycleId, day, status)
+                    }
+                }
+            }
+            byDate.values.toList()
+        }
+
+    /** Ciklus čiji važeći plan sadrži [date] (kod preklapanja veći `cycleId`); `null` kad datum nema plan. */
+    suspend fun cycleIdOn(date: LocalDate): Long? = plan.currentPlanDayOn(date)?.cycleId
 
     fun observeDay(
         date: LocalDate,

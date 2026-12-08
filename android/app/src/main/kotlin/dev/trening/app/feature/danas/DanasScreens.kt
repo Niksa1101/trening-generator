@@ -1,13 +1,19 @@
 package dev.trening.app.feature.danas
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,9 +22,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
@@ -29,8 +37,9 @@ import dev.trening.app.R
 import dev.trening.app.feature.backup.rememberBackupDocumentPicker
 import dev.trening.app.feature.checkin.CheckIn
 import dev.trening.app.feature.checkin.statusText
-import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.plan.PlanDay
+import dev.trening.app.feature.plan.calendarDays
 import dev.trening.app.feature.revision.RevisionDependencies
 import dev.trening.app.feature.revision.RevisionSheetHost
 import dev.trening.app.format.ActionText
@@ -41,25 +50,36 @@ import dev.trening.app.format.DateStyle
 import dev.trening.app.format.Labels
 import dev.trening.app.format.NextActionText
 import dev.trening.app.format.ReasonText
+import dev.trening.app.format.plural
+import dev.trening.app.nav.TopLevelTab
 import dev.trening.data.repo.BackupFacts
 import dev.trening.data.repo.TodayCycle
+import dev.trening.data.repo.TodayDay
 import dev.trening.data.repo.TodayView
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
-import dev.trening.designsystem.component.TgBadge
+import dev.trening.designsystem.component.TgBottomAction
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgScreenHeader
+import dev.trening.designsystem.component.TgStatus
+import dev.trening.designsystem.component.TgStatusLabel
+import dev.trening.designsystem.component.TgWeekStrip
+import dev.trening.designsystem.component.tgStatusName
+import dev.trening.designsystem.theme.TgIcon
+import dev.trening.designsystem.theme.TgIcons
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.SessionStatus
 import dev.trening.engine.today.BannerKind
 
 const val DANAS_SCREEN_TAG = "danas_screen"
 const val DANAS_ACTION_TAG = "danas_action"
 const val DANAS_BANNERS_TAG = "danas_banners"
-const val DANAS_ELBOW_TAG = "danas_elbow"
 const val DANAS_CYCLE_TAG = "danas_cycle"
 const val DANAS_CHANGE_TAG = "danas_change"
 const val DANAS_BACKUP_CARD_TAG = "danas_backup_card"
@@ -67,13 +87,20 @@ const val DANAS_BACKUP_SAVE_TAG = "danas_backup_save"
 const val DANAS_READINESS_TAG = "danas_readiness"
 const val DANAS_READINESS_REVIEW_TAG = "danas_readiness_review"
 const val DANAS_REPORT_TAG = "danas_report_problem"
+const val DANAS_WEEK_TAG = "danas_week"
+const val DANAS_DAY_TAG = "danas_day"
+const val DANAS_DAY_PLAN_TAG = "danas_day_plan"
 
-/** Najviše izmena dana koje se nabrajaju (ostale su na ekranu dana). */
+/** Najviše razloga izmene u redu "Plan za danas je prilagođen" (ostali su na ekranu dana). */
 private const val MAX_CHANGES_SHOWN = 3
 
+/** Najviše vežbi u kratkom spisku na kartici dana. */
+private const val MAX_EXERCISES_SHOWN = 4
+
 /**
- * Početni ekran (PRD F4.1, F13.1, F22): jedna dominantna akcija (56dp, uvek vidljiva uz dno), baneri iznad nje,
- * cilj i faza ciklusa, današnja promena sa razlogom i dan odmora sa sledećim treningom. Nikad ne generiše plan.
+ * Početni ekran (PRD F4.1, F13.1, F22; D236-danas): nedeljna traka, pozicija u ciklusu, upozorenja, kartica
+ * današnjeg dana i jedna dominantna akcija (56dp) zakačena uz dno, sa "Prijavi problem" ispod nje.
+ * Nikad ne generiše plan.
  */
 @Composable
 internal fun DanasScreen(
@@ -106,6 +133,7 @@ internal fun DanasScreen(
     }
     var sheetPlanVersion by remember { mutableStateOf<Long?>(null) }
     val revision = remember(dependencies) { RevisionDependencies(dependencies.app, dependencies.session) }
+    val plan = ready?.let { danasPlan(dependencies, it.data.state.view) } ?: DanasPlan()
     DanasView(
         content = content,
         title = title,
@@ -122,6 +150,7 @@ internal fun DanasScreen(
         backupSave = backupSave,
         onSaveBackup = viewModel::saveBackup,
         modifier = modifier,
+        plan = plan,
     )
     sheetPlanVersion?.let { id ->
         RevisionSheetHost(
@@ -145,6 +174,7 @@ internal fun DanasView(
     modifier: Modifier = Modifier,
     backupSave: DanasBackupSave = DanasBackupSave.Idle,
     onSaveBackup: () -> Unit = {},
+    plan: DanasPlan = DanasPlan(),
 ) {
     Column(
         modifier =
@@ -167,7 +197,7 @@ internal fun DanasView(
                         )
                     },
                 )
-            is DanasContent.Ready -> ReadyBody(content.data, title, onOpen, backupSave, onSaveBackup)
+            is DanasContent.Ready -> ReadyBody(content.data, plan, title, onOpen, backupSave, onSaveBackup)
         }
     }
 }
@@ -175,10 +205,10 @@ internal fun DanasView(
 @Composable
 private fun LoadingBody(title: String) {
     Column(
-        modifier = Modifier.padding(TgTheme.spacing.gutter),
+        modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        Heading(title)
+        TgScreenHeader(title = title)
         Text(
             text = stringResource(R.string.danas_loading),
             style = MaterialTheme.typography.bodyLarge,
@@ -188,18 +218,9 @@ private fun LoadingBody(title: String) {
 }
 
 @Composable
-private fun Heading(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
 private fun ReadyBody(
     data: DanasData,
+    plan: DanasPlan,
     title: String,
     onOpen: (DanasDestination) -> Unit,
     backupSave: DanasBackupSave,
@@ -208,24 +229,30 @@ private fun ReadyBody(
     val view = data.state.view
     val action = NextActionText.of(data.action)
     Column(modifier = Modifier.fillMaxSize()) {
-        ScrollContent(data, title, onOpen, backupSave, onSaveBackup, Modifier.weight(1f))
+        ScrollContent(data, plan, title, onOpen, backupSave, onSaveBackup, Modifier.weight(1f))
         // Glavna akcija je zakucana uz dno: vidljiva je i kad sadržaj iznad raste (fontScale 2.0, više banera).
-        TgButton(
-            text = action.cta,
-            onClick = { onOpen(actionDestination(data.action, view)) },
-            size = TgButtonSize.Large,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md)
-                    .testTag(DANAS_ACTION_TAG),
-        )
+        TgBottomAction {
+            TgButton(
+                text = action.cta,
+                onClick = { onOpen(actionDestination(data.action, view)) },
+                size = TgButtonSize.Large,
+                modifier = Modifier.fillMaxWidth().testTag(DANAS_ACTION_TAG),
+            )
+            // Bezbednosni ulaz je uvek jedan tap od "Danas" (T079, PRD F7.1); ne menja glavnu akciju.
+            TgButton(
+                text = stringResource(R.string.problem_entry),
+                onClick = { onOpen(DanasDestination.Route(PrijaviProblem)) },
+                variant = TgButtonVariant.Ghost,
+                modifier = Modifier.fillMaxWidth().testTag(DANAS_REPORT_TAG),
+            )
+        }
     }
 }
 
 @Composable
 private fun ScrollContent(
     data: DanasData,
+    plan: DanasPlan,
     title: String,
     onOpen: (DanasDestination) -> Unit,
     backupSave: DanasBackupSave,
@@ -237,38 +264,83 @@ private fun ScrollContent(
         modifier =
             modifier
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
-        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
+                .padding(horizontal = TgTheme.spacing.gutter)
+                .padding(bottom = TgTheme.spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
     ) {
-        Heading(title)
-        Text(
-            text = DateFormat.format(view.date, DateStyle.LONG),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Banners(data.action.banners, view, data.backup, onOpen)
-        // Bezbednosni ulaz je uvek jedan tap od "Danas" (T079, PRD F7.1); ne menja glavnu akciju.
-        TgButton(
-            text = stringResource(R.string.problem_entry),
-            onClick = { onOpen(DanasDestination.Route(PrijaviProblem)) },
-            variant = TgButtonVariant.Outline,
-            modifier = Modifier.fillMaxWidth().testTag(DANAS_REPORT_TAG),
-        )
-        if (data.state.snapshot.elbowMode) {
-            TgButton(
-                text = stringResource(R.string.lakat_title),
-                onClick = { onOpen(DanasDestination.Route(Lakat)) },
-                variant = TgButtonVariant.Outline,
-                modifier = Modifier.fillMaxWidth().testTag(DANAS_ELBOW_TAG),
-            )
+        Column {
+            TgScreenHeader(title = title)
+            Secondary(DateFormat.format(view.date, DateStyle.LONG))
         }
+        WeekStrip(plan.week, view, onOpen)
+        view.cycle?.let { CycleLine(it, view, onOpen) }
+        // Upozorenja koja traže akciju stoje iznad kartice dana.
+        Banners(data.action.banners, view, data.backup, onOpen)
         if (data.backup.fileDue) BackupDueCard(backupSave, onSaveBackup)
         DanasReminders(data, onOpen)
-        ActionCard(NextActionText.of(data.action))
-        view.cycle?.let { CycleCard(it, view) }
-        DayCard(view)
-        ChangeCard(view)
         ReadinessCard(view, onOpen)
+        TodayCard(view, NextActionText.of(data.action), plan.exercises, onOpen)
+    }
+}
+
+/** Ponedeljak–nedelja tekuće nedelje; dan sa planom otvara ekran dana. */
+@Composable
+private fun WeekStrip(
+    week: DanasWeek,
+    view: TodayView,
+    onOpen: (DanasDestination) -> Unit,
+) {
+    val cells = weekCells(view.date, week)
+    TgWeekStrip(
+        days = calendarDays(cells).values.toList(),
+        onDay = { date -> onOpen(DanasDestination.Route(PlanDay(date.toString(), resolveCycle = true))) },
+        modifier = Modifier.testTag(DANAS_WEEK_TAG),
+    )
+}
+
+/** Pozicija u ciklusu, cilj i očekivani kraj (PRD F22) u jednom redu; dodir otvara tab Plan. */
+@Composable
+private fun CycleLine(
+    cycle: TodayCycle,
+    view: TodayView,
+    onOpen: (DanasDestination) -> Unit,
+) {
+    val phase = stringResource(phaseText(cycle))
+    val week = cycle.weekIndex?.takeIf { it > 0 }
+    val weeks = DanasText.cycleWeeks(cycle.startDate ?: cycle.plannedStartDate, cycle.plannedEndDate, week)
+    val position =
+        when {
+            week == null -> stringResource(R.string.danas_cycle_line, cycle.sequenceNo, phase)
+            weeks == null -> stringResource(R.string.danas_cycle_line_week, cycle.sequenceNo, week, phase)
+            else -> stringResource(R.string.danas_cycle_line_of, cycle.sequenceNo, week, weeks, phase)
+        }
+    val remaining = DanasText.remaining(view.date, cycle.plannedEndDate)
+    val end = DanasText.shortDate(cycle.plannedEndDate)
+    val ending =
+        when {
+            remaining != null -> stringResource(R.string.danas_cycle_remaining, remaining, end)
+            cycle.plannedEndDate == view.date -> stringResource(R.string.danas_cycle_ends_today)
+            else -> stringResource(R.string.danas_cycle_past_end, end)
+        }
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = TgTheme.spacing.touchTarget)
+                .clickable(
+                    onClickLabel = stringResource(R.string.danas_cycle_open),
+                    role = Role.Button,
+                    onClick = { onOpen(DanasDestination.Tab(TopLevelTab.PLAN)) },
+                ).testTag(DANAS_CYCLE_TAG)
+                .padding(horizontal = TgTheme.spacing.xs, vertical = TgTheme.spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = position, style = MaterialTheme.typography.bodyLarge)
+            Secondary("${Labels.goal(cycle.goal)} · ${Labels.template(cycle.templateId)} · $ending")
+        }
+        TgIcon(icon = TgIcons.chevronRight, contentDescription = null)
     }
 }
 
@@ -279,12 +351,15 @@ private fun Banners(
     backup: BackupFacts,
     onOpen: (DanasDestination) -> Unit,
 ) {
-    if (banners.isEmpty()) return
+    val changed = view.adjustments.isNotEmpty()
+    // Baner o promeni plana i razlozi su jedan red (`ChangeRow`), da se ista stvar ne kaže dvaput.
+    val alerts = banners.filterNot { changed && it == BannerKind.PLAN_CHANGED }
+    if (alerts.isEmpty() && !changed) return
     Column(
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
         modifier = Modifier.testTag(DANAS_BANNERS_TAG),
     ) {
-        for (kind in banners) {
+        for (kind in alerts) {
             val text = bannerText(kind, backup)
             TgAlert(
                 title = text.message,
@@ -300,6 +375,36 @@ private fun Banners(
                         }
                     },
             )
+        }
+        if (changed) ChangeRow(view, onOpen)
+    }
+}
+
+/** Izmene današnjeg dana sa razlogom ("Danas 2 serije manje zbog umora"); dodir otvara ekran dana. */
+@Composable
+private fun ChangeRow(
+    view: TodayView,
+    onOpen: (DanasDestination) -> Unit,
+) {
+    TgCard(
+        modifier = Modifier.fillMaxWidth().testTag(DANAS_CHANGE_TAG),
+        onClick = { onOpen(bannerDestination(BannerKind.PLAN_CHANGED, view)) },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
+                Text(
+                    text = stringResource(R.string.danas_change_row, view.adjustments.size),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TgTheme.colors.warning,
+                )
+                for (change in view.adjustments.take(MAX_CHANGES_SHOWN)) {
+                    Secondary(ReasonText.of(change.reason, change.args))
+                }
+            }
+            TgIcon(icon = TgIcons.chevronRight, contentDescription = null)
         }
     }
 }
@@ -336,11 +441,7 @@ private fun BackupDueCard(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.semantics { heading() },
         )
-        Text(
-            text = BackupText.FILE_DUE_BODY,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Secondary(BackupText.FILE_DUE_BODY)
         if (save is DanasBackupSave.Failed) {
             TgAlert(title = BackupText.failureMessage(save.reasonCode), variant = TgAlertVariant.Destructive)
         }
@@ -360,66 +461,6 @@ private fun bannerVariant(kind: BannerKind): TgAlertVariant =
         BannerKind.PLAN_CHANGED -> TgAlertVariant.Default
     }
 
-@Composable
-private fun ActionCard(action: ActionText) {
-    TgCard {
-        Text(
-            text = stringResource(R.string.danas_next_step),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = action.title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-        action.detail?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CycleCard(
-    cycle: TodayCycle,
-    view: TodayView,
-) {
-    val phase = stringResource(phaseText(cycle))
-    val remaining = DanasText.remaining(view.date, cycle.plannedEndDate)
-    val end = DanasText.shortDate(cycle.plannedEndDate)
-    TgCard(modifier = Modifier.testTag(DANAS_CYCLE_TAG)) {
-        Text(
-            text = stringResource(R.string.danas_cycle_title),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = "${Labels.goal(cycle.goal)} · ${Labels.template(cycle.templateId)}",
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(text = stringResource(R.string.danas_cycle_phase, phase), style = MaterialTheme.typography.bodyMedium)
-        val week = cycle.weekIndex
-        if (week != null && week > 0) {
-            Text(text = stringResource(R.string.danas_cycle_week, week), style = MaterialTheme.typography.bodyMedium)
-        }
-        Text(
-            text =
-                when {
-                    remaining != null -> stringResource(R.string.danas_cycle_remaining, remaining, end)
-                    cycle.plannedEndDate == view.date -> stringResource(R.string.danas_cycle_ends_today)
-                    else -> stringResource(R.string.danas_cycle_past_end, end)
-                },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 private fun phaseText(cycle: TodayCycle): Int =
     when (DanasText.phase(cycle.status)) {
         PhaseKey.PROPOSED -> R.string.danas_phase_proposed
@@ -437,58 +478,143 @@ private fun phaseText(cycle: TodayCycle): Int =
         PhaseKey.DISCARDED -> R.string.danas_phase_discarded
     }
 
-/** Današnji dan plana (tip i naslov); dan odmora je označen tekstom "Odmor", ne samo bojom. */
+/**
+ * Današnji dan i sledeći korak u jednoj kartici: tip i broj vežbi, naslov dana, opis akcije, kratak spisak
+ * vežbi i ulaz u ceo plan dana. Dan odmora je označen rečju "Odmor", ne samo bojom.
+ */
 @Composable
-private fun DayCard(view: TodayView) {
-    val day = view.day ?: return
-    TgCard {
-        Text(
-            text = stringResource(R.string.danas_day_title),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TgBadge(text = Labels.dayType(day.dayType))
-        if (day.dayType != DayType.ODMOR) {
-            Text(text = day.title, style = MaterialTheme.typography.titleMedium)
+private fun TodayCard(
+    view: TodayView,
+    action: ActionText,
+    exercises: List<TodayExercise>,
+    onOpen: (DanasDestination) -> Unit,
+) {
+    val day = view.day
+    val training = day != null && day.dayType != DayType.ODMOR
+    TgCard(modifier = Modifier.fillMaxWidth().testTag(DANAS_DAY_TAG), tone = TgCardTone.Highlight) {
+        Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
+            val count =
+                exercises.size
+                    .takeIf { training && it > 0 }
+                    ?.let { "$it ${plural(it, "vežba", "vežbe", "vežbi")}" }
+            val meta = listOfNotNull(day?.let { Labels.dayType(it.dayType) }, count)
+            if (meta.isNotEmpty()) Secondary(meta.joinToString(" · "))
+            if (training) {
+                Text(text = day?.title.orEmpty(), style = MaterialTheme.typography.headlineSmall)
+            }
+            Text(
+                text = action.title,
+                style =
+                    if (training) {
+                        MaterialTheme.typography.titleMedium
+                    } else {
+                        MaterialTheme.typography.headlineSmall
+                    },
+                modifier = Modifier.semantics { heading() },
+            )
+            action.detail?.let { Secondary(it) }
+            day?.let { SessionState(it) }
+        }
+        if (training) {
+            if (exercises.isNotEmpty()) ExerciseList(exercises.take(MAX_EXERCISES_SHOWN))
+            val more = exercises.size - MAX_EXERCISES_SHOWN
+            TgButton(
+                text =
+                    if (more > 0) {
+                        stringResource(R.string.danas_day_plan_more, more)
+                    } else {
+                        stringResource(R.string.danas_day_plan)
+                    },
+                onClick = {
+                    onOpen(DanasDestination.Route(PlanDay(view.date.toString(), resolveCycle = true)))
+                },
+                variant = TgButtonVariant.Secondary,
+                modifier = Modifier.fillMaxWidth().testTag(DANAS_DAY_PLAN_TAG),
+            )
         }
     }
 }
 
-/** Izmene današnjeg dana sa razlogom ("Danas 2 serije manje zbog umora"). */
+/** Stanje današnjeg treninga kad je počeo ili je zatvoren (isti oblik i reč kao u kalendaru). */
 @Composable
-private fun ChangeCard(view: TodayView) {
-    if (view.adjustments.isEmpty()) return
-    TgCard(modifier = Modifier.testTag(DANAS_CHANGE_TAG)) {
-        Text(
-            text = stringResource(R.string.danas_change_title),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        for (change in view.adjustments.take(MAX_CHANGES_SHOWN)) {
-            Text(text = ReasonText.of(change.reason, change.args), style = MaterialTheme.typography.bodyMedium)
+private fun SessionState(day: TodayDay) {
+    val status =
+        when (day.sessionStatus) {
+            SessionStatus.COMPLETED -> TgStatus.Done
+            SessionStatus.PARTIAL -> TgStatus.Partial
+            SessionStatus.SKIPPED -> TgStatus.Skipped
+            SessionStatus.IN_PROGRESS -> TgStatus.Today
+            SessionStatus.PLANNED, SessionStatus.READY, SessionStatus.ADJUSTED, null -> return
+        }
+    val text =
+        if (status == TgStatus.Today) {
+            stringResource(R.string.plan_calendar_in_progress)
+        } else {
+            tgStatusName(status)
+        }
+    TgStatusLabel(status = status, text = text)
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ExerciseList(exercises: List<TodayExercise>) {
+    Column {
+        for (exercise in exercises) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            FlowRow(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) {}
+                        .padding(vertical = TgTheme.spacing.xs),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = exercise.name,
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.padding(end = TgTheme.spacing.sm),
+                )
+                if (exercise.dose.isNotEmpty()) Text(text = exercise.dose, style = TgTheme.type.number)
+            }
         }
     }
 }
 
 /** Ocena današnje provere rečju, sa ulazom u pregled i izmenu pre početka treninga (T071, F16.2). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ReadinessCard(
     view: TodayView,
     onOpen: (DanasDestination) -> Unit,
 ) {
     val status = view.readiness ?: return
-    TgCard(modifier = Modifier.testTag(DANAS_READINESS_TAG)) {
-        Text(
-            text = stringResource(R.string.danas_readiness_title),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(text = statusText(status, view.adjustments.isNotEmpty()), style = MaterialTheme.typography.titleMedium)
-        TgButton(
-            text = stringResource(R.string.danas_readiness_review),
-            onClick = { onOpen(DanasDestination.Route(CheckIn)) },
-            variant = TgButtonVariant.Outline,
-            modifier = Modifier.testTag(DANAS_READINESS_REVIEW_TAG),
-        )
+    TgCard(modifier = Modifier.fillMaxWidth().testTag(DANAS_READINESS_TAG)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = statusText(status, view.adjustments.isNotEmpty()),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(end = TgTheme.spacing.sm),
+            )
+            TgButton(
+                text = stringResource(R.string.danas_readiness_review),
+                onClick = { onOpen(DanasDestination.Route(CheckIn)) },
+                variant = TgButtonVariant.Outline,
+                modifier = Modifier.testTag(DANAS_READINESS_REVIEW_TAG),
+            )
+        }
     }
+}
+
+@Composable
+private fun Secondary(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

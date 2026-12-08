@@ -13,19 +13,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import dev.trening.app.R
-import dev.trening.designsystem.component.TgButton
-import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 
 /** Test tag ekrana Podešavanja; [route] je ime rute (`Podesavanja`, `Bezbednost`…). */
 internal fun podesavanjaScreenTag(route: String): String = "podesavanja_screen_$route"
 
 /**
- * Okvir ekrana Podešavanja: dugme "Nazad" (osim na hubu, koji je koren taba), naslov i sadržaj u koloni
+ * Okvir ekrana Podešavanja: [TgScreenHeader] (bez "Nazad" na hubu, koji je koren taba) i sadržaj u koloni
  * koja se skroluje. Nema horizontalnog skrolovanja; tekst se prelama pri većem fontu.
  */
 @Composable
@@ -45,18 +42,7 @@ internal fun PodesavanjaPage(
                 .padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        if (onBack != null) {
-            TgButton(
-                text = stringResource(R.string.common_back),
-                variant = TgButtonVariant.Ghost,
-                onClick = onBack,
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.fillMaxWidth().semantics { heading() },
-        )
+        TgScreenHeader(title = title, onBack = onBack)
         content()
     }
 }

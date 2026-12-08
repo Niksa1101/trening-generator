@@ -16,6 +16,7 @@ import dev.trening.app.format.History
 import dev.trening.app.format.Labels
 import dev.trening.app.format.ReasonText
 import dev.trening.app.format.TestStatusText
+import dev.trening.app.ui.FormSection
 import dev.trening.data.repo.CycleEvaluation
 import dev.trening.data.repo.EvaluationAccessory
 import dev.trening.data.repo.EvaluationTestResult
@@ -23,7 +24,7 @@ import dev.trening.data.repo.HistoryResultKind
 import dev.trening.data.repo.HistorySets
 import dev.trening.data.repo.MacrocycleEvaluationSummary
 import dev.trening.designsystem.component.TgCard
-import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.ReadinessStatus
@@ -34,32 +35,20 @@ import dev.trening.engine.model.fromCode
 internal fun CycleSummary(evaluation: CycleEvaluation) {
     val summary = evaluation.summary
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
-        TgCard(
-            modifier = Modifier.fillMaxWidth(),
-            header = { TgCardHeader(stringResource(R.string.evaluacija_tests)) },
-        ) {
+        FormSection(stringResource(R.string.evaluacija_tests)) {
             if (summary.results.isEmpty()) Text(stringResource(R.string.evaluacija_no_results))
             summary.results.forEach { result -> TestResult(result) }
         }
-        TgCard(
-            modifier = Modifier.fillMaxWidth(),
-            header = { TgCardHeader(stringResource(R.string.evaluacija_adherence)) },
-        ) {
+        FormSection(stringResource(R.string.evaluacija_adherence)) {
             Adherence(summary.sets)
         }
-        TgCard(
-            modifier = Modifier.fillMaxWidth(),
-            header = { TgCardHeader(stringResource(R.string.evaluacija_recovery)) },
-        ) {
+        FormSection(stringResource(R.string.evaluacija_recovery)) {
             Text(stringResource(R.string.evaluacija_recovery_early), style = MaterialTheme.typography.titleSmall)
             RecoveryWindow(summary.recovery.early)
             Text(stringResource(R.string.evaluacija_recovery_recent), style = MaterialTheme.typography.titleSmall)
             RecoveryWindow(summary.recovery.recent)
         }
-        TgCard(
-            modifier = Modifier.fillMaxWidth(),
-            header = { TgCardHeader(stringResource(R.string.evaluacija_specialization)) },
-        ) {
+        FormSection(stringResource(R.string.evaluacija_specialization)) {
             summary.targets.forEach { target ->
                 val muscle = muscleName(target.muscle)
                 val priority = priorityName(target.priority)
@@ -73,7 +62,7 @@ internal fun CycleSummary(evaluation: CycleEvaluation) {
 
 @Composable
 internal fun MacrocycleSummary(summary: MacrocycleEvaluationSummary) {
-    TgCard(modifier = Modifier.fillMaxWidth()) {
+    TgCard(modifier = Modifier.fillMaxWidth(), tone = TgCardTone.Elevated) {
         Text(stringResource(R.string.evaluacija_completed_cycles, summary.completedCycles))
         Text(stringResource(R.string.evaluacija_aborted_cycles, summary.abortedCycles))
         summary.trainedWeeks.filterValues { it > 0 }.forEach { (goal, weeks) ->

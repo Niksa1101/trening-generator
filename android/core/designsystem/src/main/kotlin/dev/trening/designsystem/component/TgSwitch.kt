@@ -72,10 +72,11 @@ fun TgSwitch(
                     },
                 colors =
                     SwitchDefaults.colors(
-                        checkedThumbColor = scheme.onPrimary,
-                        checkedTrackColor = scheme.primary,
-                        checkedBorderColor = scheme.primary,
-                        checkedIconColor = scheme.primary,
+                        // Uključeno je svetlo, ne zeleno (zelena = glavno dugme i "urađeno").
+                        checkedThumbColor = scheme.background,
+                        checkedTrackColor = scheme.onSurface,
+                        checkedBorderColor = scheme.onSurface,
+                        checkedIconColor = scheme.onSurface,
                         uncheckedThumbColor = scheme.onSurfaceVariant,
                         uncheckedTrackColor = scheme.surfaceVariant,
                         uncheckedBorderColor = scheme.outline,

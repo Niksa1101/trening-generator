@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertWidthIsAtLeast
@@ -15,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,6 +103,32 @@ class TgScaleSelectorTest {
     fun labelsAreNotClippedAtFontScaleTwo() {
         show(range = TgScales.ZeroToFour, initial = 2, labels = mapOf(2 to "Srednje"))
         composeRule.assertCoreNoClipping()
+    }
+
+    @Test
+    fun endLabelsStackAndKeepWholeWordsAtFontScaleTwo() {
+        // D239: u kartici forme unutar dijaloga (unos posle treninga) "Maksimalno" se lomilo usred reči.
+        composeRule.setCoreContent {
+            TgScaleSelector(
+                range = TgScales.ZeroToTen,
+                selected = null,
+                onSelect = {},
+                modifier = Modifier.width(264.dp),
+                lowLabel = "Lako",
+                highLabel = "Maksimalno",
+            )
+        }
+        val low = composeRule.onNodeWithText("Lako").getUnclippedBoundsInRoot()
+        val high = composeRule.onNodeWithText("Maksimalno").getUnclippedBoundsInRoot()
+        assertTrue("krajevi skale su jedan ispod drugog", high.top >= low.bottom)
+        assertEquals(1, lineCount("Maksimalno"))
+        composeRule.assertCoreNoClipping()
+    }
+
+    private fun lineCount(text: String): Int {
+        val results = mutableListOf<TextLayoutResult>()
+        composeRule.onNodeWithText(text).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.first().lineCount
     }
 
     @Test

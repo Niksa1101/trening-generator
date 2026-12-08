@@ -30,9 +30,9 @@ class TgThemeGalleryTest {
             composeRule.onNodeWithText(it).assertExists()
         }
         // uzorci imaju ime i hex u tekstu
-        composeRule.onNodeWithText("primaryEmphasis  #FF00C950").assertExists()
-        composeRule.onNodeWithText("primary  #FF016630").assertExists()
-        composeRule.onNodeWithText("background  #FF0A0A0A").assertExists()
+        composeRule.onNodeWithText("primaryEmphasis  #FF22C55E").assertExists()
+        composeRule.onNodeWithText("primary  #FF22C55E").assertExists()
+        composeRule.onNodeWithText("background  #FF0F0E0D").assertExists()
     }
 
     @Test

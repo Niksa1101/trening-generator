@@ -4,27 +4,20 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +27,7 @@ import dev.trening.app.R
 import dev.trening.app.domain.IdempotencyKeys
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
+import dev.trening.app.ui.FormSection
 import dev.trening.data.repo.ElbowChangeKind
 import dev.trening.data.repo.ProblemState
 import dev.trening.data.repo.ReplanOutcome
@@ -45,8 +39,12 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgConfirmDialog
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgRadioRow
+import dev.trening.designsystem.component.TgScreenHeader
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.BodyRegion
@@ -138,23 +136,13 @@ internal fun ProblemView(
                 .safeDrawingPadding()
                 .testTag(PROBLEM_SCREEN_TAG),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = TgTheme.spacing.gutter, end = TgTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TgButton(
-                text = stringResource(R.string.problem_back),
-                onClick = handlers.onBack,
-                variant = TgButtonVariant.Ghost,
-                modifier = Modifier.testTag(PROBLEM_BACK_TAG),
-            )
-        }
+        TgScreenHeader(
+            title = title,
+            onBack = handlers.onBack,
+            backLabel = stringResource(R.string.problem_back),
+            backModifier = Modifier.testTag(PROBLEM_BACK_TAG),
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+        )
         when (state) {
             ProblemUiState.Loading ->
                 Text(
@@ -230,7 +218,7 @@ private fun EventCard(
     event: SafetyEventView,
     handlers: ProblemHandlers,
 ) {
-    TgCard(modifier = Modifier.testTag(PROBLEM_EVENT_TAG)) {
+    TgCard(modifier = Modifier.fillMaxWidth().testTag(PROBLEM_EVENT_TAG), tone = TgCardTone.Highlight) {
         TgAlert(
             title = stringResource(R.string.problem_active_title),
             description = stringResource(adviceText(event.action)),
@@ -284,8 +272,7 @@ private fun HardStopCard(
     handlers: ProblemHandlers,
 ) {
     val form = state.form
-    TgCard {
-        SectionTitle(R.string.problem_stop_title)
+    FormSection(stringResource(R.string.problem_stop_title), tone = TgCardTone.Elevated) {
         Text(text = stringResource(R.string.problem_stop_body), style = MaterialTheme.typography.bodyMedium)
         for (symptom in SafetySymptom.entries) {
             TgSwitch(
@@ -296,7 +283,7 @@ private fun HardStopCard(
             )
         }
         if (form.needsRegion) {
-            SectionTitle(R.string.problem_region_title)
+            TgSectionTitle(stringResource(R.string.problem_region_title))
             Choices(
                 options = BodyRegion.entries.map { it to regionText(it) },
                 selected = form.region,
@@ -328,8 +315,7 @@ private fun LimitationCard(
     handlers: ProblemHandlers,
 ) {
     val elbow = state.state.elbow
-    TgCard {
-        SectionTitle(R.string.problem_limit_title)
+    FormSection(stringResource(R.string.problem_limit_title)) {
         Text(
             text =
                 if (elbow == null) {
@@ -339,7 +325,7 @@ private fun LimitationCard(
                 },
             style = MaterialTheme.typography.bodyMedium,
         )
-        SectionTitle(R.string.problem_rom_title)
+        TgSectionTitle(stringResource(R.string.problem_rom_title))
         Choices(
             options =
                 listOf(
@@ -351,7 +337,7 @@ private fun LimitationCard(
             onSelect = handlers.onRom,
             tag = { "problem_rom_${it?.code ?: "unknown"}" },
         )
-        SectionTitle(R.string.problem_function_title)
+        TgSectionTitle(stringResource(R.string.problem_function_title))
         Choices(
             options =
                 listOf(
@@ -391,20 +377,15 @@ private fun <T> Choices(
     Column(modifier = Modifier.selectableGroup()) {
         for ((value, label) in options) {
             val isSelected = value == selected
-            Row(
+            TgRadioRow(
+                label = stringResource(label),
+                selected = isSelected,
+                onClick = { onSelect(value) },
                 modifier =
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = TgTheme.spacing.touchTarget)
-                        .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(value) })
                         .semantics { stateDescription = if (isSelected) on else off }
                         .testTag(tag(value)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-            ) {
-                RadioButton(selected = isSelected, onClick = null)
-                Text(text = stringResource(label), style = MaterialTheme.typography.bodyLarge)
-            }
+            )
         }
     }
 }
@@ -416,8 +397,11 @@ private fun DoneBody(
 ) {
     Body {
         Events(state.state, handlers)
-        TgCard(modifier = Modifier.testTag(PROBLEM_DONE_TAG)) {
-            SectionTitle(R.string.problem_done_title)
+        FormSection(
+            title = stringResource(R.string.problem_done_title),
+            modifier = Modifier.testTag(PROBLEM_DONE_TAG),
+            tone = TgCardTone.Highlight,
+        ) {
             for (line in outcomeLines(state.outcome)) {
                 Text(text = line, style = MaterialTheme.typography.bodyLarge)
             }
@@ -476,17 +460,6 @@ private fun Disclaimer() {
         title = stringResource(R.string.problem_disclaimer_title),
         description = stringResource(R.string.problem_disclaimer_body),
         variant = TgAlertVariant.Warning,
-    )
-}
-
-@Composable
-private fun SectionTitle(
-    @StringRes text: Int,
-) {
-    Text(
-        text = stringResource(text),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
     )
 }
 

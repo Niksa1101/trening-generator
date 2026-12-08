@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import dev.trening.app.R
 import dev.trening.app.format.Labels
+import dev.trening.app.ui.FormFrame
+import dev.trening.app.ui.FormSection
+import dev.trening.app.ui.isCompactScreen
 import dev.trening.data.repo.CheckInSetup
 import dev.trening.data.repo.PainSpec
 import dev.trening.designsystem.component.TgAlert
@@ -22,7 +24,7 @@ import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgChoiceButton
 import dev.trening.designsystem.component.TgNumberStepper
 import dev.trening.designsystem.component.TgScaleSelector
 import dev.trening.designsystem.component.TgScales
@@ -69,17 +71,20 @@ internal fun CheckInForm(
     val draft = state.draft
     val setup = state.setup
     val missing = draft.missing(setup)
-    CheckInFrame(
-        bottom = {
-            MessageAlert(state.message)
+    FormFrame(
+        message = { MessageAlert(state.message) },
+        hint = {
             if (missing.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.checkin_missing, missingList(missing)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(CHECKIN_MISSING_TAG),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag(CHECKIN_MISSING_TAG),
                 )
             }
+        },
+        action = {
             TgButton(
                 text = stringResource(if (state.saving) R.string.checkin_saving else R.string.checkin_save),
                 onClick = handlers.onSave,
@@ -107,15 +112,6 @@ internal fun CheckInForm(
 private fun missingList(missing: List<Missing>): String =
     missing.map { stringResource(missingText(it)) }.joinToString(", ")
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
 /** Pitanje sa skalom: naslov, red dugmadi (jedan tap po odgovoru) i oznake krajeva. */
 @Composable
 private fun ScaleQuestion(
@@ -129,7 +125,7 @@ private fun ScaleQuestion(
     highLabel: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
         TgScaleSelector(
             range = range,
             selected = selected,
@@ -149,8 +145,7 @@ private fun SleepSection(
 ) {
     val hours = MIN_SLEEP_HOURS..MAX_SLEEP_HOURS
     val hourLabels = hours.associateWith { stringResource(R.string.checkin_sleep_hours_value, it) }
-    TgCard {
-        SectionTitle(stringResource(R.string.checkin_section_sleep))
+    FormSection(stringResource(R.string.checkin_section_sleep)) {
         ScaleQuestion(
             title = stringResource(R.string.checkin_sleep_hours),
             selected = draft.sleepHours,
@@ -204,8 +199,7 @@ private fun FeelSection(
     onUpdate: ((CheckInDraft) -> CheckInDraft) -> Unit,
 ) {
     val labels = levelLabels()
-    TgCard {
-        SectionTitle(stringResource(R.string.checkin_section_feel))
+    FormSection(stringResource(R.string.checkin_section_feel)) {
         ScaleQuestion(
             title = stringResource(R.string.checkin_energy),
             selected = draft.energy,
@@ -247,8 +241,7 @@ private fun PainSection(
 ) {
     val required = setup.pain.filter { it.required }
     val optional = setup.pain.filter { !it.required }
-    TgCard {
-        SectionTitle(stringResource(R.string.checkin_section_pain))
+    FormSection(stringResource(R.string.checkin_section_pain)) {
         if (required.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.checkin_pain_required, requiredRegions(required)),
@@ -304,8 +297,7 @@ private fun SymptomsSection(
     draft: CheckInDraft,
     handlers: CheckInHandlers,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.checkin_section_symptoms))
+    FormSection(stringResource(R.string.checkin_section_symptoms)) {
         TgSwitch(
             checked = draft.symptomsOn,
             onCheckedChange = { value -> handlers.onUpdate { it.copy(symptomsOn = value) } },
@@ -361,8 +353,7 @@ private fun MoreSection(
         modifier = Modifier.testTag(CHECKIN_MORE_TAG),
     )
     if (!draft.showMore) return
-    TgCard {
-        SectionTitle(stringResource(R.string.checkin_hr_title))
+    FormSection(stringResource(R.string.checkin_hr_title)) {
         Text(
             text = stringResource(R.string.checkin_hr_desc),
             style = MaterialTheme.typography.bodyMedium,
@@ -394,8 +385,10 @@ private fun ExtendedSection(
     draft: CheckInDraft,
     onUpdate: ((CheckInDraft) -> CheckInDraft) -> Unit,
 ) {
-    TgCard(modifier = Modifier.testTag(CHECKIN_EXTENDED_TAG)) {
-        SectionTitle(stringResource(R.string.checkin_section_extended))
+    FormSection(
+        title = stringResource(R.string.checkin_section_extended),
+        modifier = Modifier.testTag(CHECKIN_EXTENDED_TAG),
+    ) {
         Text(
             text = stringResource(R.string.checkin_extended_intro),
             style = MaterialTheme.typography.bodyMedium,
@@ -437,14 +430,22 @@ private fun FunctionChoice(
                 FunctionLoss.SIGNIFICANT to R.string.checkin_function_significant,
             )
         }
-    Row(horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm), modifier = Modifier.fillMaxWidth()) {
-        options.forEach { (loss, label) ->
-            TgButton(
-                text = stringResource(label),
-                onClick = { onSelect(loss) },
-                variant = if (selected == loss) TgButtonVariant.Default else TgButtonVariant.Outline,
-                modifier = Modifier.weight(1f).testTag(checkinFunctionTag(loss)),
-            )
+    val choice: @Composable (FunctionLoss, Int, Modifier) -> Unit = { loss, label, modifier ->
+        TgChoiceButton(
+            text = stringResource(label),
+            selected = selected == loss,
+            onClick = { onSelect(loss) },
+            modifier = modifier.testTag(checkinFunctionTag(loss)),
+        )
+    }
+    // Na velikom fontu odgovori idu jedan ispod drugog, da se reč ne lomi.
+    if (isCompactScreen()) {
+        Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+            options.forEach { (loss, label) -> choice(loss, label, Modifier.fillMaxWidth()) }
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm), modifier = Modifier.fillMaxWidth()) {
+            options.forEach { (loss, label) -> choice(loss, label, Modifier.weight(1f)) }
         }
     }
 }

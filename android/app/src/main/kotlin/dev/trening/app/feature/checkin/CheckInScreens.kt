@@ -1,25 +1,17 @@
 package dev.trening.app.feature.checkin
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,8 +21,8 @@ import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
-import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 
 const val CHECKIN_SCREEN_TAG = "checkin_screen"
@@ -98,23 +90,13 @@ internal fun CheckInView(
                 .safeDrawingPadding()
                 .testTag(CHECKIN_SCREEN_TAG),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = TgTheme.spacing.gutter, end = TgTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TgButton(
-                text = stringResource(R.string.checkin_close),
-                onClick = handlers.onClose,
-                variant = TgButtonVariant.Ghost,
-                modifier = Modifier.testTag(CHECKIN_CLOSE_TAG),
-            )
-        }
+        TgScreenHeader(
+            title = title,
+            onBack = handlers.onClose,
+            backLabel = stringResource(R.string.checkin_close),
+            backModifier = Modifier.testTag(CHECKIN_CLOSE_TAG),
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+        )
         when (state) {
             CheckInState.Loading ->
                 Text(
@@ -137,32 +119,6 @@ internal fun CheckInView(
                 )
             is CheckInState.Form -> CheckInForm(state, handlers)
             is CheckInState.Result -> CheckInResultView(state, handlers)
-        }
-    }
-}
-
-/** Zajednički okvir: sadržaj se skroluje, a glavna akcija ostaje zakucana uz dno (vidljiva i na fontScale 2.0). */
-@Composable
-internal fun CheckInFrame(
-    bottom: @Composable () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-        ) {
-            content()
-        }
-        Column(
-            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            bottom()
         }
     }
 }

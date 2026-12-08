@@ -1,8 +1,10 @@
 package dev.trening.app
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
 import android.view.WindowManager
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
@@ -32,7 +34,11 @@ class MainActivity : FragmentActivity() {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             setRecentsScreenshotEnabled(false)
         }
-        enableEdgeToEdge()
+        // Aplikacija je uvek tamna: svetle ikonice statusne i navigacione trake i kad je sistem u svetloj temi (D243).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         setContent {
             TgTheme {
                 LockGate(app) { entry ->

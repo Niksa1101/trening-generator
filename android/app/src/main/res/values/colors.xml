@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#09090B</color>
+    <!-- Ista kao pozadina teme (D234): ikonica, splash i prozor pre prvog Compose kadra -->
+    <color name="ic_launcher_background">#0F0E0D</color>
 </resources>

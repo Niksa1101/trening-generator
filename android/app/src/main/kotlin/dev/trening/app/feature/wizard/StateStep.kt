@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
+import dev.trening.designsystem.component.TgRadioRow
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSeparator
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.theme.TgTheme
@@ -57,7 +59,7 @@ private fun LimitationsSection(
     onUpdate: ((WizardPayload) -> WizardPayload) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_limits_title))
+        TgSectionTitle(stringResource(R.string.wizard_limits_title))
         WizardBodyText(stringResource(R.string.wizard_limits_intro))
         Limitation.entries.forEach { limitation ->
             TgSwitch(
@@ -99,7 +101,7 @@ private fun ElbowSection(
     onUpdate: ((WizardPayload) -> WizardPayload) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_elbow_title))
+        TgSectionTitle(stringResource(R.string.wizard_elbow_title))
         TgSwitch(
             checked = state.elbowInjury,
             onCheckedChange = { on -> onUpdate { it.withState { copy(elbowInjury = on) } } },
@@ -124,7 +126,7 @@ private fun HashimotoSection(
     onUpdate: ((WizardPayload) -> WizardPayload) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_hashimoto_title))
+        TgSectionTitle(stringResource(R.string.wizard_hashimoto_title))
         TgSwitch(
             checked = state.hashimoto,
             onCheckedChange = { on -> onUpdate { it.withState { copy(hashimoto = on) } } },
@@ -135,7 +137,7 @@ private fun HashimotoSection(
         WizardBodyText(stringResource(R.string.wizard_thyroid_question))
         WizardChoiceGroup {
             thyroidOptions.forEach { (status, labelRes) ->
-                WizardChoiceRow(
+                TgRadioRow(
                     label = stringResource(labelRes),
                     selected = state.thyroidStatus == status,
                     onClick = { onUpdate { it.withState { copy(thyroidStatus = status) } } },

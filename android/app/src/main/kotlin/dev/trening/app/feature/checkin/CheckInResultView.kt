@@ -14,6 +14,8 @@ import androidx.compose.ui.semantics.semantics
 import dev.trening.app.R
 import dev.trening.app.format.Labels
 import dev.trening.app.format.ReasonText
+import dev.trening.app.ui.FormFrame
+import dev.trening.app.ui.FormSection
 import dev.trening.data.repo.CheckInResult
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
@@ -23,6 +25,7 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.engine.model.ReadinessStatus
 
 const val CHECKIN_RESULT_TAG = "checkin_result"
@@ -45,9 +48,9 @@ internal fun CheckInResultView(
     handlers: CheckInHandlers,
 ) {
     val result = state.result
-    CheckInFrame(
-        bottom = {
-            MessageAlert(state.message)
+    FormFrame(
+        message = { MessageAlert(state.message) },
+        action = {
             TgButton(
                 text = stringResource(R.string.checkin_done),
                 onClick = handlers.onClose,
@@ -104,7 +107,7 @@ internal fun CheckInResultView(
 @Composable
 private fun StatusCard(result: CheckInResult) {
     val hasChanges = result.changes.isNotEmpty()
-    TgCard(modifier = Modifier.testTag(CHECKIN_RESULT_TAG)) {
+    TgCard(modifier = Modifier.fillMaxWidth().testTag(CHECKIN_RESULT_TAG), tone = TgCardTone.Highlight) {
         TgBadge(text = statusBadge(result.status), variant = badgeVariant(result.status))
         Text(
             text = statusText(result.status, hasChanges),
@@ -124,12 +127,10 @@ private fun StatusCard(result: CheckInResult) {
 
 @Composable
 private fun ChangesCard(result: CheckInResult) {
-    TgCard(modifier = Modifier.testTag(CHECKIN_CHANGES_TAG)) {
-        Text(
-            text = stringResource(R.string.checkin_result_changes),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    FormSection(
+        title = stringResource(R.string.checkin_result_changes),
+        modifier = Modifier.testTag(CHECKIN_CHANGES_TAG),
+    ) {
         if (result.changes.isEmpty()) {
             Text(text = stringResource(R.string.checkin_result_no_changes), style = MaterialTheme.typography.bodyMedium)
         }
@@ -145,12 +146,10 @@ private fun ReasonsCard(result: CheckInResult) {
     val shown = result.changes.map { it.reason }.toSet()
     val others = result.reasons.filter { it !in shown }
     if (others.isEmpty()) return
-    TgCard(modifier = Modifier.testTag(CHECKIN_REASONS_TAG)) {
-        Text(
-            text = stringResource(R.string.checkin_result_reasons),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+    FormSection(
+        title = stringResource(R.string.checkin_result_reasons),
+        modifier = Modifier.testTag(CHECKIN_REASONS_TAG),
+    ) {
         for (reason in others) {
             Text(text = ReasonText.of(reason), style = MaterialTheme.typography.bodyMedium)
         }

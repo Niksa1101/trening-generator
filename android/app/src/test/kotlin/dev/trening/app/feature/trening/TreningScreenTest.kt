@@ -11,6 +11,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -24,6 +25,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -186,22 +189,62 @@ class TreningScreenTest {
         show()
         waitForText("Gornji deo tela")
         waitForText("Urađeno 0 od ${TreningFixture.REQUIRED_SETS} serija")
-        for (text in listOf("Ciljni RIR: 2", "Guma: plava", "Lagano spusti prsa do poda.", "Planirano")) {
+        // D237: jedna vežba po ekranu; zgib je prva stranica, sklek druga (redosled stavki ostaje).
+        compose.onNodeWithText("Vežba 1 od ${TreningFixture.PAGES}").assertIsDisplayed()
+        for (text in listOf("Zgib", "Ciljni RIR: 2", "Planirano")) {
             compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
         }
+        assertTrue(compose.onAllNodesWithText("Sklek").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("Serije").fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithText("ABS 1").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Rehab podlaktice").performScrollTo().assertIsDisplayed()
         assertTrue(compose.onAllNodesWithText("Pauza: 90s", substring = true).fetchSemanticsNodes().isNotEmpty())
-        val tops =
-            listOf("Zgib", "Sklek").map { name ->
-                compose.onAllNodesWithText(name).fetchSemanticsNodes().minOf { it.positionInRoot.y }
-            }
-        assertTrue("zgib je pre skleka: $tops", tops[0] < tops[1])
         // Sledeca serija je "aktivna", ostale nisu urađene (nije samo boja: stanje se cita kao tekst).
         square(TreningFixture.pullups, 0).assert(stateIs("Serija 1, aktivna"))
         square(TreningFixture.pullups, 1).assert(stateIs("Serija 2, nije urađeno"))
-        square(TreningFixture.holds, 3).assert(stateIs("Serija 2, deo 2, nije urađeno"))
+        compose.onNodeWithTag(TRENING_PAGE_NEXT_TAG).performClick()
+        waitForText("Vežba 2 od ${TreningFixture.PAGES}")
+        for (text in listOf("Sklek", "Guma: plava", "Lagano spusti prsa do poda.")) {
+            compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        }
+        compose.goToPage(TreningFixture.holds)
+        square(TreningFixture.holds, 3).performScrollTo().assert(stateIs("Serija 2, deo 2, nije urađeno"))
+        compose.goToPage(TreningFixture.abs)
+        compose.onNodeWithText("ABS 1").performScrollTo().assertIsDisplayed()
+        compose.goToBlockPage(TreningFixture.REHAB_BLOCK)
+        compose.onNodeWithText("Rehab podlaktice").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `sve vezbe su u spisku po redosledu, sa stanjem recju`() {
+        show()
+        waitForText("Zgib")
+        compose.onNodeWithTag(TRENING_PAGES_TAG).performScrollTo().performClick()
+        waitFor("spisak stranica") {
+            compose.onAllNodes(hasTestTag(treningPageTag(0, 0))).fetchSemanticsNodes().isNotEmpty()
+        }
+        val tags =
+            listOf(
+                treningPageTag(0, 0),
+                treningPageTag(0, 1),
+                treningPageTag(1),
+                treningPageTag(2),
+                treningPageTag(3),
+                treningPageTag(4),
+                treningPageTag(5),
+                treningPageTag(TreningFixture.REHAB_BLOCK),
+            )
+        assertEquals(TreningFixture.PAGES, tags.size)
+        val tops =
+            tags.map {
+                compose
+                    .onNodeWithTag(it)
+                    .fetchSemanticsNode()
+                    .positionInRoot.y
+            }
+        assertEquals("stranice po redosledu: $tops", tops.sorted(), tops)
+        compose.onNodeWithTag(treningPageTag(0, 0)).assert(hasText("1. Zgib (sada)", substring = true))
+        compose.onNodeWithTag(treningPageTag(0, 1)).assert(hasText("Nije počelo", substring = true))
+        compose.onNodeWithTag(treningPageTag(0, 1)).performClick()
+        waitForText("Vežba 2 od ${TreningFixture.PAGES}")
     }
 
     @Test
@@ -264,6 +307,7 @@ class TreningScreenTest {
     fun `vremenska serija se menja u sekundama`() {
         show()
         waitForText("Zgib")
+        compose.goToPage(TreningFixture.wallSit)
         square(TreningFixture.wallSit, 0).performScrollTo().performTouchInput { longClick() }
         waitForText("Cilj: 30 sekundi")
         stepperPlus().performClick()
@@ -302,6 +346,9 @@ class TreningScreenTest {
         compose.onAllNodesWithText("Opcije")[0].performScrollTo().performClick()
         compose.onNodeWithText("Preskoči vežbu").performClick()
         compose.onNodeWithText("Nema opreme").performClick()
+        // D237: posle preskakanja ekran prelazi na sledeću vežbu; preskočene serije se vide na stranici zgiba.
+        waitFor("vežba preskočena") { logs().size == 3 }
+        compose.goToPage(TreningFixture.pullups)
         waitForSquare(TreningFixture.pullups, 2, "Serija 3, preskočeno")
         assertEquals(listOf(true, false, false), logs().map { it.done })
         assertEquals(listOf(null, SkipReason.EQUIPMENT, SkipReason.EQUIPMENT), logs().map { it.skipReason })
@@ -344,6 +391,7 @@ class TreningScreenTest {
         compose.onNodeWithTag(TRENING_POST_WORKOUT_TAG).assertExists().performClick()
         assertEquals(1, postWorkouts)
         // Zatvoren trening: kvadratici vise ne primaju tap.
+        compose.goToPage(TreningFixture.pushups)
         square(TreningFixture.pushups, 0).performScrollTo().performClick()
         compose.waitForIdle()
         assertEquals(2, logs().size)
@@ -386,6 +434,7 @@ class TreningScreenTest {
     fun `kaznene serije se broje brojacem i ne ulaze u status dana`() {
         show()
         waitForText("Zgib")
+        compose.goToPage(TreningFixture.penalty)
         val plus = compose.onNode(hasTestTag(TG_STEPPER_PLUS_TAG) and hasAnyAncestor(hasTestTag(TRENING_PENALTY_TAG)))
         plus.performScrollTo().performClick()
         waitForText("Kaznene serije: 1 od najviše 3")
@@ -404,7 +453,8 @@ class TreningScreenTest {
     @Test
     fun `rehab tekst se oznacava, doza je neobavezna`() {
         show()
-        waitForText("Rehab podlaktice")
+        waitForText("Zgib")
+        compose.goToBlockPage(TreningFixture.REHAB_BLOCK)
         compose.onNodeWithTag(TRENING_REHAB_TOGGLE_TAG).performScrollTo().performClick()
         waitFor("rehab oznacen") { runBlocking { database.sessionDao().rehabLogsOn(date) }.any { it.done } }
         val marked = runBlocking { database.sessionDao().rehabLogsOn(date) }.single()
@@ -452,10 +502,95 @@ class TreningScreenTest {
         compose.onNodeWithText("Gotovo").assertExists()
     }
 
+    private fun waitForPage(number: Int) = waitForText("Vežba $number od ${TreningFixture.PAGES}")
+
+    @Test
+    fun `posle poslednje serije vezbe ekran sam prelazi na sledecu vezbu`() {
+        show()
+        waitForPage(1)
+        for (index in 0 until 2) {
+            tap(TreningFixture.pullups, index)
+            waitForSquare(TreningFixture.pullups, index, "Serija ${index + 1}, urađeno")
+        }
+        compose.onNodeWithText("Vežba 1 od ${TreningFixture.PAGES}").assertExists()
+        // Poslednja serija zgiba: sledeći korak je sklek, pa ekran prelazi na njega.
+        tap(TreningFixture.pullups, 2)
+        waitForPage(2)
+        waitFor("zgib urađen") { logs().count { it.done } == 3 }
+        square(TreningFixture.pushups, 0).assert(stateIs("Serija 1, aktivna"))
+    }
+
+    @Test
+    fun `rucno izabrana stranica ostaje, a povratak na aktivnu opet prati sledeci korak`() {
+        show()
+        waitForPage(1)
+        // Korisnik sam ide na TH/BH i tamo završi sve serije: zgib je i dalje sledeći korak, ekran ostaje.
+        compose.goToPage(TreningFixture.holds)
+        waitForPage(3)
+        for (index in 0 until 4) {
+            tap(TreningFixture.holds, index)
+            waitForSquare(TreningFixture.holds, index, "Serija ${index / 2 + 1}, deo ${index % 2 + 1}, urađeno")
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Vežba 3 od ${TreningFixture.PAGES}").assertExists()
+        // Nazad na zgib: posle njegove poslednje serije ekran prelazi dalje.
+        compose.onNodeWithTag(TRENING_PAGE_PREV_TAG).performClick()
+        compose.onNodeWithTag(TRENING_PAGE_PREV_TAG).performClick()
+        waitForPage(1)
+        for (index in 0 until 3) tap(TreningFixture.pullups, index)
+        waitFor("zgib urađen") { logs().count { it.done } == 7 }
+        waitForPage(2)
+    }
+
+    @Test
+    fun `prevlacenje menja stranicu, a granice se postuju`() {
+        show()
+        waitForPage(1)
+        compose.onNodeWithTag(TRENING_PAGE_PREV_TAG).assertIsNotEnabled()
+        compose.onNodeWithTag(TRENING_PAGE_CONTENT_TAG).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Vežba 1 od ${TreningFixture.PAGES}").assertExists()
+        compose.onNodeWithTag(TRENING_PAGE_CONTENT_TAG).performTouchInput { swipeLeft() }
+        waitForPage(2)
+        compose.onNodeWithText("Sklek").assertIsDisplayed()
+        compose.onNodeWithTag(TRENING_PAGE_CONTENT_TAG).performTouchInput { swipeRight() }
+        waitForPage(1)
+        // Tap na kvadratić ne menja stranicu i samo štiklira (ništa ne briše).
+        tap(TreningFixture.pullups, 0)
+        waitForSquare(TreningFixture.pullups, 0, "Serija 1, urađeno")
+        square(TreningFixture.pullups, 0).performClick()
+        compose.waitForIdle()
+        assertEquals(1, logs().size)
+        compose.onNodeWithText("Vežba 1 od ${TreningFixture.PAGES}").assertExists()
+    }
+
+    @Test
+    fun `stop je vidljiv i bez potvrde na svakoj stranici`() {
+        show()
+        waitForPage(1)
+        for (number in 1..TreningFixture.PAGES) {
+            waitForPage(number)
+            compose
+                .onNodeWithTag(TRENING_SAFETY_TAG)
+                .assertIsDisplayed()
+                .assertHeightIsAtLeast(56.dp)
+                .performClick()
+            assertEquals(number, safetyStops)
+            if (number < TreningFixture.PAGES) compose.onNodeWithTag(TRENING_PAGE_NEXT_TAG).performClick()
+        }
+        compose.onNodeWithTag(TRENING_PAGE_NEXT_TAG).assertIsNotEnabled()
+    }
+
     @Test
     fun `kontrole su najmanje 56dp i bez preloma na fontScale 2, TalkBack cita stanje`() {
         show(fontScale = 2f)
         waitForText("Zgib")
+        compose.onAllNodes(hasContentDescription("Opcije za Zgib"))[0].assertExists()
+        compose.onNodeWithTag(TRENING_SAFETY_TAG).assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        compose.onNodeWithTag(TRENING_SKIP_DAY_TAG).assertHeightIsAtLeast(56.dp)
+        compose.onNodeWithTag(TRENING_PAGE_NEXT_TAG).performScrollTo().assertHeightIsAtLeast(56.dp)
+        compose.onNodeWithTag(TRENING_PAGE_PREV_TAG).performScrollTo().assertHeightIsAtLeast(56.dp)
+        assertNoClipping()
         val keys =
             listOf(
                 TreningFixture.pullups,
@@ -466,15 +601,32 @@ class TreningScreenTest {
                 TreningFixture.wallSit,
             )
         for (key in keys) {
-            val node = square(key, 0).performScrollTo()
+            compose.goToPage(key)
+            // Na velikom fontu vežba i kvadratići su dostupni skrolom i vide se ispod zakačenog stopa.
+            val node = square(key, 0).performScrollTo().assertIsDisplayed()
             node.assertWidthIsAtLeast(56.dp).assertHeightIsAtLeast(56.dp)
             node.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+            compose.onNodeWithTag(TRENING_SAFETY_TAG).assertIsDisplayed()
+            assertNoClipping()
         }
-        compose.onNodeWithTag(TRENING_SAFETY_TAG).assertHeightIsAtLeast(56.dp)
-        compose.onNodeWithTag(TRENING_SKIP_DAY_TAG).assertHeightIsAtLeast(56.dp)
-        compose.onAllNodes(hasContentDescription("Opcije za Zgib"))[0].assertExists()
+        compose.goToBlockPage(TreningFixture.REHAB_BLOCK)
         compose.onNodeWithTag(TRENING_REHAB_TOGGLE_TAG).performScrollTo().assertHeightIsAtLeast(56.dp)
-        // Nema horizontalnog skrola i nijedan tekst nije odsecen ili van sirine ekrana.
+        assertNoClipping()
+        // Spisak "Sve vežbe": redovi su mete od 56dp, tekst nije odsečen.
+        compose
+            .onNodeWithTag(TRENING_PAGES_TAG)
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        waitFor("spisak stranica") {
+            compose.onAllNodes(hasTestTag(treningPageTag(0, 0))).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag(treningPageTag(0, 0)).assertHeightIsAtLeast(56.dp)
+        assertNoClipping()
+    }
+
+    /** Nema horizontalnog skrola i nijedan tekst nije odsecen ili van sirine ekrana. */
+    private fun assertNoClipping() {
         assertTrue(
             compose
                 .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))

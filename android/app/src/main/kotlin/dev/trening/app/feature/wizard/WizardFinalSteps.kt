@@ -36,6 +36,8 @@ import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.Goal
 
@@ -52,19 +54,21 @@ internal fun ProposalStep(
             return@Column
         }
         val first = proposal.plan.cycles.first()
-        for ((goal, percentage) in proposal.plan.priorities) {
-            WizardBodyText(stringResource(R.string.wizard_proposal_priority, Labels.goal(goal), percentage))
+        TgCard(modifier = Modifier.fillMaxWidth(), tone = TgCardTone.Highlight) {
+            for ((goal, percentage) in proposal.plan.priorities) {
+                WizardBodyText(stringResource(R.string.wizard_proposal_priority, Labels.goal(goal), percentage))
+            }
+            Text(
+                text = stringResource(R.string.wizard_proposal_first, Labels.goal(first.goal)),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            WizardBodyText(
+                stringResource(
+                    if (proposal.calibrating) R.string.wizard_proposal_calibration else R.string.wizard_proposal_tests,
+                    proposal.tests.size,
+                ),
+            )
         }
-        Text(
-            text = stringResource(R.string.wizard_proposal_first, Labels.goal(first.goal)),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        WizardBodyText(
-            stringResource(
-                if (proposal.calibrating) R.string.wizard_proposal_calibration else R.string.wizard_proposal_tests,
-                proposal.tests.size,
-            ),
-        )
         if (proposal.tests.isEmpty() &&
             !proposal.deferTests
         ) {

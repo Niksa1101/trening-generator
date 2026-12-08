@@ -1,31 +1,28 @@
 package dev.trening.app.feature.lakat
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
 import dev.trening.app.format.Labels
+import dev.trening.app.ui.FormFrame
 import dev.trening.data.repo.ElbowChangeKind
 import dev.trening.data.repo.PainCellKey
 import dev.trening.data.repo.PainNotAllowed
@@ -35,9 +32,13 @@ import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgChoiceButton
 import dev.trening.designsystem.component.TgEmptyState
 import dev.trening.designsystem.component.TgScaleSelector
 import dev.trening.designsystem.component.TgScales
+import dev.trening.designsystem.component.TgScreenHeader
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.FunctionLoss
@@ -116,26 +117,16 @@ internal fun PainEntryView(
                 .safeDrawingPadding()
                 .testTag(LAKAT_PAIN_SCREEN_TAG),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = TgTheme.spacing.gutter, end = TgTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            Text(
-                text =
-                    stringResource(
-                        if (morning) R.string.lakat_pain_title_morning else R.string.lakat_pain_title_during,
-                    ),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TgButton(
-                text = stringResource(R.string.lakat_close),
-                onClick = handlers.onClose,
-                variant = TgButtonVariant.Ghost,
-                modifier = Modifier.testTag(LAKAT_PAIN_CLOSE_TAG),
-            )
-        }
+        TgScreenHeader(
+            title =
+                stringResource(
+                    if (morning) R.string.lakat_pain_title_morning else R.string.lakat_pain_title_during,
+                ),
+            onBack = handlers.onClose,
+            backLabel = stringResource(R.string.lakat_close),
+            backModifier = Modifier.testTag(LAKAT_PAIN_CLOSE_TAG),
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+        )
         when (state) {
             PainState.Loading ->
                 Text(
@@ -162,31 +153,6 @@ internal fun PainEntryView(
 }
 
 @Composable
-private fun PainFrame(
-    bottom: @Composable () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-        ) {
-            content()
-        }
-        Column(
-            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
-            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            bottom()
-        }
-    }
-}
-
-@Composable
 private fun PainForm(
     route: LakatBol,
     state: PainState.Form,
@@ -195,15 +161,19 @@ private fun PainForm(
     val draft = state.draft
     val blocked = state.setup.notAllowed
     val stopsWork = state.setup.lossStopsWork && draft.functionLoss == FunctionLoss.SIGNIFICANT
-    PainFrame(
-        bottom = {
+    FormFrame(
+        hint = {
             if (blocked == null && !draft.complete) {
                 Text(
                     text = stringResource(R.string.lakat_pain_missing),
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag(LAKAT_PAIN_MISSING_TAG),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag(LAKAT_PAIN_MISSING_TAG),
                 )
             }
+        },
+        message = {
             if (state.failed) {
                 TgAlert(
                     title =
@@ -213,6 +183,8 @@ private fun PainForm(
                     variant = TgAlertVariant.Warning,
                 )
             }
+        },
+        action = {
             TgButton(
                 text = stringResource(R.string.lakat_pain_save),
                 onClick = handlers.onSave,
@@ -242,7 +214,7 @@ private fun PainForm(
                 variant = TgAlertVariant.Warning,
                 modifier = Modifier.testTag(LAKAT_PAIN_NOT_ALLOWED_TAG),
             )
-            return@PainFrame
+            return@FormFrame
         }
         val date = DateFormat.format(route.localDate, DateStyle.WEEKDAY)
         BodyText(
@@ -257,7 +229,7 @@ private fun PainForm(
         )
         val levels = painLevelLabels()
         PainCellKey.ALL.forEach { cell ->
-            Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+            TgCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = stringResource(LakatText.cell(cell)),
                     style = MaterialTheme.typography.titleSmall,
@@ -274,7 +246,7 @@ private fun PainForm(
                 )
             }
         }
-        Text(text = stringResource(R.string.lakat_pain_more), style = MaterialTheme.typography.titleSmall)
+        TgSectionTitle(stringResource(R.string.lakat_pain_more))
         ChoiceGroup(
             title = stringResource(R.string.lakat_pain_function),
             options =
@@ -358,13 +330,13 @@ private fun ChoiceGroup(
     title: String,
     options: List<Choice>,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { heading() })
+    TgCard(modifier = Modifier.fillMaxWidth()) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
         options.forEach { option ->
-            TgButton(
+            TgChoiceButton(
                 text = option.label,
+                selected = option.selected,
                 onClick = option.onClick,
-                variant = if (option.selected) TgButtonVariant.Default else TgButtonVariant.Outline,
                 modifier = Modifier.fillMaxWidth().testTag(option.tag),
             )
         }
@@ -390,8 +362,8 @@ private fun PainSaved(
     state: PainState.Saved,
     handlers: PainHandlers,
 ) {
-    PainFrame(
-        bottom = {
+    FormFrame(
+        action = {
             TgButton(
                 text = stringResource(R.string.lakat_pain_done),
                 onClick = handlers.onClose,

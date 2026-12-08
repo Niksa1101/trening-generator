@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
-import dev.trening.designsystem.component.TgCard
+import dev.trening.app.ui.FormSection
 import dev.trening.designsystem.component.TgNumberStepper
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.catalog.getExercise
@@ -28,8 +28,7 @@ internal fun ToleratedStep(
         ToleratedExercises.available(payload.state).forEach { code ->
             val entry = payload.tolerated.firstOrNull { it.exercise == code } ?: ToleratedEntry(code)
             val name = getExercise(code).name
-            TgCard {
-                WizardSectionTitle(name)
+            FormSection(name) {
                 WizardBodyText(stringResource(R.string.wizard_tolerated_reps))
                 TgNumberStepper(
                     value = entry.repsPerSet,

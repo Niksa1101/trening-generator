@@ -35,9 +35,12 @@ import dev.trening.app.feature.test.TestDayLoad
 import dev.trening.app.feature.test.TestDayRepository
 import dev.trening.app.feature.test.testBeepStartTag
 import dev.trening.app.feature.test.testCardTag
+import dev.trening.app.feature.trening.TRENING_PAGES_TAG
 import dev.trening.app.feature.trening.TRENING_SCREEN_TAG
 import dev.trening.app.feature.trening.Trening
 import dev.trening.app.feature.trening.TreningRepository
+import dev.trening.app.feature.trening.pagesOf
+import dev.trening.app.feature.trening.treningPageTag
 import dev.trening.app.feature.trening.treningSquareTag
 import dev.trening.app.feature.wizard.EquipmentAnswers
 import dev.trening.app.feature.wizard.GoalsAnswers
@@ -396,10 +399,18 @@ class ReleaseFlowInstrumentedTest {
                                     ?.let { count -> count > 1 } == true
                         }.items
                         .single()
-                date to treningSquareTag(item.blockPosition, item.position, 0)
+                val page = pagesOf(day).first { it.contains(item.key) }
+                Triple(
+                    date,
+                    treningPageTag(page.block, page.item),
+                    treningSquareTag(item.blockPosition, item.position, 0),
+                )
             }
-        val (date, tag) = target
+        val (date, pageTag, tag) = target
         show(Trening(date.toString()))
+        // D237: jedna vežba po ekranu; stranica se bira iz spiska "Sve vežbe".
+        tapTag(TRENING_PAGES_TAG)
+        tapTag(pageTag)
         tapTag(tag)
         compose.waitUntil(WAIT_MS) { app.timerController.state.value is RestTimerState }
         runBlocking {

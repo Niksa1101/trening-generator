@@ -6,10 +6,17 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -29,6 +36,7 @@ import dev.trening.app.feature.evaluacija.Evaluacija
 import dev.trening.app.feature.lakat.Lakat
 import dev.trening.app.feature.lakat.LakatBol
 import dev.trening.app.feature.lakat.PrijaviProblem
+import dev.trening.app.feature.plan.PlanDay
 import dev.trening.app.feature.retest.Retest
 import dev.trening.app.feature.revision.REVISION_SHEET_TAG
 import dev.trening.app.feature.test.TestDan
@@ -39,6 +47,7 @@ import dev.trening.app.nav.TopLevelTab
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.TreningDatabase
 import dev.trening.data.repo.BackupFacts
+import dev.trening.designsystem.component.tgCalendarDayTag
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.CycleStatus
@@ -219,14 +228,16 @@ class DanasScreenTest {
     }
 
     @Test
-    fun `lakat je dostupan i kada nema upozorenja ili predloga`() {
+    fun `stalnog dugmeta Lakat nema, a upozorenje za lakat i dalje vodi na Lakat`() {
         arrange {
             world()
-            injury()
+            val injury = injury()
+            painLog(today, PainMoment.PRE_TRENINGA, 5, injury)
         }
         show()
-        waitForText("Proveri stanje pre treninga")
-        compose.onNodeWithTag(DANAS_ELBOW_TAG).performScrollTo().performClick()
+        waitForText("Upozorenje za lakat")
+        compose.onAllNodes(hasText("Lakat")).assertCountEquals(0)
+        compose.onNode(hasText("Pogledaj savet")).performScrollTo().performClick()
         assertEquals(route(Lakat), opened)
     }
 
@@ -312,9 +323,10 @@ class DanasScreenTest {
         arrange { world() }
         show()
         waitForText("Povećanje maxa · Zimski")
-        waitForText("Faza: Trening")
-        waitForText("Nedelja 1")
-        waitForText("Do kraja ciklusa: oko 5 nedelja (do 21. dec)")
+        waitForText("Ciklus 1 · nedelja 1 od 6 · Trening")
+        waitForText("do 21. dec (još oko 5 nedelja)")
+        compose.onNodeWithTag(DANAS_CYCLE_TAG).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(DanasDestination.Tab(TopLevelTab.PLAN), opened)
     }
 
     @Test
@@ -327,8 +339,69 @@ class DanasScreenTest {
         }
         show()
         waitForText("Danas manje serija zbog umora")
-        waitForText("Plan za danas je promenjen.")
-        compose.onNodeWithTag(DANAS_CHANGE_TAG).assertIsDisplayed()
+        waitForText("Plan za danas je prilagođen (1)")
+        compose
+            .onNodeWithTag(DANAS_CHANGE_TAG)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertEquals(route(PlanDay(today.toString(), CYCLE_ID)), opened)
+    }
+
+    // --- nedeljna traka i kartica dana (D236) ---
+
+    private fun weekCell(date: LocalDate) = compose.onNodeWithTag(tgCalendarDayTag(date))
+
+    @Test
+    fun `nedeljna traka ide od ponedeljka do nedelje i dan sa planom otvara ekran dana`() {
+        arrange {
+            world()
+            addDay(today.plusDays(2), DayType.UPPER)
+        }
+        show()
+        val wednesday = today.plusDays(2)
+        waitFor("dani nedelje iz plana") {
+            compose
+                .onAllNodes(hasContentDescription("Sreda, 18. novembar", substring = true) and hasClickAction())
+                .fetchSemanticsNodes()
+                .isNotEmpty()
+        }
+        for (offset in 0L..6L) weekCell(today.plusDays(offset)).assertIsDisplayed()
+        weekCell(today.minusDays(1)).assertDoesNotExist()
+        weekCell(today).assert(hasContentDescription("danas", substring = true))
+        weekCell(today.plusDays(1)).assert(hasContentDescription("bez plana", substring = true))
+        weekCell(today.plusDays(1)).assertHasNoClickAction()
+        weekCell(wednesday).performClick()
+        assertEquals(route(PlanDay(wednesday.toString(), resolveCycle = true)), opened)
+    }
+
+    @Test
+    fun `kartica dana ima broj vezbi, kratak spisak i ulaz u ceo plan dana`() {
+        arrange {
+            world()
+            exercises(5)
+        }
+        show()
+        waitForText("Gornji deo · 5 vežbi")
+        waitForText("Gornji deo tela")
+        compose.onNodeWithTag(DANAS_DAY_PLAN_TAG).performScrollTo().assertTextContains("Ceo plan dana (još 1)")
+        compose.onNodeWithTag(DANAS_DAY_PLAN_TAG).assertHeightIsAtLeast(48.dp).performClick()
+        assertEquals(route(PlanDay(today.toString(), resolveCycle = true)), opened)
+    }
+
+    @Test
+    fun `na fontScale 2 traka ima mete od 48dp, nema horizontalnog skrola i prijava je vidljiva`() {
+        arrangeAllBanners()
+        show(fontScale = 2f)
+        waitForText("Proveri stanje pre treninga")
+        for (offset in 0L..6L) {
+            weekCell(today.plusDays(offset)).assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        compose.onNodeWithTag(DANAS_REPORT_TAG).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertHeightIsAtLeast(56.dp)
+        compose
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange))
+            .assertCountEquals(0)
     }
 
     // --- baneri i velicina fonta ---
@@ -350,7 +423,7 @@ class DanasScreenTest {
         waitForText("Backup nije uspeo")
         waitForText("Nisi pravio backup duže od 14 dana")
         waitForText("Upozorenje za lakat")
-        waitForText("Plan za danas je promenjen.")
+        waitForText("Plan za danas je prilagođen (1)")
         compose.onNodeWithTag(DANAS_BANNERS_TAG).assertIsDisplayed()
         compose.onNodeWithTag(DANAS_ACTION_TAG).assertIsDisplayed().assertTextContains("Proveri stanje")
         compose.onNodeWithTag(DANAS_ACTION_TAG).performClick()
@@ -510,7 +583,7 @@ class DanasScreenTest {
     fun `planirani deload dan prebacuje ciklus u deload pre prikaza, ponovno ucitavanje ne dupla prelaz`() {
         arrange { world(weekKind = WeekKind.DELOAD) }
         show()
-        waitForText("Faza: Deload")
+        waitForText("· Deload")
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
         val dependencies = DanasDependencies(app, SessionContainer(database)) { FRESH_BACKUP }
         runBlocking {

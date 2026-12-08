@@ -13,6 +13,20 @@
     <string name="napredak_show_all">Prikaži sve (%1$d)</string>
     <string name="napredak_show_less">Prikaži manje</string>
 
+    <string name="napredak_stats_title">Treninzi do danas</string>
+    <string name="napredak_stats_completed">Odrađeno</string>
+    <string name="napredak_stats_partial">Delimično</string>
+    <string name="napredak_stats_skipped">Preskočeno</string>
+    <string name="napredak_stats_plan">Procenat plana</string>
+    <string name="napredak_stats_pct">%1$d%%</string>
+    <string name="napredak_stats_pct_none">–</string>
+    <string name="napredak_stats_note">Procenat plana: urađene od prilagođenih serija, samo završene nedelje.</string>
+    <string name="napredak_stats_note_none">Procenat plana se računa kad se završi prva nedelja.</string>
+
+    <string name="napredak_elbow_title">Lakat</string>
+    <string name="napredak_elbow_on">Lakat režim je uključen.</string>
+    <string name="napredak_elbow_open">Otvori Lakat</string>
+
     <string name="napredak_tests_title">Rezultati testova</string>
     <string name="napredak_tests_hint">Svaki protokol i beep interval je poseban niz. Nikad se ne sabiraju u jedan rekord.</string>
     <string name="napredak_tests_none">Još nema zaključanih rezultata testova.</string>

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,8 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
@@ -29,11 +26,14 @@ import dev.trening.app.format.Labels
 import dev.trening.data.repo.CycleEvaluation
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
+import dev.trening.designsystem.component.TgBottomAction
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgCardTone
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.Goal
@@ -91,20 +91,16 @@ internal fun EvaluacijaScreen(
     val macroReview = evaluation?.macrocycleSummary
     val macroCompleted = evaluation?.macrocycle?.status == MacrocycleStatus.COMPLETED
     val title = if (macroReview == null) R.string.evaluacija_title else R.string.evaluacija_macro_title
-    Column(
-        modifier = modifier.fillMaxSize().testTag(EVALUATION_SCREEN_TAG).padding(spacing.gutter),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
-    ) {
+    Column(modifier = modifier.fillMaxSize().testTag(EVALUATION_SCREEN_TAG)) {
         Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = spacing.gutter, vertical = spacing.sm),
             verticalArrangement = Arrangement.spacedBy(spacing.md),
         ) {
-            TgButton(text = stringResource(R.string.common_back), onClick = onBack, variant = TgButtonVariant.Ghost)
-            Text(
-                text = stringResource(title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
+            TgScreenHeader(title = stringResource(title), onBack = onBack)
             when (state) {
                 EvaluacijaState.Loading, EvaluacijaState.Continued -> Text(stringResource(R.string.evaluacija_loading))
                 EvaluacijaState.Unavailable -> Text(stringResource(R.string.evaluacija_unavailable))
@@ -143,19 +139,21 @@ internal fun EvaluacijaScreen(
                     macroReview != null -> R.string.evaluacija_complete_macro
                     else -> R.string.evaluacija_continue
                 }
-            TgButton(
-                text = stringResource(action),
-                modifier = Modifier.fillMaxWidth().testTag(EVALUATION_PRIMARY_TAG),
-                size = TgButtonSize.Large,
-                enabled = !ready.busy,
-                onClick = {
-                    when {
-                        macroCompleted -> onNewMacrocycle()
-                        macroReview != null -> onComplete()
-                        else -> onContinue(selected?.goal)
-                    }
-                },
-            )
+            TgBottomAction {
+                TgButton(
+                    text = stringResource(action),
+                    modifier = Modifier.fillMaxWidth().testTag(EVALUATION_PRIMARY_TAG),
+                    size = TgButtonSize.Large,
+                    enabled = !ready.busy,
+                    onClick = {
+                        when {
+                            macroCompleted -> onNewMacrocycle()
+                            macroReview != null -> onComplete()
+                            else -> onContinue(selected?.goal)
+                        }
+                    },
+                )
+            }
         }
     }
 }
@@ -175,6 +173,7 @@ private fun RecommendedCycle(
     val title = if (edited) R.string.evaluacija_selected else R.string.evaluacija_recommendation
     TgCard(
         modifier = Modifier.fillMaxWidth(),
+        tone = TgCardTone.Highlight,
         header = {
             TgCardHeader(
                 title = stringResource(title),

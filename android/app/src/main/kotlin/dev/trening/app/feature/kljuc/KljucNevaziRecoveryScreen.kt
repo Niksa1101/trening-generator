@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,7 +49,9 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgConfirmDialog
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
 
@@ -145,16 +146,10 @@ internal fun KljucNevaziContent(
                 .padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        TgButton(
-            text = stringResource(R.string.common_back),
-            variant = TgButtonVariant.Ghost,
-            enabled = !state.working,
-            onClick = onBack,
-        )
-        Text(
-            text = stringResource(R.string.kljuc_nevazi_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.fillMaxWidth().semantics { heading() },
+        TgScreenHeader(
+            title = stringResource(R.string.kljuc_nevazi_title),
+            onBack = onBack,
+            backEnabled = !state.working,
         )
         Intro(failure)
         state.message?.let { Message(it) }
@@ -165,7 +160,10 @@ internal fun KljucNevaziContent(
             )
         }
         if (options.canUnlockWithPassword) {
-            TgCard(header = { TgCardHeader(title = stringResource(R.string.kljuc_password_heading)) }) {
+            TgCard(
+                tone = TgCardTone.Highlight,
+                header = { TgCardHeader(title = stringResource(R.string.kljuc_password_heading)) },
+            ) {
                 Body(stringResource(R.string.kljuc_password_body))
                 TgTextField(
                     value = model.password,
@@ -196,7 +194,10 @@ internal fun KljucNevaziContent(
                 )
             }
         }
-        TgCard(header = { TgCardHeader(title = stringResource(R.string.kljuc_restore_heading)) }) {
+        TgCard(
+            tone = if (options.canUnlockWithPassword) TgCardTone.Default else TgCardTone.Highlight,
+            header = { TgCardHeader(title = stringResource(R.string.kljuc_restore_heading)) },
+        ) {
             Body(stringResource(R.string.kljuc_restore_body))
             TgButton(
                 text = stringResource(R.string.kljuc_restore_button),

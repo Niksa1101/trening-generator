@@ -23,15 +23,12 @@ import dev.trening.app.R
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Labels
 import dev.trening.app.format.plural
-import dev.trening.designsystem.component.TgAlert
-import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgBadge
 import dev.trening.designsystem.component.TgBadgeVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
-import dev.trening.designsystem.component.TgConfirmDialog
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.CycleStatus
 import dev.trening.engine.model.MacrocycleStatus
@@ -46,17 +43,17 @@ internal fun planAbortTag(ordinal: Int): String = "plan_abort_$ordinal"
 
 internal fun planDiscardTag(ordinal: Int): String = "plan_discard_$ordinal"
 
-private const val ACTION_NONE = 0
-private const val ACTION_ABORT = 1
-private const val ACTION_DISCARD = 2
-
-/** Koren taba Plan (T067): vremenska linija makrociklusa sa pozicijom, ciklusima i akcijama izmene. */
+/**
+ * Svi ciklusi (T067, ruta `PlanCiklusi`): vremenska linija makrociklusa sa pozicijom, ciklusima i akcijama izmene.
+ * Do D235-plan je bio koren taba Plan; sada se otvara iz menija ⋮ i trake ciklusa iznad kalendara.
+ */
 @Composable
 internal fun PlanTimelineRoute(
     dependencies: PlanDependencies,
     onOpenCycle: (Long) -> Unit,
     onHistory: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     model: PlanTimelineViewModel =
         viewModel(key = "planTimeline") { PlanTimelineViewModel(dependencies.timeline) },
 ) {
@@ -70,6 +67,7 @@ internal fun PlanTimelineRoute(
         onDiscard = model::discard,
         onDismissNotice = model::dismissNotice,
         modifier = modifier,
+        onBack = onBack,
     )
 }
 
@@ -84,15 +82,17 @@ internal fun PlanTimelineScreen(
     onDiscard: (Long, Int) -> Unit,
     onDismissNotice: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
 ) {
     // Jedna potvrda po komandi: izbor se pamti kroz rotaciju, a dijalog se zatvara pre slanja komande.
-    var action by rememberSaveable { mutableStateOf(ACTION_NONE) }
+    var action by rememberSaveable { mutableStateOf(CYCLE_ACTION_NONE) }
     var cycleId by rememberSaveable { mutableLongStateOf(0L) }
     val timeline = (state as? PlanContent.Loaded)?.value
     PlanPage(
-        title = stringResource(R.string.plan_title),
-        routeName = "Plan",
+        title = stringResource(R.string.plan_cycles_title),
+        routeName = "PlanCiklusi",
         modifier = modifier,
+        onBack = onBack,
         editActions = {
             timeline?.let {
                 EditActions(it, busy) { kind, id ->
@@ -107,70 +107,20 @@ internal fun PlanTimelineScreen(
             variant = TgButtonVariant.Outline,
             onClick = onHistory,
         )
-        notice?.let { Notice(it, onDismissNotice) }
+        notice?.let { CycleNotice(it, onDismissNotice) }
         PlanResult(state, stringResource(R.string.plan_timeline_empty)) { loaded ->
             PositionCard(loaded)
             MacrocycleSummary(loaded)
             for (cycle in loaded.cycles) CycleCard(cycle, onOpen = { onOpenCycle(cycle.id) })
         }
     }
-    val target = timeline?.cycles?.firstOrNull { it.id == cycleId }
-    if (target != null && action == ACTION_ABORT && target.running) {
-        val message = stringResource(R.string.plan_abort_message, target.ordinal, Labels.template(target.template))
-        val trainingWarning =
-            if (target.hasSessionInProgress) "\n\n" + stringResource(R.string.plan_abort_in_progress) else ""
-        TgConfirmDialog(
-            title = stringResource(R.string.plan_abort_title),
-            message = message + trainingWarning,
-            confirmLabel = stringResource(R.string.plan_abort_confirm),
-            dismissLabel = stringResource(R.string.plan_abort_dismiss),
-            destructive = true,
-            onConfirm = {
-                action = ACTION_NONE
-                onAbort(target.id, target.version)
-            },
-            onDismiss = { action = ACTION_NONE },
-        )
-    } else if (target != null && action == ACTION_DISCARD && target.discardCount > 0) {
-        val name = Labels.template(target.template)
-        TgConfirmDialog(
-            title = stringResource(R.string.plan_discard_title),
-            message =
-                if (target.discardCount == 1) {
-                    stringResource(R.string.plan_discard_message_one, target.ordinal, name)
-                } else {
-                    stringResource(R.string.plan_discard_message_many, target.ordinal, name, target.discardCount)
-                },
-            confirmLabel = stringResource(R.string.plan_discard_confirm),
-            dismissLabel = stringResource(R.string.plan_discard_dismiss),
-            destructive = true,
-            onConfirm = {
-                action = ACTION_NONE
-                onDiscard(target.id, target.version)
-            },
-            onDismiss = { action = ACTION_NONE },
-        )
-    }
-}
-
-@Composable
-private fun Notice(
-    notice: TimelineNotice,
-    onDismiss: () -> Unit,
-) {
-    val (text, variant) =
-        when (notice) {
-            TimelineNotice.ABORTED -> R.string.plan_notice_aborted to TgAlertVariant.Default
-            TimelineNotice.DISCARDED -> R.string.plan_notice_discarded to TgAlertVariant.Default
-            TimelineNotice.STALE -> R.string.plan_notice_stale to TgAlertVariant.Warning
-            TimelineNotice.NOT_ALLOWED -> R.string.plan_notice_not_allowed to TgAlertVariant.Warning
-            TimelineNotice.FAILED -> R.string.plan_notice_failed to TgAlertVariant.Destructive
-        }
-    TgAlert(
-        title = stringResource(text),
-        variant = variant,
-        onDismiss = onDismiss,
-        modifier = Modifier.testTag(PLAN_NOTICE_TAG),
+    CycleEditDialogs(
+        timeline = timeline,
+        action = action,
+        cycleId = cycleId,
+        onClose = { action = CYCLE_ACTION_NONE },
+        onAbort = onAbort,
+        onDiscard = onDiscard,
     )
 }
 
@@ -203,7 +153,7 @@ private fun EditButtons(
                 text = stringResource(R.string.plan_action_abort, cycle.ordinal),
                 variant = TgButtonVariant.Destructive,
                 enabled = !busy,
-                onClick = { onPick(ACTION_ABORT, cycle.id) },
+                onClick = { onPick(CYCLE_ACTION_ABORT, cycle.id) },
                 modifier = Modifier.fillMaxWidth().testTag(planAbortTag(cycle.ordinal)),
             )
         }
@@ -212,7 +162,7 @@ private fun EditButtons(
                 text = stringResource(R.string.plan_action_discard, cycle.ordinal),
                 variant = TgButtonVariant.Outline,
                 enabled = !busy,
-                onClick = { onPick(ACTION_DISCARD, cycle.id) },
+                onClick = { onPick(CYCLE_ACTION_DISCARD, cycle.id) },
                 modifier = Modifier.fillMaxWidth().testTag(planDiscardTag(cycle.ordinal)),
             )
         }
@@ -224,27 +174,46 @@ private fun PositionCard(timeline: MacrocycleTimeline) {
     TgCard(modifier = Modifier.fillMaxWidth().testTag(PLAN_POSITION_TAG)) {
         TgCardHeader(title = stringResource(R.string.plan_position_heading))
         when (val position = timeline.position) {
-            is TimelinePosition.Before ->
-                Text(
-                    stringResource(
-                        R.string.plan_position_before,
-                        DateFormat.format(position.start),
-                        daysText(position.days),
-                    ),
-                )
             is TimelinePosition.Running -> RunningPosition(position)
             is TimelinePosition.Between -> {
-                Text(stringResource(R.string.plan_position_between))
+                Text(positionLine(position))
                 position.next?.let {
                     Text(
                         stringResource(R.string.plan_position_between_next, DateFormat.format(it.start)),
                     )
                 }
             }
-            TimelinePosition.Finished -> Text(stringResource(R.string.plan_position_finished))
+            else -> Text(positionLine(position))
         }
     }
 }
+
+/**
+ * Pozicija u makrociklusu u jednom redu: traka ciklusa iznad kalendara i [PositionCard] dele isti tekst
+ * (npr. "Ciklus 2 · Razvoj, nedelja 3 od 6").
+ */
+@Composable
+internal fun positionLine(position: TimelinePosition): String =
+    when (position) {
+        is TimelinePosition.Before ->
+            stringResource(R.string.plan_position_before, DateFormat.format(position.start), daysText(position.days))
+        is TimelinePosition.Running -> {
+            val phase = position.phase
+            if (phase == null) {
+                stringResource(R.string.plan_position_no_phase, position.cycle.ordinal)
+            } else {
+                stringResource(R.string.plan_strip_running, position.cycle.ordinal, phaseWeekText(phase, position))
+            }
+        }
+        is TimelinePosition.Between -> stringResource(R.string.plan_position_between)
+        TimelinePosition.Finished -> stringResource(R.string.plan_position_finished)
+    }
+
+@Composable
+private fun phaseWeekText(
+    phase: TimelinePhase,
+    position: TimelinePosition.Running,
+): String = stringResource(R.string.plan_position_phase, phaseLabel(phase.kind), position.weekInPhase, phase.weeks)
 
 @Composable
 private fun RunningPosition(position: TimelinePosition.Running) {
@@ -263,9 +232,7 @@ private fun RunningPosition(position: TimelinePosition.Running) {
         if (phase == null) {
             Text(stringResource(R.string.plan_position_no_phase, cycle.ordinal))
         } else {
-            Text(
-                stringResource(R.string.plan_position_phase, phaseLabel(phase.kind), position.weekInPhase, phase.weeks),
-            )
+            Text(phaseWeekText(phase, position))
             Text(stringResource(R.string.plan_position_phase_until, DateFormat.format(phase.end)))
         }
         val developmentWeek = position.developmentWeek

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -18,10 +19,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.trening.designsystem.theme.TgRadius
 import dev.trening.designsystem.theme.TgTheme
 
 /**
- * Kartica (shadcn Card): ravna, sa ivicom `outlineVariant` (bez senke). [header], sadržaj i [footer]
+ * Nivo kartice (D234): [Default] površina 1 (obična), [Elevated] površina 2 (istaknuta),
+ * [Highlight] površina 2 sa tankim okvirom i više prostora gore (današnji dan, glavni sadržaj ekrana).
+ */
+enum class TgCardTone { Default, Elevated, Highlight }
+
+/**
+ * Kartica: ravna, bez senke; slojevi se razlikuju površinom ([tone]). [header], sadržaj i [footer]
  * se slažu jedan ispod drugog sa razmakom; [onClick] pravi celu karticu dodirljivom (min. 48dp).
  */
 @Composable
@@ -30,13 +38,21 @@ fun TgCard(
     onClick: (() -> Unit)? = null,
     header: (@Composable ColumnScope.() -> Unit)? = null,
     footer: (@Composable ColumnScope.() -> Unit)? = null,
+    tone: TgCardTone = TgCardTone.Default,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val border = BorderStroke(1.dp, scheme.outlineVariant)
+    val container = if (tone == TgCardTone.Default) scheme.surfaceContainerLow else scheme.surfaceContainerHigh
+    val border = if (tone == TgCardTone.Highlight) BorderStroke(1.dp, scheme.outlineVariant) else null
+    val shape = RoundedCornerShape(TgRadius.card)
+    val top = if (tone == TgCardTone.Highlight) TgTheme.spacing.lg else TgTheme.spacing.md
     val body: @Composable () -> Unit = {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(TgTheme.spacing.lg),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = TgTheme.spacing.md)
+                    .padding(top = top, bottom = TgTheme.spacing.md),
             verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
         ) {
             header?.invoke(this)
@@ -48,8 +64,8 @@ fun TgCard(
         Surface(
             onClick = onClick,
             modifier = modifier.semantics { role = Role.Button },
-            shape = MaterialTheme.shapes.medium,
-            color = scheme.surfaceContainer,
+            shape = shape,
+            color = container,
             contentColor = scheme.onSurface,
             border = border,
             content = body,
@@ -57,8 +73,8 @@ fun TgCard(
     } else {
         Surface(
             modifier = modifier,
-            shape = MaterialTheme.shapes.medium,
-            color = scheme.surfaceContainer,
+            shape = shape,
+            color = container,
             contentColor = scheme.onSurface,
             border = border,
             content = body,

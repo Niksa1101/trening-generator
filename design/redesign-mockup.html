@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="sr-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trening generator: prototip redizajna</title>
+<meta name="claude:search" content="Klikabilan prototip redizajna mobilne aplikacije za plan treninga, na širini telefona. Prikazuje ekrane Danas, mesečni kalendar plana, dan, trening, napredak i podešavanja, sa tamnom temom i izmišljenim podacima. Služi kao vizuelna referenca za implementaciju.">
+<style>
+:root {
+  color-scheme: dark;
+  --background: #0F0E0D;
+  --surface1: #1A1917;
+  --surface2: #24221F;
+  --surface3: #2E2B27;
+  --textPrimary: #F5F3EF;
+  --textSecondary: #B5B0A8;
+  --outline: rgba(255, 255, 255, 0.08);
+  --outlineStrong: rgba(255, 255, 255, 0.20);
+  --scrim: rgba(0, 0, 0, 0.64);
+  --primary: #22C55E;
+  --onPrimary: #04210F;
+  --statusDone: #22C55E;
+  --onStatusDone: #04210F;
+  --statusPartial: #F5B942;
+  --onStatusPartial: #2A1B00;
+  --statusMissed: #FF7A70;
+  --onStatusMissed: #2B0603;
+  --statusToday: #7DC4FF;
+  --onStatusToday: #04182B;
+  --statusPlanned: #D3CCC0;
+  --statusRest: #9E988F;
+  --statusProvisional: #BFA9F7;
+  --onStatusProvisional: #1A0F38;
+  --danger: #FF7A70;
+  --onDanger: #2B0603;
+  --dangerContainer: #391B18;
+  --onDangerContainer: #FFB4AC;
+  --changedContainer: #382C12;
+  --onChangedContainer: #F8D58B;
+  --chartLine: #7DC4FF;
+  --focusRing: #7DC4FF;
+
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "Roboto Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #060605;
+  color: var(--textPrimary);
+  font: 400 16px/24px var(--sans);
+  overflow-x: hidden;
+}
+button, select { font: inherit; color: inherit; }
+button {
+  background: none; border: 0; padding: 0; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--focusRing); outline-offset: -2px; }
+
+/* ---------- okvir stranice (van telefona) ---------- */
+.page { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0 32px; }
+.switcher { width: 360px; max-width: 100%; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.switcher label { font-size: 13px; color: var(--textSecondary); white-space: nowrap; }
+.switcher select {
+  flex: 1; min-width: 0; height: 48px; padding: 0 8px; border-radius: 12px;
+  background: var(--surface2); border: 1px solid var(--outlineStrong);
+}
+.phone {
+  position: relative; width: 360px; height: 780px; flex: none;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--background);
+  border-radius: 28px;
+  box-shadow: 0 0 0 8px #1C1B19, 0 0 0 9px #34312C;
+  margin: 9px 0;
+}
+.notes { width: 360px; max-width: 100%; padding: 0 12px; }
+.notes details { background: var(--surface1); border-radius: 14px; margin-bottom: 8px; }
+.notes summary { min-height: 48px; display: flex; align-items: center; padding: 0 12px; cursor: pointer; font-weight: 600; }
+.notes table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; line-height: 18px; }
+.notes th, .notes td { text-align: left; vertical-align: top; padding: 6px 8px; border-top: 1px solid var(--outline); overflow-wrap: anywhere; }
+.notes th { color: var(--textSecondary); font-weight: 600; }
+.notes p { margin: 0; padding: 0 12px 12px; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; border: 1px solid var(--outlineStrong); }
+@media (max-width: 420px) {
+  .page { padding: 8px 0 24px; }
+  .phone { width: 100%; border-radius: 0; box-shadow: none; margin: 0; height: calc(100vh - 72px); height: calc(100dvh - 72px); min-height: 560px; }
+}
+
+/* ---------- ekran ---------- */
+.top { flex: none; }
+.bar { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px 12px; }
+.bar h1 { flex: 1; margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; min-width: 0; }
+.bar .grow { flex: 1; }
+.scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 16px; scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.dock { flex: none; padding: 8px 12px 10px; background: var(--background); }
+.dock:empty { display: none; }
+.tabs { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface1); border-top: 1px solid var(--outline); }
+.tabs:empty { display: none; }
+.tabs button { height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.tabs button::before { content: ""; width: 28px; height: 3px; border-radius: 2px; background: transparent; }
+.tabs button[aria-current="page"] { color: var(--textPrimary); font-weight: 700; }
+.tabs button[aria-current="page"]::before { background: var(--textPrimary); }
+
+/* ---------- osnovni delovi ---------- */
+.t-sub { font-size: 18px; line-height: 24px; font-weight: 700; margin: 0; }
+.t-label { font-size: 13px; line-height: 18px; color: var(--textSecondary); margin: 0; }
+.t-sec { color: var(--textSecondary); }
+.section { margin: 20px 4px 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: var(--textSecondary); text-transform: uppercase; letter-spacing: .06em; }
+.section:first-child { margin-top: 4px; }
+.card { background: var(--surface1); border-radius: 16px; padding: 12px; margin-bottom: 8px; }
+.card.hero { background: var(--surface2); border: 1px solid var(--outline); padding: 16px 12px 8px; }
+.card p { margin: 0; }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dose { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 28px; line-height: 34px; font-weight: 600; white-space: nowrap; }
+
+.btn { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 14px; font-weight: 600; }
+.btn-primary { min-height: 56px; background: var(--primary); color: var(--onPrimary); font-size: 18px; font-weight: 700; }
+.btn-secondary { background: var(--surface3); }
+.btn-text { color: var(--textPrimary); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--outlineStrong); }
+.btn-danger { min-height: 56px; background: var(--danger); color: var(--onDanger); font-weight: 700; }
+.btn-danger-line { border: 2px solid var(--danger); color: var(--danger); }
+.btn-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.back { min-width: 64px; min-height: 48px; padding: 0 8px 0 4px; font-weight: 600; text-align: left; }
+.iconbtn { width: 48px; height: 48px; font-size: 24px; line-height: 24px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+.stack > * + * { margin-top: 8px; }
+
+/* ---------- statusni oblici ---------- */
+.m { display: inline-block; width: 12px; height: 12px; flex: none; position: relative; }
+.m-done { border-radius: 50%; background: var(--statusDone); }
+.m-partial { border-radius: 50%; border: 2px solid var(--statusPartial); background: linear-gradient(90deg, var(--statusPartial) 50%, transparent 50%); }
+.m-skipped, .m-missed { border-radius: 50%; border: 2px solid var(--statusMissed); }
+.m-skipped::after, .m-missed::after { content: ""; position: absolute; left: -3px; top: 3px; width: 14px; height: 2px; background: var(--statusMissed); transform: rotate(-45deg); }
+.m-today { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--statusToday); }
+.m-planned::after { content: ""; position: absolute; left: 3px; top: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--statusPlanned); }
+.m-provisional::after { content: ""; position: absolute; box-sizing: border-box; left: 1.5px; top: 1.5px; width: 9px; height: 9px; border: 2px solid var(--statusProvisional); transform: rotate(45deg); }
+.m-rest, .m-none { }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 10px; border-radius: 999px; background: var(--surface3); font-size: 13px; line-height: 18px; font-weight: 600; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--changedContainer); color: var(--onChangedContainer); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.s-done { color: var(--statusDone); }
+.s-partial { color: var(--statusPartial); }
+.s-missed, .s-skipped { color: var(--statusMissed); }
+
+/* ---------- nedelja i kalendar ---------- */
+.week, .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week { background: var(--surface1); border-radius: 16px; overflow: hidden; }
+.day { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: 56px; }
+.week .day { height: 72px; }
+.day .wd { font-size: 13px; line-height: 16px; color: var(--textSecondary); }
+.day .dn { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; border: 2px solid transparent; }
+.day.is-rest .dn, .day.is-none .dn { color: var(--statusRest); font-weight: 400; }
+.day.is-today .dn { border: 3px solid var(--statusToday); color: var(--textPrimary); font-weight: 700; }
+.day .mk { height: 14px; display: flex; align-items: center; justify-content: center; }
+.cal { background: var(--surface1); border-radius: 16px; padding-bottom: 4px; }
+.cal .hd { height: 32px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--textSecondary); }
+.cycleline { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 48px; padding: 0 4px; text-align: left; }
+.cyclebar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; }
+.cyclebar i { height: 6px; border-radius: 3px; background: var(--surface3); }
+.cyclebar i.past { background: var(--statusRest); }
+.cyclebar i.now { background: var(--textPrimary); }
+.month { display: flex; align-items: center; gap: 4px; margin: 4px 0; }
+.month h2 { flex: 1; text-align: center; margin: 0; font-size: 18px; line-height: 24px; }
+.legend { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 4px 0; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.legend div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.legend .wide { grid-column: 1 / -1; }
+
+/* ---------- vežbe ---------- */
+.ex { display: block; width: 100%; text-align: left; background: var(--surface1); border-radius: 16px; padding: 12px; margin-bottom: 8px; }
+.ex .name { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-size: 18px; line-height: 24px; font-weight: 700; }
+.ex .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.ex .done-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--outline); display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.mini { list-style: none; margin: 12px 0 0; padding: 0; }
+.mini li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--outline); }
+.mini .num { font-weight: 600; white-space: nowrap; }
+
+/* ---------- trening ---------- */
+.safety { min-height: 48px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--danger); color: var(--danger); font-weight: 700; font-size: 13px; line-height: 18px; }
+.timerbar { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 12px; min-height: 48px; padding-left: 12px; border-radius: 12px; overflow: hidden; background: var(--surface1); }
+.timerbar .fill { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--statusToday); }
+.timerbar button { min-height: 48px; padding: 0 12px; font-weight: 600; position: relative; }
+.progress { height: 8px; border-radius: 4px; background: var(--surface3); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--statusDone); }
+.squares { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 16px 0 4px; }
+.square { width: 72px; height: 72px; border-radius: 16px; background: var(--surface3); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.square b { font-family: var(--mono); font-size: 24px; line-height: 28px; }
+.square span { font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.square.next { border-color: var(--textPrimary); }
+.square.done { background: var(--statusDone); color: var(--onStatusDone); }
+.square.done span { color: var(--onStatusDone); font-weight: 600; }
+.timer { text-align: center; padding: 8px 0 0; }
+.timer .num { display: block; font-size: 64px; line-height: 72px; font-weight: 600; }
+
+/* ---------- napredak ---------- */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stat { background: var(--surface1); border-radius: 16px; padding: 12px; }
+.stat .num { display: block; font-size: 28px; line-height: 34px; font-weight: 600; }
+.stat .k { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.chart svg { display: block; width: 100%; height: auto; margin-top: 8px; }
+.chart svg text { fill: var(--textSecondary); font: 13px var(--sans); }
+.chart svg text.v { fill: var(--textPrimary); font: 600 13px var(--mono); }
+.chart svg .hit { fill: transparent; cursor: pointer; }
+.vals { display: flex; gap: 24px; margin-top: 4px; }
+.vals .num { display: block; font-size: 28px; line-height: 34px; font-weight: 600; }
+.phases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.phases div { background: var(--surface2); border-radius: 12px; padding: 8px 12px; }
+.phases .num { display: block; font-size: 28px; line-height: 34px; font-weight: 600; }
+
+/* ---------- redovi (podešavanja, liste) ---------- */
+.group { background: var(--surface1); border-radius: 16px; overflow: hidden; margin-bottom: 8px; }
+.rowbtn { display: block; width: 100%; min-height: 56px; padding: 8px 12px; text-align: left; border-top: 1px solid var(--outline); }
+.rowbtn:first-child { border-top: 0; }
+.rowbtn b { display: block; font-weight: 600; }
+.rowbtn span { display: block; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.rowbtn.flex { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+/* ---------- forme ---------- */
+.q { margin: 0 0 8px; font-weight: 600; }
+.scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.opt { min-height: 48px; border-radius: 12px; background: var(--surface3); border: 2px solid transparent; font-weight: 600; padding: 4px 8px; min-width: 0; }
+.opt[aria-pressed="true"] { background: var(--textPrimary); color: var(--background); }
+.ends { display: flex; justify-content: space-between; margin: 4px 0 0; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .opt { width: 56px; font-size: 24px; flex: none; }
+.stepper .num { flex: 1; text-align: center; font-size: 28px; line-height: 34px; font-weight: 600; }
+.switchrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; text-align: left; }
+.switchrow em { flex: none; font-style: normal; min-width: 64px; min-height: 32px; padding: 4px 10px; border-radius: 999px; border: 2px solid var(--outlineStrong); text-align: center; font-size: 13px; font-weight: 700; line-height: 20px; }
+.switchrow[aria-pressed="true"] em { background: var(--textPrimary); border-color: var(--textPrimary); color: var(--background); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.alert { border-radius: 14px; padding: 12px; background: var(--dangerContainer); color: var(--onDangerContainer); margin-bottom: 8px; }
+.alert b { display: block; }
+.missing { text-align: center; margin: 0 0 8px; font-size: 13px; line-height: 18px; color: var(--textSecondary); }
+
+/* ---------- slojevi ---------- */
+.overlay { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; justify-content: flex-end; background: var(--scrim); }
+.overlay:empty { display: none; }
+.sheet { max-height: 88%; overflow-y: auto; background: var(--surface2); border-radius: 24px 24px 0 0; padding: 16px 12px 12px; }
+.sheet h2 { margin: 0 0 8px; font-size: 22px; line-height: 28px; }
+.sheet dl { margin: 12px 0; }
+.sheet dl div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--outline); }
+.sheet dt { color: var(--textSecondary); }
+.sheet dd { margin: 0; text-align: right; font-weight: 600; }
+.sheet .rowbtn { padding-left: 0; padding-right: 0; }
+.sheet .opt[aria-pressed="true"] { background: var(--textPrimary); }
+.dialog { margin: auto 16px; background: var(--surface2); border-radius: 20px; padding: 16px; }
+.dialog h2 { margin: 0 0 8px; font-size: 22px; line-height: 28px; }
+.dialog p { margin: 0 0 16px; color: var(--textSecondary); }
+.menu { position: absolute; top: 52px; right: 8px; width: 260px; background: var(--surface3); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+.menu button { display: block; width: 100%; min-height: 56px; padding: 0 16px; text-align: left; border-top: 1px solid var(--outline); font-weight: 600; }
+.menu button:first-child { border-top: 0; }
+.menu button.warn { color: var(--danger); }
+.toast { margin: 0 0 8px; padding: 12px; border-radius: 12px; background: var(--surface3); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="switcher">
+    <label for="jump">Skok na ekran</label>
+    <select id="jump">
+      <optgroup label="Danas">
+        <option value="today-check">Danas: pre provere stanja</option>
+        <option value="today-ready">Danas: spreman za trening</option>
+        <option value="today-running">Danas: trening u toku</option>
+        <option value="today-done">Danas: posle treninga</option>
+        <option value="today-rest">Danas: dan odmora</option>
+        <option value="checkin">Upitnik: provera spremnosti</option>
+      </optgroup>
+      <optgroup label="Plan">
+        <option value="plan">Plan: tekući mesec</option>
+        <option value="plan-menu">Plan: meni ⋮</option>
+        <option value="plan-prov">Plan: okvirni mesec</option>
+        <option value="cycles">Svi ciklusi</option>
+        <option value="history">Istorija ciklusa</option>
+      </optgroup>
+      <optgroup label="Ekran dana">
+        <option value="day-future">Dan: budući (sa izmenama)</option>
+        <option value="day-past">Dan: prošli, urađen</option>
+        <option value="day-partial">Dan: delimičan</option>
+        <option value="day-skipped">Dan: preskočen</option>
+        <option value="day-rest">Dan: odmor</option>
+        <option value="day-prov">Dan: okvirni</option>
+        <option value="day-sheet">Dan: detalji vežbe (panel)</option>
+      </optgroup>
+      <optgroup label="Trening">
+        <option value="train">Trening: vežba 3 od 8</option>
+        <option value="train-all">Trening: sve vežbe</option>
+        <option value="stop">Trening: bezbednosni stop</option>
+      </optgroup>
+      <optgroup label="Ostalo">
+        <option value="progress">Napredak</option>
+        <option value="settings">Podešavanja</option>
+      </optgroup>
+    </select>
+  </div>
+
+  <div class="phone" id="phone">
+    <header class="top" id="top"></header>
+    <main class="scroll" id="main"></main>
+    <div class="dock" id="dock"></div>
+    <nav class="tabs" id="tabs" aria-label="Glavni meni"></nav>
+    <div class="overlay" id="overlay"></div>
+  </div>
+
+  <div class="notes">
+    <details id="tokens">
+      <summary>Tokeni: boje</summary>
+      <table>
+        <colgroup><col style="width:38%"><col style="width:24%"><col></colgroup>
+        <tr><th>Ime</th><th>Hex</th><th>Za šta služi</th></tr>
+        <tr><td>background</td><td>#0F0E0D</td><td>pozadina ekrana; tekst na izabranoj opciji</td></tr>
+        <tr><td>surface1</td><td>#1A1917</td><td>kartice, redovi, kalendar, donja traka</td></tr>
+        <tr><td>surface2</td><td>#24221F</td><td>istaknuta kartica (današnji dan), panel, dijalog</td></tr>
+        <tr><td>surface3</td><td>#2E2B27</td><td>kontrole: sporedno dugme, kvadratić serije, čip, meni</td></tr>
+        <tr><td>textPrimary</td><td>#F5F3EF</td><td>glavni tekst; izabrana opcija (ispuna)</td></tr>
+        <tr><td>textSecondary</td><td>#B5B0A8</td><td>oznake i objašnjenja</td></tr>
+        <tr><td>outline</td><td>#FFFFFF 8%</td><td>razdelnici i okvir istaknute kartice</td></tr>
+        <tr><td>outlineStrong</td><td>#FFFFFF 20%</td><td>okvir isključenog prekidača i polja</td></tr>
+        <tr><td>scrim</td><td>#000000 64%</td><td>zatamnjenje iza panela i dijaloga</td></tr>
+        <tr><td>primary</td><td>#22C55E</td><td>samo glavno dugme ekrana</td></tr>
+        <tr><td>onPrimary</td><td>#04210F</td><td>tekst na glavnom dugmetu</td></tr>
+        <tr><td>statusDone</td><td>#22C55E</td><td>urađeno: pun krug, čekirana serija, progres</td></tr>
+        <tr><td>onStatusDone</td><td>#04210F</td><td>tekst na čekiranoj seriji</td></tr>
+        <tr><td>statusPartial</td><td>#F5B942</td><td>delimično: polukrug</td></tr>
+        <tr><td>onStatusPartial</td><td>#2A1B00</td><td>tekst na ispuni statusPartial</td></tr>
+        <tr><td>statusMissed</td><td>#FF7A70</td><td>preskočeno i propušteno: prazan krug sa kosom crtom</td></tr>
+        <tr><td>onStatusMissed</td><td>#2B0603</td><td>tekst na ispuni statusMissed</td></tr>
+        <tr><td>statusToday</td><td>#7DC4FF</td><td>danas: prsten oko broja; traka pauze</td></tr>
+        <tr><td>onStatusToday</td><td>#04182B</td><td>tekst na ispuni statusToday</td></tr>
+        <tr><td>statusPlanned</td><td>#D3CCC0</td><td>planirano: mala tačka</td></tr>
+        <tr><td>statusRest</td><td>#9E988F</td><td>odmor i dan bez plana: broj dana, bez oznake</td></tr>
+        <tr><td>statusProvisional</td><td>#BFA9F7</td><td>okvirno: prazan romb</td></tr>
+        <tr><td>onStatusProvisional</td><td>#1A0F38</td><td>tekst na ispuni statusProvisional</td></tr>
+        <tr><td>danger</td><td>#FF7A70</td><td>bezbednost: stop dugme, destruktivna akcija</td></tr>
+        <tr><td>onDanger</td><td>#2B0603</td><td>tekst na crvenom dugmetu</td></tr>
+        <tr><td>dangerContainer</td><td>#391B18</td><td>upozorenje (simptomi)</td></tr>
+        <tr><td>onDangerContainer</td><td>#FFB4AC</td><td>tekst upozorenja</td></tr>
+        <tr><td>changedContainer</td><td>#382C12</td><td>oznaka „Izmenjeno”</td></tr>
+        <tr><td>onChangedContainer</td><td>#F8D58B</td><td>tekst oznake „Izmenjeno”</td></tr>
+        <tr><td>chartLine</td><td>#7DC4FF</td><td>linija i tačke grafika</td></tr>
+        <tr><td>focusRing</td><td>#7DC4FF</td><td>okvir fokusa</td></tr>
+      </table>
+    </details>
+    <details id="sizes">
+      <summary>Tokeni: veličine</summary>
+      <table>
+        <colgroup><col style="width:38%"><col style="width:24%"><col></colgroup>
+        <tr><th>Ime</th><th>Vrednost</th><th>Za šta služi</th></tr>
+        <tr><td>textTitle</td><td>24/30, 700</td><td>naslov ekrana</td></tr>
+        <tr><td>textSheetTitle</td><td>22/28, 700</td><td>naslov panela i dijaloga</td></tr>
+        <tr><td>textSubtitle</td><td>18/24, 700</td><td>naziv vežbe, mesec, glavno dugme</td></tr>
+        <tr><td>textBody</td><td>16/24</td><td>telo teksta</td></tr>
+        <tr><td>textLabel</td><td>13/18</td><td>oznake, legenda, tabovi</td></tr>
+        <tr><td>monoDose</td><td>28/34, 600</td><td>doza i veliki brojevi</td></tr>
+        <tr><td>monoTimer</td><td>64/72, 600</td><td>tajmer</td></tr>
+        <tr><td>space</td><td>4, 8, 12, 16, 24</td><td>skala razmaka</td></tr>
+        <tr><td>gutter</td><td>12</td><td>margina ekrana (7 × 48 = 336 na 360)</td></tr>
+        <tr><td>radiusCard</td><td>16</td><td>kartice i kvadratići serija</td></tr>
+        <tr><td>radiusControl</td><td>14</td><td>dugmad</td></tr>
+        <tr><td>radiusSheet</td><td>24</td><td>donji panel</td></tr>
+        <tr><td>touchTarget</td><td>48</td><td>najmanja dodirna meta</td></tr>
+        <tr><td>primaryAction</td><td>56</td><td>visina glavne akcije</td></tr>
+        <tr><td>rowMin</td><td>56</td><td>red u listi i meniju</td></tr>
+        <tr><td>setSquare</td><td>72</td><td>kvadratić serije (najmanje 56)</td></tr>
+        <tr><td>calendarCell</td><td>48 × 56</td><td>dan u mesecu; traka nedelje 48 × 72</td></tr>
+        <tr><td>tabBar</td><td>64</td><td>donja traka</td></tr>
+        <tr><td>statusMarker</td><td>12</td><td>statusni oblik; prsten danas 32 sa okvirom 3</td></tr>
+      </table>
+    </details>
+    <details>
+      <summary>O prototipu</summary>
+      <p>Svi podaci su izmišljeni. „Danas” je utorak 8. decembar 2026. Fontovi su sistemski; aplikacija zadržava svoje. Donja traka se vidi na četiri glavna ekrana, a ne na ekranu dana, treninga i upitnika.</p>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- izmišljeni podaci ---------- */
+  var MONTHS = ['januar','februar','mart','april','maj','jun','jul','avgust','septembar','oktobar','novembar','decembar'];
+  var MONTHS_S = ['jan','feb','mar','apr','maj','jun','jul','avg','sep','okt','nov','dec'];
+  var WD = ['nedelja','ponedeljak','utorak','sreda','četvrtak','petak','subota'];
+  var WD_S = ['ned','pon','uto','sre','čet','pet','sub'];
+  var WEEK_KINDS = ['Test nedelja','Trening','Trening','Trening','Deload','Retest'];
+  var LABEL = { done:'Urađeno', partial:'Delimično', skipped:'Preskočeno', missed:'Propušteno', planned:'Planirano', rest:'Odmor', provisional:'Okvirno', none:'Nema plana' };
+  var OVERRIDE = { '2026-12-01':'partial', '2026-11-26':'skipped', '2026-11-13':'missed', '2026-11-03':'partial', '2026-10-22':'skipped' };
+
+  function ex(name, sets, reps, rest, extra) {
+    var e = { name: name, sets: sets, reps: reps, rest: rest, unit: '', tempo: '2-1-1', rir: 2 };
+    for (var k in extra || {}) e[k] = extra[k];
+    return e;
+  }
+  var UPPER = [
+    ex('Zgib', 4, 8, 90, { formula: '55% × TM(Z)' }),
+    ex('Incline sklek', 4, 12, 90, { formula: '40% × TM(S)' }),
+    ex('Australijski zgib', 3, 10, 60, { formula: '45% × TM(A)' }),
+    ex('Pike sklek', 3, 8, 90),
+    ex('Neutralni zgib', 3, 6, 120, { band: 'srednja' }),
+    ex('Uski sklek', 3, 10, 60),
+    ex('Dead bug', 3, 12, 45, { rir: null }),
+    ex('Plank na podlakticama', 3, 30, 45, { unit: ' s', rir: null, tempo: null })
+  ];
+  var LEGS = [
+    ex('Bugarski čučanj', 4, 10, 90, { perLeg: true }),
+    ex('Glute bridge', 4, 15, 60),
+    ex('Zakorak', 3, 12, 60, { perLeg: true }),
+    ex('Jednonožni hamstring lever', 3, 8, 60, { perLeg: true }),
+    ex('Wall sit', 3, 40, 60, { unit: ' s', rir: null, tempo: null }),
+    ex('Crunch', 3, 20, 45, { rir: null }),
+    ex('Reverse crunch', 3, 15, 45, { rir: null })
+  ];
+  var TESTS = [
+    ex('Zgib', 1, 'max', 300, { rir: null }),
+    ex('Sklek', 1, 'max', 300, { rir: null }),
+    ex('Australijski zgib', 1, 'max', 300, { rir: null })
+  ];
+  var CHANGES = {
+    'Zgib': { before: '4 × 9', after: '4 × 8', why: 'Posle poslednje provere stanja smanjen je volumen.' },
+    'Australijski zgib': { before: '3 × 12', after: '3 × 10', why: 'Nedeljno opterećenje je usklađeno sa planom.' },
+    'Uski sklek': { before: 'Bench dips 3 × 10', after: 'Uski sklek 3 × 10', why: 'Lakat režim: zamena za pokret koji trenutno nije dozvoljen.' }
+  };
+
+  var CYCLES = [
+    { n: 1, start: '2026-10-12', state: 'completed', name: 'Zimski' },
+    { n: 2, start: '2026-11-23', state: 'running', name: 'Beast' },
+    { n: 3, start: '2027-01-04', state: 'provisional', name: 'Letnji' },
+    { n: 4, start: '2027-02-15', state: 'provisional', name: 'Zimski' }
+  ];
+
+  /* ---------- datumi ---------- */
+  function d(iso) { var p = iso.split('-'); return new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])); }
+  function iso(date) { return date.toISOString().slice(0, 10); }
+  function add(s, n) { var x = d(s); x.setUTCDate(x.getUTCDate() + n); return iso(x); }
+  function diff(a, b) { return Math.round((d(a) - d(b)) / 86400000); }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function longDate(s) { var x = d(s); return WD[x.getUTCDay()] + ', ' + x.getUTCDate() + '. ' + MONTHS[x.getUTCMonth()]; }
+  function shortDate(s) { var x = d(s); return WD_S[x.getUTCDay()] + ' ' + x.getUTCDate() + '. ' + MONTHS_S[x.getUTCMonth()]; }
+  function dm(s) { var x = d(s); return x.getUTCDate() + '. ' + MONTHS_S[x.getUTCMonth()]; }
+
+  /* ---------- stanje ---------- */
+  var S;
+  function reset() {
+    S = {
+      today: '2026-12-08', todayState: 'check', screen: 'today', back: [],
+      date: '2026-12-11', month: '2026-12', overlay: null, showChanges: false,
+      aborted: false, discarded: false, toast: null, finished: null,
+      train: null, rest: null, check: null, result: null, stop: {}, chartTip: {}
+    };
+  }
+
+  function cycleOf(s) {
+    for (var i = 0; i < CYCLES.length; i++) {
+      var c = CYCLES[i], off = diff(s, c.start);
+      if (off >= 0 && off < 42) {
+        if (S.discarded && c.state === 'provisional') return null;
+        if (S.aborted && c.n === 2 && s >= S.today) return null;
+        return { c: c, week: Math.floor(off / 7) + 1 };
+      }
+    }
+    return null;
+  }
+
+  function dayInfo(s) {
+    var cy = cycleOf(s);
+    var info = { date: s, cycle: cy, status: 'none', type: null, list: [], today: s === S.today };
+    if (!cy) return info;
+    if (cy.c.state === 'provisional') { info.status = 'provisional'; return info; }
+    var dow = d(s).getUTCDay();
+    var type = (dow === 2 || dow === 5) ? 'upper' : (dow === 1 || dow === 4) ? 'legs' : 'rest';
+    if (type === 'rest') { info.status = 'rest'; info.type = 'Odmor'; return info; }
+    var kind = WEEK_KINDS[cy.week - 1];
+    var test = kind === 'Test nedelja' || kind === 'Retest';
+    info.type = test ? 'Testovi' : (type === 'upper' ? 'Gornji deo' : 'Noge');
+    var base = test ? TESTS : (type === 'upper' ? UPPER : LEGS);
+    info.list = base.map(function (e) {
+      var c = {}; for (var k in e) c[k] = e[k];
+      if (kind === 'Deload') c.sets = Math.max(2, c.sets - 1);
+      if (!test && type === 'upper' && s >= S.today && CHANGES[e.name]) c.change = CHANGES[e.name];
+      return c;
+    });
+    if (s < S.today) info.status = OVERRIDE[s] || 'done';
+    else if (s === S.today && S.finished) info.status = S.finished;
+    else info.status = 'planned';
+    return info;
+  }
+
+  function isTestValue(e) { return e.reps === 'max'; }
+  function doseOf(e) { return e.sets + ' × ' + e.reps + e.unit; }
+
+  function actualOf(info, e, i) {
+    if (info.today && S.train) return S.train.sets[i].filter(function (v) { return v !== null; });
+    if (info.status === 'skipped' || info.status === 'missed') return [];
+    if (info.status === 'partial' && i >= 4) return [];
+    if (isTestValue(e)) {
+      var res = info.date < '2026-11-01' ? { 'Zgib': 9, 'Sklek': 35, 'Australijski zgib': 19 } : { 'Zgib': 12, 'Sklek': 33, 'Australijski zgib': 22 };
+      return [res[e.name]];
+    }
+    var out = [], n = info.status === 'partial' && i === 3 ? 1 : e.sets;
+    for (var k = 0; k < n; k++) out.push(e.reps);
+    if (info.date === '2026-12-04' && e.name === 'Zgib') out = [8, 8, 7, 6];
+    if (info.date === '2026-12-04' && e.name === 'Incline sklek') out = [12, 12, 12, 11];
+    return out;
+  }
+
+  /* ---------- mali delovi ---------- */
+  function marker(st) { return '<span class="m m-' + st + '" aria-hidden="true"></span>'; }
+  function chip(st) { return '<span class="chip">' + (st === 'rest' || st === 'none' ? '' : marker(st)) + LABEL[st] + '</span>'; }
+  function btn(cls, act, text, arg) { return '<button class="btn ' + cls + '" data-act="' + act + '"' + (arg !== undefined ? ' data-arg="' + arg + '"' : '') + '>' + text + '</button>'; }
+  function backBar(title, extra) { return '<div class="bar"><button class="back" data-act="back">Nazad</button>' + (title ? '<h1>' + title + '</h1>' : '<span class="grow"></span>') + (extra || '') + '</div>'; }
+  function titleBar(title, extra) { return '<div class="bar"><h1>' + title + '</h1>' + (extra || '') + '</div>'; }
+
+  function dayCell(s, withName) {
+    var i = dayInfo(s), x = d(s);
+    var cls = 'day is-' + i.status + (i.today ? ' is-today' : '');
+    var mk = (i.status === 'rest' || i.status === 'none') ? '' : marker(i.status);
+    var aria = longDate(s) + (i.today ? ', danas' : '') + ', ' + LABEL[i.status] + (i.type && i.status !== 'rest' ? ', ' + i.type : '');
+    return '<button class="' + cls + '" data-act="day" data-arg="' + s + '" aria-label="' + aria + '">' +
+      (withName ? '<span class="wd">' + WD_S[x.getUTCDay()] + '</span>' : '') +
+      '<span class="dn">' + x.getUTCDate() + '</span><span class="mk">' + mk + '</span></button>';
+  }
+
+  function cycleLine() {
+    var cy = cycleOf(S.today);
+    if (!cy) return 'Nijedan ciklus nije u toku.';
+    return 'Ciklus ' + cy.c.n + ' · nedelja ' + cy.week + ' od 6';
+  }
+
+  /* ---------- Danas ---------- */
+  function monday(s) { return add(s, -((d(s).getUTCDay() + 6) % 7)); }
+  function nextTraining(s) { for (var k = 1; k < 15; k++) { var x = add(s, k); if (dayInfo(x).list.length) return x; } return null; }
+
+  function viewToday() {
+    var info = dayInfo(S.today), m = monday(S.today), week = '';
+    for (var k = 0; k < 7; k++) week += dayCell(add(m, k), true);
+    var h = '<div class="week">' + week + '</div>';
+    h += '<button class="cycleline" data-act="tab" data-arg="plan"><span>' + cycleLine() + '</span><span class="t-label">Plan ›</span></button>';
+
+    var primary;
+    if (info.status === 'rest' || info.status === 'none') {
+      var nx = nextTraining(S.today);
+      h += '<div class="card hero"><p class="t-label">' + cap(longDate(S.today)) + '</p>' +
+        '<p style="font-size:24px;line-height:30px;font-weight:700;margin:4px 0 8px">Danas je odmor</p>' +
+        '<p class="t-sec" style="padding-bottom:8px">' + (nx ? 'Sledeći trening: ' + shortDate(nx) + '.' : 'Nema zakazanog treninga.') + '</p></div>';
+      primary = btn('btn-primary', 'tab', 'Pogledaj plan', 'plan');
+    } else {
+      var sets = info.list.reduce(function (a, e) { return a + e.sets; }, 0);
+      h += '<div class="card hero"><p class="t-label">' + cap(longDate(S.today)) + '</p>' +
+        '<p style="font-size:24px;line-height:30px;font-weight:700;margin-top:4px">' + info.type + '</p>' +
+        '<p class="t-sec">' + info.list.length + ' vežbi · ' + sets + ' serija · oko 45 min</p>';
+      if (S.todayState === 'running') h += '<p style="margin-top:8px"><span class="chip">Trening u toku</span></p>';
+      if (S.finished) h += '<p style="margin-top:8px">' + chip(S.finished) + '</p>';
+      if (S.todayState === 'red') h += '<p style="margin-top:8px" class="s-missed"><b>Crveno: bez intenzivnog treninga</b></p>';
+      h += '<ul class="mini">' + info.list.slice(0, 4).map(function (e) {
+        return '<li><span>' + e.name + '</span><span class="num">' + doseOf(e) + '</span></li>';
+      }).join('') + '</ul>';
+      h += btn('btn-text', 'day', 'Ceo plan dana (još ' + (info.list.length - 4) + ')', S.today) + '</div>';
+      var map = {
+        check: ['checkin', 'Proveri stanje'],
+        ready: ['startTraining', 'Počni trening'],
+        running: ['resumeTraining', 'Nastavi trening'],
+        done: ['postWorkout', 'Upiši kako je prošlo'],
+        red: ['tab', 'Pogledaj plan'],
+        logged: ['tab', 'Pogledaj plan']
+      };
+      var a = map[S.todayState];
+      primary = btn('btn-primary', a[0], a[1], a[0] === 'tab' ? 'plan' : undefined);
+    }
+    if (S.toast) h = '<p class="toast" role="status">' + S.toast + '</p>' + h;
+    return { top: titleBar('Danas'), main: h, dock: primary + btn('btn-text', 'stop', 'Prijavi problem'), tab: 'today' };
+  }
+
+  /* ---------- Plan ---------- */
+  function viewPlan() {
+    var p = S.month.split('-'), y = +p[0], mo = +p[1] - 1;
+    var first = new Date(Date.UTC(y, mo, 1)), days = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    var lead = (first.getUTCDay() + 6) % 7, cells = '';
+    ['pon','uto','sre','čet','pet','sub','ned'].forEach(function (w) { cells += '<span class="hd">' + w + '</span>'; });
+    for (var i = 0; i < lead; i++) cells += '<span></span>';
+    for (var n = 1; n <= days; n++) cells += dayCell(S.month + '-' + (n < 10 ? '0' : '') + n, false);
+
+    var cy = cycleOf(S.today), bar = '';
+    for (var w = 1; w <= 6; w++) bar += '<i class="' + (cy && w < cy.week ? 'past' : cy && w === cy.week ? 'now' : '') + '"></i>';
+
+    var h = S.toast ? '<p class="toast" role="status">' + S.toast + '</p>' : '';
+    h += '<button class="cycleline" data-act="go" data-arg="cycles"><span>' + cycleLine() + (cy ? ' · ' + WEEK_KINDS[cy.week - 1] : '') + '</span><span class="t-label">›</span></button>';
+    h += '<div class="cyclebar" aria-hidden="true">' + bar + '</div>';
+    h += '<div class="month"><button class="iconbtn" data-act="month" data-arg="-1" aria-label="Prethodni mesec">‹</button>' +
+      '<h2>' + cap(MONTHS[mo]) + ' ' + y + '.</h2>' +
+      '<button class="iconbtn" data-act="month" data-arg="1" aria-label="Sledeći mesec">›</button></div>';
+    h += '<div class="cal" style="margin:0">' + cells + '</div>';
+    h += '<div class="legend">' +
+      '<div>' + marker('done') + 'Urađeno</div>' +
+      '<div>' + marker('partial') + 'Delimično</div>' +
+      '<div>' + marker('skipped') + 'Preskočeno</div>' +
+      '<div>' + marker('missed') + 'Propušteno</div>' +
+      '<div>' + marker('today') + 'Danas</div>' +
+      '<div>' + marker('planned') + 'Planirano</div>' +
+      '<div class="wide">' + marker('none') + 'Odmor: bez oznake, sivi broj</div>' +
+      '<div class="wide">' + marker('provisional') + 'Okvirno: plan se pravi na početku ciklusa</div></div>';
+    return {
+      top: titleBar('Plan', '<button class="iconbtn" data-act="overlay" data-arg="menu" aria-label="Opcije plana">⋮</button>'),
+      main: h, dock: '', tab: 'plan'
+    };
+  }
+
+  /* ---------- Ekran dana ---------- */
+  function exCard(info, e, i) {
+    var past = info.status === 'done' || info.status === 'partial' || info.status === 'skipped' || info.status === 'missed';
+    var h = '<button class="ex" data-act="exercise" data-arg="' + i + '">' +
+      '<span class="name"><span>' + e.name + '</span>' + (e.change ? '<span class="tag">Izmenjeno</span>' : '') + '</span>' +
+      '<span class="row"><span class="dose">' + doseOf(e) + '</span><span class="t-sec">' +
+      (past ? 'Planirano' : 'Pauza ' + e.rest + ' s') + (e.perLeg ? ' · po nozi' : '') + '</span></span>';
+    if (past) {
+      var a = actualOf(info, e, i);
+      if (!a.length) {
+        var st = info.status === 'missed' ? 'missed' : 'skipped';
+        h += '<span class="done-line s-' + st + '">' + marker(st) + 'Neizvedeno</span>';
+      } else {
+        var part = a.length < e.sets;
+        h += '<span class="done-line s-' + (part ? 'partial' : 'done') + '">' + marker(part ? 'partial' : 'done') +
+          '<span>Urađeno: <span class="num">' + a.join(', ') + '</span>' + (part ? ' (' + a.length + ' od ' + e.sets + ')' : '') + '</span></span>';
+      }
+    }
+    return h + '</button>';
+  }
+
+  function viewDay() {
+    var info = dayInfo(S.date), cy = info.cycle;
+    var h = '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:0 4px 4px">' +
+      (info.today ? '<span class="chip">' + marker('today') + 'Danas</span>' : '') + chip(info.status) + '</div>';
+    h += '<p class="t-label" style="margin:0 4px 12px">' + (cy ? 'Ciklus ' + cy.c.n + ' · nedelja ' + cy.week + ' od 6 · ' + WEEK_KINDS[cy.week - 1] : 'Van ciklusa') + '</p>';
+
+    if (info.status === 'rest') {
+      var nx = nextTraining(S.date);
+      h += '<div class="card hero" style="padding-bottom:12px"><p style="font-size:24px;line-height:30px;font-weight:700">Dan odmora</p>' +
+        '<p class="t-sec" style="margin:8px 0 12px">Nema serija za čekiranje.</p>' +
+        (nx ? btn('btn-secondary', 'dayStay', 'Sledeći trening: ' + shortDate(nx), nx) : '') + '</div>';
+    } else if (info.status === 'provisional') {
+      h += '<div class="card hero" style="padding-bottom:12px"><p style="font-size:24px;line-height:30px;font-weight:700">Okvirni ciklus ' + cy.c.n + '</p>' +
+        '<p style="margin:8px 0">Okvirno: plan se pravi na početku ciklusa.</p>' +
+        '<p class="t-sec" style="margin-bottom:12px">Okvirni datumi ' + dm(cy.c.start) + ' – ' + dm(add(cy.c.start, 41)) + '. Mogu se pomeriti.</p>' +
+        btn('btn-secondary', 'go', 'Svi ciklusi', 'cycles') + '</div>';
+    } else if (info.status === 'none') {
+      h += '<div class="card hero" style="padding-bottom:16px"><p>Nema sačuvanog plana za ovaj dan.</p></div>';
+    } else {
+      if (info.status === 'skipped') h += '<div class="card"><p class="s-missed"><b>Dan je preskočen</b></p><p class="t-sec">Razlog: Nema vremena</p></div>';
+      if (info.status === 'missed') h += '<div class="card"><p class="s-missed"><b>Dan je propušten</b></p><p class="t-sec">Nema upisa za ovaj trening.</p></div>';
+      h += '<p class="t-sub" style="margin:0 4px 8px">' + info.type + ' · ' + info.list.length + ' vežbi</p>';
+      h += info.list.map(function (e, i) { return exCard(info, e, i); }).join('');
+      var ch = info.list.filter(function (e) { return e.change; });
+      if (ch.length) {
+        h += btn('btn-text', 'changes', (S.showChanges ? 'Sakrij izmene' : 'Prikaži izmene') + ' (' + ch.length + ')');
+        if (S.showChanges) h += ch.map(function (e) {
+          return '<div class="card"><p><b>' + e.name + '</b></p><p class="t-label">Pre <span class="num">' + e.change.before + '</span></p>' +
+            '<p>Posle <span class="num">' + e.change.after + '</span></p><p class="t-label">' + e.change.why + '</p></div>';
+        }).join('');
+      }
+    }
+
+    var dock = '<div class="btn-row">' + btn('btn-secondary', 'step', '‹ Prethodni dan', -1) + btn('btn-secondary', 'step', 'Sledeći dan ›', 1) + '</div>';
+    return { top: backBar(cap(shortDate(S.date))), main: h, dock: dock, tab: null };
+  }
+
+  /* ---------- Trening ---------- */
+  function newTraining(preset) {
+    var list = dayInfo(S.today).list;
+    var t = { idx: 0, list: list, sets: list.map(function (e) { var a = []; for (var k = 0; k < e.sets; k++) a.push(null); return a; }) };
+    if (preset) {
+      t.idx = 2;
+      t.sets[0] = [8, 8, 8, 7];
+      t.sets[1] = [12, 12, 12, 12];
+      t.sets[2][0] = 10;
+    }
+    return t;
+  }
+  function doneCount() { var n = 0; S.train.sets.forEach(function (a) { a.forEach(function (v) { if (v !== null) n++; }); }); return n; }
+  function totalCount() { return S.train.sets.reduce(function (a, x) { return a + x.length; }, 0); }
+  function clock(sec) { var a = Math.abs(sec), s = a % 60; return (sec < 0 ? '+' : '') + Math.floor(a / 60) + ':' + (s < 10 ? '0' : '') + s; }
+
+  function viewTrain() {
+    var t = S.train, e = t.list[t.idx], sets = t.sets[t.idx];
+    var next = sets.indexOf(null);
+    var r = S.rest;
+    var top = backBar('', '<button class="safety" data-act="stop">Prijavi bol ili zaustavi</button>');
+    top += '<div class="timerbar">' +
+      '<span id="tstate">' + (r ? (r.left > 0 ? 'Pauza teče' : 'Pauza završena') : 'Pauza nije pokrenuta') + '</span>' +
+      (r ? '<button data-act="skipRest">' + (r.left > 0 ? 'Preskoči pauzu' : 'Zatvori') + '</button>' : '') +
+      '<span class="fill" id="tfill" style="width:' + (r ? Math.max(0, r.left) / r.total * 100 : 0) + '%"></span></div>';
+
+    var h = '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 4px 0">' +
+      '<span class="t-sub">Vežba ' + (t.idx + 1) + ' od ' + t.list.length + '</span>' +
+      '<button class="btn btn-text" style="width:auto" data-act="overlay" data-arg="all">Sve vežbe</button></div>';
+    h += '<div class="progress" role="img" aria-label="Urađeno ' + doneCount() + ' od ' + totalCount() + ' serija"><i style="width:' + (doneCount() / totalCount() * 100) + '%"></i></div>';
+    h += '<p class="t-label" style="margin:4px 4px 8px">Urađeno ' + doneCount() + ' od ' + totalCount() + ' serija</p>';
+    h += '<div class="card hero" style="text-align:center;padding-bottom:12px">' +
+      '<p style="font-size:22px;line-height:28px;font-weight:700">' + e.name + '</p>' +
+      '<p class="dose">' + doseOf(e) + '</p>' +
+      '<p class="t-sec">Pauza ' + e.rest + ' s' + (e.rir !== null ? ' · Ciljni RIR: ' + e.rir : '') + '</p>' +
+      '<div class="squares">' + sets.map(function (v, k) {
+        var done = v !== null;
+        return '<button class="square' + (done ? ' done' : k === next ? ' next' : '') + '" data-act="set" data-arg="' + k + '" aria-pressed="' + done + '" aria-label="Serija ' + (k + 1) + (done ? ', urađeno ' + v : ', cilj ' + e.reps) + '">' +
+          '<b>' + (done ? v : e.reps) + '</b><span>' + (done ? 'urađeno' : 'serija ' + (k + 1)) + '</span></button>';
+      }).join('') + '</div>' +
+      '<button class="btn btn-text" data-act="overlay" data-arg="edit">Izmeni stvarni broj</button></div>';
+    h += '<div class="timer"><span class="t-label">' + (r ? (r.left > 0 ? 'Pauza' : 'Prekoračenje') : 'Pauza posle serije') + '</span>' +
+      '<span class="num" id="tnum" role="timer">' + clock(r ? r.left : e.rest) + '</span></div>';
+
+    var last = t.idx === t.list.length - 1;
+    var dock = '<div class="btn-row">' +
+      (t.idx > 0 ? btn('btn-secondary', 'ex', '‹ Prethodna', -1) : '<span></span>') +
+      (last ? btn('btn-primary', 'overlay', 'Završi trening', 'finish') : btn('btn-secondary', 'ex', 'Sledeća ›', 1)) + '</div>';
+    return { top: top, main: h, dock: dock, tab: null };
+  }
+
+  /* ---------- Upitnik ---------- */
+  function newCheck() { return { hours: null, half: false, quality: null, energy: null, fatigue: null, stress: null, pain: false, painLevel: null, symptoms: false, picked: {} }; }
+  function scale(key, label, low, high) {
+    var c = S.check, o = '';
+    for (var i = 1; i <= 5; i++) o += '<button class="opt num" data-act="pick" data-arg="' + key + ':' + i + '" aria-pressed="' + (c[key] === i) + '" aria-label="' + label + ' ' + i + ' od 5">' + i + '</button>';
+    return '<p class="q">' + label + '</p><div class="scale">' + o + '</div><p class="ends"><span>1 · ' + low + '</span><span>5 · ' + high + '</span></p>';
+  }
+  function missing() {
+    var c = S.check, m = [];
+    if (c.hours === null) m.push('sati sna');
+    if (c.quality === null) m.push('kvalitet sna');
+    if (c.energy === null) m.push('energija');
+    if (c.fatigue === null) m.push('umor');
+    if (c.stress === null) m.push('stres');
+    if (c.pain && c.painLevel === null) m.push('bol');
+    if (c.symptoms && !Object.keys(c.picked).some(function (k) { return c.picked[k]; })) m.push('simptomi');
+    return m;
+  }
+  function switchRow(key, title, desc) {
+    var on = S.check[key];
+    return '<button class="switchrow" data-act="toggle" data-arg="' + key + '" aria-pressed="' + on + '"><span><b>' + title + '</b><br><span class="t-label">' + desc + '</span></span><em>' + (on ? 'Da' : 'Ne') + '</em></button>';
+  }
+
+  function viewCheck() {
+    if (S.result) {
+      var r = S.result;
+      var h = '<div class="card hero" style="padding-bottom:16px"><p style="font-size:24px;line-height:30px;font-weight:700"' + (r === 'red' ? ' class="s-missed"' : r === 'yellow' ? ' class="s-partial"' : '') + '>' +
+        (r === 'green' ? 'Zeleno: trening po planu' : r === 'yellow' ? 'Žuto: smanjen volumen' : 'Crveno: bez intenzivnog treninga') + '</p>' +
+        '<p class="t-sec" style="margin-top:8px">' + (r === 'green' ? 'Plan za danas ostaje isti.' : r === 'yellow' ? 'Možeš dodatno da smanjiš ili preskočiš trening, ali ne možeš da pređeš plan.' : 'Danas odmor ili vrlo lagan trening. Ako imaš simptome, prijavi problem.') + '</p></div>';
+      return { top: titleBar('Provera spremnosti'), main: h, dock: btn('btn-primary', 'checkDone', 'U redu') + btn('btn-text', 'editCheck', 'Izmeni odgovore'), tab: null };
+    }
+    var c = S.check;
+    var h2 = '<p class="t-label" style="margin:0 4px">Oko pola minuta. Odgovori ostaju samo na tvom telefonu.</p>';
+    h2 += '<p class="section" style="margin-top:12px">San</p><div class="card"><p class="q">Koliko sati si spavao?</p><div class="stepper">' +
+      '<button class="opt" data-act="hours" data-arg="-1" aria-label="Manje sati">−</button>' +
+      '<span class="num">' + (c.hours === null ? '<span class="t-label">Nije uneto</span>' : c.hours + (c.half ? ',5' : '') + ' h') + '</span>' +
+      '<button class="opt" data-act="hours" data-arg="1" aria-label="Više sati">+</button></div>' +
+      '<button class="switchrow" data-act="toggle" data-arg="half" aria-pressed="' + c.half + '"><span>I po pola sata</span><em>' + (c.half ? 'Da' : 'Ne') + '</em></button></div>';
+    h2 += '<div class="card">' + scale('quality', 'Kvalitet sna', 'Loš', 'Odličan') + '</div>';
+    h2 += '<p class="section">Kako se osećaš</p><div class="card">' + scale('energy', 'Energija', 'Vrlo niska', 'Vrlo visoka') + '</div>';
+    h2 += '<div class="card">' + scale('fatigue', 'Umor', 'Nema umora', 'Veliki umor') + '</div>';
+    h2 += '<div class="card">' + scale('stress', 'Stres', 'Opušten', 'Veliki stres') + '</div>';
+    h2 += '<p class="section">Bol</p><div class="card">' + switchRow('pain', 'Imam bol ili nelagodnost', 'Uključi samo ako te nešto danas boli.');
+    if (c.pain) h2 += '<div style="margin-top:8px">' + scale('painLevel', 'Bol', 'Blag', 'Najjači') + '</div>';
+    h2 += '</div><p class="section">Novi ili neobični simptomi</p><div class="card">' + switchRow('symptoms', 'Imam nove ili neobične simptome', 'Na primer oštar bol, trnci, otok ili nesvestica.');
+    if (c.symptoms) {
+      h2 += '<div class="chips" style="margin:8px 0">' + ['Oštar bol','Trnci','Utrnulost','Novi otok','Iznenadna slabost','Bol noću','Nesvestica','Bolest ili temperatura'].map(function (n) {
+        return '<button class="opt" data-act="symptom" data-arg="' + n + '" aria-pressed="' + !!c.picked[n] + '">' + n + '</button>';
+      }).join('') + '</div><div class="alert">Ne treniraj dok se to ne smiri. Prijavi problem da dobiješ uputstvo.</div>' + btn('btn-danger-line', 'stop', 'Prijavi problem');
+    }
+    h2 += '</div>';
+    var m = missing();
+    var dock = (m.length ? '<p class="missing" id="missing">Još nedostaje: ' + m.join(', ') + '.</p>' : '') + btn('btn-primary', 'saveCheck', 'Sačuvaj proveru');
+    return { top: backBar('Provera stanja'), main: h2, dock: dock, tab: null };
+  }
+
+  /* ---------- Napredak ---------- */
+  function stats() {
+    var done = 0, partial = 0, skipped = 0, plan = 0, got = 0;
+    var cur = CYCLES[1];
+    for (var s = cur.start; s < S.today; s = add(s, 1)) {
+      var i = dayInfo(s);
+      if (!i.list.length) continue;
+      if (i.status === 'done') done++; else if (i.status === 'partial') partial++; else skipped++;
+      i.list.forEach(function (e, k) { plan += e.sets; got += actualOf(i, e, k).length; });
+    }
+    return { done: done, partial: partial, skipped: skipped, pct: plan ? Math.round(got / plan * 100) : 0 };
+  }
+
+  var SERIES = [
+    { name: 'Zgib', v: [8, 10, 9, 12] },
+    { name: 'Sklek', v: [26, 31, 35, 33] },
+    { name: 'Australijski zgib', v: [14, 17, 19, 22] }
+  ];
+  var DATES = ['3. avg', '31. avg', '12. okt', '16. nov'];
+
+  function chart(sr, idx) {
+    var W = 312, H = 132, L = 24, R = 24, T = 24, B = 28;
+    var min = Math.min.apply(null, sr.v), max = Math.max.apply(null, sr.v), span = max - min || 1;
+    var pts = sr.v.map(function (v, i) { return [L + i * (W - L - R) / (sr.v.length - 1), T + (1 - (v - min) / span) * (H - T - B)]; });
+    var best = sr.v.indexOf(max), last = sr.v.length - 1, tip = S.chartTip[idx];
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + sr.name + ': ' + sr.v.map(function (v, i) { return DATES[i] + ' ' + v; }).join(', ') + '">';
+    svg += '<line x1="0" x2="' + W + '" y1="' + (H - B + 8) + '" y2="' + (H - B + 8) + '" stroke="rgba(255,255,255,.08)"/>';
+    svg += '<polyline fill="none" stroke="var(--chartLine)" stroke-width="2" stroke-linejoin="round" points="' + pts.map(function (p) { return p.join(','); }).join(' ') + '"/>';
+    pts.forEach(function (p, i) {
+      svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (tip === i ? 6 : 4.5) + '" fill="var(--chartLine)" stroke="var(--surface1)" stroke-width="2"/>';
+      if (i === last || i === best || i === tip) svg += '<text class="v" x="' + p[0] + '" y="' + (p[1] - 10) + '" text-anchor="middle">' + sr.v[i] + '</text>';
+      if (i === 0 || i === last || i === tip) svg += '<text x="' + p[0] + '" y="' + (H - 4) + '" text-anchor="middle">' + DATES[i] + '</text>';
+    });
+    var step = (W - L - R) / (sr.v.length - 1);
+    pts.forEach(function (p, i) { svg += '<rect class="hit" data-act="point" data-arg="' + idx + ':' + i + '" x="' + (p[0] - step / 2) + '" y="0" width="' + step + '" height="' + H + '"/>'; });
+    svg += '</svg>';
+    return '<div class="card chart"><p class="t-sub">' + sr.name + '</p><div class="vals">' +
+      '<div><span class="t-label">Poslednja</span><span class="num">' + sr.v[last] + '</span></div>' +
+      '<div><span class="t-label">Najbolja</span><span class="num">' + max + '</span></div></div>' + svg + '</div>';
+  }
+
+  function viewProgress() {
+    var st = stats();
+    var h = '<p class="section">Ciklus 2 do danas</p><div class="stats">' +
+      '<div class="stat"><span class="num">' + st.done + '</span><span class="k">' + marker('done') + 'Odrađeno</span></div>' +
+      '<div class="stat"><span class="num">' + st.partial + '</span><span class="k">' + marker('partial') + 'Delimično</span></div>' +
+      '<div class="stat"><span class="num">' + st.skipped + '</span><span class="k">' + marker('skipped') + 'Preskočeno</span></div>' +
+      '<div class="stat"><span class="num">' + st.pct + ' %</span><span class="k">Procenat plana</span></div></div>';
+    h += '<p class="section">Rezultati testova (ponavljanja)</p>' + SERIES.map(chart).join('');
+    h += '<p class="section">Lakat</p><div class="card"><p class="t-sub">Lakat režim: uključen</p>' +
+      '<div class="phases"><div><span class="t-label">L faza (lakat)</span><span class="num">L2</span></div><div><span class="t-label">P faza (propadanje)</span><span class="num">P1</span></div></div>' +
+      '<p class="t-label" style="margin-bottom:8px">Od čet 26. nov</p>' + btn('btn-secondary', 'stub', 'Otvori Lakat', 'Lakat') + '</div>';
+    h += '<div class="group" style="margin-top:16px"><button class="rowbtn" data-act="go" data-arg="history"><b>Istorija ciklusa</b><span>1 završen ciklus</span></button></div>';
+    return { top: titleBar('Napredak'), main: h, dock: '', tab: 'progress' };
+  }
+
+  function viewHistory() {
+    var h = '<div class="card hero" style="padding-bottom:12px"><p class="t-sub">Ciklus 1 · Zimski</p>' +
+      '<p class="t-label">Završen · 12. okt – 22. nov</p><ul class="mini">' +
+      '<li><span>Zgib</span><span class="num">9 → 12</span></li>' +
+      '<li><span>Sklek</span><span class="num">35 → 33</span></li>' +
+      '<li><span>Australijski zgib</span><span class="num">19 → 22</span></li></ul>' +
+      '<div style="margin-top:8px">' + btn('btn-secondary', 'openCycle1', 'Otvori ciklus za pregled') + '</div></div>';
+    h += '<p class="t-label" style="margin:0 4px">Arhiviran ciklus: samo za pregled, bez izmena.</p>';
+    return { top: backBar('Istorija ciklusa'), main: h, dock: '', tab: null };
+  }
+
+  function viewCycles() {
+    var h = CYCLES.filter(function (c) { return !(S.discarded && c.state === 'provisional'); }).map(function (c) {
+      var state = c.state === 'running' && S.aborted ? 'Prekinut' : { completed: 'Završen', running: 'U toku', provisional: 'Okvirni ciklus' }[c.state];
+      var mk = c.state === 'completed' ? marker('done') : c.state === 'provisional' ? marker('provisional') : S.aborted ? marker('missed') : marker('today');
+      return '<button class="ex" data-act="openCycle" data-arg="' + c.n + '"' + (c.state === 'running' ? ' style="background:var(--surface2)"' : '') + '>' +
+        '<span class="name"><span>Ciklus ' + c.n + ' · ' + c.name + '</span></span>' +
+        '<span class="row"><span class="chip">' + mk + state + '</span><span class="t-sec">' + dm(c.start) + ' – ' + dm(add(c.start, 41)) + '</span></span></button>';
+    }).join('');
+    h += '<p class="t-label" style="margin:8px 4px">Okvirni ciklus: plan se pravi na početku ciklusa.</p>';
+    return { top: backBar('Svi ciklusi'), main: h, dock: '', tab: null };
+  }
+
+  /* ---------- Podešavanja ---------- */
+  function row(title, desc) { return '<button class="rowbtn" data-act="stub" data-arg="' + title + '"><b>' + title + '</b><span>' + desc + '</span></button>'; }
+  function viewSettings() {
+    var h = '<p class="section">Podaci</p><div class="group">' +
+      '<button class="rowbtn flex" data-act="stub" data-arg="Backup" style="background:var(--surface2);min-height:72px"><span><b style="font-size:16px;color:var(--textPrimary)">Backup</b>Poslednji uspešan backup: sre 2. dec</span><span class="chip" style="flex:none;color:var(--textPrimary)">U redu</span></button>' +
+      row('Vrati iz backupa', 'Vraćanje podataka iz šifrovanog fajla') +
+      row('Izvoz i brisanje podataka', 'Izvoz podataka u JSON i brisanje svih podataka') + '</div>';
+    h += '<p class="section">Trening</p><div class="group">' +
+      row('Raspored', 'Dani i vreme treninga') +
+      row('Oprema', 'Šta imaš na raspolaganju') +
+      row('Prioriteti', 'Redosled ciljeva') +
+      row('Mišićne grupe', 'Naglasak po mišićnim grupama') +
+      row('Stanje i ograničenja', 'Imam ograničenja ili mi nije dobro') +
+      row('Tolerisana doza', 'Doza koju laktovi podnose') +
+      row('Rehab i prehab', 'Uključi, isključi ili promeni tekst') +
+      row('Napredno', 'Pragovi i prikaz formula') + '</div>';
+    h += '<p class="section">Aplikacija</p><div class="group">' +
+      row('Zvuk i vibracija', 'Zvuk, vibracija i ekran tokom treninga') +
+      row('Podsetnici', 'Check-in, jutarnji unos i backup') +
+      row('Bezbednost', 'Zaključavanje i ručno zaključavanje') +
+      row('O aplikaciji', 'Verzija i licence') + '</div>';
+    return { top: titleBar('Podešavanja'), main: h, dock: '', tab: 'settings' };
+  }
+
+  /* ---------- slojevi ---------- */
+  function overlayHtml() {
+    var o = S.overlay;
+    if (!o) return '';
+    if (o === 'menu') {
+      return '<div class="menu" role="menu">' +
+        '<button role="menuitem" data-act="go" data-arg="cycles">Svi ciklusi</button>' +
+        '<button role="menuitem" data-act="go" data-arg="history">Istorija ciklusa</button>' +
+        (S.aborted ? '' : '<button role="menuitem" class="warn" data-act="overlay" data-arg="abort">Prekini ciklus</button>') +
+        (S.discarded ? '' : '<button role="menuitem" class="warn" data-act="overlay" data-arg="discard">Odbaci okvirne cikluse</button>') + '</div>';
+    }
+    if (o === 'abort') return '<div class="dialog" role="dialog" aria-modal="true" style="margin-bottom:auto"><h2>Prekinuti ciklus?</h2><p>Ciklus 2 (Beast) se prekida danas. Odrađeni treninzi ostaju u istoriji, a neodrađeni dani se više ne nastavljaju. Ovo ne možeš da poništiš.</p><div class="stack">' + btn('btn-danger', 'abort', 'Prekini ciklus') + btn('btn-secondary', 'close', 'Ne, nastavi') + '</div></div>';
+    if (o === 'discard') return '<div class="dialog" role="dialog" aria-modal="true" style="margin-bottom:auto"><h2>Odbaciti okvirne cikluse?</h2><p>Ciklusi 3 i 4 se uklanjaju iz plana. Ništa od toga još nije počelo, pa se prošlost ne menja.</p><div class="stack">' + btn('btn-danger', 'discard', 'Odbaci') + btn('btn-secondary', 'close', 'Ne, zadrži') + '</div></div>';
+    if (o === 'finish') return '<div class="dialog" role="dialog" aria-modal="true" style="margin-bottom:auto"><h2>Završiti trening?</h2><p>Urađeno je ' + doneCount() + ' od ' + totalCount() + ' serija.' + (doneCount() < totalCount() ? ' Ostale ostaju neodrađene, a dan će biti delimičan.' : '') + '</p><div class="stack">' + btn('btn-primary', 'finish', 'Završi trening') + btn('btn-secondary', 'close', 'Nastavi trening') + '</div></div>';
+
+    var h = '<div class="sheet" role="dialog" aria-modal="true">';
+    if (o === 'exercise') {
+      var info = dayInfo(S.date), e = info.list[S.exIdx];
+      h += '<h2>' + e.name + '</h2><p class="dose">' + doseOf(e) + '</p>' + (e.change ? '<span class="tag">Izmenjeno</span>' : '') + '<dl>' +
+        '<div><dt>Pauza</dt><dd>' + e.rest + ' s</dd></div>' +
+        (e.tempo ? '<div><dt>Tempo</dt><dd class="num">' + e.tempo + '</dd></div>' : '') +
+        (e.rir !== null ? '<div><dt>Ciljni RIR</dt><dd>' + e.rir + '</dd></div>' : '') +
+        (e.band ? '<div><dt>Guma</dt><dd>' + e.band + '</dd></div>' : '') +
+        (e.perLeg ? '<div><dt>Strana</dt><dd>po nozi</dd></div>' : '') +
+        (e.formula ? '<div><dt>Formula</dt><dd class="num">' + e.formula + '</dd></div>' : '') +
+        (e.change ? '<div><dt>Pre</dt><dd class="num">' + e.change.before + '</dd></div><div><dt>Posle</dt><dd class="num">' + e.change.after + '</dd></div>' : '') +
+        '</dl>' + (e.change ? '<p class="t-label" style="margin-bottom:12px">' + e.change.why + '</p>' : '') + btn('btn-secondary', 'close', 'Zatvori');
+    } else if (o === 'all') {
+      h += '<h2>Sve vežbe</h2>' + S.train.list.map(function (e, i) {
+        var n = S.train.sets[i].filter(function (v) { return v !== null; }).length;
+        var st = n === e.sets ? 'done' : n ? 'partial' : 'planned';
+        return '<button class="rowbtn flex" data-act="jumpEx" data-arg="' + i + '"' + (i === S.train.idx ? ' aria-current="true"' : '') + '><span><b style="font-size:16px;color:var(--textPrimary)">' + (i + 1) + '. ' + e.name + (i === S.train.idx ? ' (sada)' : '') + '</b>' + doseOf(e) + ' · urađeno ' + n + ' od ' + e.sets + '</span>' + marker(st) + '</button>';
+      }).join('') + '<div class="stack" style="margin-top:12px">' + btn('btn-secondary', 'overlay', 'Završi trening', 'finish') + btn('btn-text', 'close', 'Zatvori') + '</div>';
+    } else if (o === 'edit') {
+      var ex1 = S.train.list[S.train.idx], k = S.editSet;
+      h += '<h2>' + ex1.name + ': serija ' + (k + 1) + '</h2><p class="t-sec" style="margin:0 0 12px">Cilj: ' + ex1.reps + (ex1.unit ? ' sekundi' : ' ponavljanja') + '</p>' +
+        '<div class="stepper"><button class="opt" data-act="editStep" data-arg="-1" aria-label="Manje">−</button><span class="num">' + S.editValue + '</span><button class="opt" data-act="editStep" data-arg="1" aria-label="Više">+</button></div>' +
+        '<p class="t-label" style="margin:12px 0">Izmena broja ne prekida odmor koji teče.</p><div class="stack">' + btn('btn-primary', 'editSave', 'Sačuvaj broj') + btn('btn-text', 'close', 'Zatvori') + '</div>';
+    } else if (o === 'stop') {
+      var any = Object.keys(S.stop).some(function (k) { return S.stop[k]; });
+      h += '<h2>Hitan prekid</h2><p style="margin:0 0 12px">Označi sve što osećaš sada. Bilo koji od ovih simptoma odmah zaustavlja trening.</p><div class="chips">' +
+        ['Oštar bol','Trnci','Utrnulost','Nov otok','Iznenadna slabost','Noćni bol','Bol u grudima','Nesvestica','Ozbiljno gušenje','Jake palpitacije'].map(function (n) {
+          return '<button class="opt" data-act="stopPick" data-arg="' + n + '" aria-pressed="' + !!S.stop[n] + '">' + n + '</button>';
+        }).join('') + '</div>' +
+        '<p class="t-label" style="margin:12px 0">Aplikacija nije medicinski savet. Za bol u grudima, nesvesticu ili gušenje pozovi hitnu pomoć (194 ili 112).</p><div class="stack">' +
+        (any ? '' : '<p class="missing">Označi bar jedan simptom.</p>') + btn('btn-danger', 'stopConfirm', 'Prekini trening') + btn('btn-text', 'close', 'Zatvori') + '</div>';
+    }
+    return h + '</div>';
+  }
+
+  /* ---------- prikaz ---------- */
+  var VIEWS = { today: viewToday, plan: viewPlan, day: viewDay, train: viewTrain, checkin: viewCheck, progress: viewProgress, history: viewHistory, cycles: viewCycles, settings: viewSettings };
+  var $ = function (id) { return document.getElementById(id); };
+  var lastKey = '';
+
+  function render() {
+    var v = VIEWS[S.screen]();
+    var key = S.screen + '|' + S.date + '|' + (S.train ? S.train.idx : '') + '|' + S.month + '|' + (S.result || '');
+    var keep = $('main').scrollTop;
+    var sheet = document.querySelector('.sheet'), sheetTop = sheet ? sheet.scrollTop : 0;
+    $('top').innerHTML = v.top;
+    $('main').innerHTML = v.main;
+    $('dock').innerHTML = v.dock;
+    $('tabs').innerHTML = v.tab ? [['today','Danas'],['plan','Plan'],['progress','Napredak'],['settings','Podešavanja']].map(function (t) {
+      return '<button data-act="tab" data-arg="' + t[0] + '"' + (v.tab === t[0] ? ' aria-current="page"' : '') + '>' + t[1] + '</button>';
+    }).join('') : '';
+    $('overlay').innerHTML = overlayHtml();
+    $('overlay').style.background = S.overlay === 'menu' ? 'transparent' : '';
+    $('main').scrollTop = key === lastKey ? keep : 0;
+    var s2 = document.querySelector('.sheet'); if (s2) s2.scrollTop = sheetTop;
+    lastKey = key;
+  }
+
+  function go(screen) {
+    S.back.push({ screen: S.screen, date: S.date });
+    S.screen = screen; S.overlay = null; S.toast = null;
+  }
+
+  var ACT = {
+    tab: function (a) { S.back = []; S.screen = a; S.overlay = null; S.toast = null; if (a === 'plan') S.month = S.today.slice(0, 7); },
+    go: function (a) { go(a); },
+    back: function () {
+      var p = S.back.pop();
+      S.overlay = null; S.result = null;
+      if (S.screen === 'train') S.todayState = 'running';
+      if (p) { S.screen = p.screen; S.date = p.date; } else S.screen = 'today';
+    },
+    day: function (a) { go('day'); S.date = a; S.showChanges = false; },
+    dayStay: function (a) { S.date = a; S.month = a.slice(0, 7); },
+    step: function (a) { S.date = add(S.date, +a); S.month = S.date.slice(0, 7); S.showChanges = false; },
+    month: function (a) { var p = S.month.split('-'); S.month = iso(new Date(Date.UTC(+p[0], +p[1] - 1 + (+a), 1))).slice(0, 7); S.toast = null; },
+    changes: function () { S.showChanges = !S.showChanges; },
+    exercise: function (a) { S.exIdx = +a; S.overlay = 'exercise'; },
+    overlay: function (a) {
+      S.overlay = a;
+      if (a === 'edit') {
+        var sets = S.train.sets[S.train.idx], next = sets.indexOf(null);
+        S.editSet = next < 0 ? sets.length - 1 : Math.max(0, next - 1);
+        S.editValue = sets[S.editSet] !== null ? sets[S.editSet] : S.train.list[S.train.idx].reps;
+        if (typeof S.editValue !== 'number') S.editValue = 10;
+      }
+    },
+    close: function () { S.overlay = null; },
+    abort: function () { S.aborted = true; S.overlay = null; S.toast = 'Ciklus je prekinut.'; },
+    discard: function () { S.discarded = true; S.overlay = null; S.toast = 'Okvirni ciklusi su odbačeni.'; },
+    openCycle: function (a) { var c = CYCLES[+a - 1]; S.back = []; S.screen = 'plan'; S.month = (c.n === 2 ? S.today : c.start).slice(0, 7); },
+    openCycle1: function () { S.back = []; S.screen = 'plan'; S.month = '2026-10'; },
+    stub: function (a) { alertStub('„' + a + '” nije deo prototipa.'); },
+    checkin: function () { go('checkin'); S.check = newCheck(); S.result = null; },
+    hours: function (a) { var c = S.check; c.hours = c.hours === null ? 7 : Math.min(10, Math.max(3, c.hours + (+a))); },
+    pick: function (a) { var p = a.split(':'); S.check[p[0]] = +p[1]; },
+    toggle: function (a) { S.check[a] = !S.check[a]; },
+    symptom: function (a) { S.check.picked[a] = !S.check.picked[a]; },
+    saveCheck: function () {
+      if (missing().length) { var el = $('missing'); if (el) el.style.color = 'var(--textPrimary)'; return false; }
+      var c = S.check;
+      S.result = c.symptoms ? 'red' : (c.pain || c.fatigue >= 4 || c.hours < 6) ? 'yellow' : 'green';
+    },
+    editCheck: function () { S.result = null; },
+    checkDone: function () { S.todayState = S.result === 'red' ? 'red' : 'ready'; S.result = null; S.back = []; S.screen = 'today'; },
+    startTraining: function () { go('train'); S.train = newTraining(false); S.rest = null; },
+    resumeTraining: function () { go('train'); if (!S.train) S.train = newTraining(true); },
+    postWorkout: function () { S.todayState = 'logged'; S.toast = 'Sačuvano. Unos ulazi u praćenje napretka.'; },
+    set: function (a) {
+      var t = S.train, k = +a, e = t.list[t.idx];
+      if (t.sets[t.idx][k] === null) {
+        t.sets[t.idx][k] = typeof e.reps === 'number' ? e.reps : 10;
+        S.rest = { total: e.rest, left: e.rest };
+      } else t.sets[t.idx][k] = null;
+    },
+    editStep: function (a) { S.editValue = Math.max(0, S.editValue + (+a)); },
+    editSave: function () { S.train.sets[S.train.idx][S.editSet] = S.editValue; S.overlay = null; },
+    skipRest: function () { S.rest = null; },
+    ex: function (a) { S.train.idx = Math.min(S.train.list.length - 1, Math.max(0, S.train.idx + (+a))); },
+    jumpEx: function (a) { S.train.idx = +a; S.overlay = null; },
+    finish: function () { S.finished = doneCount() < totalCount() ? 'partial' : 'done'; S.todayState = 'done'; S.rest = null; S.overlay = null; S.back = []; S.screen = 'today'; },
+    stop: function () { S.stop = {}; S.overlay = 'stop'; },
+    stopPick: function (a) { S.stop[a] = !S.stop[a]; },
+    stopConfirm: function () {
+      if (!Object.keys(S.stop).some(function (k) { return S.stop[k]; })) return false;
+      S.overlay = null; S.rest = null; S.back = []; S.screen = 'today'; S.todayState = 'red';
+      S.toast = 'Trening je zaustavljen. Urađene serije ostaju.';
+    },
+    point: function (a) { var p = a.split(':'); S.chartTip[+p[0]] = +p[1]; }
+  };
+
+  function alertStub(text) {
+    setTimeout(function () {
+      var el = document.createElement('p');
+      el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
+      $('dock').appendChild(el);
+      setTimeout(function () { el.remove(); }, 2000);
+    }, 0);
+  }
+
+  $('phone').addEventListener('click', function (ev) {
+    var el = ev.target.closest('[data-act]');
+    if (!el) {
+      if (ev.target === $('overlay')) { S.overlay = null; render(); }
+      return;
+    }
+    if (ACT[el.getAttribute('data-act')](el.getAttribute('data-arg')) !== false) render();
+  });
+
+  setInterval(function () {
+    var r = S.rest;
+    if (!r) return;
+    r.left--;
+    if (S.screen !== 'train') return;
+    if (r.left === 0) { render(); return; }
+    var n = $('tnum'), f = $('tfill');
+    if (n) n.textContent = clock(r.left);
+    if (f) f.style.width = Math.max(0, r.left) / r.total * 100 + '%';
+  }, 1000);
+
+  /* ---------- skok na stanje ---------- */
+  function dayState(date) { return function () { S.back = [{ screen: 'plan', date: date }]; S.screen = 'day'; S.date = date; S.month = date.slice(0, 7); }; }
+  function trainState(overlay) {
+    return function () {
+      S.todayState = 'running'; S.back = [{ screen: 'today', date: S.date }]; S.screen = 'train';
+      S.train = newTraining(true); S.rest = { total: 60, left: 42 }; S.overlay = overlay || null;
+    };
+  }
+  var JUMP = {
+    'today-check': function () {},
+    'today-ready': function () { S.todayState = 'ready'; },
+    'today-running': function () { S.todayState = 'running'; S.train = newTraining(true); },
+    'today-done': function () { S.todayState = 'done'; S.finished = 'done'; },
+    'today-rest': function () { S.today = '2026-12-09'; },
+    'checkin': function () { S.back = [{ screen: 'today', date: S.date }]; S.screen = 'checkin'; S.check = newCheck(); },
+    'plan': function () { S.screen = 'plan'; },
+    'plan-menu': function () { S.screen = 'plan'; S.overlay = 'menu'; },
+    'plan-prov': function () { S.screen = 'plan'; S.month = '2027-01'; },
+    'cycles': function () { S.back = [{ screen: 'plan', date: S.date }]; S.screen = 'cycles'; },
+    'history': function () { S.back = [{ screen: 'progress', date: S.date }]; S.screen = 'history'; },
+    'day-future': dayState('2026-12-11'),
+    'day-past': dayState('2026-12-04'),
+    'day-partial': dayState('2026-12-01'),
+    'day-skipped': dayState('2026-11-26'),
+    'day-rest': dayState('2026-12-09'),
+    'day-prov': dayState('2027-01-05'),
+    'day-sheet': function () { dayState('2026-12-11')(); S.exIdx = 0; S.overlay = 'exercise'; },
+    'train': trainState(null),
+    'train-all': trainState('all'),
+    'stop': trainState('stop'),
+    'progress': function () { S.screen = 'progress'; },
+    'settings': function () { S.screen = 'settings'; }
+  };
+  function jump(id) {
+    reset();
+    (JUMP[id] || JUMP['today-check'])();
+    lastKey = '';
+    $('jump').value = JUMP[id] ? id : 'today-check';
+    render();
+  }
+  $('jump').addEventListener('change', function () { jump(this.value); });
+  window.addEventListener('hashchange', function () { jump(location.hash.slice(1)); });
+  jump(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>

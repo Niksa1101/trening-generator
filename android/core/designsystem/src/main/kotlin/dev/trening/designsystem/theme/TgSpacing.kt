@@ -14,12 +14,14 @@ data class TgSpacing(
     val lg: Dp = 16.dp,
     val xl: Dp = 24.dp,
     val xxl: Dp = 32.dp,
-    /** Horizontalni gutter ekrana. */
-    val gutter: Dp = 16.dp,
+    /** Horizontalni gutter ekrana: 7 ćelija kalendara × 48dp staje na 360dp (D234). */
+    val gutter: Dp = 12.dp,
     /** Najmanja dodirna meta. */
     val touchTarget: Dp = 48.dp,
     /** Glavna akcija (npr. "Počni trening"). */
     val primaryAction: Dp = 56.dp,
+    /** Kvadratić serije (nikad manji od [primaryAction], TECH 9.5). */
+    val setSquare: Dp = 72.dp,
 )
 
 /** Jedna instanca za celu temu (vidi `TgDarkColorScheme`). */

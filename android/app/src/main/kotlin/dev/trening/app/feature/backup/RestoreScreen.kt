@@ -24,7 +24,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +45,7 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
 import java.time.Instant
@@ -110,18 +110,12 @@ internal fun RestoreContent(
                 .padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        TgButton(
-            text = stringResource(R.string.common_back),
-            variant = TgButtonVariant.Ghost,
-            onClick = {
+        TgScreenHeader(
+            title = title,
+            onBack = {
                 if (state is RestoreUiState.Preview) model.cancelPreview()
                 onBack()
             },
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
         when (val current = state) {
             is RestoreUiState.Idle ->

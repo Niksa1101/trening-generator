@@ -25,9 +25,11 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.trening.designsystem.R
 import dev.trening.designsystem.theme.TgIcon
 import dev.trening.designsystem.theme.TgIcons
+import dev.trening.designsystem.theme.TgRadius
 import dev.trening.designsystem.theme.TgTheme
 
 /** Test tagovi: traka ispod broja aktivnog kvadratića i rečenica stanja grupe. */
@@ -38,9 +40,9 @@ const val TG_SET_GROUP_SUMMARY_TAG = "tg_set_group_summary"
 enum class TgSetState { Pending, Active, Done, Skipped }
 
 /**
- * Kvadratić jedne serije, najmanje 56dp (znojave ruke, telefon na podu). Stanje nije samo boja:
- * urađeno nosi kvačicu, preskočeno oznaku X i precrtan broj, aktivno puno polje sa debljom ivicom,
- * podebljanim brojem i trakom ispod broja (oznaka oblikom, ne samo bojom), a TalkBack čita
+ * Kvadratić jedne serije, 72dp (znojave ruke, telefon na podu). Stanje nije samo boja:
+ * urađeno je puno zeleno polje sa kvačicom, preskočeno oznaka X i precrtan broj, aktivno svetla ivica,
+ * podebljan broj i traka ispod broja (oznaka oblikom, ne samo bojom), a TalkBack čita
  * `stateDescription` ("Serija 2, deo 1, urađeno").
  * [label] je ono što se vidi (broj ponavljanja, "5s"). Dugi pritisak ([onLongClick]) je izmena stvarnog broja.
  */
@@ -72,28 +74,27 @@ fun TgSetSquare(
     val tg = TgTheme.colors
     val container =
         when (state) {
-            TgSetState.Pending -> scheme.surface
-            TgSetState.Active -> scheme.primary
-            TgSetState.Done -> scheme.surfaceContainerHighest
-            TgSetState.Skipped -> scheme.surfaceVariant
+            TgSetState.Pending, TgSetState.Active -> scheme.surfaceContainerHighest
+            TgSetState.Done -> tg.statusDone
+            TgSetState.Skipped -> scheme.surfaceContainerLow
         }
     val content =
         when (state) {
-            TgSetState.Active -> scheme.onPrimary
+            TgSetState.Done -> tg.onStatusDone
             TgSetState.Skipped -> scheme.onSurfaceVariant
             else -> scheme.onSurface
         }
     val border =
         when (state) {
-            TgSetState.Active -> BorderStroke(2.dp, tg.primaryEmphasis)
-            TgSetState.Done -> BorderStroke(1.dp, tg.primaryEmphasis)
-            else -> BorderStroke(1.dp, scheme.outline)
+            TgSetState.Active -> BorderStroke(2.dp, scheme.onSurface)
+            TgSetState.Skipped -> BorderStroke(1.dp, tg.statusMissed)
+            TgSetState.Pending, TgSetState.Done -> null
         }
     TgControlSurface(
         onClick = onClick,
         modifier =
             modifier
-                .defaultMinSize(TgTheme.spacing.primaryAction, TgTheme.spacing.primaryAction)
+                .defaultMinSize(TgTheme.spacing.setSquare, TgTheme.spacing.setSquare)
                 .semantics { stateDescription = description },
         enabled = enabled,
         onLongClick = onLongClick,
@@ -101,22 +102,25 @@ fun TgSetSquare(
         containerColor = container,
         contentColor = content,
         border = border,
+        shape = RoundedCornerShape(TgRadius.card),
     ) {
         Column(
             modifier = Modifier.padding(horizontal = TgTheme.spacing.sm, vertical = TgTheme.spacing.xs),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when (state) {
-                TgSetState.Done -> TgIcon(TgIcons.check, null, tint = tg.primaryEmphasis, size = 16.dp)
-                TgSetState.Skipped -> TgIcon(TgIcons.close, null, size = 16.dp)
+                TgSetState.Done -> TgIcon(TgIcons.check, null, size = 16.dp)
+                TgSetState.Skipped -> TgIcon(TgIcons.close, null, tint = tg.statusMissed, size = 16.dp)
                 else -> Unit
             }
             Text(
                 text = label,
                 style =
-                    TgTheme.type.number.let {
-                        if (state == TgSetState.Active) it.copy(fontWeight = FontWeight.Bold) else it
-                    },
+                    TgTheme.type.number.copy(
+                        fontSize = 24.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = if (state == TgSetState.Active) FontWeight.Bold else FontWeight.SemiBold,
+                    ),
                 textDecoration = if (state == TgSetState.Skipped) TextDecoration.LineThrough else null,
             )
             if (state == TgSetState.Active) {

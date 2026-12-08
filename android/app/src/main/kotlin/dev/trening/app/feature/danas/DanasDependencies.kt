@@ -5,6 +5,7 @@ import dev.trening.app.di.SessionContainer
 import dev.trening.app.domain.checkin.ReapplyCheckInUseCase
 import dev.trening.app.feature.backup.BackupDocuments
 import dev.trening.app.feature.backup.BackupExportRunner
+import dev.trening.data.repo.PlanRepository
 
 /**
  * Fabrika zavisnosti feature-a (D105): use case-ovi feature-a se prave ovde iz [session]
@@ -38,4 +39,7 @@ class DanasDependencies internal constructor(
     internal val documents: BackupDocuments by lazy { BackupDocuments(app.preferences, app.clock) }
 
     internal val runner: BackupExportRunner get() = app.backupRunner
+
+    /** Nedeljna traka i vežbe današnjeg dana (D236), samo čitanje. */
+    internal val planRepository: PlanRepository by lazy { session.planRepository }
 }

@@ -25,9 +25,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.ui.isCompactScreen
+import dev.trening.designsystem.component.TgBottomAction
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.component.TgStepProgress
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.WizardStep
@@ -88,12 +91,12 @@ internal fun WizardContent(
             modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
-                .padding(horizontal = spacing.gutter, vertical = spacing.lg)
                 .testTag(WIZARD_SCREEN_TAG),
-        verticalArrangement = Arrangement.spacedBy(spacing.md),
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
     ) {
         when (state) {
-            WizardUiState.Loading, WizardUiState.Complete -> WizardBodyText(stringResource(R.string.wizard_loading))
+            WizardUiState.Loading, WizardUiState.Complete ->
+                WizardBodyText(stringResource(R.string.wizard_loading), Modifier.padding(spacing.gutter))
             WizardUiState.Unavailable -> UnavailableContent(title, onExit)
             is WizardUiState.Ready -> ReadyContent(state, title, onUpdate, onNext, onBack, onExit, backupContent)
         }
@@ -105,8 +108,11 @@ private fun UnavailableContent(
     title: String,
     onExit: () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
-        ScreenTitle(title)
+    Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(TgTheme.spacing.gutter),
+        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
+    ) {
+        TgScreenHeader(title)
         Text(
             text = stringResource(R.string.wizard_unavailable_title),
             style = MaterialTheme.typography.titleMedium,
@@ -123,16 +129,6 @@ private fun UnavailableContent(
 }
 
 @Composable
-private fun ScreenTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
-@Composable
 private fun ColumnScope.ReadyContent(
     state: WizardUiState.Ready,
     title: String,
@@ -145,15 +141,20 @@ private fun ColumnScope.ReadyContent(
     val spacing = TgTheme.spacing
     // Sistemsko "nazad" vraća na prethodni korak; na prvom koraku ostaje podrazumevano ponašanje.
     BackHandler(enabled = state.hasPrevious, onBack = onBack)
-    ScreenTitle(title)
-    TgStepProgress(step = state.position, totalSteps = state.total)
+    TgScreenHeader(title, Modifier.padding(horizontal = spacing.gutter))
+    TgStepProgress(
+        step = state.position,
+        totalSteps = state.total,
+        modifier = Modifier.padding(horizontal = spacing.gutter),
+    )
     Column(
         modifier =
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .testTag(wizardStepTag(state.step.code)),
+                .testTag(wizardStepTag(state.step.code))
+                .padding(horizontal = spacing.gutter, vertical = spacing.sm),
         verticalArrangement = Arrangement.spacedBy(spacing.lg),
     ) {
         Text(
@@ -166,6 +167,21 @@ private fun ColumnScope.ReadyContent(
         if (state.step == WizardStep.BACKUP) backupContent(state.busy) else WizardStepContent(state, onUpdate)
     }
     if (state.step == WizardStep.BACKUP) return
+    TgBottomAction {
+        WizardNavButtons(state, onNext, onBack, onExit)
+    }
+}
+
+@Composable
+private fun WizardNavButtons(
+    state: WizardUiState.Ready,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+    onExit: () -> Unit,
+) {
+    val spacing = TgTheme.spacing
+    // Na velikom fontu "Nazad" zauzima koliko mu treba (reč se ne lomi), a "Dalje" dobija ostatak.
+    val compact = isCompactScreen()
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing.md)) {
         // Jedna glavna akcija po koraku: "Dalje". "Nazad" je sporedno dugme (na prvom koraku izlazi iz wizarda).
         TgButton(
@@ -173,7 +189,7 @@ private fun ColumnScope.ReadyContent(
             onClick = if (state.hasPrevious) onBack else onExit,
             enabled = !state.busy,
             variant = if (state.hasPrevious) TgButtonVariant.Outline else TgButtonVariant.Ghost,
-            modifier = Modifier.weight(1f).testTag(WIZARD_BACK_TAG),
+            modifier = (if (compact) Modifier else Modifier.weight(1f)).testTag(WIZARD_BACK_TAG),
         )
         TgButton(
             text =
@@ -189,7 +205,7 @@ private fun ColumnScope.ReadyContent(
             onClick = onNext,
             enabled = state.hasNext,
             size = TgButtonSize.Large,
-            modifier = Modifier.weight(2f).testTag(WIZARD_NEXT_TAG),
+            modifier = Modifier.weight(if (compact) 1f else 2f).testTag(WIZARD_NEXT_TAG),
         )
     }
 }

@@ -41,6 +41,7 @@ import dev.trening.app.feature.trening.rememberTimerPresentation
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Labels
 import dev.trening.app.timer.logic.TimerOwner
+import dev.trening.app.ui.FormSection
 import dev.trening.data.repo.isRetest
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
@@ -50,8 +51,10 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgEmptyState
 import dev.trening.designsystem.component.TgProgress
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgIcons
 import dev.trening.designsystem.theme.TgTheme
@@ -359,7 +362,7 @@ private fun Header(
     title: String,
     modifier: Modifier = Modifier,
 ) {
-    TgCard(modifier = modifier) {
+    TgCard(modifier = modifier.fillMaxWidth(), tone = TgCardTone.Highlight) {
         Text(
             text = if (model.reviewDay) stringResource(R.string.test_dan_review_title) else title,
             style = MaterialTheme.typography.headlineSmall,
@@ -586,11 +589,7 @@ private fun SkippedSection(model: TestDayModel) {
     if (model.deferred.isEmpty() && model.notTested.isEmpty()) return
     TgCard {
         if (model.deferred.isNotEmpty()) {
-            Text(
-                text = stringResource(R.string.test_dan_deferred_title),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            TgSectionTitle(stringResource(R.string.test_dan_deferred_title))
             model.deferred.forEach {
                 Text(
                     text =
@@ -617,12 +616,7 @@ private fun SkippedSection(model: TestDayModel) {
 @Composable
 private fun DerivedSection(model: TestDayModel) {
     if (model.derived.isEmpty()) return
-    TgCard {
-        Text(
-            text = stringResource(R.string.test_dan_derived_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+    FormSection(stringResource(R.string.test_dan_derived_title)) {
         model.derived.forEach {
             val text =
                 if (it.fromPrevious) {
@@ -643,12 +637,7 @@ private fun BodyMassCard(
 ) {
     var text by rememberSaveable(model.bodyMassG) { mutableStateOf(model.bodyMassG?.let(::formatKg).orEmpty()) }
     val grams = parseKg(text)
-    TgCard {
-        Text(
-            text = stringResource(R.string.test_dan_mass_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+    FormSection(stringResource(R.string.test_dan_mass_title)) {
         Text(
             text = stringResource(R.string.test_dan_mass_hint),
             style = MaterialTheme.typography.bodyMedium,

@@ -19,6 +19,7 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgNumberStepper
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSeparator
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.component.TgTextField
@@ -105,7 +106,7 @@ private fun DumbbellSection(
         }
     val canAdd = grams != null && error == null && text.isNotBlank()
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_dumbbell_title))
+        TgSectionTitle(stringResource(R.string.wizard_dumbbell_title))
         WizardBodyText(stringResource(R.string.wizard_dumbbell_intro))
         equipment.dumbbells.forEach { entry ->
             DumbbellCard(entry, onUpdate)
@@ -177,7 +178,7 @@ private fun BandSection(
             else -> null
         }
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_band_title))
+        TgSectionTitle(stringResource(R.string.wizard_band_title))
         WizardBodyText(stringResource(R.string.wizard_band_intro))
         equipment.bands.forEachIndexed { index, label ->
             WizardRemovableRow(
@@ -217,7 +218,7 @@ private fun SupportSection(
     val exists = height in equipment.supportHeightsCm
     val full = equipment.supportHeightsCm.size >= EquipmentLimits.MAX_SUPPORTS
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_support_title))
+        TgSectionTitle(stringResource(R.string.wizard_support_title))
         WizardBodyText(stringResource(R.string.wizard_support_intro))
         equipment.supportHeightsCm.forEach { value ->
             WizardRemovableRow(
