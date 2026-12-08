@@ -279,9 +279,14 @@ class NapredakScreenTest {
         assertNoHorizontalScroll()
     }
 
-    private fun elbowInjury(status: InjuryStatus) =
+    private fun elbowInjury(
+        status: InjuryStatus,
+        withProfile: Boolean = true,
+    ) {
         runBlocking {
-            database.profileDao().insertTrainingProfile(TrainingProfileEntity(createdAt = now, updatedAt = now))
+            if (withProfile) {
+                database.profileDao().insertTrainingProfile(TrainingProfileEntity(createdAt = now, updatedAt = now))
+            }
             database.injuryDao().insertInjuryState(
                 InjuryStateEntity(
                     region = BodyRegion.ELBOW,
@@ -294,6 +299,16 @@ class NapredakScreenTest {
                 ),
             )
         }
+    }
+
+    /** D243: prijava problema pre završenog wizard-a uključuje lakat; ulaz u Lakat postoji i bez profila. */
+    @Test
+    fun karticaLakatPostojiIBezProfilaTreninga() {
+        elbowInjury(InjuryStatus.ACTIVE, withProfile = false)
+        show()
+        waitForText("Otvori Lakat")
+        compose.onNodeWithTag(NAPREDAK_ELBOW_TAG).performScrollTo().assertIsDisplayed()
+    }
 
     @Test
     fun karticaLakatPostojiUzAktivanLakatIOtvaraGa() {

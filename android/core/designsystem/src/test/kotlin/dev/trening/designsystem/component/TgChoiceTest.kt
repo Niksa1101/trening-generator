@@ -45,8 +45,22 @@ class TgChoiceTest {
             .onNodeWithText("Blago")
             .assert(roleIs(Role.Button))
             .assertHeightIsAtLeast(48.dp)
+            .assertIsSelected()
             .performClick()
         assertEquals(1, picks)
+    }
+
+    /** D243: izabran odgovor se čita i kroz TalkBack, ne samo po boji. */
+    @Test
+    fun choiceButtonExposesSelectedState() {
+        composeRule.setCoreContent {
+            Column {
+                TgChoiceButton(text = "Da", selected = true, onClick = {})
+                TgChoiceButton(text = "Ne", selected = false, onClick = {})
+            }
+        }
+        composeRule.onNodeWithText("Da").assert(roleIs(Role.Button)).assertIsSelected()
+        composeRule.onNodeWithText("Ne").assert(roleIs(Role.Button)).assertIsNotSelected()
     }
 
     @Test

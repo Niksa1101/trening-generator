@@ -89,10 +89,11 @@ internal fun NapredakScreen(
         viewModel { NapredakViewModel { dependencies.reader.observe(dependencies.today()) } },
     elbowViewModel: NapredakElbowViewModel =
         viewModel {
+            // Isti izvor kao nekadašnje dugme Lakat na Danas (D243): aktivan lakat i bez profila treninga.
             NapredakElbowViewModel {
-                dependencies.session.trainingSettingsRepository
-                    .load(dependencies.today())
-                    ?.elbowMode == true
+                dependencies.session.todayReader
+                    .read(dependencies.today())
+                    .snapshot.elbowMode
             }
         },
 ) {

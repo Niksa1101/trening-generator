@@ -9,7 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Da li je lakat režim uključen (isti izvor kao `ElbowCard` u Podešavanjima). Neuspeh čitanja samo skriva karticu;
+ * Da li je lakat režim uključen (isti izvor kao nekadašnje dugme Lakat na Danas, D243).
+ * Neuspeh čitanja samo skriva karticu;
  * ništa se ne loguje (zdravstveni podaci).
  */
 internal class NapredakElbowViewModel(

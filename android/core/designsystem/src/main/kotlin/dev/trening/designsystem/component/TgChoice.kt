@@ -22,13 +22,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import dev.trening.designsystem.theme.TgTheme
 
 /**
  * Odgovor kao dugme (jedan tap po izboru): izabrano je svetlo sa tamnim tekstom, ostala su na površini 3.
- * Zelena se ne koristi (rezervisana je za glavno dugme). Semantika je obično dugme od najmanje 48dp.
+ * Zelena se ne koristi (rezervisana je za glavno dugme). Semantika je obično dugme od najmanje 48dp, uz `selected`.
  */
 @Composable
 fun TgChoiceButton(
@@ -41,7 +43,12 @@ fun TgChoiceButton(
     val scheme = MaterialTheme.colorScheme
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = spacing.touchTarget).widthIn(min = spacing.touchTarget),
+        // Izbor se čita i kroz TalkBack ("izabrano"), ne samo po boji (D243).
+        modifier =
+            modifier
+                .heightIn(min = spacing.touchTarget)
+                .widthIn(min = spacing.touchTarget)
+                .semantics { this.selected = selected },
         shape = MaterialTheme.shapes.medium,
         colors =
             ButtonDefaults.buttonColors(
