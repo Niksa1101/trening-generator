@@ -42,13 +42,14 @@ class AppNavigator(
 
     /**
      * Prelaz na tab donje trake: čuva stanje taba koji se napušta i vraća stanje cilja,
-     * bez gomilanja kopija na steku.
+     * bez gomilanja kopija na steku. Tab Danas nema svoje podekrane i ništa ne vraća (D236): inače bi
+     * ekran otvoren pravo sa Danas ostao sačuvan kao stanje tog taba i odmah se vratio.
      */
     fun openTab(tab: TopLevelTab) {
         navController.navigate(tab.graph) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
-            restoreState = true
+            restoreState = tab != TopLevelTab.DANAS
         }
     }
 }

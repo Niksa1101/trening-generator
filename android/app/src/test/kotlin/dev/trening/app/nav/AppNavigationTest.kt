@@ -324,6 +324,38 @@ class AppNavigationTest {
         composeRule.onNodeWithTag(planScreenTag("PlanCycle")).assertIsDisplayed()
     }
 
+    /** D236: ekran otvoren pravo sa Danas (pre prvog prelaska na tab) ne sme da se "zalepi" za tab Danas. */
+    @Test
+    fun tabDanasVracaNaDanasSaEkranaOtvorenogPravoSaDanas() {
+        setShell()
+        navigate(PlanDay(day))
+        composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.PLAN)).assertIsSelected()
+        tapTab(TopLevelTab.DANAS)
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
+        composeRule.onNodeWithTag(bottomBarTabTag(TopLevelTab.DANAS)).assertIsSelected()
+        // Tab Plan i dalje pamti taj ekran.
+        tapTab(TopLevelTab.PLAN)
+        composeRule.onNodeWithTag(planScreenTag("PlanDay")).assertIsDisplayed()
+        tapTab(TopLevelTab.DANAS)
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
+    }
+
+    @Test
+    fun tabDanasVracaNaDanasIKadSeIzmedjuOtvoriDrugiTab() {
+        setShell()
+        navigate(Backup)
+        tapTab(TopLevelTab.NAPREDAK)
+        tapTab(TopLevelTab.DANAS)
+        composeRule.onNodeWithTag(DANAS_SCREEN_TAG).assertIsDisplayed()
+        tapTab(TopLevelTab.PODESAVANJA)
+        composeRule.onNodeWithTag(BACKUP_SCREEN_TAG).assertIsDisplayed()
+    }
+
+    private fun tapTab(tab: TopLevelTab) {
+        composeRule.onNodeWithTag(bottomBarTabTag(tab)).performClick()
+        composeRule.waitForIdle()
+    }
+
     @Test
     fun natpisiDonjeTrakeSuCeliNaNormalnomFontu() {
         setShell()

@@ -83,6 +83,7 @@ private val WeekCellHeight = 72.dp
 private val MonthCellHeight = 56.dp
 private val WeekdayHeaderHeight = 32.dp
 private val DayCircle = 32.dp
+private val TodayRingInset = 5.dp
 
 /**
  * Traka sa 7 dana: ćelije su jednako široke (`weight`), pa nema horizontalnog skrola, a pri većem
@@ -305,7 +306,8 @@ private fun DayCell(
                 text = date.dayOfMonth.toString(),
                 style = number.copy(fontWeight = if (muted) FontWeight.Normal else FontWeight.SemiBold),
                 color = if (muted) TgTheme.colors.statusRest else scheme.onSurface,
-                modifier = childSemantics,
+                // Pri velikom fontu broj se smanji da ga prsten ne preseče.
+                modifier = if (isToday) childSemantics.padding(horizontal = TodayRingInset) else childSemantics,
             )
         }
         Box(Modifier.height(TgStatusMarkerSize), contentAlignment = Alignment.Center) {

@@ -46,9 +46,16 @@ internal fun calendarCells(
     summaries: List<CalendarDaySummary>,
     cycles: List<TimelineCycle>,
     today: LocalDate,
+): Map<LocalDate, CalendarCell> = calendarCells(month.atDay(1), month.atEndOfMonth(), summaries, cycles, today)
+
+/** Isto za opseg datuma (nedeljna traka na Danas, D236). */
+internal fun calendarCells(
+    first: LocalDate,
+    last: LocalDate,
+    summaries: List<CalendarDaySummary>,
+    cycles: List<TimelineCycle>,
+    today: LocalDate,
 ): Map<LocalDate, CalendarCell> {
-    val first = month.atDay(1)
-    val last = month.atEndOfMonth()
     val cells = linkedMapOf<LocalDate, CalendarCell>()
     for (summary in summaries) {
         if (summary.date < first || summary.date > last) continue

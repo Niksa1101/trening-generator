@@ -250,9 +250,9 @@ private fun WeekBar(position: TimelinePosition.Running) {
     }
 }
 
-/** Ćelije za [TgMonthCalendar] sa celim opisom za TalkBack: datum, "danas", status i naslov dana. */
+/** Ćelije za [TgMonthCalendar] i traku na Danas sa opisom za TalkBack: datum, "danas", status i naslov dana. */
 @Composable
-private fun calendarDays(cells: Map<LocalDate, CalendarCell>): Map<LocalDate, TgCalendarDay> {
+internal fun calendarDays(cells: Map<LocalDate, CalendarCell>): Map<LocalDate, TgCalendarDay> {
     val names = TgStatus.entries.associateWith { tgStatusName(it) }
     val todayWord = stringResource(R.string.plan_calendar_today)
     val noPlan = stringResource(R.string.plan_calendar_no_plan)

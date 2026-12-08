@@ -2,11 +2,11 @@ package dev.trening.app.feature.danas
 
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import dev.trening.app.di.AppContainer
@@ -70,7 +70,7 @@ class DanasReportEntryTest {
         }
         compose
             .onNodeWithTag(DANAS_REPORT_TAG)
-            .performScrollTo()
+            .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
             .performClick()
         assertEquals(DanasDestination.Route(PrijaviProblem), opened)

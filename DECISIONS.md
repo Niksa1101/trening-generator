@@ -2496,3 +2496,21 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Izmenjeni testovi:** `PlanBrowseTest` prvo otvara sklopljeni početni plan (razlog b); "Izvedeno" i "Serija 1 · Ponavljanja 7" zamenjuje "Urađeno: 7 (1 od 2)" (razlog a).
 - **Novi testovi:** `PlanDayModelTest` (red "Urađeno", tekst pauze), `PlanDayScreenTest` (strelice preko granice ciklusa i povratak u kalendar, `resolveCycle`, propušten dan, meni, fontScale 2), `cycleIdOn` u `PlanCalendarRepositoryTest`.
 - **Fajlovi:** `android/app/src/main/kotlin/dev/trening/app/feature/plan/{PlanDayScreen,PlanDayModel,PlanNavigation}.kt`, `android/app/src/main/kotlin/dev/trening/app/nav/AppNavigator.kt`, `android/data/src/main/kotlin/dev/trening/data/repo/PlanRepository.kt`, `android/app/src/main/res/values/strings_plan.xml`, testovi navedeni iznad.
+
+## D236-danas: nedeljna traka, jedna kartica dana, jedno zakačeno dugme
+
+- **Kontekst:** Redizajn, faza 4. "Danas" je bio niz kartica jednake težine, a nedelja se videla tek na tabu Plan. Uz to, ekran otvoren pravo sa Danas (npr. dan plana) nije se zatvarao dodirom na tab "Danas".
+- **Odluka:**
+  - **Raspored:** `TgScreenHeader` "Danas" sa datumom, `TgWeekStrip` (pon–ned), red ciklusa, upozorenja (baneri, backup, podsetnici, spremnost), kartica dana (`Highlight`), pa zakačeno (`TgBottomAction`) glavno dugme i "Prijavi problem ili bol" ispod njega. `DanasViewModel`, `TodayLoader`, redosled akcija i `actionDestination` nisu menjani.
+  - **Traka** čita sve započete cikluse makrociklusa (kao kalendar na tabu Plan, uključujući okvirne dane), pa je tačna i kad nedelja prelazi granicu ciklusa. Dodir na dan otvara `PlanDay(date, resolveCycle = true)`.
+  - **Kartica dana** spaja dosadašnje "dan" i "sledeći korak": tip i broj vežbi, naslov dana, naslov i opis akcije, status sesije, prve 4 vežbe sa dozom i "Ceo plan dana" (prema odobrenom mockup-u). Dugme je jedino primarno.
+  - **Red ciklusa:** "Ciklus 2 · nedelja 3 od 6 · faza", ispod cilj, šablon i kraj (PRD F22/F4.1). Nedelja se broji preko celog ciklusa (test do retesta), za razliku od trake na tabu Plan koja broji unutar faze. Dodir otvara tab Plan.
+  - **Izmena plana:** baner "Plan je promenjen" i kartica izmene su jedan red "Plan za danas je prilagođen (N)" sa do tri razloga (PRD traži razlog), koji otvara dan.
+  - **Lakat:** stalno dugme i `DANAS_ELBOW_TAG` su uklonjeni; ostaju baner upozorenja i podsetnik za jutarnji bol. Ulaz u Napredak dodaje faza 6, a do tada je Lakat dostupan i iz Podešavanja.
+  - **Navigacija:** `AppNavigator.openTab` za tab Danas ne vraća sačuvano stanje (`restoreState = false`). Danas nema podekrane, a `popUpTo(saveState)` je ekran otvoren pravo sa Danas čuvao kao stanje tog taba i odmah ga vraćao. `openStart()` nije korišćen jer bi bacio zapamćene podekrane drugih tabova.
+  - **Dizajn sistem:** današnji broj u `TgWeekStrip`/kalendaru ima mali unutrašnji razmak, da ga pri fontScale 2 prsten ne preseče.
+  - Nekorišćeni `danas_*` tekstovi su obrisani.
+- **Razlog:** Jedan sledeći korak je uvek na istom mestu i vidljiv bez skrolovanja, a nedelja i dan su na jedan dodir.
+- **Izmenjeni testovi:** `DanasScreenTest`: test za dugme Lakat zamenjen testom da dugmeta nema, a upozorenje vodi na Lakat (razlog b); novi tekstovi reda ciklusa, faze i izmene plana (razlog a). `DanasReportEntryTest`: dugme je zakačeno, pa nema `performScrollTo` (razlog b).
+- **Novi testovi:** traka, kartica dana i fontScale 2 u `DanasScreenTest`; `cycleWeeks` u `DanasDestinationTest`; dva slučaja povratka na Danas u `AppNavigationTest`.
+- **Fajlovi:** `android/app/src/main/kotlin/dev/trening/app/feature/danas/{DanasScreens,DanasPlan,DanasText,DanasDependencies}.kt`, `android/app/src/main/kotlin/dev/trening/app/feature/plan/{PlanCalendarStatus,PlanCalendarScreen}.kt`, `android/app/src/main/kotlin/dev/trening/app/nav/AppNavigator.kt`, `android/core/designsystem/src/main/kotlin/dev/trening/designsystem/component/TgCalendar.kt`, `android/app/src/main/res/values/strings_danas.xml`, testovi navedeni iznad.
