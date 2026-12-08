@@ -25,6 +25,21 @@ class AppNavigator(
      */
     fun back(): Boolean = navController.previousBackStackEntry != null && navController.popBackStack()
 
+    /** Zamenjuje trenutni ekran (npr. susedni dan plana), da "Nazad" ne prolazi kroz sve pregledane. */
+    fun replace(route: AppRoute) {
+        navController.popBackStack()
+        navController.navigate(route)
+    }
+
+    /**
+     * Povratak na početni ekran (Danas). [openTab] to ne može kad je ekran otvoren pravo sa Danas pre prvog
+     * prelaska na neki tab: tada bi `restoreState` odmah vratio upravo skinuti ekran.
+     */
+    fun openStart() {
+        val start = navController.graph.findStartDestination().id
+        if (!navController.popBackStack(start, inclusive = false)) openTab(TopLevelTab.DANAS)
+    }
+
     /**
      * Prelaz na tab donje trake: čuva stanje taba koji se napušta i vraća stanje cilja,
      * bez gomilanja kopija na steku.

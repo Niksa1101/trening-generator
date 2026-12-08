@@ -4,7 +4,6 @@
     <string name="plan_title">Plan</string>
     <string name="plan_cycle_title">Ciklus</string>
     <string name="plan_week_title">Nedelja</string>
-    <string name="plan_day_title">Dan</string>
     <string name="plan_cycle_empty">Nema aktivnog ciklusa.</string>
     <string name="plan_weeks_empty">Nedelje još nisu upisane u plan.</string>
     <string name="plan_week_empty">Ova nedelja nije upisana u plan.</string>
@@ -18,10 +17,8 @@
     <string name="plan_week_name">Nedelja %1$d · %2$s</string>
     <string name="plan_baseline">Početni plan</string>
     <string name="plan_adjusted">Prilagođeni plan</string>
-    <string name="plan_actual">Izvedeno</string>
     <string name="plan_baseline_empty">Nema početne doze za ovaj dan.</string>
     <string name="plan_blocks_empty">Nema blokova.</string>
-    <string name="plan_actual_empty">Izvršenje još nije zabeleženo.</string>
     <string name="plan_timer_emom">Tajmer za intervale</string>
     <string name="plan_timer_rest">Tajmer za pauzu</string>
     <string name="plan_changes">Izmene</string>
@@ -29,9 +26,6 @@
     <string name="plan_after_dose">Posle %1$s</string>
     <string name="plan_band">Guma %1$s</string>
     <string name="plan_formula">Formula</string>
-    <string name="plan_reps">Ponavljanja %1$d</string>
-    <string name="plan_done">Zabeleženo</string>
-    <string name="plan_not_done">Neizvedeno</string>
     <string name="plan_set_result">Serija %1$d · %2$s</string>
     <string name="plan_history_open">Istorija ciklusa</string>
     <string name="plan_read_only">Arhiviran ciklus: samo za pregled, bez izmena.</string>
@@ -113,4 +107,25 @@
     <string name="plan_calendar_no_plan">bez plana</string>
     <string name="plan_calendar_in_progress">U toku</string>
     <string name="plan_calendar_day_open">Otvori dan</string>
+    <!-- D240-plan: ekran dana -->
+    <string name="plan_day_report">Prijavi problem</string>
+    <string name="plan_day_go_today">Idi na Danas</string>
+    <string name="plan_day_previous">Prethodni dan</string>
+    <string name="plan_day_next">Sledeći dan</string>
+    <string name="plan_day_today_status">Danas · %1$s</string>
+    <string name="plan_day_rest">Dan odmora</string>
+    <string name="plan_day_rest_empty">Nema serija za čekiranje.</string>
+    <string name="plan_day_missed">Nema upisa za ovaj trening.</string>
+    <string name="plan_day_changed">Izmenjeno</string>
+    <string name="plan_day_done">Urađeno: %1$s</string>
+    <string name="plan_day_done_partial">Urađeno: %1$s (%2$d od %3$d)</string>
+    <string name="plan_day_not_done">Nije urađeno</string>
+    <string name="plan_day_set_missed">nije urađeno</string>
+    <string name="plan_day_set_logged">zabeleženo</string>
+    <string name="plan_day_changes_show">Prikaži izmene (%1$d)</string>
+    <string name="plan_day_changes_hide">Sakrij izmene</string>
+    <string name="plan_day_baseline_show">Prikaži početni plan</string>
+    <string name="plan_day_baseline_hide">Sakrij početni plan</string>
+    <string name="plan_day_trends_show">Prikaži trendove (%1$d)</string>
+    <string name="plan_day_trends_hide">Sakrij trendove</string>
 </resources>

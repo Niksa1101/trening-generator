@@ -128,6 +128,9 @@ class PlanRepository(
             byDate.values.toList()
         }
 
+    /** Ciklus čiji važeći plan sadrži [date] (kod preklapanja veći `cycleId`); `null` kad datum nema plan. */
+    suspend fun cycleIdOn(date: LocalDate): Long? = plan.currentPlanDayOn(date)?.cycleId
+
     fun observeDay(
         date: LocalDate,
         cycleId: Long? = null,

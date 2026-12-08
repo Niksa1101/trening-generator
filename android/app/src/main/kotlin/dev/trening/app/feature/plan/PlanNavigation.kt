@@ -7,8 +7,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.trening.app.R
 import dev.trening.app.feature.istorija.Istorija
+import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
+import dev.trening.data.repo.PlanRepository
+import dev.trening.data.repo.StoredPlanDay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
@@ -42,6 +48,8 @@ data class PlanDay(
     val date: String,
     val cycleId: Long = 0,
     val readOnly: Boolean = false,
+    /** Ciklus se traži po datumu (strelice za susedne dane i ulazi koji ne znaju ciklus, D240-plan). */
+    val resolveCycle: Boolean = false,
 ) : AppRoute {
     constructor(date: LocalDate) : this(date.toString())
 
@@ -96,11 +104,18 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
     composable<PlanDay> { entry ->
         val route = entry.toRoute<PlanDay>()
         PlanDayScreen(
+            date = route.localDate,
+            today = dependencies.timeline.today(),
             state =
-                planContent("planDay:${route.cycleId}:${route.date}", source = {
-                    dependencies.repository.observeDay(route.localDate, route.cycleId.takeIf { it > 0 })
+                planContent("planDay:${route.cycleId}:${route.date}:${route.resolveCycle}", source = {
+                    dayContent(dependencies.repository, route)
                 }),
             onBack = { context.navigator.back() },
+            onStep = {
+                context.navigator.replace(PlanDay(it.toString(), readOnly = route.readOnly, resolveCycle = true))
+            },
+            onReport = { context.navigator.navigate(PrijaviProblem) },
+            onToday = { context.navigator.openStart() },
             readOnly = route.readOnly,
             showFormulas =
                 context.app.preferences.showFormulas
@@ -108,4 +123,14 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
                     .value,
         )
     }
+}
+
+/** Dan rute; uz `resolveCycle` prvo nalazi ciklus datuma, a bez njega važi aktivni ciklus kao i do sada. */
+private fun dayContent(
+    repository: PlanRepository,
+    route: PlanDay,
+): Flow<StoredPlanDay?> {
+    val date = route.localDate
+    if (!route.resolveCycle) return repository.observeDay(date, route.cycleId.takeIf { it > 0 })
+    return flow { emitAll(repository.observeDay(date, repository.cycleIdOn(date))) }
 }

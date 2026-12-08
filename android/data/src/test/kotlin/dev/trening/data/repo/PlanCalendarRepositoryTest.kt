@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.time.LocalDate
 
-/** `PlanRepository.observeCalendar` (D235-plan): opseg, status, preklapanje ciklusa i prazan rezultat. */
+/** `PlanRepository.observeCalendar` (D235-plan: opseg, status, preklapanje, prazno) i `cycleIdOn` (D240-plan). */
 @RunWith(RobolectricTestRunner::class)
 class PlanCalendarRepositoryTest {
     private lateinit var db: TreningDatabase
@@ -82,6 +82,17 @@ class PlanCalendarRepositoryTest {
             emptyList<CalendarDaySummary>(),
             calendar(listOf(world.base.cycle), today.plusDays(20), today.plusDays(30)),
         )
+    }
+
+    @Test
+    fun `cycleIdOn nalazi ciklus datuma, kod preklapanja veci, a bez plana null`() {
+        val overlap = today.plusDays(2)
+        val second = insertSecondCycle(overlap)
+        runBlocking {
+            assertEquals(world.base.cycle, repository.cycleIdOn(today))
+            assertEquals(second, repository.cycleIdOn(overlap))
+            assertEquals(null, repository.cycleIdOn(today.plusDays(30)))
+        }
     }
 
     private fun insertSecondCycle(date: LocalDate): Long =

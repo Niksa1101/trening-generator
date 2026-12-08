@@ -68,10 +68,11 @@ class PlanBrowseTest {
         compose.onNodeWithText("Nedelja, 22. novembar").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Ponedeljak, 16. novembar").performScrollTo().performClick()
         waitForText("Početni plan")
-        for (label in listOf("Početni plan", "Prilagođeni plan", "Izvedeno")) {
+        for (label in listOf("Početni plan", "Prilagođeni plan")) {
             compose.onNodeWithText(label).performScrollTo().assertIsDisplayed()
         }
-        for (dose in listOf("2 × 12", "2 × 10", "Serija 1 · Ponavljanja 7")) {
+        openBaseline()
+        for (dose in listOf("2 × 12", "2 × 10", "Urađeno: 7 (1 od 2)")) {
             compose.onNodeWithText(dose, substring = true).assertExists()
         }
         compose
@@ -91,6 +92,7 @@ class PlanBrowseTest {
     fun sacuvaniMaxxingIFormulaSaGumomZamenomIIzmenom() {
         show(PlanDay(PlanScreenFixture.date.toString(), cycleId))
         waitForText("MAXXING")
+        openBaseline()
         val notations =
             listOf(
                 "3 × (4 + 5s TH + 3 + 5s TH + 2)",
@@ -113,6 +115,11 @@ class PlanBrowseTest {
         )) {
             compose.onNode(details and hasText(text)).assertExists()
         }
+    }
+
+    /** Početni plan je na ekranu dana sklopljen (D240-plan). */
+    private fun openBaseline() {
+        compose.onNodeWithText("Prikaži početni plan").performScrollTo().performClick()
     }
 
     private fun show(route: AppRoute) {
