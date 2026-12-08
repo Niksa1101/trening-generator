@@ -2436,3 +2436,11 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
   - Procentualni plafon ima istu vrstu floating point greške u `maxReps` i `roundFormulaScheme` (`floor(0.7 * 90)` daje 62 umesto 63).
   - `AccessoryPlanRevision`, `TrainingMaxRevisionRepository` i `ReviseForSettings` ne prosleđuju fazne faktore, a `BuildWeek` koristi referencu pre faktora.
 - **Fajlovi:** `engine/injury/{StoredPhaseLimits,InjuryConstraints,PhaseRevision}.kt`, `engine/readiness/{StoredDaySafety,ReadinessModels,EvaluateReadiness,DayReduction}.kt`, `engine/recovery/ReactiveRecovery.kt`, `engine/safety/SafetyReplan.kt`, `engine/validation/{SafetyPass,Rounding}.kt`, `data/repo/{CheckInRepository,ElbowEvidence,ElbowRepository,RetestTiming,SessionSafety}.kt`, `android/gradle.properties`, `ReadinessTest`, `ReduceByUserTest`, `ValidatePlanTest`, `StoredPhaseLimitsTest`, `PhaseDecisionsTest`, `ReactiveRecoveryTest`, `CheckInPhaseTest`.
+
+## D233-ci: nove verzije GitHub akcija, zakačene za commit
+
+- **Kontekst:** Android CI je javljao da `checkout@v4`, `setup-java@v4` i `setup-gradle@v4` rade na zastarelom Node 20. `gradle/actions` od v6 podrazumevano kešira preko komponente `gradle-actions-caching`, koja nije otvorenog koda i ima posebne uslove korišćenja.
+- **Odluka:** `actions/checkout` v7.0.1, `actions/setup-java` v6.3.0, `gradle/actions/setup-gradle` v6.4.1 sa `cache-provider: basic`. Svaka akcija je zakačena za pun SHA commita, sa verzijom u komentaru. Pri izboru su commitovi imali verifikovan potpis. `ci.yml` i `backup.yml` (web) nisu dirani.
+- **Razlog:** Tag se može pomeriti, a SHA ne. `basic` zadržava keš i proveru wrapper jar-a bez prihvatanja novih uslova. v6.4.1 sadrži i popravku GHSA-chpw-2mqm-95cc (tiče se `dependency-submission`, koji se ovde ne koristi).
+- **Posledice:** Nova verzija akcije se uzima ručnom zamenom SHA.
+- **Fajlovi:** `.github/workflows/android.yml`.
