@@ -2545,6 +2545,49 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Izmenjeni testovi:** nijedna postojeća asercija; `NapredakScreenTest.show` dobio `onOpenElbow`. Novi: `TrainingStatsTest`, u `NapredakScreenTest` kartica Lakat (aktivan / pauziran), statistika i grafik.
 - **Fajlovi:** `android/app/src/main/kotlin/dev/trening/app/feature/napredak/{NapredakScreens,NapredakText,NapredakNavigation,TrainingStats,NapredakElbowViewModel}.kt`, `android/app/src/main/res/values/strings_napredak.xml`, `android/app/src/test/kotlin/dev/trening/app/feature/napredak/{NapredakScreenTest,TrainingStatsTest}.kt`.
 
+## D239-ui: sažetak redizajna, verzija 1.1.0 i završna provera
+
+- **Kontekst:** Redizajn Android aplikacije (grana `redesign`, faze 0–9, D234–D243). Korisniku su sve kartice izgledale isto, do plana jednog dana išlo se kroz četiri ekrana, teksta je bilo previše, a funkcije (lakat, problem, backup, istorija) bile su rasute. Dva tvrda zahteva: ništa ne sme da se pokvari (menja se prikaz; engine, use case-ovi i ponašanje ostaju), a sve se proverava lokalno na emulatoru. Ovo je jedan zapis za ceo redizajn; odluke po oblastima su u D234–D238 i D240–D243 (D240 stoji posle D235 jer je nastao u fazi 3, a D239 je rezervisan za ovaj sažetak).
+- **Odluka (šta se promenilo, po ekranima):**
+  - **Dizajn sistem (D234):** toplija tamna paleta sa nivoima površina, boja nosi status (urađeno / delimično / preskočeno / propušteno / danas / planirano / okvirno) uvek uz oblik i reč, krupni brojevi, bez novih ikonica. Nove komponente `TgStatus`, `TgWeekStrip`, `TgMonthCalendar`, `TgScreenHeader`, `TgOverflowMenu`, `TgSectionTitle`, `TgStatTile`, `TgLineChart`, `TgBottomAction`, `TgChoiceButton`, `TgRadioRow`, `TgCard(tone)`.
+  - **Plan (D235, D240):** koren taba je mesečni kalendar celog makrociklusa sa trakom ciklusa i menijem ⋮; jedan dodir otvara ekran dana sa karticom po vežbi, panelom detalja, planiranim naspram urađenog i strelicama za susedne dane. Vremenska linija je na `PlanCiklusi` ("Svi ciklusi").
+  - **Danas (D236):** nedeljna traka, red ciklusa, jedna kartica dana i jedno zakačeno glavno dugme sa "Prijavi problem ili bol" ispod; Lakat je otišao sa Danas.
+  - **Trening (D237):** jedna vežba po ekranu (kružni blok, EMOM, HIIT, rehab i beep su jedna stranica), "Prethodna/Sledeća", prevlačenje, spisak "Sve vežbe" i automatski prelaz; bezbednosni stop je uvek zakačen i bez potvrde.
+  - **Napredak (D238, D243):** statistika treninga, grafici testova, kartica Lakat i "Istorija ciklusa".
+  - **Podešavanja (D241):** hub u grupama, red Backup sa stanjem i datumom, zajedničko zaglavlje.
+  - **Forme i ostali ekrani (D242):** wizard, provera spremnosti, unos posle treninga, test dan, evaluacija, prelazni blok, retest, prijava problema, lakat, oporavak ključa i zaključavanje dobili su `TgScreenHeader`, `FormSection` i `FormFrame`; pitanja, validacija i tokovi su isti.
+  - **Pregled (D243):** Lakat ulaz i bez profila treninga, svetle ikonice sistemskih traka, `selected` na `TgChoiceButton`.
+  - **Verzija:** `app.versionName=1.1.0` (`versionCode` 10100 po TECH 11.3). `ENGINE_VERSION` je isti, jer se `:engine` nije menjao.
+  - **Popravka u fazi 9:** `TgScaleSelector` na `fontScale` > 1,3 stavlja opise krajeva skale ("Lako" / "Maksimalno") jedan ispod drugog. Na emulatoru (fontScale 2, 360dp) se u unosu posle treninga "Maksimalno" lomilo usred reči: posle D234 (`bodySmall` 12→13) i D242 (skala u kartici forme unutar dijaloga) pola širine više nije dovoljno za reč. Isti prag kao `TgStatTile` i kalendar. Nov test `TgScaleSelectorTest.endLabelsStackAndKeepWholeWordsAtFontScaleTwo` (pada bez popravke).
+- **Razlog:** Bilo koji dan je na jedan dodir od taba, jedan sledeći korak je uvek na istom mestu, a status se čita bojom, oblikom i rečju. Svi tokovi, upiti i pravila bezbednosti su isti, pa je verzija "minor".
+- **Izmenjeni postojeći testovi (svi, sa razlogom iz pravila plana: a = tekst namerno promenjen, b = element premešten, c = vrednosti tokena):**
+  - `TgTokensTest` (c): nove vrednosti boja, tipografije i veličina.
+  - `TgContrastTest` (c): "primary na pozadini < 4,5" zamenjeno sa "tekst na glavnom dugmetu ≥ 4,5"; dodati statusni parovi.
+  - `TgThemeGalleryTest` (c): hex tekstovi u galeriji.
+  - `PlanTimelineScreenTest` (b): otvara `PlanCiklusi` umesto `Plan`; asercije iste.
+  - `IstorijaTest.planTabImaDugmeIstorijaCiklusaKojeOtvaraListu` (b): "Istorija ciklusa" je u meniju ⋮, pa ga test prvo otvara.
+  - `AppNavigationTest` (b): dodat slučaj `PlanCiklusi` i dva slučaja povratka na Danas; postojeći slučajevi isti.
+  - `PlanBrowseTest` (b, a): prvo otvara sklopljeni "Početni plan" (b); "Izvedeno" i "Serija 1 · Ponavljanja 7" zamenjuje red "Urađeno: 7 (1 od 2)" na kartici vežbe (a).
+  - `DanasScreenTest` (b, a): test dugmeta Lakat zamenjen testom da ga nema na Danas, a upozorenje vodi na Lakat (b); novi tekstovi reda ciklusa, faze i izmene plana (a); dodati slučajevi trake, kartice dana i fontScale 2.
+  - `DanasReportEntryTest` (b): dugme je zakačeno, pa nema `performScrollTo`.
+  - `DanasDestinationTest`: samo nov slučaj (`cycleWeeks`); `DanasFixture` dobio pomoćnu `exercises(count)`.
+  - `TreningScreenTest` (b): vežbe su na stranicama; testovi redosleda, vremenske serije, završetka sa neurađenim, kaznenih serija, rehaba i preskakanja vežbe prvo idu na stranicu; fontScale 2 test prolazi kroz sve stranice i na svakoj proverava 56dp, `stateDescription`, vidljiv stop, bez horizontalnog skrola i odsečenog teksta. Pomoćne `goToPage`/`goToBlockPage` i `PAGES` u `TreningFixture`.
+  - `TreningTimerTest` (b): EMOM test prvo ide na stranicu EMOM-a.
+  - `ReleaseFlowInstrumentedTest` (b): pre tapa na seriju bira stranicu vežbe iz "Sve vežbe".
+  - `NapredakScreenTest`: pomoćna `show()` dobila `onOpenElbow`, a `elbowInjury` parametar `withProfile`; postojeće asercije nepromenjene, dodati slučajevi kartice Lakat, statistike i grafika.
+  - `TgChoiceTest` (nov u fazi 8): u D243 dodat `assertIsSelected` i slučaj `choiceButtonExposesSelectedState`.
+  - `TgScaleSelectorTest`: samo nov slučaj (ova odluka).
+  - Nijedna asercija o veličini, odsecanju, semantici ili bezbednosnom stopu nije obrisana; prenete su na nove elemente.
+- **Novi testovi (ukupno):** `TgStatusTest`, `TgCalendarTest`, `TgScreenChromeTest`, `TgStatsTest`, `TgLayoutGalleryTest`, `TgChoiceTest`, `PlanCalendarRepositoryTest` (`:data`), `PlanCalendarStatusTest`, `PlanCalendarScreenTest`, `PlanDayModelTest`, `PlanDayScreenTest`, `TreningPagesTest`, `TrainingStatsTest`, `BackupHubStatusTest`, `MainActivitySystemBarsTest`.
+- **Provera (faza 9, emulator `Pixel_3a_API_36`, Android 16, gustina 480 = 360dp):**
+  - `./gradlew preCommit` zelen: `:app` 845, `:data` 619, `:engine` 14706, `:core:designsystem` 130 JUnit testova, bez preskočenih.
+  - `:app:connectedDebugAndroidTest` 32 testa, 0 palih, 3 preskočena; `:data:connectedDebugAndroidTest` 19 testova, 0 palih, 1 preskočen. `:core:designsystem` nema instrumentisanih testova. Preskočeni (assume): `RealFirstStartInstrumentedTest` i `RealReunlockInstrumentedTest` i `KeyManagerTest.produkcijskiKljucKeyInfo` traže emulator sa zaključavanjem ekrana; `TimerServiceInstrumentedTest.oporavljaOdbrojavanjeUNovomProcesu` traži ručno pokretanje kroz ADB u dve faze (`timerDeathPhase`).
+  - Ceo tok (prvo pokretanje → wizard → test dan → Danas → provera spremnosti → trening → unos posle treninga → Plan: kalendar → prošli dan → strelica → Napredak → Backup → Podešavanja) prođen je na `fontScale` 1,0 i 2,0 privremenim instrumentisanim testom nad produkcijskim `AppShell` i pravom SQLCipher bazom (kao `ReleaseFlowInstrumentedTest`), sa snimcima ekrana. Test nije u repou.
+  - Umesto TalkBack-a pročitano je stablo pristupačnosti (`AccessibilityNodeInfo`, isto što čita TalkBack) na Plan (kalendar, dan, susedni dan) i Trening (stranica, "Sve vežbe", panel pauze) na oba fonta: svaka interaktivna stavka ima tekst (ćelija kalendara: "Ponedeljak, 23. novembar, Delimično, Teški dan"; kvadratić: "14" + "Serija 1, aktivna"; red "Sve vežbe" sa `selected`), naslovi su `heading`, mete ≥ 48dp. Jedini nalazi su unutrašnji čvorovi Material3 `ModalBottomSheet` (scrim "Close sheet" i omotač ručke bez teksta), koje redizajn nije menjao.
+  - **Nije provereno (ostaje korisniku):** prava aplikacija na emulatoru staje na "Postavi zaključavanje ekrana" jer emulator nema zaključavanje, a ono se iz sesije ne postavlja; zato nisu prođeni pravo prvo pokretanje sa pravljenjem ključa, otključavanje otiskom, automatsko zaključavanje i izgled ekrana zaključavanja (logiku pokrivaju `AutoLockInstrumentedTest` i `NoScreenLockInstrumentedTest`). Pravi TalkBack (redosled čitanja, gestovi, `liveRegion` najave tajmera) nije uključivan. Izvoz backupa u stvarni folder kroz sistemski birač nije prođen ručno (pokriva `ExportBackupSafInstrumentedTest`). Retest, evaluacija, prelazni blok i oporavak ključa nisu gledani na snimcima (tok pokriva `ReleaseFlowInstrumentedTest`). Prenos na telefon nije deo ovog rada (`HANDOFF.md`).
+- **Diff `main...redesign`:** bez `:engine`, `web/`, `app/domain` i migracija; u `:data` samo dodate funkcije `observeCalendar` i `cycleIdOn` sa testom.
+- **Fajlovi:** `android/gradle.properties`, `android/core/designsystem/src/main/kotlin/dev/trening/designsystem/component/TgScaleSelector.kt`, `android/core/designsystem/src/test/kotlin/dev/trening/designsystem/component/TgScaleSelectorTest.kt`, `DECISIONS.md`.
+
 ## D241-podesavanja: hub u grupama, red sa stanjem backupa, zajedničko zaglavlje
 
 **Kontekst:** Faza 7 redizajna. Plan traži grupe kao `TgCard`, redove od najmanje 56dp samo sa tekstom i red sa stanjem backupa na vrhu grupe "Podaci".
