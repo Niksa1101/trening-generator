@@ -5,6 +5,7 @@ import dev.trening.data.db.converter.InjuryCodecs
 import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.PhaseDecisionEntity
+import dev.trening.data.db.entity.PlanWeekEntity
 import dev.trening.data.db.mapper.PhaseEvidence
 import dev.trening.data.db.mapper.ruleConfigEntity
 import dev.trening.data.db.mapper.symptoms
@@ -12,6 +13,7 @@ import dev.trening.data.db.mapper.toElbowPhases
 import dev.trening.data.db.mapper.toEngine
 import dev.trening.data.db.mapper.toHistoryEntry
 import dev.trening.data.db.mapper.toProfile
+import dev.trening.engine.elbow.ProjectionWeek
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCheck
 import dev.trening.engine.injury.SpentTraining
@@ -32,6 +34,10 @@ import dev.trening.engine.rules.RuleConfigs
 import dev.trening.engine.rules.RuleOverrides
 import java.time.Instant
 import java.time.LocalDate
+
+/** Nedelje važećeg plana (`PlanDao.currentPlanWeeks`) kao kalendar projekcije faza. */
+internal fun List<PlanWeekEntity>.toProjectionCalendar(): List<ProjectionWeek> =
+    map { ProjectionWeek(it.startDate.toString(), it.weekKind) }
 
 /** Ulaz `evaluateInjury` sastavljen iz baze za aktivnu epizodu (T080). */
 internal class ElbowContext(

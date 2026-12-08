@@ -20,6 +20,7 @@ import dev.trening.data.tx.VersionedState
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.canonical.Canonical
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.AuditEntity
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.ChangeSource
@@ -40,7 +41,6 @@ import dev.trening.engine.model.WeekKind
 import dev.trening.engine.readiness.reduceDayByUser
 import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.safety.forStoredPhases
-import dev.trening.engine.safety.relativeToStoredPhases
 import dev.trening.engine.state.Event
 import dev.trening.engine.state.Events
 import dev.trening.engine.state.GuardContext

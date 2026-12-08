@@ -10,6 +10,7 @@ import dev.trening.data.tx.TransitionCommand
 import dev.trening.data.tx.TransitionRunner
 import dev.trening.data.tx.VersionedState
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.AdjustmentScope
 import dev.trening.engine.model.BlockKind
@@ -34,7 +35,6 @@ import dev.trening.engine.rules.RuleConfig
 import dev.trening.engine.safety.StopItem
 import dev.trening.engine.safety.StopMark
 import dev.trening.engine.safety.forStoredPhases
-import dev.trening.engine.safety.relativeToStoredPhases
 import dev.trening.engine.safety.stopMarks
 import dev.trening.engine.safety.stopsSession
 import dev.trening.engine.session.DayStatusResult

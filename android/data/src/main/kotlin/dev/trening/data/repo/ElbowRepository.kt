@@ -24,7 +24,6 @@ import dev.trening.data.tx.TransitionRunner
 import dev.trening.data.tx.VersionedState
 import dev.trening.engine.ENGINE_VERSION
 import dev.trening.engine.elbow.PhaseProposal
-import dev.trening.engine.elbow.ProjectionWeek
 import dev.trening.engine.injury.ElbowExitCheck
 import dev.trening.engine.injury.PhaseRevisionInput
 import dev.trening.engine.injury.elbowExitCheck
@@ -496,7 +495,7 @@ class ElbowRepository internal constructor(
             PhaseRevisionInput(
                 from = from,
                 days = trees.map { it.toGeneratedDay(weekKinds[it.day.weekIndex] ?: WeekKind.TRENING) },
-                calendar = weeks.map { ProjectionWeek(it.startDate.toString(), it.weekKind) },
+                calendar = weeks.toProjectionCalendar(),
                 history = history,
                 decisionIds = decisionIds,
             )

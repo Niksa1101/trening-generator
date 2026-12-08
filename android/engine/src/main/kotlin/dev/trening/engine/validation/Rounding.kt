@@ -2,6 +2,7 @@ package dev.trening.engine.validation
 
 import dev.trening.engine.catalog.getExercise
 import dev.trening.engine.formula.ceilSafe
+import dev.trening.engine.formula.normalize
 import dev.trening.engine.formula.pyramidScheme
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
@@ -76,7 +77,8 @@ internal fun setsCap(
                 else -> null
             }
         }
-    return factors.minOrNull()?.let { floor(sets * it).toInt().coerceAtLeast(0) }
+    // Odnos faktora faza (0.6 / 0.8 = 0.7499999999999999) ne sme da pojede celu seriju.
+    return factors.minOrNull()?.let { floor(normalize(sets * it)).toInt().coerceAtLeast(0) }
 }
 
 internal fun maxReps(

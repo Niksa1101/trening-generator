@@ -6,6 +6,7 @@ import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.injuryConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.ExerciseCode
@@ -41,7 +42,7 @@ fun evaluateReadiness(
         window.size == config.trend.windowSessions &&
             window.count { !it.toleratedWell } >= config.trend.badSessionsInWindow
 
-    val safety = input.safety ?: phaseSafety(input, on)
+    val safety = input.safety ?: storedDaySafety(input.plannedDay, input.phaseTimeline)
     val activeRegions =
         (
             input.activeInjuryRegions +
@@ -80,7 +81,9 @@ fun evaluateReadiness(
             ReadinessStatus.GREEN -> null
         }
     val holdRegions = (worsening + uncheckedRegions).distinct()
-    val constraints = constrainReadiness(safety, holdRegions, severe, on)
+    // Sačuvan dan već sadrži faktore svojih faza; validator dobija samo razliku (D232).
+    val stored = safety.relativeToStoredPhases(input.plannedDay?.elbowPhase, input.plannedDay?.dipsPhase)
+    val constraints = constrainReadiness(stored, holdRegions, severe, on)
     val draft =
         input.plannedDay?.let { day ->
             if (status == ReadinessStatus.YELLOW && reduce) reduceDay(day, config) else PlanDraft(listOf(day))
@@ -126,16 +129,6 @@ fun evaluateReadiness(
         proposeTrainingMaxRevision = drop,
         requiresSafetyCheck = uncheckedRegions.isNotEmpty(),
     )
-}
-
-private fun phaseSafety(
-    input: ReadinessInput,
-    on: LocalDate,
-): SafetyConstraints {
-    val elbow = input.plannedDay?.elbowPhase
-    val dips = input.plannedDay?.dipsPhase
-    if (elbow == null && dips == null) return SafetyConstraints()
-    return injuryConstraints(InjuryInput(BodyRegion.ELBOW), elbow, dips, emptyList(), on)
 }
 
 private fun constrainReadiness(

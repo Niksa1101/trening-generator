@@ -5,6 +5,7 @@ package dev.trening.engine.recovery
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.injuryConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
@@ -281,7 +282,10 @@ private class PlanBuilder(
         safety: SafetyConstraints,
     ): Inserted {
         val week = checkNotNull(shape.week)
-        val validated = validatePlan(PlanDraft(week.days, week.modifications), safety, config)
+        // Sidreni dani već sadrže faktore svojih faza; deload je smanjenje iz `shapeRecoveryWeek` (D232).
+        val draft = PlanDraft(week.days, week.modifications)
+        val validated =
+            validatePlan(draft, config, draft) { safety.relativeToStoredPhases(it.elbowPhase, it.dipsPhase) }
         val roles = mutableMapOf<String, TrainingDayRole>()
         val generated =
             validated.draft.days.map { day ->
@@ -336,10 +340,12 @@ private class PlanBuilder(
         val offset =
             ChronoUnit.DAYS.between(LocalDate.parse(source.startDate), anchorStart.plusDays(WEEK_DAYS.toLong()))
         val index = anchor.weekIndex + 1
+        val originals = mutableMapOf<LocalDate, GeneratedDay>()
         val days =
             sourceDays.sortedBy { it.date }.map { day ->
                 val date = LocalDate.parse(day.date).plusDays(offset).toString()
                 origins[date] = day.date
+                originals[LocalDate.parse(date)] = day
                 day.copy(
                     date = date,
                     weekIndex = index,
@@ -356,7 +362,13 @@ private class PlanBuilder(
         val safety = safetyOf(days, on)
         if (safety == SafetyConstraints()) return Resumed(days, week, emptyList(), emptyMap())
 
-        val validated = validatePlan(PlanDraft(days.map { it.toDraft(WeekKind.TRENING) }), safety, config)
+        // Doza ponovljene nedelje nosi faktore faze u kojoj je napravljena, a ne one iz sidrene.
+        val draft = PlanDraft(days.map { it.toDraft(WeekKind.TRENING) })
+        val validated =
+            validatePlan(draft, config, draft) { day ->
+                val original = originals.getValue(day.date)
+                safety.relativeToStoredPhases(original.elbowPhase, original.dipsPhase)
+            }
         val roles = mutableMapOf<String, TrainingDayRole>()
         val checkedDays = validated.draft.days.map { it.restIfEmpty(roles).toGenerated() }
         return Resumed(checkedDays, week, validated.modifications, roles)

@@ -28,12 +28,15 @@ internal fun injuryConstraints(
     dips: DipsPhase?,
     actions: List<SafetyAction>,
     on: LocalDate,
+    /** Nedelja u fazi kada je pozivalac zna iz projekcije; inace se racuna od sidra iz istorije. */
+    elbowWeek: Int? = null,
+    dipsWeek: Int? = null,
 ): SafetyConstraints {
     for (r in input.userRestrictions) {
         if (r.limit != null && r.limit < 0) throw EngineException("invalid_input", "Ogranicenje ne sme biti negativno")
     }
-    val lWeek = elbow?.let { weekInPhase(input, PhaseKind.L, it.code, on) } ?: 0
-    val pWeek = dips?.let { weekInPhase(input, PhaseKind.P, it.code, on) } ?: 0
+    val lWeek = elbowWeek ?: elbow?.let { weekInPhase(input, PhaseKind.L, it.code, on) } ?: 0
+    val pWeek = dipsWeek ?: dips?.let { weekInPhase(input, PhaseKind.P, it.code, on) } ?: 0
     val restrictions = mutableListOf<Restriction>()
     restrictions += input.userRestrictions
     if (dips != null && dips != DipsPhase.P4) {

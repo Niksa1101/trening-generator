@@ -2,6 +2,7 @@
 
 package dev.trening.engine.readiness
 
+import dev.trening.engine.elbow.ProjectionWeek
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DraftDay
@@ -10,6 +11,7 @@ import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.FunctionLoss
 import dev.trening.engine.model.LocalDateIso
 import dev.trening.engine.model.Modification
+import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.SafetySymptom
@@ -84,6 +86,13 @@ data class SessionTolerance(
     val worseRir: Boolean = false,
 )
 
+/** Potvrđena istorija faza i nedelje plana: iz njih sledi nedelja u fazi sačuvanog dana, kao u generatoru. */
+@Serializable
+data class PhaseTimeline(
+    val history: List<PhaseHistoryEntry> = emptyList(),
+    val calendar: List<ProjectionWeek> = emptyList(),
+)
+
 @Serializable
 data class ReadinessInput(
     val checkIn: CheckIn? = null,
@@ -94,6 +103,7 @@ data class ReadinessInput(
     val comparison: SessionComparisonKey? = null,
     val recentCheckIns: List<CheckIn> = emptyList(),
     val activeInjuryRegions: List<BodyRegion> = emptyList(),
+    val phaseTimeline: PhaseTimeline = PhaseTimeline(),
 )
 
 @Serializable

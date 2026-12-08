@@ -3,11 +3,13 @@ package dev.trening.engine.validation
 import dev.trening.engine.bases.maxTable
 import dev.trening.engine.blocks.expandBlock
 import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.elbow.elbowParams
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCaps
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.evaluateInjury
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BlockSpec
 import dev.trening.engine.model.BodyRegion
@@ -60,6 +62,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalKotest::class)
 class ValidatePlanTest {
@@ -250,6 +253,43 @@ class ValidatePlanTest {
     }
 
     @Test
+    fun `relative volume factor does not lose a set to float error`() {
+        // Faktori faza u desetinama, pa je ocekivani broj serija tacan celobrojni racun.
+        val mismatches = mutableListOf<String>()
+        for (stored in ElbowPhase.entries) {
+            for (current in ElbowPhase.entries.filter { it < stored }) {
+                val from = elbowParams(stored).volume
+                val to = elbowParams(current).volume
+                val limits =
+                    SafetyConstraints(
+                        phaseCaps = PhaseCaps(pullVolumeFactor = to.vuca, pushVolumeFactor = to.potisak),
+                    ).relativeToStoredPhases(stored, null)
+                val cases =
+                    listOf(
+                        Triple(ExerciseCode.AUSTRALIJSKI_ZGIB, to.vuca, from.vuca),
+                        Triple(ExerciseCode.USKI_SKLEK, to.potisak, from.potisak),
+                    )
+                for ((exercise, after, before) in cases) {
+                    for (sets in 2..60) {
+                        val source = block(BlockKind.RAVNE, pull(20, 5).copy(exerciseCode = exercise), sets)
+                        val result =
+                            validatePlan(draft(source), limits, config)
+                                .draft.days
+                                .single()
+                                .blocks
+                                .single()
+                        val expected = sets * (after * 10).roundToInt() / (before * 10).roundToInt()
+                        if (result.sets != expected) {
+                            mismatches += "$stored->$current $exercise $sets: ${result.sets} != $expected"
+                        }
+                    }
+                }
+            }
+        }
+        assertEquals(emptyList<String>(), mismatches)
+    }
+
+    @Test
     fun `AT19 floors fractional cap and removes zero`() {
         val c = SafetyConstraints(phaseCaps = PhaseCaps(pullPct = 0.3))
         assertEquals(
@@ -305,6 +345,39 @@ class ValidatePlanTest {
         assertEquals(45, result.restSec)
         assertEquals(0.3, result.items.single().pct)
         assertEquals(6, result.items.single().reps)
+    }
+
+    @Test
+    fun `rest factor extends pull push and standalone P blocks but not legs or core`() {
+        fun rested(
+            position: Int,
+            item: GeneratedItem,
+        ) = block(BlockKind.RAVNE, item, position = position).copy(restSec = 60)
+
+        val hold =
+            GeneratedItem(
+                position = 0,
+                exerciseCode = ExerciseCode.ZADRZAJ_GORE_PROPADANJE,
+                durationSec = 20,
+                perLeg = false,
+            )
+        val input =
+            draft(
+                rested(0, pull(20, 5).copy(exerciseCode = ExerciseCode.CUCANJ)),
+                rested(1, pull(20, 5)),
+                rested(2, pull(20, 5).copy(exerciseCode = ExerciseCode.USKI_SKLEK)),
+                rested(3, hold),
+                rested(4, pull(20, 5).copy(exerciseCode = ExerciseCode.TOES_TO_BAR)),
+            )
+        val out = validatePlan(input, SafetyConstraints(phaseCaps = PhaseCaps(restFactor = 1.5)), config)
+        assertEquals(
+            listOf(60, 90, 90, 90, 60),
+            out.draft.days
+                .single()
+                .blocks
+                .map { it.restSec },
+        )
+        assertEquals(listOf(1, 2, 3), out.modifications.map { it.target.blockIndex })
     }
 
     @Test

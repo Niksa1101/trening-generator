@@ -37,6 +37,7 @@ import dev.trening.engine.model.ThyroidStatus
 import dev.trening.engine.model.WeekKind
 import dev.trening.engine.model.fromCode
 import dev.trening.engine.readiness.CheckIn
+import dev.trening.engine.readiness.PhaseTimeline
 import dev.trening.engine.readiness.ReadinessInput
 import dev.trening.engine.readiness.RegionPain
 import dev.trening.engine.readiness.evaluateReadiness
@@ -154,7 +155,7 @@ class CheckInRepository(
             val tree =
                 sessions.snapshotOfSession(session.id) ?: return@withTransaction CheckInOutcome.Locked(readResult(date))
             val context = dayContext(date)
-            val reduction = reduceDayByUser(tree.toDraftDay(weekKindOf(tree)), context.config)
+            val reduction = reduceDayByUser(tree.toDraftDay(weekKindOf(tree)), context.config, context.timeline)
             if (reduction.modifications.isEmpty()) return@withTransaction replay(date)
             val old = sessions.adjustmentsOfSession(session.id)
             sessions.deleteAdjustmentsOfSession(session.id)
@@ -218,6 +219,7 @@ class CheckInRepository(
                     plannedDay = planned,
                     recentCheckIns = history(date),
                     activeInjuryRegions = active.map { it.region },
+                    phaseTimeline = context.timeline,
                 ),
                 context.config,
                 date,
@@ -425,10 +427,7 @@ class CheckInRepository(
         val tree = session?.let { sessions.snapshotOfSession(it.id) }
         val active = db.todayDao().activeInjuries().map { it.region }
         val open = session != null && session.status in OPEN
-        val canReduce =
-            open &&
-                tree != null &&
-                reduceDayByUser(tree.toDraftDay(weekKindOf(tree)), dayContext(date).config).modifications.isNotEmpty()
+        val canReduce = open && tree != null && canReduce(tree, dayContext(date))
         return CheckInResult(
             date = date,
             status = log.status,
@@ -440,6 +439,14 @@ class CheckInRepository(
             missingRegions = active.filter { region -> pain.none { it.region == region } },
             answers = answers,
         )
+    }
+
+    private suspend fun canReduce(
+        tree: PlanDayWithBlocks,
+        context: DayContext,
+    ): Boolean {
+        val day = tree.toDraftDay(weekKindOf(tree))
+        return reduceDayByUser(day, context.config, context.timeline).modifications.isNotEmpty()
     }
 
     private suspend fun painOn(date: LocalDate): List<PainLogEntity> = sessions.preTrainingPainBetween(date, date)
@@ -499,6 +506,7 @@ class CheckInRepository(
         val weekKind: WeekKind,
         val config: RuleConfig,
         val overrides: RuleOverrides,
+        val timeline: PhaseTimeline,
     )
 
     private suspend fun dayContext(date: LocalDate): DayContext {
@@ -515,8 +523,16 @@ class CheckInRepository(
             }.getOrNull()
                 ?: RuleOverrides.NONE
         val config = runCatching { overrides.applyTo(RuleConfigs.current) }.getOrDefault(RuleConfigs.current)
-        return DayContext(day, week?.weekKind ?: WeekKind.TRENING, config, overrides)
+        val timeline = phaseTimeline(cycle?.id)
+        return DayContext(day, week?.weekKind ?: WeekKind.TRENING, config, overrides, timeline)
     }
+
+    /** Potvrđene faze lakta i nedelje plana, da engine zna nedelju u fazi sačuvanog dana (D232). */
+    private suspend fun phaseTimeline(cycleId: Long?): PhaseTimeline =
+        PhaseTimeline(
+            history = injuries.activeInjury(BodyRegion.ELBOW)?.let { ElbowEvidence(db).history(it.id) }.orEmpty(),
+            calendar = cycleId?.let { plans.currentPlanWeeks(it).toProjectionCalendar() }.orEmpty(),
+        )
 
     private suspend fun weekKindOf(tree: PlanDayWithBlocks): WeekKind =
         plans.currentPlanWeek(tree.day.cycleId, tree.day.weekIndex)?.weekKind ?: WeekKind.TRENING

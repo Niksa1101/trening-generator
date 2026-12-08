@@ -2412,3 +2412,27 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Bezbednost ima prednost (PRD F17: pri nesigurnosti konzervativnije). Ručni zaobilazak preko "Prijavi problem" više nije potreban. Šema se ne menja, a postojeći ključevi prve generacije ostaju važeći.
 - **Posledice:** I ponovno čuvanje istog unosa sa "Znatno slabija" posle rešenog stopa pravi nov stop. Ekran pre čuvanja upozorava da čuvanje zaustavlja rad, pa je to namerno. Unos zaustavlja rad samo do dana posle treninga (`lossIsFresh`), a stop se rešava najranije narednog dana, pa po treningu nastaju najviše dva stopa.
 - **Fajlovi:** `data/repo/{ReportProblemRepository,ElbowRepository}.kt`, `res/values/strings_lakat_bol.xml`, `ElbowRepositoryTest`.
+
+## D232-readiness: provera stanja ne primenjuje ponovo fazne faktore lakta
+
+- **Kontekst:** Generator ugrađuje fazu lakta u plan, a `evaluateReadiness` je posle upitnika primenjivao iste faktore još jednom, i na zeleno (suprotno PRD F16.2 i D161). Na L0/P0 danu, uz upitnik bez problema: 4x3 → 2x3, pauze 180 → 270 s, a na danu za noge 60 → 90 s. Procentualni plafon je uz to računat sa nedeljom u fazi 0, pa je bio stroži od plana.
+- **Odluka:**
+  - Validacija već izgrađenog dana primenjuje samo razliku između faze sačuvane u danu i važeće faze (`injury/StoredPhaseLimits.relativeToStoredPhases`): u proveri stanja, korisničkom smanjenju, reviziji faza i reaktivnom deload-u i nastavku. Nastavak relativizuje po fazi izvornog dana. Zabrane, procentualni plafoni, `maxPullDays` i minimalni EMOM interval ostaju.
+  - Faktor pauze važi samo za blok sa vučom ili potiskom i za samostalan P blok. Noge i core ga ne dobijaju.
+  - Nedelja u fazi dolazi iz `PhaseTimeline` (potvrđena istorija i nedelje plana) preko `projectPhases`, kao u generatoru. `data` ga prosleđuje iz `CheckInRepository`. `RetestTiming` ostaje bez njega (nedelja 0, konzervativnije).
+  - `setsCap` normalizuje proizvod pre `floor`: odnos 0,6/0,8 je u floating pointu davao seriju manje (4 serije → 2 umesto 3).
+  - `app.versionName=1.0.2`. `ENGINE_VERSION` ostaje `2.0.0` (presedan D225 i D230).
+- **Razlog:** Fazni faktori se ne množe dvaput (D161). Provera stanja sme da smanji dan samo zbog onoga što je upitnik pokazao ili što se od izrade plana promenilo.
+- **Odstupanja od plana popravke:**
+  - `PhaseTimeline` nosi i kalendar, ne samo istoriju: projekcija sama pomera fazu, pa bi se samo iz istorije nedelja opet računala kao 0.
+  - Faktor pauze u relativizaciji je najveći od zajedničkog odnosa i odnosa zasebno za L i P. Ranije je L3/P3 → L2/P3 davalo "bez produženja", jer je P3 faktor 1,25 sakrio rast L faktora.
+  - Novo polje `ReadinessInput.phaseTimeline` ulazi u `inputsHash` readiness stamp-a. `CheckInRepository` taj stamp ne čuva, a postojeći testovi ugovora prolaze.
+- **Posledice:**
+  - U režimu lakta deload smanjuje samo ono što daje `shapeRecoveryWeek` (D162). Ako je tolerisana nedelja bila mnogo veća od sidrene, deload može imati isti broj serija kao plan.
+  - Ponovljen upitnik za otvorenu, nezapočetu sesiju prepisuje ranije prilagođen snapshot iz plana (`CheckInRepository.writeSession`).
+  - Budžet naredne nedelje se ne menja: sesija sa bilo kojim `plan_adjustment` i dalje nije reprezentativna.
+- **Poznata ograničenja (nisu menjana):**
+  - `PhaseCaps` ima jedan `restFactor` za L i P. Prelaz P2 → P3 uz L0–L2 zato može produžiti i pauze vuče i potiska (izvedeno iz koda, bez testa; greška je ka dužoj pauzi). Zaseban `dipsRestFactor` se ne uvodi.
+  - Procentualni plafon ima istu vrstu floating point greške u `maxReps` i `roundFormulaScheme` (`floor(0.7 * 90)` daje 62 umesto 63).
+  - `AccessoryPlanRevision`, `TrainingMaxRevisionRepository` i `ReviseForSettings` ne prosleđuju fazne faktore, a `BuildWeek` koristi referencu pre faktora.
+- **Fajlovi:** `engine/injury/{StoredPhaseLimits,InjuryConstraints,PhaseRevision}.kt`, `engine/readiness/{StoredDaySafety,ReadinessModels,EvaluateReadiness,DayReduction}.kt`, `engine/recovery/ReactiveRecovery.kt`, `engine/safety/SafetyReplan.kt`, `engine/validation/{SafetyPass,Rounding}.kt`, `data/repo/{CheckInRepository,ElbowEvidence,ElbowRepository,RetestTiming,SessionSafety}.kt`, `android/gradle.properties`, `ReadinessTest`, `ReduceByUserTest`, `ValidatePlanTest`, `StoredPhaseLimitsTest`, `PhaseDecisionsTest`, `ReactiveRecoveryTest`, `CheckInPhaseTest`.

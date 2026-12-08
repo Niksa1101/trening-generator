@@ -1,6 +1,7 @@
 package dev.trening.engine.validation
 
 import dev.trening.engine.catalog.getExercise
+import dev.trening.engine.elbow.isDipsFlow
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.model.AdjustmentAction
 import dev.trening.engine.model.BlockKind
@@ -165,7 +166,10 @@ internal fun safetyPass(
                                     )
                             }
 
-                            val factor = (constraints.phaseCaps.restFactor ?: 1.0).coerceAtLeast(1.0)
+                            val factor =
+                                constraints.phaseCaps.restFactor
+                                    ?.takeIf { elbowRestApplies(sourceBlock) }
+                                    ?.coerceAtLeast(1.0) ?: 1.0
                             val restTarget = sourceBlock.restSec?.let { ceil(it * factor).toInt() }
                             val perRepTarget = sourceBlock.restPerRepSec?.let { ceil(it * factor).toInt() }
                             val emomTarget =
@@ -361,6 +365,13 @@ internal fun safetyPass(
         }
     return ValidationPass(current.copy(days = days), verdicts, changes)
 }
+
+/** Faktor pauze lakta vazi za vucu, potisak i samostalne P blokove (kao `elbowRestFactor`); noge i core ne. */
+private fun elbowRestApplies(block: GeneratedBlock): Boolean =
+    block.items.all { isDipsFlow(it.exerciseCode, it.substitutedFrom) } ||
+        block.items.any { getExercise(it.exerciseCode).pattern in ELBOW_PATTERNS }
+
+private val ELBOW_PATTERNS = setOf(Pattern.VUCA, Pattern.POTISAK)
 
 private fun ref(
     day: DraftDay,

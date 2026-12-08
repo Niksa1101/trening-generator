@@ -2,19 +2,24 @@ package dev.trening.engine.injury
 
 import dev.trening.engine.elbow.PainLogEntry
 import dev.trening.engine.elbow.ProjectionWeek
+import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.EngineJson
+import dev.trening.engine.model.ExerciseCode
 import dev.trening.engine.model.FunctionLoss
+import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedDay
+import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.GeneratedPlan
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.PhaseKind
+import dev.trening.engine.model.RestKind
 import dev.trening.engine.model.RomStatus
 import dev.trening.engine.model.SafetySymptom
 import dev.trening.engine.model.Side
@@ -104,6 +109,101 @@ class PhaseDecisionsTest {
         revised.restDates.forEach { date ->
             assertEquals(DayType.ODMOR, revised.days.first { it.date == date }.dayType)
         }
+    }
+
+    // --- revizija doze koja već nosi faktore svoje faze (D161) ---
+
+    /** Izmišljen dan: vuča, potisak i noge, već dozirani za fazu `elbow`/`dips`. */
+    private fun storedDay(
+        elbow: ElbowPhase,
+        dips: DipsPhase,
+        pullSets: Int,
+        pushSets: Int,
+        restSec: Int,
+    ): GeneratedDay {
+        fun block(
+            position: Int,
+            exercise: ExerciseCode,
+            sets: Int,
+            rest: Int,
+        ) = GeneratedBlock(
+            position = position,
+            kind = BlockKind.RAVNE,
+            sets = sets,
+            restKind = RestKind.FIKSNA,
+            restSec = rest,
+            items = listOf(GeneratedItem(position = 0, exerciseCode = exercise, reps = 3, perLeg = false)),
+        )
+        return GeneratedDay(
+            date = "2026-11-17",
+            weekIndex = 3,
+            weekKind = WeekKind.TRENING,
+            dayType = DayType.UPPER,
+            title = "Gornji deo",
+            elbowPhase = elbow,
+            dipsPhase = dips,
+            blocks =
+                listOf(
+                    block(0, ExerciseCode.AUSTRALIJSKI_ZGIB, pullSets, restSec),
+                    block(1, ExerciseCode.SKLEK, pushSets, restSec),
+                    block(2, ExerciseCode.CUCANJ, 4, 60),
+                ),
+        )
+    }
+
+    private fun reviseStored(
+        day: GeneratedDay,
+        elbow: ElbowPhase,
+        dips: DipsPhase,
+    ): PhaseRevisionPlan {
+        val from = LocalDate.parse(day.date)
+        val history =
+            listOf(
+                PhaseHistoryEntry.Elbow(checkNotNull(day.elbowPhase), "2026-11-03"),
+                PhaseHistoryEntry.Dips(checkNotNull(day.dipsPhase), "2026-11-03"),
+                PhaseHistoryEntry.Elbow(elbow, day.date),
+                PhaseHistoryEntry.Dips(dips, day.date),
+            )
+        return revisePlanForPhases(PhaseRevisionInput(from, listOf(day), history = history), config)
+    }
+
+    private fun blocks(plan: PhaseRevisionPlan): List<GeneratedBlock> = plan.days.single().blocks
+
+    private fun sets(plan: PhaseRevisionPlan): List<Int?> = blocks(plan).map { it.sets }
+
+    private fun rests(plan: PhaseRevisionPlan): List<Int?> = blocks(plan).map { it.restSec }
+
+    @Test
+    fun regressionFromL1ToL0AppliesOnlyTheDifferenceBetweenPhases() {
+        val stored = storedDay(ElbowPhase.L1, DipsPhase.P0, pullSets = 6, pushSets = 8, restSec = 180)
+        val revised = reviseStored(stored, ElbowPhase.L0, DipsPhase.P0)
+
+        assertEquals(ElbowPhase.L0, revised.days.single().elbowPhase)
+        // vuča 6 x (0,5 / 0,6), potisak 8 x (0,7 / 0,8); puni L0 faktori bi dali 3 i 5
+        assertEquals(listOf(5, 7, 4), sets(revised))
+        // L0 i L1 imaju isti faktor pauze
+        assertEquals(listOf(180, 180, 60), rests(revised))
+    }
+
+    @Test
+    fun regressionExtendsRestOnlyByTheRatioOfPhaseFactors() {
+        val stored = storedDay(ElbowPhase.L2, DipsPhase.P2, pullSets = 8, pushSets = 9, restSec = 150)
+        val revised = reviseStored(stored, ElbowPhase.L1, DipsPhase.P2)
+
+        // vuča 8 x (0,6 / 0,8), potisak 9 x (0,8 / 0,9)
+        assertEquals(listOf(6, 8, 4), sets(revised))
+        // pauza x (1,5 / 1,25), noge bez promene
+        assertEquals(listOf(180, 180, 60), rests(revised))
+    }
+
+    @Test
+    fun dipsOnlyRegressionLeavesTheDoseOfTheSameElbowPhase() {
+        val stored = storedDay(ElbowPhase.L1, DipsPhase.P1, pullSets = 6, pushSets = 8, restSec = 180)
+        val revised = reviseStored(stored, ElbowPhase.L1, DipsPhase.P0)
+
+        assertEquals(listOf(stored.date), revised.changedDates)
+        assertEquals(stored.copy(dipsPhase = DipsPhase.P0), revised.days.single())
+        assertTrue(revised.modifications.isEmpty())
     }
 
     // --- isključivanje režima ---

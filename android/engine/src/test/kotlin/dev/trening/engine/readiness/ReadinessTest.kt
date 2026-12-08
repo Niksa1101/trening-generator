@@ -1,12 +1,16 @@
 package dev.trening.engine.readiness
 
 import dev.trening.engine.Engine
+import dev.trening.engine.elbow.ProjectionWeek
+import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.PhaseCaps
 import dev.trening.engine.injury.Restriction
 import dev.trening.engine.injury.SafetyConstraints
+import dev.trening.engine.injury.injuryConstraints
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
+import dev.trening.engine.model.DipsPhase
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.ElbowPhase
 import dev.trening.engine.model.EngineException
@@ -16,6 +20,7 @@ import dev.trening.engine.model.GeneratedBlock
 import dev.trening.engine.model.GeneratedItem
 import dev.trening.engine.model.ItemRole
 import dev.trening.engine.model.MetaKeys
+import dev.trening.engine.model.PhaseHistoryEntry
 import dev.trening.engine.model.ReadinessStatus
 import dev.trening.engine.model.ReasonCode
 import dev.trening.engine.model.RestKind
@@ -43,6 +48,7 @@ class ReadinessTest {
     private val well = CheckIn(on, sleepHours = 8.0, sleepQuality = 5, energy = 5, fatigue = 1, stress = 1)
     private val pull = move(ExerciseCode.ZGIB)
     private val squat = move(ExerciseCode.CUCANJ)
+    private val elbowChecked = well.copy(pain = listOf(RegionPain(BodyRegion.ELBOW, Side.DESNI, 0)))
     private val day = day(block(sets = 10, items = listOf(pull)))
     private val conditions =
         SessionComparisonKey(
@@ -354,6 +360,162 @@ class ReadinessTest {
             evaluateReadiness(ReadinessInput(well.copy(energy = 0), day), config, on)
         }
     }
+
+    @Test
+    fun `zeleno na L0 danu ne menja plan jer su fazni faktori vec uracunati`() {
+        val plan = phaseDay()
+        val outcome = evaluateReadiness(ReadinessInput(elbowChecked, plan), config, on)
+        assertEquals(ReadinessStatus.GREEN, outcome.status)
+        assertEquals(plan, outcome.adjustedDay)
+        assertTrue(outcome.modifications.isEmpty())
+        assertTrue(outcome.reasons.isEmpty())
+    }
+
+    @Test
+    fun `zuto na L0 danu daje samo smanjenje spremnosti bez ponovljenih faznih faktora`() {
+        val plan = phaseDay()
+        val check = elbowChecked.copy(sleepHours = 5.0, energy = 2)
+        val outcome = evaluateReadiness(ReadinessInput(check, plan), config, on)
+        val adjusted = checkNotNull(outcome.adjustedDay)
+        assertEquals(ReadinessStatus.YELLOW, outcome.status)
+        // HIIT se izostavlja zbog spremnosti, a ostali blokovi gube po jednu seriju od cetiri.
+        assertEquals(listOf(3, 3, 3), adjusted.blocks.map { it.sets })
+        assertEquals(listOf(180, 120, 60), adjusted.blocks.map { it.restSec })
+        assertTrue(outcome.modifications.all { it.reason == ReasonCode.READINESS_YELLOW_MULTI })
+        assertEquals(listOf(ReasonCode.READINESS_YELLOW_MULTI), outcome.reasons)
+    }
+
+    @Test
+    fun `na L0 danu zabrane procentualni plafon bol i crveno vaze kao dosad`() {
+        val heavy = pull.copy(reps = 16, baseCode = TestCode.Z, baseValue = 20, pct = 0.8, plannedPct = 0.8)
+        val plan =
+            day(
+                block(items = listOf(heavy), position = 0),
+                block(items = listOf(squat), position = 1),
+                block(items = listOf(move(ExerciseCode.CHIN_UP)), position = 2),
+                block(items = listOf(move(ExerciseCode.PROPADANJE)), position = 3),
+                block(kind = BlockKind.MYO, items = listOf(pull), position = 4),
+            ).copy(elbowPhase = ElbowPhase.L0, dipsPhase = DipsPhase.P0)
+
+        val green = evaluateReadiness(ReadinessInput(elbowChecked, plan), config, on)
+        val allowed = checkNotNull(green.adjustedDay)
+        assertEquals(ReadinessStatus.GREEN, green.status)
+        assertEquals(listOf(0, 1), allowed.blocks.map { it.position })
+        assertEquals(listOf(3, 3), allowed.blocks.map { it.sets })
+        assertEquals(listOf(90, 90), allowed.blocks.map { it.restSec })
+        val capped = allowed.blocks[0].items.single()
+        assertEquals(0.6, capped.pct)
+        assertEquals(12, capped.reps)
+
+        val pain = well.copy(pain = listOf(RegionPain(BodyRegion.ELBOW, Side.DESNI, 5)))
+        val sore = evaluateReadiness(ReadinessInput(pain, plan), config, on)
+        assertTrue(ReasonCode.LOCAL_PAIN in sore.reasons)
+        assertEquals(listOf(plan.blocks[1]), checkNotNull(sore.adjustedDay).blocks)
+
+        val stop = evaluateReadiness(ReadinessInput(elbowChecked.copy(unusualFatigue = true), plan), config, on)
+        assertEquals(ReadinessStatus.RED, stop.status)
+        assertTrue(ReasonCode.READINESS_RED in stop.reasons)
+        assertTrue(checkNotNull(stop.adjustedDay).blocks.isEmpty())
+    }
+
+    @Test
+    fun `stroza vazeca faza primenjuje samo odnos prema fazi sacuvanog dana`() {
+        val plan =
+            day(
+                block(sets = 12, items = listOf(pull), position = 0).copy(restSec = 150),
+                block(sets = 8, items = listOf(move(ExerciseCode.SKLEK)), position = 1),
+                block(sets = 4, items = listOf(squat), position = 2).copy(restSec = 60),
+            )
+        val safety =
+            injuryConstraints(InjuryInput(BodyRegion.ELBOW), ElbowPhase.L0, DipsPhase.P0, emptyList(), on)
+
+        fun adjusted(stored: ElbowPhase): List<GeneratedBlock> {
+            val input =
+                ReadinessInput(elbowChecked, plan.copy(elbowPhase = stored, dipsPhase = DipsPhase.P0), safety = safety)
+            return checkNotNull(evaluateReadiness(input, config, on).adjustedDay).blocks
+        }
+
+        // L1 -> L0: vuca 0.5 / 0.6, potisak 0.7 / 0.8, pauza 1.5 / 1.5.
+        val fromL1 = adjusted(ElbowPhase.L1)
+        assertEquals(listOf(10, 7, 4), fromL1.map { it.sets })
+        assertEquals(listOf(150, 90, 60), fromL1.map { it.restSec })
+
+        // L2 -> L0: vuca 0.5 / 0.8, potisak 0.7 / 0.9, pauza 1.5 / 1.25 (noge ostaju).
+        val fromL2 = adjusted(ElbowPhase.L2)
+        assertEquals(listOf(7, 6, 4), fromL2.map { it.sets })
+        assertEquals(listOf(180, 108, 60), fromL2.map { it.restSec })
+    }
+
+    @Test
+    fun `procentualni plafon druge nedelje faze L2 i L3 trazi istoriju i kalendar`() {
+        // Deload u sredini ne broji se, pa je treca nedelja kalendara i dalje druga nedelja faze.
+        val calendar = weeks(WeekKind.TRENING, WeekKind.DELOAD, WeekKind.TRENING)
+        val cases = listOf(Triple(ElbowPhase.L2, 0.7, 0.65), Triple(ElbowPhase.L3, 0.75, 0.7))
+        for ((phase, planned, firstWeekCap) in cases) {
+            val reps = (planned * 20).toInt()
+            val item = pull.copy(reps = reps, baseCode = TestCode.Z, baseValue = 20, pct = planned)
+            val plan = day(block(items = listOf(item))).copy(elbowPhase = phase, dipsPhase = DipsPhase.P0)
+            val history = listOf(PhaseHistoryEntry.Elbow(phase, calendar.first().weekStart))
+
+            fun outcome(timeline: PhaseTimeline): ReadinessOutcome =
+                evaluateReadiness(ReadinessInput(elbowChecked, plan, phaseTimeline = timeline), config, on)
+
+            val full = outcome(PhaseTimeline(history, calendar))
+            assertEquals(plan, full.adjustedDay, phase.name)
+            assertTrue(full.modifications.isEmpty(), phase.name)
+
+            // Bez timeline-a je to prva nedelja faze; bez kalendara bi projekcija vec presla u sledecu fazu.
+            for (partial in listOf(PhaseTimeline(), PhaseTimeline(history))) {
+                val cut = checkNotNull(outcome(partial).adjustedDay).blocks.single()
+                assertEquals(firstWeekCap, cut.items.single().pct, phase.name)
+                assertEquals(reps - 1, cut.items.single().reps, phase.name)
+                assertEquals(plan.blocks.single().sets, cut.sets, phase.name)
+            }
+        }
+    }
+
+    @Test
+    fun `vezbe sa uslovom stabilnosti ostaju tek posle dve nedelje u fazi`() {
+        val gated =
+            listOf(ExerciseCode.BENCH_DIPS, ExerciseCode.PROPADANJE_NA_SIPCI, ExerciseCode.APSOLUTNI_ZGIB)
+        val plan =
+            day(*gated.mapIndexed { index, code -> block(items = listOf(move(code)), position = index) }.toTypedArray())
+                .copy(elbowPhase = ElbowPhase.L4, dipsPhase = DipsPhase.P4)
+
+        fun outcome(timeline: PhaseTimeline): ReadinessOutcome =
+            evaluateReadiness(ReadinessInput(elbowChecked, plan, phaseTimeline = timeline), config, on)
+
+        fun since(trainingWeeks: Int): PhaseTimeline {
+            val calendar = weeks(*Array(trainingWeeks + 1) { WeekKind.TRENING })
+            val start = calendar.first().weekStart
+            val history =
+                listOf(PhaseHistoryEntry.Elbow(ElbowPhase.L4, start), PhaseHistoryEntry.Dips(DipsPhase.P4, start))
+            return PhaseTimeline(history, calendar)
+        }
+
+        val stable = outcome(since(2))
+        assertEquals(plan, stable.adjustedDay)
+        assertTrue(stable.modifications.isEmpty())
+        for (timeline in listOf(PhaseTimeline(), since(1))) {
+            assertTrue(checkNotNull(outcome(timeline).adjustedDay).blocks.isEmpty())
+        }
+    }
+
+    /** Nedelje plana redom; poslednja pocinje na dan procene. */
+    private fun weeks(vararg kinds: WeekKind): List<ProjectionWeek> =
+        kinds.mapIndexed { index, kind ->
+            ProjectionWeek(on.minusWeeks((kinds.lastIndex - index).toLong()).toString(), kind)
+        }
+
+    /** Dan koji je generator vec izgradio za L0/P0: doze i pauze sadrze faktore faze. */
+    private fun phaseDay(): DraftDay =
+        day(
+            block(sets = 4, items = listOf(pull.copy(reps = 3)), position = 0).copy(restSec = 180),
+            block(sets = 4, items = listOf(move(ExerciseCode.SKLEK)), position = 1).copy(restSec = 120),
+            block(sets = 4, items = listOf(squat), position = 2).copy(restSec = 60),
+            block(kind = BlockKind.HIIT, items = listOf(move(ExerciseCode.HIGH_KNEES)), position = 3)
+                .copy(restSec = 30),
+        ).copy(elbowPhase = ElbowPhase.L0, dipsPhase = DipsPhase.P0)
 
     private fun day(vararg blocks: GeneratedBlock): DraftDay =
         DraftDay(on, weekIndex = 2, weekKind = WeekKind.TRENING, dayType = DayType.UPPER, blocks = blocks.toList())

@@ -90,7 +90,7 @@ fun revisePlanForPhases(
                 dips,
                 emptyList(),
                 date,
-            )
+            ).relativeToStoredPhases(day.elbowPhase, day.dipsPhase)
         val validated = validatePlan(PlanDraft(listOf(tightened.toDraft())), constraints, config)
         modifications += validated.modifications
         val result = validated.draft.days.single()

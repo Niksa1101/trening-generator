@@ -3,11 +3,10 @@
 package dev.trening.engine.safety
 
 import dev.trening.engine.ENGINE_VERSION
-import dev.trening.engine.elbow.dipsParams
-import dev.trening.engine.elbow.elbowParams
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.SafetyConstraints
 import dev.trening.engine.injury.injuryConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
 import dev.trening.engine.model.DipsPhase
@@ -155,35 +154,6 @@ fun SafetyConstraints.forStoredPhases(
     if (l == null && p == null) return this
     val daily = injuryConstraints(InjuryInput(BodyRegion.ELBOW, phaseHistory = history), l, p, emptyList(), on)
     return combinedSafety(this, daily)
-}
-
-/** Sačuvana doza već sadrži faktore svoje faze. Preračun se primenjuje samo na razliku. */
-fun SafetyConstraints.relativeToStoredPhases(
-    elbow: ElbowPhase?,
-    dips: DipsPhase?,
-): SafetyConstraints {
-    val previousL = elbow?.let(::elbowParams)
-    val previousRest = listOfNotNull(previousL?.restFactor, dips?.let { dipsParams(it).restFactor }).maxOrNull() ?: 1.0
-    return copy(
-        phaseCaps =
-            phaseCaps.copy(
-                pullVolumeFactor =
-                    phaseCaps.pullVolumeFactor?.let {
-                        (it / (previousL?.volume?.vuca ?: 1.0)).takeIf { ratio ->
-                            ratio <
-                                1.0
-                        }
-                    },
-                pushVolumeFactor =
-                    phaseCaps.pushVolumeFactor?.let {
-                        (it / (previousL?.volume?.potisak ?: 1.0)).takeIf { ratio ->
-                            ratio <
-                                1.0
-                        }
-                    },
-                restFactor = phaseCaps.restFactor?.div(previousRest)?.takeIf { it > 1.0 },
-            ),
-    )
 }
 
 /** Razlozi validatora u jeziku povrede (kao `applySafety` u `buildWeek`). */

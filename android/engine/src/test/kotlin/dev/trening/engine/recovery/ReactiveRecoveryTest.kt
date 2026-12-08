@@ -2,6 +2,7 @@ package dev.trening.engine.recovery
 
 import dev.trening.engine.injury.InjuryInput
 import dev.trening.engine.injury.injuryConstraints
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.BlockKind
 import dev.trening.engine.model.BodyRegion
 import dev.trening.engine.model.DayType
@@ -28,6 +29,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
+
+private val PULL_DAYS = setOf(0, 1, 3, 4)
 
 class ReactiveRecoveryTest {
     private val config = RuleConfigs.current
@@ -254,7 +257,18 @@ class ReactiveRecoveryTest {
         val originalBlocks = days.filter { it.weekIndex == 1 }.map { it.blocks }
         val reference = PlanDraft(draft.days.zip(originalBlocks) { day, blocks -> day.copy(blocks = blocks) })
         val safety = injuryConstraints(InjuryInput(BodyRegion.ELBOW), ElbowPhase.L1, DipsPhase.P0, emptyList(), on)
-        assertTrue(validatePlan(draft, safety, config, reference).modifications.isEmpty())
+        // L2 doza već nosi svoje faktore: serije 5 x (0,6 / 0,8), pauza 60 x (1,5 / 1,25) (D161)
+        assertEquals(3, capped.blocks.single().sets)
+        assertEquals(72, capped.blocks.single().restSec)
+        val relative = safety.relativeToStoredPhases(ElbowPhase.L2, DipsPhase.P4)
+        assertTrue(validatePlan(draft, relative, config, reference).modifications.isEmpty())
+        // zabrane, procentualni plafoni, dani vuče i EMOM interval važe u punom iznosu
+        val absolute =
+            safety.copy(
+                phaseCaps =
+                    safety.phaseCaps.copy(pullVolumeFactor = null, pushVolumeFactor = null, restFactor = null),
+            )
+        assertTrue(validatePlan(draft, absolute, config).modifications.isEmpty())
         assertTrue(
             plan.modifications.any {
                 it.target.date == capped.date.let(LocalDate::parse) &&
@@ -262,6 +276,57 @@ class ReactiveRecoveryTest {
             },
         )
         assertEquals(plan.modifications.indices.map { it + 1 }, plan.modifications.map { it.seq })
+    }
+
+    /** Izmišljena nedelja sa vučom u četiri dana (pon, uto, čet, pet); doza je već u fazi `elbow`. */
+    private fun pullWeek(
+        index: Int,
+        template: Int,
+        elbow: ElbowPhase,
+        sets: Int,
+    ) = weekDays(index, WeekKind.TRENING, template, elbow).mapIndexed { offset, day ->
+        val blocks = if (offset in PULL_DAYS) listOf(block(sets).copy(restSec = 90)) else emptyList()
+        day.copy(dayType = if (blocks.isEmpty()) DayType.ODMOR else DayType.UPPER, blocks = blocks)
+    }
+
+    @Test
+    fun `deload does not apply the anchor phase factors a second time`() {
+        val days = (1..4).flatMap { pullWeek(it, it, ElbowPhase.L0, sets = 4) }
+        // tolerisani volumen je dovoljno velik da deload budžet ne dira serije, pa se vidi samo validator
+        val base = executedWeekOne()
+        val executed =
+            base.copy(
+                actual =
+                    base.actual.copy(
+                        days = base.actual.days.map { it.copy(blocks = listOf(block(sets = 10))) },
+                    ),
+            )
+        val plan = proposal(input(from = firstMonday.plusWeeks(1), executed = listOf(executed), days = days))
+        val deload = plan.days.filter { it.weekIndex == 2 }
+        val training = deload.filter { it.blocks.isNotEmpty() }
+
+        // L0: najviše 3 dana vuče, četvrti postaje odmor
+        assertEquals(3, training.size)
+        assertEquals(TrainingDayRole.REST, plan.roleOverrides[deload[4].date])
+        assertEquals(listOf(4, 4, 4), training.map { it.blocks.single().sets })
+        assertEquals(listOf(90, 90, 90), training.map { it.blocks.single().restSec })
+    }
+
+    @Test
+    fun `repeated week is reduced only by the difference from its own phase`() {
+        val days =
+            pullWeek(1, 1, ElbowPhase.L1, sets = 6) +
+                (2..4).flatMap { pullWeek(it, it, ElbowPhase.L0, sets = 5) }
+        val plan = proposal(input(from = firstMonday.plusWeeks(1), days = days))
+        val repeated = plan.days.filter { it.weekIndex == 3 }
+        val training = repeated.filter { it.blocks.isNotEmpty() }
+
+        assertTrue(repeated.all { it.elbowPhase == ElbowPhase.L0 })
+        assertEquals(3, training.size)
+        assertEquals(TrainingDayRole.REST, plan.roleOverrides[repeated[4].date])
+        // serije 6 x (0,5 / 0,6) = 5; pauza je u L0 i L1 ista (x1,5), pa ostaje 90 s
+        assertEquals(listOf(5, 5, 5), training.map { it.blocks.single().sets })
+        assertEquals(listOf(90, 90, 90), training.map { it.blocks.single().restSec })
     }
 
     private fun GeneratedDay.toDraft() =

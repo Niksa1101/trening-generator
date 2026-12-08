@@ -1,9 +1,6 @@
 package dev.trening.engine.readiness
 
-import dev.trening.engine.injury.InjuryInput
-import dev.trening.engine.injury.SafetyConstraints
-import dev.trening.engine.injury.injuryConstraints
-import dev.trening.engine.model.BodyRegion
+import dev.trening.engine.injury.relativeToStoredPhases
 import dev.trening.engine.model.ChangeSource
 import dev.trening.engine.model.DraftDay
 import dev.trening.engine.model.Modification
@@ -30,6 +27,7 @@ data class DayReduction(
 fun reduceDayByUser(
     day: DraftDay,
     config: RuleConfig,
+    timeline: PhaseTimeline = PhaseTimeline(),
 ): DayReduction {
     val reduced = reduceDay(day, config)
     if (reduced.days.singleOrNull() == day) return DayReduction(day, emptyList())
@@ -42,11 +40,7 @@ fun reduceDayByUser(
                 changeSource = ChangeSource.USER,
             )
         }
-    val validated = validatePlan(PlanDraft(reduced.days, changes), dayConstraints(day), config, PlanDraft(listOf(day)))
+    val limits = storedDaySafety(day, timeline).relativeToStoredPhases(day.elbowPhase, day.dipsPhase)
+    val validated = validatePlan(PlanDraft(reduced.days, changes), limits, config, PlanDraft(listOf(day)))
     return DayReduction(validated.draft.days.single(), validated.draft.modifications)
-}
-
-private fun dayConstraints(day: DraftDay): SafetyConstraints {
-    if (day.elbowPhase == null && day.dipsPhase == null) return SafetyConstraints()
-    return injuryConstraints(InjuryInput(BodyRegion.ELBOW), day.elbowPhase, day.dipsPhase, emptyList(), day.date)
 }
