@@ -3,8 +3,10 @@ package dev.trening.app.feature.napredak
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,12 +15,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -49,18 +53,28 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgLineChart
+import dev.trening.designsystem.component.TgScreenHeader
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSeparator
+import dev.trening.designsystem.component.TgStatTile
+import dev.trening.designsystem.component.TgStatus
 import dev.trening.designsystem.theme.TgTheme
 
 internal const val NAPREDAK_SCREEN_TAG = "napredak_screen"
+internal const val NAPREDAK_ELBOW_TAG = "napredak_elbow"
+
+/** Od ovog `fontScale` naviše pločice statistike idu u jednu kolonu. */
+private const val SINGLE_COLUMN_FONT_SCALE = 1.3f
 
 /** Koliko redova svake liste je podrazumevano vidljivo; ostalo je na zahtev ("Prikaži sve"). */
 private const val COLLAPSED_ROWS = 3
 private const val COLLAPSED_WEEKS = 4
 
 /**
- * Napredak (PRD F22): rezultati testova po protokolu, training max odvojeno, bol i tolerisano opterećenje, volumen i
+ * Napredak (PRD F22): statistika treninga, grafici testova po protokolu, ulaz za Lakat, training max odvojeno, bol i tolerisano opterećenje, volumen i
  * gustina po porodici (početno / prilagođeno / urađeno), dodatne vežbe i nedelje po prioritetima. Samo čita
  * sačuvane zapise; nikad ne generiše plan.
  */
@@ -70,10 +84,22 @@ internal fun NapredakScreen(
     title: String,
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
+    onOpenElbow: () -> Unit = {},
     viewModel: NapredakViewModel =
         viewModel { NapredakViewModel { dependencies.reader.observe(dependencies.today()) } },
+    elbowViewModel: NapredakElbowViewModel =
+        viewModel {
+            NapredakElbowViewModel {
+                dependencies.session.trainingSettingsRepository
+                    .load(dependencies.today())
+                    ?.elbowMode == true
+            }
+        },
 ) {
     val content by viewModel.content.collectAsStateWithLifecycle()
+    val elbowMode by elbowViewModel.elbowMode.collectAsStateWithLifecycle()
+    // Ponovo se čita pri svakom povratku na tab (npr. posle prijave problema).
+    LaunchedEffect(elbowViewModel) { elbowViewModel.refresh() }
     var editing by remember { mutableStateOf<TrainingMaxSeries?>(null) }
     var revisionId by rememberSaveable { mutableStateOf<Long?>(null) }
     NapredakView(
@@ -82,6 +108,8 @@ internal fun NapredakScreen(
         onRetry = viewModel::retry,
         onOpenHistory = onOpenHistory,
         onEditTrainingMax = { editing = it },
+        elbowMode = elbowMode,
+        onOpenElbow = onOpenElbow,
         modifier = modifier,
     )
     editing?.let { series ->
@@ -122,7 +150,10 @@ internal fun NapredakView(
     modifier: Modifier = Modifier,
     onOpenHistory: () -> Unit = {},
     onEditTrainingMax: ((TrainingMaxSeries) -> Unit)? = null,
+    elbowMode: Boolean = false,
+    onOpenElbow: () -> Unit = {},
 ) {
+    val snapshot = (content as? NapredakContent.Ready)?.snapshot?.takeUnless { it.isEmpty }
     Column(
         modifier =
             modifier
@@ -133,19 +164,7 @@ internal fun NapredakView(
                 .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
-        // Istorija završenih ciklusa (T065) je dostupna i kad još nema podataka za statistiku.
-        TgButton(
-            text = stringResource(R.string.napredak_history_open),
-            onClick = onOpenHistory,
-            variant = TgButtonVariant.Outline,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        TgScreenHeader(title = title)
         when (content) {
             NapredakContent.Loading -> Muted(stringResource(R.string.napredak_loading))
             NapredakContent.Failed ->
@@ -160,30 +179,102 @@ internal fun NapredakView(
                         )
                     },
                 )
-            is NapredakContent.Ready -> ReadyBody(content.snapshot, onEditTrainingMax)
+            is NapredakContent.Ready ->
+                if (content.snapshot.isEmpty) {
+                    TgEmptyState(
+                        title = stringResource(R.string.napredak_empty_title),
+                        description = stringResource(R.string.napredak_empty_body),
+                    )
+                } else {
+                    StatsSection(content.snapshot)
+                    TestsSection(content.snapshot.tests)
+                }
         }
+        // Lakat i istorija ciklusa (T065) su dostupni i kad još nema podataka za statistiku.
+        if (elbowMode) ElbowSection(onOpenElbow)
+        TgButton(
+            text = stringResource(R.string.napredak_history_open),
+            onClick = onOpenHistory,
+            variant = TgButtonVariant.Outline,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (snapshot != null) DetailSections(snapshot, onEditTrainingMax)
     }
 }
 
 @Composable
-private fun ReadyBody(
+private fun ColumnScope.DetailSections(
     snapshot: ProgressSnapshot,
     onEditTrainingMax: ((TrainingMaxSeries) -> Unit)?,
 ) {
-    if (snapshot.isEmpty) {
-        TgEmptyState(
-            title = stringResource(R.string.napredak_empty_title),
-            description = stringResource(R.string.napredak_empty_body),
-        )
-        return
-    }
-    Muted(stringResource(R.string.napredak_intro))
-    TestsSection(snapshot.tests)
     TrainingMaxSection(snapshot.trainingMaxes, onEditTrainingMax)
     BodySection(snapshot.pain, snapshot.tolerated)
     VolumeSection(snapshot.volume)
     AccessorySection(snapshot.accessories)
     PrioritySection(snapshot.priorities)
+    Muted(stringResource(R.string.napredak_intro))
+}
+
+// --- statistika i lakat ---
+
+@Composable
+private fun StatsSection(snapshot: ProgressSnapshot) {
+    val stats = trainingStats(snapshot)
+    val tiles: List<@Composable (Modifier) -> Unit> =
+        listOf(
+            { m ->
+                val label = stringResource(R.string.napredak_stats_completed)
+                TgStatTile(stats.completed.toString(), label, m, TgStatus.Done)
+            },
+            { m ->
+                val label = stringResource(R.string.napredak_stats_partial)
+                TgStatTile(stats.partial.toString(), label, m, TgStatus.Partial)
+            },
+            { m ->
+                val label = stringResource(R.string.napredak_stats_skipped)
+                TgStatTile(stats.skipped.toString(), label, m, TgStatus.Skipped)
+            },
+            { m ->
+                val value =
+                    stats.planPct?.let { stringResource(R.string.napredak_stats_pct, it) }
+                        ?: stringResource(R.string.napredak_stats_pct_none)
+                TgStatTile(value, stringResource(R.string.napredak_stats_plan), m)
+            },
+        )
+    val columns = if (LocalDensity.current.fontScale > SINGLE_COLUMN_FONT_SCALE) 1 else 2
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+        TgSectionTitle(stringResource(R.string.napredak_stats_title))
+        tiles.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+                row.forEach { tile -> tile(Modifier.weight(1f)) }
+            }
+        }
+        Muted(
+            stringResource(
+                if (stats.planPct == null) {
+                    R.string.napredak_stats_note_none
+                } else {
+                    R.string.napredak_stats_note
+                },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ElbowSection(onOpen: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+        TgSectionTitle(stringResource(R.string.napredak_elbow_title))
+        TgCard(tone = TgCardTone.Elevated) {
+            Text(stringResource(R.string.napredak_elbow_on), style = MaterialTheme.typography.bodyMedium)
+            TgButton(
+                text = stringResource(R.string.napredak_elbow_open),
+                onClick = onOpen,
+                variant = TgButtonVariant.Outline,
+                modifier = Modifier.fillMaxWidth().testTag(NAPREDAK_ELBOW_TAG),
+            )
+        }
+    }
 }
 
 // --- zajedničke komponente ---
@@ -207,7 +298,13 @@ private fun Section(
     hint: String,
     content: @Composable () -> Unit,
 ) {
-    TgCard(header = { TgCardHeader(title = title, description = hint) }) { content() }
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+        TgSectionTitle(title)
+        TgCard {
+            Muted(hint)
+            content()
+        }
+    }
 }
 
 /** Lista sa najviše [collapsed] vidljivih redova; ostalo se otvara dugmetom (sažet prikaz je podrazumevan). */
@@ -216,13 +313,14 @@ private fun <T> ExpandableList(
     items: List<T>,
     key: String,
     collapsed: Int = COLLAPSED_ROWS,
+    separators: Boolean = true,
     row: @Composable (T) -> Unit,
 ) {
     var expanded by rememberSaveable(key) { mutableStateOf(false) }
     val visible = if (expanded || items.size <= collapsed) items else items.take(collapsed)
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
         visible.forEachIndexed { index, item ->
-            if (index > 0) TgSeparator()
+            if (separators && index > 0) TgSeparator()
             row(item)
         }
         if (items.size > collapsed) {
@@ -265,23 +363,44 @@ private fun trendVariant(trend: Trend): TgBadgeVariant =
 
 @Composable
 private fun TestsSection(tests: List<TestSeries>) {
-    Section(stringResource(R.string.napredak_tests_title), stringResource(R.string.napredak_tests_hint)) {
+    Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
+        TgSectionTitle(stringResource(R.string.napredak_tests_title))
+        Muted(stringResource(R.string.napredak_tests_hint))
         if (tests.isEmpty()) {
-            Muted(stringResource(R.string.napredak_tests_none))
+            TgCard { Muted(stringResource(R.string.napredak_tests_none)) }
         } else {
-            ExpandableList(tests, "tests") { TestSeriesRow(it) }
+            ExpandableList(tests, "tests", separators = false) { TestSeriesCard(it) }
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TestSeriesRow(series: TestSeries) {
+private fun TestSeriesCard(series: TestSeries) {
+    val description = "${NapredakText.protocol(series.method)} · ${NapredakText.conditions(series.conditions)}"
+    TgCard(header = { TgCardHeader(title = NapredakText.testTitle(series), description = description) }) {
+        val points = NapredakText.chartPoints(series)
+        if (points.isNotEmpty()) {
+            TgLineChart(
+                points = points,
+                a11ySummary = NapredakText.chartSummary(series),
+                best = series.record?.toFloat(),
+            )
+        }
+        TestSeriesDetails(series, showLastDate = points.isEmpty())
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TestSeriesDetails(
+    series: TestSeries,
+    showLastDate: Boolean,
+) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs)) {
-        RowTitle(NapredakText.testTitle(series))
-        Muted("${NapredakText.protocol(series.method)} · ${NapredakText.conditions(series.conditions)}")
         Text(NapredakText.values(series), style = MaterialTheme.typography.bodyMedium)
-        NapredakText.lastDate(series)?.let { Muted(it) }
+        // Uz grafik datume već nosi x osa.
+        if (showLastDate) NapredakText.lastDate(series)?.let { Muted(it) }
         Text(
             text = NapredakText.record(series),
             style = MaterialTheme.typography.bodyMedium,

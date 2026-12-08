@@ -116,6 +116,23 @@ internal object NapredakText {
 
     fun newReference(series: TestSeries): Boolean = series.points.any { it.startsNewReference }
 
+    /** Tačke poslednjeg uporedivog segmenta (isti kao za rekord). Bez rekorda nema ni grafika: nema poređenja. */
+    private fun comparable(series: TestSeries): List<Pair<LocalDate, Int>> {
+        if (series.record == null) return emptyList()
+        val start = series.points.indexOfLast { it.startsNewReference }.coerceAtLeast(0)
+        return series.points.drop(start).mapNotNull { point -> point.value?.let { point.date to it } }
+    }
+
+    fun chartPoints(series: TestSeries): List<Pair<String, Float>> =
+        comparable(series).map { (day, value) -> date(day) to value.toFloat() }
+
+    /** Jedino što TalkBack čita sa grafika. */
+    fun chartSummary(series: TestSeries): String {
+        val points = comparable(series)
+        val values = points.joinToString(", ") { (day, value) -> "${date(day)}: $value" }
+        return "Grafik, ${testTitle(series)} (${unit(series)}). $values. Najbolje: ${series.record}."
+    }
+
     // --- training max ---
 
     fun trainingMaxTitle(series: TrainingMaxSeries): String = "Baza ${Labels.base(series.baseCode)}"

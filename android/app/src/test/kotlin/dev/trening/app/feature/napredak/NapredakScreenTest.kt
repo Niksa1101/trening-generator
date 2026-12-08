@@ -7,8 +7,11 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -19,11 +22,15 @@ import dev.trening.app.di.SessionContainer
 import dev.trening.app.feature.plan.PlanScreenFixture
 import dev.trening.app.time.FakeAppClock
 import dev.trening.data.db.TreningDatabase
+import dev.trening.data.db.entity.InjuryStateEntity
 import dev.trening.data.db.entity.PainLogEntity
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.db.entity.TestObservationEntity
+import dev.trening.data.db.entity.TrainingProfileEntity
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.BodyRegion
+import dev.trening.engine.model.InjuryActivationSource
+import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainLocation
 import dev.trening.engine.model.PainMoment
 import dev.trening.engine.model.Side
@@ -75,6 +82,7 @@ class NapredakScreenTest {
         session: SessionContainer = SessionContainer(database),
         today: LocalDate = LocalDate.parse("2026-11-30"),
         onOpenHistory: () -> Unit = {},
+        onOpenElbow: () -> Unit = {},
     ) {
         val app = AppContainer(ApplicationProvider.getApplicationContext(), clock = FakeAppClock())
         val dependencies = NapredakDependencies(app, session) { today }
@@ -86,6 +94,7 @@ class NapredakScreenTest {
                         dependencies = dependencies,
                         title = "Napredak",
                         onOpenHistory = onOpenHistory,
+                        onOpenElbow = onOpenElbow,
                     )
                 }
             }
@@ -268,6 +277,57 @@ class NapredakScreenTest {
             .assertIsDisplayed()
         assertNoText("izlečen")
         assertNoHorizontalScroll()
+    }
+
+    private fun elbowInjury(status: InjuryStatus) =
+        runBlocking {
+            database.profileDao().insertTrainingProfile(TrainingProfileEntity(createdAt = now, updatedAt = now))
+            database.injuryDao().insertInjuryState(
+                InjuryStateEntity(
+                    region = BodyRegion.ELBOW,
+                    status = status,
+                    activationSource = InjuryActivationSource.REPORT_PROBLEM,
+                    activatedOn = LocalDate.parse("2026-11-20"),
+                    activatedAt = now,
+                    createdAt = now,
+                    updatedAt = now,
+                ),
+            )
+        }
+
+    @Test
+    fun karticaLakatPostojiUzAktivanLakatIOtvaraGa() {
+        elbowInjury(InjuryStatus.ACTIVE)
+        var opened = false
+        show(onOpenElbow = { opened = true })
+        waitForText("Otvori Lakat")
+        compose
+            .onNodeWithTag(NAPREDAK_ELBOW_TAG)
+            .performScrollTo()
+            .assertIsDisplayed()
+            .performClick()
+        assertTrue(opened)
+        assertNoHorizontalScroll()
+    }
+
+    @Test
+    fun pauziranLakatRezimNemaKarticuLakat() {
+        elbowInjury(InjuryStatus.PAUSED)
+        show()
+        waitForText("Još nema podataka za napredak")
+        compose.waitForIdle()
+        compose.onAllNodes(hasTestTag(NAPREDAK_ELBOW_TAG)).assertCountEquals(0)
+    }
+
+    @Test
+    fun grafikPostojiSamoZaUporedivRezultat() {
+        val cycle = runBlocking { PlanScreenFixture.insert(database) }
+        lockedBattery(cycle, TestBatteryKind.INITIAL, LocalDate.parse("2026-11-09")) { observation(it, reps = 10) }
+        show()
+        waitForText("Najbolje izvedeno: 10 pon.")
+        compose.onNodeWithText("Treninzi do danas").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Procenat plana", substring = false).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Grafik, ", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     private companion object {
