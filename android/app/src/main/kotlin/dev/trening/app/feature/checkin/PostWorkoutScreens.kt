@@ -1,9 +1,7 @@
 package dev.trening.app.feature.checkin
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,22 +10,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
+import dev.trening.app.ui.FormFrame
 import dev.trening.data.repo.ReactiveResult
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
-import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.BodyRegion
 
@@ -98,23 +94,13 @@ internal fun PostWorkoutView(
                 .safeDrawingPadding()
                 .testTag(POSTWORKOUT_SCREEN_TAG),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = TgTheme.spacing.gutter, end = TgTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-            TgButton(
-                text = stringResource(R.string.checkin_close),
-                onClick = handlers.onClose,
-                variant = TgButtonVariant.Ghost,
-                modifier = Modifier.testTag(POSTWORKOUT_CLOSE_TAG),
-            )
-        }
+        TgScreenHeader(
+            title = title,
+            onBack = handlers.onClose,
+            backLabel = stringResource(R.string.checkin_close),
+            backModifier = Modifier.testTag(POSTWORKOUT_CLOSE_TAG),
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+        )
         when (state) {
             PostWorkoutState.Loading ->
                 Text(
@@ -159,8 +145,8 @@ private fun PostWorkoutSaved(
     state: PostWorkoutState.Saved,
     handlers: PostWorkoutHandlers,
 ) {
-    CheckInFrame(
-        bottom = {
+    FormFrame(
+        action = {
             if (state.setup.pain.any { it.region == BodyRegion.ELBOW && it.required }) {
                 TgButton(
                     text = stringResource(R.string.lakat_pain_post_workout),

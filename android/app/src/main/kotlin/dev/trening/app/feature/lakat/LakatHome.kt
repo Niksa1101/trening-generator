@@ -3,7 +3,6 @@ package dev.trening.app.feature.lakat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -46,8 +44,10 @@ import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.component.TgCardHeader
+import dev.trening.designsystem.component.TgCardTone
 import dev.trening.designsystem.component.TgConfirmDialog
 import dev.trening.designsystem.component.TgEmptyState
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.InjuryStatus
 import dev.trening.engine.model.PainMoment
@@ -144,23 +144,13 @@ internal fun LakatView(
                 .background(MaterialTheme.colorScheme.background)
                 .testTag(LAKAT_SCREEN_TAG),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = TgTheme.spacing.sm, end = TgTheme.spacing.gutter),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm),
-        ) {
-            TgButton(
-                text = stringResource(R.string.lakat_back),
-                onClick = handlers.onBack,
-                variant = TgButtonVariant.Ghost,
-                modifier = Modifier.testTag(LAKAT_BACK_TAG),
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f).semantics { heading() },
-            )
-        }
+        TgScreenHeader(
+            title = title,
+            onBack = handlers.onBack,
+            backLabel = stringResource(R.string.lakat_back),
+            backModifier = Modifier.testTag(LAKAT_BACK_TAG),
+            modifier = Modifier.padding(horizontal = TgTheme.spacing.gutter),
+        )
         when (state) {
             LakatState.Loading ->
                 Text(
@@ -202,7 +192,7 @@ private fun LakatContent(
         state.message?.let { LakatMessageAlert(it) }
         val episode = overview.episode
         if (episode == null) {
-            TgCard(modifier = Modifier.testTag(LAKAT_OFF_TAG)) {
+            TgCard(modifier = Modifier.testTag(LAKAT_OFF_TAG), tone = TgCardTone.Highlight) {
                 TgCardHeader(
                     title = stringResource(R.string.lakat_off_title),
                     description = stringResource(R.string.lakat_off_body),
@@ -267,7 +257,10 @@ private fun PendingCard(
 ) {
     val morning = pending.moment == PainMoment.SUTRADAN
     val date = DateFormat.format(pending.date, DateStyle.WEEKDAY)
-    TgCard(modifier = Modifier.testTag(lakatPendingTag(pending.moment))) {
+    TgCard(
+        modifier = Modifier.testTag(lakatPendingTag(pending.moment)),
+        tone = if (primary) TgCardTone.Highlight else TgCardTone.Default,
+    ) {
         TgCardHeader(
             title =
                 stringResource(
@@ -301,7 +294,7 @@ private fun PhasesCard(
     val pWeek = weekIn(episode.dipsSince, today)
     val elbow = ElbowPhaseText.elbow(episode.elbow, lWeek)
     val dips = ElbowPhaseText.dips(episode.dips, pWeek)
-    TgCard(modifier = Modifier.testTag(LAKAT_PHASES_TAG)) {
+    TgCard(modifier = Modifier.testTag(LAKAT_PHASES_TAG), tone = TgCardTone.Elevated) {
         TgCardHeader(title = stringResource(R.string.lakat_phases_title))
         when (episode.status) {
             InjuryStatus.PAUSED -> BodyText(stringResource(R.string.lakat_status_paused))
@@ -350,7 +343,7 @@ private fun ProposalCard(
         "${ElbowLabels.phaseKind(proposal.kind)}: ${ElbowLabels.phaseDecision(proposal.decision)} " +
             ElbowLabels.phaseChange(proposal.from ?: proposal.to, proposal.to)
     val reason = proposal.proposal?.let { PhaseProposalText.reason(it, today) } ?: proposal.explanation
-    TgCard(modifier = Modifier.testTag(lakatProposalTag(proposal.id))) {
+    TgCard(modifier = Modifier.testTag(lakatProposalTag(proposal.id)), tone = TgCardTone.Elevated) {
         TgCardHeader(title = stringResource(R.string.lakat_proposals_title), description = change)
         reason?.let { BodyText(it) }
         // Sačuvani dani se samo pooštravaju (D214), pa se to kaže pre potvrde.

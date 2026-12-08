@@ -20,8 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import dev.trening.app.R
 import dev.trening.app.domain.plan.GenerateCyclePlanUseCase
 import dev.trening.app.feature.wizard.StartDate
@@ -29,13 +27,17 @@ import dev.trening.app.feature.wizard.StartDateCheck
 import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
 import dev.trening.app.format.Labels
+import dev.trening.app.ui.isCompactScreen
 import dev.trening.data.repo.AbortContinuationPreview
 import dev.trening.data.repo.CycleEvaluation
 import dev.trening.designsystem.component.TgAlert
 import dev.trening.designsystem.component.TgAlertVariant
+import dev.trening.designsystem.component.TgBottomAction
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgScreenHeader
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
 import kotlinx.coroutines.launch
@@ -80,72 +82,9 @@ internal fun AbortEvaluationRoute(
     }
     val confirmed = preview?.takeIf { (input == null || selected == it.start) && it.start >= it.earliestStart }
 
-    Column(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .padding(TgTheme.spacing.gutter)
-                .testTag(ABORT_EVALUATION_TAG),
-        verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-    ) {
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-        ) {
-            Text(
-                text = stringResource(R.string.abort_evaluation_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            evaluation.cycle.endDate?.let { end ->
-                Text(stringResource(R.string.abort_evaluation_date, DateFormat.format(end, DateStyle.LONG)))
-            }
-            if (finishing) {
-                Text(stringResource(R.string.abort_evaluation_end_reason))
-            } else {
-                val next = checkNotNull(evaluation.plannedNext)
-                Text(stringResource(R.string.abort_evaluation_next_reason, Labels.goal(next.goal)))
-                AbortDateField(input, preview, check, onEdit = { input = it })
-            }
-            if (failed) {
-                TgAlert(title = stringResource(R.string.abort_evaluation_changed), variant = TgAlertVariant.Destructive)
-            }
-            AbortSessionList(evaluation)
-        }
-        TgButton(
-            text = stringResource(if (finishing) R.string.abort_evaluation_end else R.string.abort_evaluation_continue),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !busy && (finishing || confirmed != null),
-            size = TgButtonSize.Large,
-            onClick = {
-                if (!busy) {
-                    busy = true
-                    failed = false
-                    scope.launch {
-                        try {
-                            val applied =
-                                attemptOrNull {
-                                    if (finishing) {
-                                        repository.finishMacrocycle(evaluation, clock.now(), clock.today())
-                                    } else {
-                                        repository.startNext(
-                                            evaluation,
-                                            checkNotNull(confirmed),
-                                            clock.now(),
-                                            clock.today(),
-                                            clock.zone(),
-                                            generate::invoke,
-                                        )
-                                    }
-                                } == true
-                            if (applied) onDone() else failed = true
-                        } finally {
-                            busy = false
-                        }
-                    }
-                }
-            },
-        )
+    // Na velikom fontu sporedne akcije idu na kraj skrola, da zakačena zona ne pojede ekran.
+    val compact = isCompactScreen()
+    val secondary: @Composable () -> Unit = {
         if (canContinue) {
             TgButton(
                 text = stringResource(R.string.abort_evaluation_edit),
@@ -163,17 +102,81 @@ internal fun AbortEvaluationRoute(
             onClick = onBack,
         )
     }
+
+    Column(modifier = modifier.fillMaxSize().testTag(ABORT_EVALUATION_TAG)) {
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = TgTheme.spacing.gutter, vertical = TgTheme.spacing.sm),
+            verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
+        ) {
+            TgScreenHeader(stringResource(R.string.abort_evaluation_title))
+            evaluation.cycle.endDate?.let { end ->
+                Text(stringResource(R.string.abort_evaluation_date, DateFormat.format(end, DateStyle.LONG)))
+            }
+            if (finishing) {
+                Text(stringResource(R.string.abort_evaluation_end_reason))
+            } else {
+                val next = checkNotNull(evaluation.plannedNext)
+                Text(stringResource(R.string.abort_evaluation_next_reason, Labels.goal(next.goal)))
+                AbortDateField(input, preview, check, onEdit = { input = it })
+            }
+            if (failed) {
+                TgAlert(title = stringResource(R.string.abort_evaluation_changed), variant = TgAlertVariant.Destructive)
+            }
+            AbortSessionList(evaluation)
+            if (compact) secondary()
+        }
+        TgBottomAction {
+            TgButton(
+                text =
+                    stringResource(
+                        if (finishing) R.string.abort_evaluation_end else R.string.abort_evaluation_continue,
+                    ),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy && (finishing || confirmed != null),
+                size = TgButtonSize.Large,
+                onClick = {
+                    if (!busy) {
+                        busy = true
+                        failed = false
+                        scope.launch {
+                            try {
+                                val applied =
+                                    attemptOrNull {
+                                        if (finishing) {
+                                            repository.finishMacrocycle(evaluation, clock.now(), clock.today())
+                                        } else {
+                                            repository.startNext(
+                                                evaluation,
+                                                checkNotNull(confirmed),
+                                                clock.now(),
+                                                clock.today(),
+                                                clock.zone(),
+                                                generate::invoke,
+                                            )
+                                        }
+                                    } == true
+                                if (applied) onDone() else failed = true
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
+                },
+            )
+            if (!compact) secondary()
+        }
+    }
 }
 
 @Composable
 private fun AbortSessionList(evaluation: CycleEvaluation) {
     val sessions = evaluation.completedSessionDates
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        Text(
-            text = stringResource(R.string.abort_evaluation_sessions, sessions.size),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        TgSectionTitle(stringResource(R.string.abort_evaluation_sessions, sessions.size))
         for (date in sessions) {
             Text(DateFormat.format(date, DateStyle.LONG), style = MaterialTheme.typography.bodyMedium)
         }

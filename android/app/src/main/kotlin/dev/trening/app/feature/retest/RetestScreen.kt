@@ -19,8 +19,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.trening.app.R
@@ -28,6 +26,7 @@ import dev.trening.app.format.DateFormat
 import dev.trening.app.format.Labels
 import dev.trening.app.format.ReasonText
 import dev.trening.app.time.AppClock
+import dev.trening.app.ui.FormSection
 import dev.trening.data.db.entity.TestBatteryEntity
 import dev.trening.data.repo.RetestConfirmation
 import dev.trening.data.repo.RetestPreparation
@@ -38,6 +37,8 @@ import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
 import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgCardTone
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.RetestReadiness
 import kotlinx.coroutines.CancellationException
@@ -87,11 +88,7 @@ internal fun RetestScreen(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(TgTheme.spacing.gutter),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
     ) {
-        Text(
-            text = stringResource(R.string.retest_title),
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        TgScreenHeader(stringResource(R.string.retest_title))
         if (failed) {
             TgAlert(
                 title = stringResource(R.string.retest_unavailable),
@@ -151,6 +148,7 @@ internal fun RetestScreen(
             onClick = onBack,
             enabled = !busy,
             variant = TgButtonVariant.Ghost,
+            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
@@ -166,10 +164,9 @@ private fun RetestProposal(
     proposal: RetestPreparation.Proposal,
     busy: Boolean,
     onConfirm: () -> Unit,
-) {
+) = Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.md)) {
     if (proposal.sessions.isNotEmpty()) {
-        TgCard {
-            Text(stringResource(R.string.retest_sessions), style = MaterialTheme.typography.titleMedium)
+        FormSection(stringResource(R.string.retest_sessions)) {
             for (session in proposal.sessions) {
                 val label =
                     if (session.tolerated) R.string.retest_session_tolerated else R.string.retest_session_not_tolerated
@@ -178,7 +175,7 @@ private fun RetestProposal(
         }
     }
     val outcome = proposal.outcome
-    TgCard {
+    TgCard(modifier = Modifier.fillMaxWidth(), tone = TgCardTone.Highlight) {
         Text(
             text =
                 stringResource(

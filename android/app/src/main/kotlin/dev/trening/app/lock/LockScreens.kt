@@ -17,8 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import dev.trening.app.R
 import dev.trening.data.security.DbOpenFailure
 import dev.trening.designsystem.component.TgAlert
@@ -26,6 +24,8 @@ import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgScreenHeader
 import dev.trening.designsystem.theme.TgTheme
 
 /** Test tag ekrana kapije (`NoScreenLock`, `FirstStart`, `Locked`, `SchemaMismatch`, `Recovery`). */
@@ -66,12 +66,7 @@ private fun LockLayout(
                 .testTag(lockScreenTag(tag)),
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.lg, Alignment.CenterVertically),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.semantics { heading() },
-        )
+        TgScreenHeader(title)
         content()
     }
 }
@@ -94,9 +89,11 @@ fun NoScreenLockScreen(
 ) {
     LockLayout(tag = "NoScreenLock", title = stringResource(R.string.lock_noscreen_title), modifier = modifier) {
         BodyText(stringResource(R.string.lock_noscreen_body))
-        BodyText(stringResource(R.string.lock_noscreen_step1))
-        BodyText(stringResource(R.string.lock_noscreen_step2))
-        BodyText(stringResource(R.string.lock_noscreen_step3))
+        TgCard(modifier = Modifier.fillMaxWidth()) {
+            BodyText(stringResource(R.string.lock_noscreen_step1))
+            BodyText(stringResource(R.string.lock_noscreen_step2))
+            BodyText(stringResource(R.string.lock_noscreen_step3))
+        }
         TgButton(
             text = stringResource(R.string.lock_noscreen_open),
             onClick = onOpenSettings,

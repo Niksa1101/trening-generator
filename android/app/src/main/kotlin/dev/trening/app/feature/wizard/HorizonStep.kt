@@ -12,6 +12,8 @@ import dev.trening.app.format.DateFormat
 import dev.trening.app.format.DateStyle
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgRadioRow
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
 import java.time.DayOfWeek
@@ -48,11 +50,11 @@ internal fun HorizonStep(
         }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.lg)) {
         Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-            WizardSectionTitle(stringResource(R.string.wizard_horizon_title))
+            TgSectionTitle(stringResource(R.string.wizard_horizon_title))
             WizardBodyText(stringResource(R.string.wizard_horizon_intro))
             WizardChoiceGroup {
                 Horizon.OPTIONS.forEach { weeks ->
-                    WizardChoiceRow(
+                    TgRadioRow(
                         label = horizonLabel(weeks),
                         selected = horizon.weeks == weeks,
                         onClick = { onUpdate { it.copy(horizon = it.horizon.copy(weeks = weeks)) } },
@@ -61,7 +63,7 @@ internal fun HorizonStep(
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-            WizardSectionTitle(stringResource(R.string.wizard_start_title))
+            TgSectionTitle(stringResource(R.string.wizard_start_title))
             TgTextField(
                 value = horizon.fieldText(today),
                 onValueChange = { text ->

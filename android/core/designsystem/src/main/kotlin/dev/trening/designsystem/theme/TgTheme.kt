@@ -1,5 +1,6 @@
 package dev.trening.designsystem.theme
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -9,6 +10,8 @@ import androidx.compose.runtime.ReadOnlyComposable
  * Tema aplikacije: uvek tamna, dynamic color isključen (TECH 9.1, D03).
  * Svi ekrani idu kroz ovu temu; boje, tipografija i oblici se čitaju iz `MaterialTheme`,
  * a prošireni tokeni iz [TgTheme].
+ * Podrazumevana boja sadržaja je `onBackground`, da tekst ne bude crn ni na ekranu bez `Surface`
+ * (zaključavanje, oporavak ključa).
  */
 @Composable
 fun TgTheme(content: @Composable () -> Unit) {
@@ -21,8 +24,9 @@ fun TgTheme(content: @Composable () -> Unit) {
             colorScheme = TgDarkColorScheme,
             typography = TgTypographyDefault,
             shapes = TgShapesDefault,
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(LocalContentColor provides TgDarkColorScheme.onBackground, content = content)
+        }
     }
 }
 

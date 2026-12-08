@@ -1,7 +1,6 @@
 package dev.trening.app.feature.wizard
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.trening.designsystem.component.TgButton
@@ -46,20 +44,6 @@ const val WIZARD_START_DATE_TAG = "wizard_start_date"
 
 fun wizardStepTag(step: String): String = "wizard_step_$step"
 
-/** Naslov odeljka unutar koraka (zvuci kao naslov za TalkBack). */
-@Composable
-internal fun WizardSectionTitle(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = modifier.semantics { heading() },
-    )
-}
-
 @Composable
 internal fun WizardBodyText(
     text: String,
@@ -84,33 +68,6 @@ internal fun WizardChoiceGroup(
         verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs),
     ) {
         content()
-    }
-}
-
-@Composable
-internal fun WizardChoiceRow(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .heightIn(min = TgTheme.spacing.touchTarget)
-                .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-                .padding(vertical = TgTheme.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
 
@@ -174,7 +131,7 @@ internal fun WizardRemovableRow(
     }
 }
 
-/** Jedan cip: najmanje 48dp visine, izabran ima kvačicu i obojenu pozadinu, a tekst je uvek prisutan. */
+/** Jedan cip: najmanje 48dp visine, izabran ima kvačicu i svetlu pozadinu, a tekst je uvek prisutan. */
 @Composable
 private fun WizardChip(
     label: String,
@@ -183,16 +140,15 @@ private fun WizardChip(
     description: String,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
-    val container = if (selected) scheme.secondaryContainer else scheme.surface
-    val content = if (selected) scheme.onSecondaryContainer else scheme.onSurface
+    val shape = MaterialTheme.shapes.medium
+    val container = if (selected) scheme.onSurface else scheme.surfaceContainerHighest
+    val content = if (selected) scheme.background else scheme.onSurface
     Row(
         modifier =
             Modifier
                 .heightIn(min = TgTheme.spacing.touchTarget)
                 .clip(shape)
                 .background(container)
-                .border(1.dp, if (selected) scheme.secondary else scheme.outline, shape)
                 .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
                 .semantics { contentDescription = description }
                 .padding(horizontal = TgTheme.spacing.md, vertical = TgTheme.spacing.xs),

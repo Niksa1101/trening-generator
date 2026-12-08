@@ -26,10 +26,13 @@ import dev.trening.designsystem.theme.TgTheme
 /** Od ovog `fontScale` naviše naslov ekrana sa "Nazad" prelazi u svoj red. */
 private const val STACKED_FONT_SCALE = 1.3f
 
+private const val DISABLED_ALPHA = 0.38f
+
 /**
  * Zaglavlje ekrana: "Nazad" (kad ima [onBack]), naslov i akcije desno (npr. [TgOverflowMenu]).
  * Nema horizontalni padding: ekran ga daje kroz [modifier] ili roditelja (`TgTheme.spacing.gutter`).
  * [backModifier] služi za test tag postojećeg dugmeta "Nazad". Pri većem fontu naslov je ispod dugmadi.
+ * [backLabel] menja tekst tog dugmeta (npr. "Zatvori"), a [backEnabled] ga gasi dok traje radnja.
  */
 @Composable
 fun TgScreenHeader(
@@ -37,6 +40,8 @@ fun TgScreenHeader(
     modifier: Modifier = Modifier,
     backModifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
+    backLabel: String? = null,
+    backEnabled: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val stacked = onBack != null && LocalDensity.current.fontScale > STACKED_FONT_SCALE
@@ -46,7 +51,9 @@ fun TgScreenHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.xs),
         ) {
-            if (onBack != null) BackButton(onBack, backModifier)
+            if (onBack != null) {
+                BackButton(onBack, backLabel ?: stringResource(R.string.tg_header_back), backEnabled, backModifier)
+            }
             if (stacked) {
                 Spacer(Modifier.weight(1f))
             } else {
@@ -73,14 +80,19 @@ private fun HeaderTitle(
 @Composable
 private fun BackButton(
     onBack: () -> Unit,
+    label: String,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val color = MaterialTheme.colorScheme.onSurface
     TgControlSurface(
         onClick = onBack,
+        enabled = enabled,
         modifier = modifier.widthIn(min = 64.dp).heightIn(min = TgTheme.spacing.touchTarget),
     ) {
         Text(
-            text = stringResource(R.string.tg_header_back),
+            text = label,
+            color = if (enabled) color else color.copy(alpha = DISABLED_ALPHA),
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(horizontal = TgTheme.spacing.sm, vertical = TgTheme.spacing.xs),
         )

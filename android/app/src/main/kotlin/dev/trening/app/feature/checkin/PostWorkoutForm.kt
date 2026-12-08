@@ -9,10 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import dev.trening.app.R
 import dev.trening.app.format.Labels
+import dev.trening.app.ui.FormFrame
+import dev.trening.app.ui.FormSection
 import dev.trening.data.repo.PainSpec
 import dev.trening.data.repo.PostWorkoutSetup
 import dev.trening.data.repo.RirQuestion
@@ -21,7 +22,7 @@ import dev.trening.designsystem.component.TgAlertVariant
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgChoiceButton
 import dev.trening.designsystem.component.TgNumberStepper
 import dev.trening.designsystem.component.TgScaleSelector
 import dev.trening.designsystem.component.TgScales
@@ -60,8 +61,8 @@ internal fun PostWorkoutForm(
     val draft = state.draft
     val setup = state.setup
     val missing = draft.missing(setup)
-    CheckInFrame(
-        bottom = {
+    FormFrame(
+        message = {
             if (state.message != null) {
                 TgAlert(
                     title = stringResource(R.string.postworkout_message_failed),
@@ -69,14 +70,19 @@ internal fun PostWorkoutForm(
                     modifier = Modifier.testTag(POSTWORKOUT_MESSAGE_TAG),
                 )
             }
+        },
+        hint = {
             if (missing.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.postworkout_missing, missingList(missing)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.testTag(POSTWORKOUT_MISSING_TAG),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().testTag(POSTWORKOUT_MISSING_TAG),
                 )
             }
+        },
+        action = {
             TgButton(
                 text = stringResource(if (state.saving) R.string.postworkout_saving else R.string.postworkout_save),
                 onClick = handlers.onSave,
@@ -113,15 +119,6 @@ private fun missingList(missing: List<PostMissing>): String =
             )
         }.joinToString(", ")
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.semantics { heading() },
-    )
-}
-
 /** Pitanje sa skalom: naslov, red dugmadi (jedan tap po odgovoru) i oznake krajeva. */
 @Composable
 private fun ScaleQuestion(
@@ -134,7 +131,7 @@ private fun ScaleQuestion(
     highLabel: String? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
         TgScaleSelector(
             range = range,
             selected = selected,
@@ -151,8 +148,7 @@ private fun EffortCard(
     draft: PostWorkoutDraft,
     onUpdate: DraftUpdate,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_effort))
+    FormSection(stringResource(R.string.postworkout_section_effort)) {
         ScaleQuestion(
             title = stringResource(R.string.postworkout_rpe_question),
             selected = draft.rpe,
@@ -172,18 +168,17 @@ private fun SkippedCard(
     draft: PostWorkoutDraft,
     onUpdate: DraftUpdate,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_skipped))
+    FormSection(stringResource(R.string.postworkout_section_skipped)) {
         Text(
             text = stringResource(R.string.postworkout_skipped_body, setup.unrecordedSets),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         SKIP_REASONS.forEach { reason ->
-            TgButton(
+            TgChoiceButton(
                 text = stringResource(skipText(reason)),
+                selected = draft.skipReason == reason,
                 onClick = { onUpdate { it.copy(skipReason = reason) } },
-                variant = if (draft.skipReason == reason) TgButtonVariant.Default else TgButtonVariant.Outline,
                 modifier = Modifier.fillMaxWidth().testTag(postWorkoutSkipTag(reason)),
             )
         }
@@ -205,8 +200,7 @@ private fun RirCard(
     draft: PostWorkoutDraft,
     onUpdate: DraftUpdate,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_rir))
+    FormSection(stringResource(R.string.postworkout_section_rir)) {
         Text(
             text = stringResource(R.string.postworkout_rir_intro),
             style = MaterialTheme.typography.bodyMedium,
@@ -231,19 +225,18 @@ private fun EmomCard(
     draft: PostWorkoutDraft,
     onUpdate: DraftUpdate,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_emom))
-        Text(text = stringResource(R.string.postworkout_emom_question), style = MaterialTheme.typography.bodyLarge)
-        TgButton(
+    FormSection(stringResource(R.string.postworkout_section_emom)) {
+        Text(text = stringResource(R.string.postworkout_emom_question), style = MaterialTheme.typography.titleSmall)
+        TgChoiceButton(
             text = stringResource(R.string.postworkout_emom_yes),
+            selected = draft.emomOk == true,
             onClick = { onUpdate { it.copy(emomOk = true) } },
-            variant = if (draft.emomOk == true) TgButtonVariant.Default else TgButtonVariant.Outline,
             modifier = Modifier.fillMaxWidth().testTag(POSTWORKOUT_EMOM_YES_TAG),
         )
-        TgButton(
+        TgChoiceButton(
             text = stringResource(R.string.postworkout_emom_no),
+            selected = draft.emomOk == false,
             onClick = { onUpdate { it.copy(emomOk = false) } },
-            variant = if (draft.emomOk == false) TgButtonVariant.Default else TgButtonVariant.Outline,
             modifier = Modifier.fillMaxWidth().testTag(POSTWORKOUT_EMOM_NO_TAG),
         )
     }
@@ -257,8 +250,7 @@ private fun PainCard(
 ) {
     val required = setup.pain.filter { it.required }
     val optional = setup.pain.filter { !it.required }
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_pain))
+    FormSection(stringResource(R.string.postworkout_section_pain)) {
         if (required.isNotEmpty()) {
             Text(
                 text =
@@ -328,10 +320,10 @@ private fun ElbowSide(
         Side.DESNI to R.string.postworkout_side_right,
         Side.OBE to R.string.postworkout_side_both,
     ).forEach { (side, label) ->
-        TgButton(
+        TgChoiceButton(
             text = stringResource(label),
+            selected = draft.side == side,
             onClick = { onUpdate { it.copy(side = side) } },
-            variant = if (draft.side == side) TgButtonVariant.Default else TgButtonVariant.Outline,
             modifier = Modifier.fillMaxWidth().testTag(postWorkoutSideTag(side)),
         )
     }
@@ -343,8 +335,7 @@ private fun DurationCard(
     draft: PostWorkoutDraft,
     onUpdate: DraftUpdate,
 ) {
-    TgCard {
-        SectionTitle(stringResource(R.string.postworkout_section_duration))
+    FormSection(stringResource(R.string.postworkout_section_duration)) {
         Text(
             text = stringResource(R.string.postworkout_duration_hint),
             style = MaterialTheme.typography.bodyMedium,

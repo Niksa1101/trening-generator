@@ -2560,3 +2560,18 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 **Razlog:** Backup je jedina zaštita podataka, pa se njegovo stanje vidi bez otvaranja ekrana, istim pravilima kao na "Danas".
 
 **Fajlovi:** `feature/podesavanja/{PodesavanjaHubScreen,BackupHubRow,PodesavanjaPage,PodesavanjaNavigation}.kt`, `feature/backup/{BackupScreens,RestoreScreen}.kt`, `res/values/strings_podesavanja.xml`, `BackupHubStatusTest.kt` (nov; postojeći testovi nisu menjani).
+
+## D242-ui: forme i ostali ekrani u novom vizuelnom jeziku (faza 8)
+
+**Kontekst:** Wizard, provera spremnosti, unos posle treninga, test dan, evaluacija, prelazni blok, retest, prijava problema, lakat i unos bola, oporavak ključa i zaključavanje su imali lokalna zaglavlja i naslove. Mockup skraćuje upitnik i panel hitnog prekida.
+
+**Odluka:**
+- Samo izgled: pitanja, simptomi, tekstovi, validacija, redosled, ViewModel-i i ponašanje se ne menjaju. Mockup se primenjuje samo vizuelno.
+- Zaglavlje je `TgScreenHeader`. Dobio je `backLabel` i `backEnabled`, pa se "Zatvori" i "Nazad" (ranije desno na proveri, unosu posle treninga, unosu bola i prijavi problema) sada nalaze levo sa istim tekstom i test tagom. Test dan zadržava svoju gornju traku od 56dp sa bezbednosnim dugmetom.
+- `FormSection` (naslov `TgSectionTitle` iznad kartice) i `FormFrame` (skrol i `TgBottomAction`) su u `app/ui/FormLayout.kt`. Na fontScale 1.5 i više, ili ekranu nižem od 600dp, u zakačenoj zoni ostaju dugme i greška upisa, a "Još nedostaje" ide na kraj skrola. Prekid ciklusa tada i sporedne akcije stavlja u skrol. U wizardu "Nazad" tada zauzima samo svoju širinu, a ponuđeni odgovori o gubitku funkcije na proveri idu jedan ispod drugog, da se reči ne lome.
+- Nove komponente: `TgChoiceButton` (izabrano je svetlo, ne zeleno; semantika obično dugme, kao i ranije) i `TgRadioRow` (zamenjuje sirove `RadioButton` redove u wizardu, prijavi problema i podešavanjima; `Role.RadioButton` i `selected` su isti).
+- `TgTheme` daje podrazumevanu boju sadržaja `onBackground`. Ekrani bez `Surface` (zaključavanje, oporavak ključa, vraćanje iz backupa pri prvom startu) su tekst bez zadate boje crtali crno na tamnoj pozadini.
+
+**Razlog:** Isti raspored i iste kontrole na svim formama, bez rizika po zdravstvene i bezbednosne tokove.
+
+**Fajlovi:** `core/designsystem` (`TgScreenHeader`, `TgChoice`, `TgTheme`, `TgChoiceTest`), `app/ui/FormLayout.kt`, `feature/{wizard,checkin,test,evaluacija,retest,problem,lakat,kljuc}`, `feature/podesavanja/BezbednostScreen.kt`, `lock/LockScreens.kt`. Postojeći testovi nisu menjani.

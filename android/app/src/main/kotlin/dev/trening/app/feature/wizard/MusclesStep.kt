@@ -7,8 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
+import dev.trening.app.ui.FormSection
 import dev.trening.designsystem.component.TgAlert
-import dev.trening.designsystem.component.TgCard
 import dev.trening.designsystem.theme.TgTheme
 import dev.trening.engine.model.MuscleGroup
 import dev.trening.engine.model.SpecPriority
@@ -72,8 +72,7 @@ internal fun MusclesStep(
         )
         MuscleGroup.entries.forEach { group ->
             val name = muscleName(group)
-            TgCard {
-                WizardSectionTitle(name)
+            FormSection(name) {
                 WizardChipChoice(
                     options = PRIORITY_CHOICES,
                     selected = shown[group],

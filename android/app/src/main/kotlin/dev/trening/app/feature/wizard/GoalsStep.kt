@@ -11,11 +11,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import dev.trening.app.R
+import dev.trening.app.ui.FormSection
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonVariant
-import dev.trening.designsystem.component.TgCard
+import dev.trening.designsystem.component.TgRadioRow
 import dev.trening.designsystem.component.TgScaleSelector
 import dev.trening.designsystem.component.TgScales
+import dev.trening.designsystem.component.TgSectionTitle
 import dev.trening.designsystem.component.TgSwitch
 import dev.trening.designsystem.component.TgTextField
 import dev.trening.designsystem.theme.TgTheme
@@ -66,8 +68,7 @@ internal fun GoalsStep(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.lg)) {
         WizardBodyText(stringResource(R.string.wizard_goals_intro))
         GOAL_ORDER.forEach { goal ->
-            TgCard {
-                WizardSectionTitle(goalName(goal))
+            FormSection(goalName(goal)) {
                 WizardBodyText(goalQuestion(goal))
                 TgScaleSelector(
                     range = TgScales.ZeroToFour,
@@ -105,20 +106,20 @@ private fun MostImportantQuestion(
 ) {
     val allZero = goals.allZero
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_most_important_title))
+        TgSectionTitle(stringResource(R.string.wizard_most_important_title))
         WizardBodyText(
             stringResource(if (allZero) R.string.wizard_most_important_zero else R.string.wizard_most_important_tie),
         )
         WizardChoiceGroup {
             GOAL_ORDER.forEach { goal ->
-                WizardChoiceRow(
+                TgRadioRow(
                     label = goalName(goal),
                     selected = goals.mostImportant == goal,
                     onClick = { onUpdate { it.withMostImportant(goal) } },
                 )
             }
             if (allZero) {
-                WizardChoiceRow(
+                TgRadioRow(
                     label = stringResource(R.string.wizard_most_important_balanced),
                     selected = goals.mostImportant == null,
                     onClick = { onUpdate { it.withMostImportant(null) } },
@@ -182,19 +183,19 @@ private fun ModeQuestion(
     onUpdate: ((WizardPayload) -> WizardPayload) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_mode_title))
+        TgSectionTitle(stringResource(R.string.wizard_mode_title))
         WizardChoiceGroup {
-            WizardChoiceRow(
+            TgRadioRow(
                 label = stringResource(R.string.wizard_mode_progress),
                 selected = mode == GoalMode.PROGRESS,
                 onClick = { onUpdate { it.withGoals { copy(mode = GoalMode.PROGRESS) } } },
             )
-            WizardChoiceRow(
+            TgRadioRow(
                 label = stringResource(R.string.wizard_mode_maintain),
                 selected = mode == GoalMode.MAINTAIN,
                 onClick = { onUpdate { it.withGoals { copy(mode = GoalMode.MAINTAIN) } } },
             )
-            WizardChoiceRow(
+            TgRadioRow(
                 label = stringResource(R.string.wizard_mode_any),
                 selected = mode == null,
                 onClick = { onUpdate { it.withGoals { copy(mode = null) } } },
@@ -211,7 +212,7 @@ private fun PreferredTests(
 ) {
     val options = PREFERABLE_TESTS.filter { !elbowInjury || it !in ELBOW_EXCLUDED_TESTS }
     Column(verticalArrangement = Arrangement.spacedBy(TgTheme.spacing.sm)) {
-        WizardSectionTitle(stringResource(R.string.wizard_tests_title))
+        TgSectionTitle(stringResource(R.string.wizard_tests_title))
         WizardBodyText(stringResource(R.string.wizard_tests_hint))
         options.forEach { code ->
             val name = TEST_DEFS.getValue(code).name.replaceFirstChar { it.uppercaseChar() }

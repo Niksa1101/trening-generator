@@ -3,21 +3,12 @@ package dev.trening.app.feature.podesavanja
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.trening.app.R
@@ -25,6 +16,7 @@ import dev.trening.data.prefs.LockTimeout
 import dev.trening.designsystem.component.TgButton
 import dev.trening.designsystem.component.TgButtonSize
 import dev.trening.designsystem.component.TgButtonVariant
+import dev.trening.designsystem.component.TgRadioRow
 import dev.trening.designsystem.component.TgSeparator
 import dev.trening.designsystem.theme.TgTheme
 
@@ -90,10 +82,7 @@ internal fun RadioGroup(content: @Composable () -> Unit) {
     }
 }
 
-/**
- * Radio red: ceo red je meta (najmanje 48dp, Role.RadioButton); izbor se vidi i po krugu, ne samo po boji,
- * a tekst se prelama pri većem fontu.
- */
+/** Radio red podešavanja: zajednički [TgRadioRow]. */
 @Composable
 internal fun RadioOption(
     label: String,
@@ -102,26 +91,11 @@ internal fun RadioOption(
     modifier: Modifier = Modifier,
     description: String? = null,
 ) {
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .heightIn(min = TgTheme.spacing.touchTarget)
-                .padding(vertical = TgTheme.spacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(TgTheme.spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.bodyLarge)
-            if (description != null) {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
+    TgRadioRow(
+        label = label,
+        selected = selected,
+        onClick = onSelect,
+        modifier = modifier,
+        description = description,
+    )
 }
