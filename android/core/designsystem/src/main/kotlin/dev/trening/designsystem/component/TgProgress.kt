@@ -19,8 +19,7 @@ import dev.trening.designsystem.R
 import dev.trening.designsystem.theme.TgTheme
 
 /**
- * Linearni indikator napretka 0..1 (8dp). Indikator je `primaryEmphasis` jer `primary` na traci
- * nema dovoljan kontrast (D88). [contentDescription] čita TalkBack; bez animacije (sistemsko
+ * Linearni indikator napretka 0..1 (8dp), boje "urađeno". [contentDescription] čita TalkBack; bez animacije (sistemsko
  * smanjenje animacija je time ispoštovano).
  */
 @Composable
@@ -37,7 +36,7 @@ fun TgProgress(
                 .height(8.dp)
                 .clip(MaterialTheme.shapes.extraSmall)
                 .semantics { this.contentDescription = contentDescription },
-        color = TgTheme.colors.primaryEmphasis,
+        color = TgTheme.colors.statusDone,
         trackColor = MaterialTheme.colorScheme.surfaceVariant,
         strokeCap = StrokeCap.Butt,
         gapSize = 0.dp,

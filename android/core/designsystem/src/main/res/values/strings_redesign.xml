@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Statusi dana (TgStatus), D234 -->
+    <string name="tg_status_done">Urađeno</string>
+    <string name="tg_status_partial">Delimično</string>
+    <string name="tg_status_skipped">Preskočeno</string>
+    <string name="tg_status_missed">Propušteno</string>
+    <string name="tg_status_today">Danas</string>
+    <string name="tg_status_planned">Planirano</string>
+    <string name="tg_status_rest">Odmor</string>
+    <string name="tg_status_provisional">Okvirno</string>
+
+    <!-- Legenda kalendara -->
+    <string name="tg_legend_rest">Odmor: bez oznake, sivi broj</string>
+    <string name="tg_legend_provisional">Okvirno: plan se pravi na početku ciklusa</string>
+
+    <!-- Kalendar i traka nedelje (od ponedeljka) -->
+    <string-array name="tg_weekdays_short">
+        <item>pon</item>
+        <item>uto</item>
+        <item>sre</item>
+        <item>čet</item>
+        <item>pet</item>
+        <item>sub</item>
+        <item>ned</item>
+    </string-array>
+    <string-array name="tg_months">
+        <item>Januar</item>
+        <item>Februar</item>
+        <item>Mart</item>
+        <item>April</item>
+        <item>Maj</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Avgust</item>
+        <item>Septembar</item>
+        <item>Oktobar</item>
+        <item>Novembar</item>
+        <item>Decembar</item>
+    </string-array>
+    <string name="tg_month_title">%1$s %2$d.</string>
+    <string name="tg_month_prev">Prethodni mesec</string>
+    <string name="tg_month_next">Sledeći mesec</string>
+
+    <!-- Zaglavlje i meni -->
+    <string name="tg_header_back">Nazad</string>
+    <string name="tg_menu_more">Još opcija</string>
+
+    <!-- Grafik -->
+    <string name="tg_chart_last">Poslednja</string>
+    <string name="tg_chart_best">Najbolja</string>
+</resources>

@@ -75,8 +75,49 @@ class TgContrastTest {
     }
 
     @Test
-    fun `primary kao tekst na tamnoj pozadini nema kontrast (zato primaryEmphasis, D88)`() {
-        val ratio = contrast(scheme.primary, scheme.background)
-        assertTrue(ratio < 4.5, "primary na background bi imao ${"%.2f".format(ratio)}; D88 više ne važi")
+    fun `tekst na glavnom dugmetu ima kontrast najmanje 4,5 (D234 zamenjuje zaštitu iz D88)`() {
+        assertAa("onPrimary / primary", scheme.onPrimary, scheme.primary)
+        // Nova zelena je dovoljno svetla i kao tekst na tamnoj pozadini.
+        assertAa("primary / background", scheme.primary, scheme.background)
+    }
+
+    @Test
+    fun `statusne boje kao tekst imaju kontrast na pozadini i svim povrsinama`() {
+        val tg = TgDarkColors
+        val statuses =
+            listOf(
+                "statusDone" to tg.statusDone,
+                "statusPartial" to tg.statusPartial,
+                "statusMissed" to tg.statusMissed,
+                "statusToday" to tg.statusToday,
+                "statusPlanned" to tg.statusPlanned,
+                "statusRest" to tg.statusRest,
+                "statusProvisional" to tg.statusProvisional,
+            )
+        val surfaces =
+            listOf(
+                "background" to scheme.background,
+                "surface1" to scheme.surfaceContainerLow,
+                "surface2" to scheme.surfaceContainerHigh,
+                "surface3" to scheme.surfaceContainerHighest,
+            )
+        statuses.forEach { (status, color) ->
+            surfaces.forEach { (surface, background) -> assertAa("$status / $surface", color, background) }
+        }
+    }
+
+    @Test
+    fun `tekst na statusnim ispunama i kontejnerima ima kontrast najmanje 4,5`() {
+        val tg = TgDarkColors
+        assertAa("onStatusDone / statusDone", tg.onStatusDone, tg.statusDone)
+        assertAa("onStatusPartial / statusPartial", tg.onStatusPartial, tg.statusPartial)
+        assertAa("onStatusMissed / statusMissed", tg.onStatusMissed, tg.statusMissed)
+        assertAa("onStatusToday / statusToday", tg.onStatusToday, tg.statusToday)
+        assertAa("onStatusProvisional / statusProvisional", tg.onStatusProvisional, tg.statusProvisional)
+        assertAa("onChangedContainer / changedContainer", tg.onChangedContainer, tg.changedContainer)
+        assertAa("onSurfaceVariant / surface2", scheme.onSurfaceVariant, scheme.surfaceContainerHigh)
+        assertAa("onSurfaceVariant / surface3", scheme.onSurfaceVariant, scheme.surfaceContainerHighest)
+        assertAa("error / surface2", scheme.error, scheme.surfaceContainerHigh)
+        assertAa("error / surface3", scheme.error, scheme.surfaceContainerHighest)
     }
 }

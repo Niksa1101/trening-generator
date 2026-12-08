@@ -89,7 +89,7 @@ fun TgTimerDisplay(
         Text(
             text = shown,
             style = MaterialTheme.typography.titleMedium,
-            color = TgTheme.colors.primaryEmphasis,
+            color = TgTheme.colors.statusToday,
             textAlign = TextAlign.Center,
             modifier =
                 Modifier

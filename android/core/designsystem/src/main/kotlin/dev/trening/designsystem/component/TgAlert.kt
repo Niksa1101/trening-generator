@@ -55,9 +55,9 @@ fun TgAlert(
     @DrawableRes val icon: Int
     when (variant) {
         TgAlertVariant.Default -> {
-            container = scheme.surfaceContainer
+            container = scheme.surfaceContainerLow
             content = scheme.onSurface
-            accent = tg.primaryEmphasis
+            accent = tg.statusToday
             borderColor = scheme.outlineVariant
             icon = TgIcons.info
         }

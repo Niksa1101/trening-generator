@@ -45,7 +45,7 @@ internal const val TNUM = "tnum"
 data class TgTypeScale(
     /** Prikaz tajmera, 64sp. */
     val timer: TextStyle,
-    /** Doza (npr. "3 × 12"), 20sp. */
+    /** Doza (npr. "3 × 12") i veliki brojevi, 28sp. */
     val dose: TextStyle,
     /** Brojevi u tabelama i kvadratićima serija, 16sp. */
     val number: TextStyle,
@@ -88,31 +88,40 @@ private fun body(
 internal val TgTypeScaleDefault =
     TgTypeScale(
         timer = mono(64.sp, 72.sp, FontWeight.SemiBold),
-        dose = mono(20.sp, 28.sp, FontWeight.Medium),
+        dose = mono(28.sp, 34.sp, FontWeight.SemiBold),
         number = mono(16.sp, 24.sp, FontWeight.Medium),
     )
 
 internal val LocalTgType = staticCompositionLocalOf { TgTypeScaleDefault }
 
-/** M3 [Typography]: naslovi Source Sans 3, tekst IBM Plex Sans, `display*` Geist Mono (veliki brojevi). */
-internal fun tgTypography(): Typography =
-    Typography(
+/**
+ * M3 [Typography]: naslovi Source Sans 3, tekst IBM Plex Sans, `display*` Geist Mono (veliki brojevi).
+ * Skala redizajna (D234) ima malo veličina, pa više M3 stilova deli istu: naslov 24 (panel i dijalog 22),
+ * podnaslov 18, telo 16, oznaka 13, brojevi 28 i 64. `labelMedium` je stil natpisa donje trake.
+ */
+internal fun tgTypography(): Typography {
+    val title = heading(24.sp, 30.sp, FontWeight.Bold)
+    val number = mono(28.sp, 34.sp, FontWeight.SemiBold)
+    val text = body(16.sp, 24.sp, FontWeight.Normal)
+    val label = body(13.sp, 18.sp, FontWeight.Medium)
+    return Typography(
         displayLarge = TgTypeScaleDefault.timer,
-        displayMedium = mono(44.sp, 52.sp, FontWeight.SemiBold),
-        displaySmall = mono(36.sp, 44.sp, FontWeight.SemiBold),
-        headlineLarge = heading(32.sp, 40.sp, FontWeight.Bold),
-        headlineMedium = heading(28.sp, 36.sp, FontWeight.Bold),
-        headlineSmall = heading(24.sp, 32.sp, FontWeight.SemiBold),
-        titleLarge = heading(22.sp, 28.sp, FontWeight.SemiBold),
-        titleMedium = heading(18.sp, 24.sp, FontWeight.SemiBold),
+        displayMedium = number,
+        displaySmall = number,
+        headlineLarge = title,
+        headlineMedium = title,
+        headlineSmall = title,
+        titleLarge = heading(22.sp, 28.sp, FontWeight.Bold),
+        titleMedium = heading(18.sp, 24.sp, FontWeight.Bold),
         titleSmall = heading(16.sp, 22.sp, FontWeight.SemiBold),
-        bodyLarge = body(16.sp, 24.sp, FontWeight.Normal),
-        bodyMedium = body(14.sp, 20.sp, FontWeight.Normal),
-        bodySmall = body(12.sp, 16.sp, FontWeight.Normal),
-        labelLarge = body(14.sp, 20.sp, FontWeight.Medium),
-        labelMedium = body(12.sp, 16.sp, FontWeight.Medium),
-        labelSmall = body(11.sp, 16.sp, FontWeight.Medium),
+        bodyLarge = text,
+        bodyMedium = text,
+        bodySmall = body(13.sp, 18.sp, FontWeight.Normal),
+        labelLarge = body(16.sp, 22.sp, FontWeight.Medium),
+        labelMedium = label,
+        labelSmall = label,
     )
+}
 
 /** Jedna instanca za celu temu (vidi [TgDarkColorScheme]). */
 internal val TgTypographyDefault: Typography = tgTypography()

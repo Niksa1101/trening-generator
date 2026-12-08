@@ -34,7 +34,7 @@ import dev.trening.designsystem.theme.TgTheme
 const val TG_SHEET_CLOSE_TAG = "tg_sheet_close"
 
 /**
- * Donji list (`popover` boja, radius 20dp, bez senke): check-in, formula, prijava bola.
+ * Donji list (površina 2, radius 24dp, bez senke): check-in, formula, prijava bola.
  * Naslov je zaglavlje za TalkBack, a dugme "Zatvori" je alternativa prevlačenju. Sadržaj se skroluje
  * (fontScale 2.0). Uvek se otvara do kraja (bez poluotvorenog stanja); [SheetState] se ne izlaže da API ostane stabilan.
  */
@@ -50,7 +50,7 @@ fun TgSheet(
         onDismissRequest = onDismissRequest,
         modifier = modifier,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = TgRadius.xl, topEnd = TgRadius.xl),
+        shape = RoundedCornerShape(topStart = TgRadius.sheet, topEnd = TgRadius.sheet),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         tonalElevation = 0.dp,
@@ -90,4 +90,4 @@ fun TgSheet(
     }
 }
 
-private const val SCRIM_ALPHA = 0.6f
+private const val SCRIM_ALPHA = 0.64f

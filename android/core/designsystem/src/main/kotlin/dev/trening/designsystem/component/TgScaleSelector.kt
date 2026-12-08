@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.trening.designsystem.R
@@ -108,7 +109,7 @@ fun TgScaleSelector(
                         stringResource(R.string.tg_scale_selected, selected)
                     },
                 style = MaterialTheme.typography.bodyMedium,
-                color = TgTheme.colors.primaryEmphasis,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
     }
@@ -138,15 +139,11 @@ private fun ScaleButton(
                     testTag = tgScaleTag(value)
                     if (description != null) contentDescription = description
                 },
-        containerColor = if (isSelected) scheme.primary else scheme.surfaceContainer,
-        contentColor = if (isSelected) scheme.onPrimary else scheme.onSurface,
-        border =
-            if (isSelected) {
-                BorderStroke(2.dp, TgTheme.colors.primaryEmphasis)
-            } else {
-                BorderStroke(1.dp, scheme.outline)
-            },
+        // Izabrano je obrnuto (svetlo polje, tamni broj); zelena ostaje za glavno dugme i "urađeno".
+        containerColor = if (isSelected) scheme.onSurface else scheme.surfaceContainerHighest,
+        contentColor = if (isSelected) scheme.background else scheme.onSurface,
+        border = if (isSelected) BorderStroke(2.dp, scheme.onSurface) else null,
     ) {
-        Text(text = value.toString(), style = TgTheme.type.dose)
+        Text(text = value.toString(), style = TgTheme.type.number.copy(fontWeight = FontWeight.SemiBold))
     }
 }
