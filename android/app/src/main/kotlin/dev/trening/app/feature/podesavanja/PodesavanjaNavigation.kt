@@ -1,11 +1,15 @@
 package dev.trening.app.feature.podesavanja
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import dev.trening.app.R
 import dev.trening.app.nav.AppRoute
 import dev.trening.app.nav.FeatureContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 /** Ruta `Podesavanja` (TECH 5.5). */
@@ -72,8 +76,14 @@ data object OAplikaciji : AppRoute
 fun NavGraphBuilder.podesavanjaDestinations(context: FeatureContext) {
     val dependencies = PodesavanjaDependencies(context.app, context.session)
     composable<Podesavanja> {
+        // Čita se pri svakom povratku na hub, pa se vidi i backup napravljen na ekranu "Backup".
+        val backup by produceState<BackupHubStatus?>(null) {
+            val snapshot = withContext(Dispatchers.IO) { context.app.backupStatus.read() }
+            value = backupHubStatus(snapshot, context.app.clock.now(), context.app.clock.zone())
+        }
         PodesavanjaHubScreen(
             title = stringResource(R.string.podesavanja_title),
+            backup = backup,
             onOpen = { route -> context.navigator.navigate(route) },
         )
     }

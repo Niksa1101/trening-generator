@@ -2544,3 +2544,19 @@ Format: `## Dxx-<oblast>: naslov`, kontekst, odluka, razlog, fajlovi.
 - **Razlog:** Brojevi i grafik se čitaju brže od teksta; ništa od postojećih podataka i ograda (procena nije rekord) nije uklonjeno.
 - **Izmenjeni testovi:** nijedna postojeća asercija; `NapredakScreenTest.show` dobio `onOpenElbow`. Novi: `TrainingStatsTest`, u `NapredakScreenTest` kartica Lakat (aktivan / pauziran), statistika i grafik.
 - **Fajlovi:** `android/app/src/main/kotlin/dev/trening/app/feature/napredak/{NapredakScreens,NapredakText,NapredakNavigation,TrainingStats,NapredakElbowViewModel}.kt`, `android/app/src/main/res/values/strings_napredak.xml`, `android/app/src/test/kotlin/dev/trening/app/feature/napredak/{NapredakScreenTest,TrainingStatsTest}.kt`.
+
+## D241-podesavanja: hub u grupama, red sa stanjem backupa, zajedničko zaglavlje
+
+**Kontekst:** Faza 7 redizajna. Plan traži grupe kao `TgCard`, redove od najmanje 56dp samo sa tekstom i red sa stanjem backupa na vrhu grupe "Podaci".
+
+**Odluka:**
+- Redosled i naslov grupa po mockup-u: "Podaci" (ranije "Podaci i backup", na dnu), "Trening", "Aplikacija". "Mišićne grupe" idu odmah posle "Prioriteta". Strelice su uklonjene. Red "Podaci" se na hubu zove "Izvoz i brisanje podataka" (naslov podekrana ostaje "Podaci").
+- Grupa je površina sa bojom i radijusom `TgCard`, ali bez unutrašnjeg razmaka (`TgCard` ga ne može isključiti, a redovi i linije idu od ivice do ivice). Dizajn sistem nije menjan.
+- Postojeći red "Backup" sada pokazuje datum poslednjeg uspeha i reč stanja, ovim redom: "Nije uspeo", "Kasni" (stariji od 14 dana), "Nije podešen", "Nema backupa", "Dospeo" (fajl po fajl), "U redu". Uslovi su iz `BackupPolicy`.
+- Stanje čita hub preko `BackupStatusReader` pri svakom prikazu (na IO niti), bez novog ViewModel-a. Dok se ne učita, red ima stari opis.
+- Reč stanja nije `TgBadge`, jer on pravi poseban semantički čvor; ceo red se čita odjednom. Pri fontScale iznad 1.3 reč ide ispod teksta.
+- Svi podekrani (preko `PodesavanjaPage`), "Backup" i "Vraćanje iz backupa" koriste `TgScreenHeader`. Sadržaj i ponašanje se ne menjaju.
+
+**Razlog:** Backup je jedina zaštita podataka, pa se njegovo stanje vidi bez otvaranja ekrana, istim pravilima kao na "Danas".
+
+**Fajlovi:** `feature/podesavanja/{PodesavanjaHubScreen,BackupHubRow,PodesavanjaPage,PodesavanjaNavigation}.kt`, `feature/backup/{BackupScreens,RestoreScreen}.kt`, `res/values/strings_podesavanja.xml`, `BackupHubStatusTest.kt` (nov; postojeći testovi nisu menjani).

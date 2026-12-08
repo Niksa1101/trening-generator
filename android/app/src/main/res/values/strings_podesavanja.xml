@@ -16,7 +16,7 @@
     <!-- Hub -->
     <string name="podesavanja_hub_group_trening">Trening</string>
     <string name="podesavanja_hub_group_aplikacija">Aplikacija</string>
-    <string name="podesavanja_hub_group_podaci">Podaci i backup</string>
+    <string name="podesavanja_hub_group_podaci">Podaci</string>
     <string name="podesavanja_hub_raspored_opis">Dani i vreme treninga</string>
     <string name="podesavanja_hub_oprema_opis">Šta imaš na raspolaganju</string>
     <string name="podesavanja_hub_prioriteti_opis">Redosled ciljeva</string>
@@ -27,6 +27,13 @@
     <string name="podesavanja_hub_bezbednost_opis">Zaključavanje i ručno zaključavanje</string>
     <string name="podesavanja_hub_backup_title">Backup</string>
     <string name="podesavanja_hub_backup_opis">Šifrovan backup i lozinka</string>
+    <string name="podesavanja_hub_backup_ok">U redu</string>
+    <string name="podesavanja_hub_backup_failed">Nije uspeo</string>
+    <string name="podesavanja_hub_backup_late">Kasni</string>
+    <string name="podesavanja_hub_backup_not_set">Nije podešen</string>
+    <string name="podesavanja_hub_backup_never">Nema backupa</string>
+    <string name="podesavanja_hub_backup_due">Dospeo</string>
+    <string name="podesavanja_hub_podaci_title">Izvoz i brisanje podataka</string>
     <string name="podesavanja_hub_restore_title">Vrati iz backupa</string>
     <string name="podesavanja_hub_restore_opis">Vraćanje podataka iz šifrovanog fajla</string>
     <string name="podesavanja_hub_podaci_opis">Izvoz podataka u JSON i brisanje svih podataka</string>
