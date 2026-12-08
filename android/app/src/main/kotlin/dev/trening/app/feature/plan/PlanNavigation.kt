@@ -12,9 +12,13 @@ import dev.trening.app.nav.FeatureContext
 import kotlinx.serialization.Serializable
 import java.time.LocalDate
 
-/** Ruta `Plan` (TECH 5.5). */
+/** Ruta `Plan` (TECH 5.5): mesečni kalendar makrociklusa (D235-plan). */
 @Serializable
 data object Plan : AppRoute
+
+/** Svi ciklusi: vremenska linija makrociklusa sa akcijama izmene (bivši koren taba Plan, D235-plan). */
+@Serializable
+data object PlanCiklusi : AppRoute
 
 /** Ruta `PlanCycle` (TECH 5.5); datumi su ISO stringovi, id-jevi su Room `Long`. */
 @Serializable
@@ -52,10 +56,19 @@ fun NavGraphBuilder.planDestinations(context: FeatureContext) {
     fun onWeek(readOnly: Boolean): (Long, Int) -> Unit =
         { cycleId, index -> context.navigator.navigate(PlanWeek(cycleId, index, readOnly)) }
     composable<Plan> {
+        PlanCalendarRoute(
+            dependencies = dependencies,
+            onDay = { context.navigator.navigate(it) },
+            onCycles = { context.navigator.navigate(PlanCiklusi) },
+            onHistory = { context.navigator.navigate(Istorija) },
+        )
+    }
+    composable<PlanCiklusi> {
         PlanTimelineRoute(
             dependencies = dependencies,
             onOpenCycle = { context.navigator.navigate(PlanCycle(it)) },
             onHistory = { context.navigator.navigate(Istorija) },
+            onBack = { context.navigator.back() },
         )
     }
     composable<PlanCycle> { entry ->

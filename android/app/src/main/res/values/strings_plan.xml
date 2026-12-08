@@ -102,4 +102,15 @@
     <string name="plan_notice_stale">Stanje se promenilo. Pregled je osvežen, pogledaj ga i probaj ponovo.</string>
     <string name="plan_notice_not_allowed">Ova promena trenutno nije moguća.</string>
     <string name="plan_notice_failed">Promena nije sačuvana. Probaj ponovo.</string>
+    <!-- D235-plan: mesečni kalendar kao koren taba Plan, svi ciklusi na posebnom ekranu -->
+    <string name="plan_cycles_title">Svi ciklusi</string>
+    <string name="plan_strip_running">Ciklus %1$d · %2$s</string>
+    <string name="plan_strip_open">Otvori sve cikluse</string>
+    <string name="plan_menu_cycles">Svi ciklusi</string>
+    <string name="plan_menu_abort">Prekini ciklus</string>
+    <string name="plan_menu_discard">Odbaci okvirne cikluse</string>
+    <string name="plan_calendar_today">danas</string>
+    <string name="plan_calendar_no_plan">bez plana</string>
+    <string name="plan_calendar_in_progress">U toku</string>
+    <string name="plan_calendar_day_open">Otvori dan</string>
 </resources>

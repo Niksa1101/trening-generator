@@ -260,7 +260,7 @@ class PlanTimelineScreenTest {
             }
         }
         compose.waitForIdle()
-        compose.runOnUiThread { controller.navigate(Plan) }
+        compose.runOnUiThread { controller.navigate(PlanCiklusi) }
     }
 
     private fun waitForText(

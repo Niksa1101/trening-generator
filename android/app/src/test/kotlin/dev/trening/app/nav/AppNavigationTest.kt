@@ -43,6 +43,7 @@ import dev.trening.app.feature.lakat.PrijaviProblem
 import dev.trening.app.feature.napredak.NAPREDAK_SCREEN_TAG
 import dev.trening.app.feature.napredak.Napredak
 import dev.trening.app.feature.plan.Plan
+import dev.trening.app.feature.plan.PlanCiklusi
 import dev.trening.app.feature.plan.PlanCycle
 import dev.trening.app.feature.plan.PlanDay
 import dev.trening.app.feature.plan.PlanWeek
@@ -119,6 +120,7 @@ class AppNavigationTest {
         listOf(
             Case(Danas, "Danas", true),
             Case(Plan, "Plan", true),
+            Case(PlanCiklusi, "PlanCiklusi", true),
             Case(PlanCycle(id = 7), "PlanCycle", true),
             Case(PlanWeek(cycleId = 7, index = 2), "PlanWeek", true),
             Case(PlanDay(day), "PlanDay", true),
@@ -177,7 +179,7 @@ class AppNavigationTest {
 
     private fun screenTag(name: String): String =
         when (name) {
-            "Plan", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
+            "Plan", "PlanCiklusi", "PlanCycle", "PlanWeek", "PlanDay" -> planScreenTag(name)
             "Podesavanja", "Bezbednost", "ZvukIVibracija", "Podaci", "OAplikaciji",
             "Raspored", "Oprema", "Prioriteti", "StanjeIOgranicenja", "TolerisanaDoza", "RehabPrehab", "Napredno",
             "Podsetnici", "MisicneGrupe",
